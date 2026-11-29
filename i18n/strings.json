@@ -12191,6 +12191,114 @@
   "ar": "حدّد هدف مدينة لشهر {month} (يُحسب ما سُلّم لعملاء المدينة، أيًّا كان من قدّم الطلبات)",
   "fa": "هدف یک شهر را برای {month} تعیین کنید (آنچه به مشتری‌های شهر تحویل شده حساب می‌شود، هر کسی که سفارش را ثبت کرده باشد)"
  },
+ "web.provinces.title": {
+  "en": "Provinces",
+  "ckb": "پارێزگاکان",
+  "ar": "المحافظات",
+  "fa": "استان‌ها"
+ },
+ "web.provinces.help": {
+  "en": "A province groups cities for statistics and work. The places below stay as they are: give each city its province in the list below.",
+  "ckb": "پارێزگا شارەکان کۆدەکاتەوە بۆ ئامار و کار. شوێنەکانی خوارەوە وەک خۆیان دەمێننەوە: لە لیستی خوارەوە بە هەر شارێک پارێزگاکەی بدە.",
+  "ar": "تجمع المحافظة المدن للإحصاءات والعمل. تبقى الأماكن التي تحتها كما هي: أعطِ كل مدينة محافظتها من القائمة أدناه.",
+  "fa": "استان شهرها را برای آمار و کار گروه می‌کند. مکان‌های زیر آن همان‌طور می‌مانند: در فهرست پایین به هر شهر استانش را بدهید."
+ },
+ "web.provinces.name": {
+  "en": "Province name",
+  "ckb": "ناوی پارێزگا",
+  "ar": "اسم المحافظة",
+  "fa": "نام استان"
+ },
+ "web.provinces.add": {
+  "en": "Add province",
+  "ckb": "زیادکردنی پارێزگا",
+  "ar": "إضافة محافظة",
+  "fa": "افزودن استان"
+ },
+ "web.provinces.none": {
+  "en": "No provinces yet.",
+  "ckb": "هێشتا هیچ پارێزگایەک نییە.",
+  "ar": "لا توجد محافظات بعد.",
+  "fa": "هنوز استانی نیست."
+ },
+ "web.provinces.cities": {
+  "en": "{count} cities",
+  "ckb": "{count} شار",
+  "ar": "{count} مدينة",
+  "fa": "{count} شهر"
+ },
+ "web.provinces.rename": {
+  "en": "Rename",
+  "ckb": "گۆڕینی ناو",
+  "ar": "إعادة التسمية",
+  "fa": "تغییر نام"
+ },
+ "web.provinces.renamePrompt": {
+  "en": "New name of the province {name}",
+  "ckb": "ناوی نوێی پارێزگای {name}",
+  "ar": "الاسم الجديد للمحافظة {name}",
+  "fa": "نام جدید استان {name}"
+ },
+ "web.provinces.delete": {
+  "en": "Delete",
+  "ckb": "سڕینەوە",
+  "ar": "حذف",
+  "fa": "حذف"
+ },
+ "web.provinces.deleteConfirm": {
+  "en": "Delete the province {name}?",
+  "ckb": "پارێزگای {name} بسڕدرێتەوە؟",
+  "ar": "حذف المحافظة {name}؟",
+  "fa": "استان {name} حذف شود؟"
+ },
+ "web.provinces.deleteBlocked": {
+  "en": "Cities still belong to it: take them out first.",
+  "ckb": "هێشتا شار بەم پارێزگایەوە بەستراون: سەرەتا دەریان بهێنە.",
+  "ar": "ما زالت مدن تتبعها: أخرجها أولاً.",
+  "fa": "هنوز شهرهایی به آن وابسته‌اند: اول آن‌ها را بیرون بیاورید."
+ },
+ "web.provinces.city": {
+  "en": "City",
+  "ckb": "شار",
+  "ar": "المدينة",
+  "fa": "شهر"
+ },
+ "web.provinces.province": {
+  "en": "Province",
+  "ckb": "پارێزگا",
+  "ar": "المحافظة",
+  "fa": "استان"
+ },
+ "web.provinces.noProvince": {
+  "en": "(no province)",
+  "ckb": "(بێ پارێزگا)",
+  "ar": "(بلا محافظة)",
+  "fa": "(بدون استان)"
+ },
+ "web.error.provinceInUse": {
+  "en": "Cities still belong to this province. Take them out of it first, then delete it.",
+  "ckb": "هێشتا شار بەم پارێزگایەوە بەستراون. سەرەتا دەریان بهێنە، پاشان بیسڕەوە.",
+  "ar": "ما زالت مدن تتبع هذه المحافظة. أخرجها منها أولاً ثم احذفها.",
+  "fa": "هنوز شهرهایی به این استان وابسته‌اند. اول آن‌ها را از استان بیرون بیاورید، بعد حذف کنید."
+ },
+ "web.reports.byProvince": {
+  "en": "Province of the customer's city",
+  "ckb": "پارێزگای شاری کڕیار",
+  "ar": "محافظة مدينة العميل",
+  "fa": "استان شهر مشتری"
+ },
+ "web.orders.tickProvince": {
+  "en": "Tick all cities of the province",
+  "ckb": "هەموو شارەکانی پارێزگا دیاری بکە",
+  "ar": "حدّد كل مدن المحافظة",
+  "fa": "همهٔ شهرهای استان را تیک بزن"
+ },
+ "web.provinces.unavailable": {
+  "en": "The provinces cannot be read now (the server may not have this feature yet, or you may not be allowed to read them).",
+  "ckb": "ئێستا ناتوانرێت پارێزگاکان بخوێنرێنەوە (لەوانەیە سێرڤەر هێشتا ئەم تایبەتمەندییەی نەبێت، یان ڕێگەپێدراو نەبیت).",
+  "ar": "لا يمكن قراءة المحافظات الآن (قد لا يملك الخادم هذه الميزة بعد، أو قد لا يُسمح لك بقراءتها).",
+  "fa": "استان‌ها الان خوانده نمی‌شوند (شاید سرور هنوز این قابلیت را ندارد، یا اجازهٔ خواندنشان را ندارید)."
+ },
  "web.tab.warehouses": {
   "en": "Warehouses",
   "ckb": "کۆگاکان",

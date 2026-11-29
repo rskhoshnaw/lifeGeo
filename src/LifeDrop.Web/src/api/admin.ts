@@ -165,6 +165,9 @@ export interface Place {
   mergedInto: string | null
   childCount: number
   hidePrices?: boolean
+  // Step 5.78: the province of a city (null / absent for a city without one and for every other kind).
+  provinceId?: string | null
+  provinceName?: string | null
 }
 
 // Names of one place: the main name and the optional Kurdish, Arabic and English names.
@@ -799,6 +802,15 @@ export interface TargetRow {
   actual: number
 }
 // A city and a product of a month (step 5.76): the target and what was delivered to the customers of the city, whoever placed the orders.
+// A province groups cities (step 5.78); it is not a level of the places tree. cityCount: the cities that point to it.
+export interface Province {
+  id: string
+  name: string
+  nameCkb: string | null
+  nameAr: string | null
+  nameEn: string | null
+  cityCount: number
+}
 export interface CityTargetRow {
   cityId: string
   cityName: string | null
@@ -896,7 +908,7 @@ export interface SalesRow {
 export interface SalesReport {
   from: string
   to: string
-  by: 'warehouse' | 'city'
+  by: 'warehouse' | 'city' | 'province'
   total: SalesRow
   rows: SalesRow[]
 }
@@ -1347,6 +1359,7 @@ export function errorMessage(error: unknown): string {
       if (error.code === 'DUPLICATE_CODE') return t('web.error.duplicateCode')
       if (error.code === 'WAREHOUSE_NOT_ALLOWED') return t('web.error.warehouseNotAllowed')
       if (error.code === 'NO_CITY_WAREHOUSE') return t('web.error.noCityWarehouse')
+      if (error.code === 'PROVINCE_IN_USE') return t('web.error.provinceInUse')
       if (error.code === 'DUPLICATE_CODE_INACTIVE') return t('web.error.duplicateCodeInactive')
       if (error.code === 'OUT_OF_STOCK') return t('web.error.outOfStock')
       if (error.code === 'RETURN_TOO_MUCH') return t('web.error.returnTooMuch')
@@ -1590,6 +1603,12 @@ export class AdminApi {
     this.get<Place[]>(
       `/places?limit=2000${parentId ? `&parentId=${parentId}` : '&kind=city'}${search ? `&q=${encodeURIComponent(search)}` : ''}${includeInactive ? '&includeInactive=true' : ''}`,
     )
+  // Step 5.78: provinces (read with customers.read, written with places.manage) and the province of a city (null takes the city out of it).
+  provinces = () => this.get<Province[]>('/provinces')
+  createProvince = (names: PlaceNames) => this.post('/provinces', names)
+  updateProvince = (id: string, names: PlaceNames) => this.send('PUT', `/provinces/${id}`, names)
+  deleteProvince = (id: string) => this.send('DELETE', `/provinces/${id}`)
+  setCityProvince = (cityId: string, provinceId: string | null) => this.send('PUT', `/places/${cityId}/province`, { provinceId })
   createPlace = (parentId: string | null, kind: PlaceKind, names: PlaceNames) => this.post('/places', { parentId, kind, ...names })
   updatePlace = (id: string, names: PlaceNames, status: 'active' | 'inactive', parentId: string | null = null) =>
     this.send('PUT', `/places/${id}`, { ...names, status, parentId })
@@ -1623,7 +1642,7 @@ export class AdminApi {
   kpis = (from: string, to: string, regionId: string, teamId: string, customerType: string) =>
     this.get<KpiReport>(`/reports/kpis?from=${from}&to=${to}${regionId ? `&regionId=${regionId}` : ''}${teamId ? `&teamId=${teamId}` : ''}${customerType ? `&customerType=${encodeURIComponent(customerType)}` : ''}`)
   // Step 5.74: sales per warehouse or per city of the customer, with approved returns and net sales; the same filters and readers as the KPI report.
-  salesReport = (from: string, to: string, by: 'warehouse' | 'city', regionId: string, teamId: string, customerType: string) =>
+  salesReport = (from: string, to: string, by: 'warehouse' | 'city' | 'province', regionId: string, teamId: string, customerType: string) =>
     this.get<SalesReport>(`/reports/sales?from=${from}&to=${to}&by=${by}${regionId ? `&regionId=${regionId}` : ''}${teamId ? `&teamId=${teamId}` : ''}${customerType ? `&customerType=${encodeURIComponent(customerType)}` : ''}`)
   // KPIs of one month with the month before, last year's month and a 12-month trend (step 5.29). No userId = the caller's own; another user needs reports.read and the user in the caller's area.
   kpiCompare = (month: string, userId?: string) => this.get<KpiCompare>(`/reports/kpi-compare?month=${month}-01${userId ? `&userId=${userId}` : ''}`)

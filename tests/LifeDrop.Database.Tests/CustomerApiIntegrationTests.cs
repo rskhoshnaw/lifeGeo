@@ -186,7 +186,8 @@ public class CustomerApiIntegrationTests
                 var m84 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0084_transfer_notifications.sql"));
                 var m85 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0085_city_warehouses.sql"));
                 var m86 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0086_city_targets.sql"));
-                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86;
+                var m87 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0087_provinces.sql"));
+                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87;
             }
 
             await using (var cmd = new NpgsqlCommand(migrations, migrationConnection))
@@ -6470,6 +6471,118 @@ public class CustomerApiIntegrationTests
     }
 
     // Plan step 5.74: sales per warehouse and per city of the customer, with the approved returns and the net sales, for the same readers and filters as the KPI report.
+    // Plan step 5.78: provinces group cities without touching the places tree: created and renamed by places.manage, read with customers.read, assigned to cities, deleted only when empty, kept apart
+    // per company, and the sales report can group by province.
+    [SkippableFact]
+    public async Task Provinces_GroupCitiesWithoutChangingThePlacesTreeAndTheSalesReportGroupsByProvince()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+
+        Guid t1 = Guid.NewGuid(), t2 = Guid.NewGuid(), manager = Guid.NewGuid(), rep = Guid.NewGuid(), driver = Guid.NewGuid(), other = Guid.NewGuid(), region = Guid.NewGuid();
+        Guid erbil = Guid.NewGuid(), suli = Guid.NewGuid(), basra = Guid.NewGuid(), hood = Guid.NewGuid(), c1 = Guid.NewGuid(), c2 = Guid.NewGuid(), c3 = Guid.NewGuid(), c4 = Guid.NewGuid(), w = Guid.NewGuid(), otherCity = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1'), (@t2, 'T2', 'T2');
+                SELECT seed_default_roles(@t1);
+                SELECT seed_default_roles(@t2);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1), (@rep, @t1), (@dr, @t1), (@o, @t2);
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @rep, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @dr, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver'
+                UNION ALL SELECT @t2, @o, id FROM roles WHERE tenant_id = @t2 AND name = 'SalesManager';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO regions (id, tenant_id, name) VALUES (@r, @t1, 'All');
+                INSERT INTO places (id, tenant_id, kind, name) VALUES (@erbil, @t1, 'city', 'Erbil'), (@suli, @t1, 'city', 'Sulaymaniyah'), (@basra, @t1, 'city', 'Basra');
+                INSERT INTO places (id, tenant_id, parent_id, kind, name) VALUES (@hood, @t1, @erbil, 'neighbourhood', 'Hood');
+                INSERT INTO warehouses (id, tenant_id, code, name) VALUES (@w, @t1, 'W1', 'Warehouse');
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, region_id, approval_status, place_id) VALUES
+                    (@c1, @t1, 'Pharmacy', 'C1', 'In the hood of Erbil', 'no_location', @rep, @r, 'approved', @hood),
+                    (@c2, @t1, 'Pharmacy', 'C2', 'In Sulaymaniyah', 'no_location', @rep, @r, 'approved', @suli),
+                    (@c3, @t1, 'Pharmacy', 'C3', 'In Basra', 'no_location', @rep, @r, 'approved', @basra),
+                    (@c4, @t1, 'Pharmacy', 'C4', 'No place', 'no_location', @rep, @r, 'approved', NULL);
+                INSERT INTO orders (tenant_id, number, customer_id, warehouse_id, created_by, status, currency, total, client_ref, created_at, driver_id, receiver_name, failure_reason, cancelled_at, cancel_reason) VALUES
+                    (@t1, 1, @c1, @w, @rep, 'delivered', 'IQD', 1000, gen_random_uuid(), '2026-10-02 08:00:00+00', @rep, 'Ali', NULL, NULL, NULL),
+                    (@t1, 2, @c2, @w, @rep, 'placed', 'IQD', 500, gen_random_uuid(), '2026-10-03 08:00:00+00', NULL, NULL, NULL, NULL, NULL),
+                    (@t1, 3, @c3, @w, @rep, 'placed', 'USD', 10, gen_random_uuid(), '2026-10-04 08:00:00+00', NULL, NULL, NULL, NULL, NULL),
+                    (@t1, 4, @c4, @w, @rep, 'placed', 'IQD', 2000, gen_random_uuid(), '2026-10-04 09:00:00+00', NULL, NULL, NULL, NULL, NULL);
+                SELECT set_config('app.current_tenant', @t2::text, false);
+                INSERT INTO places (id, tenant_id, kind, name) VALUES (@oc, @t2, 'city', 'Other company city');", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("t2", t2), ("m", manager), ("rep", rep), ("dr", driver), ("o", other), ("r", region), ("erbil", erbil), ("suli", suli), ("basra", basra), ("hood", hood),
+                ("c1", c1), ("c2", c2), ("c3", c3), ("c4", c4), ("w", w), ("oc", otherCity) })
+                cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid tenant, Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            GenerateToken(tenant, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        async Task<List<LifeDrop.Application.Places.ProvinceDto>> Provinces() => (await client.GetFromJsonAsync<List<LifeDrop.Application.Places.ProvinceDto>>("/provinces"))!;
+        async Task<Guid> CreateProvince(string name) => (await (await client.PostAsJsonAsync("/provinces", new { Name = name })).Content.ReadFromJsonAsync<CreatedResponseDto>())!.Id;
+        static string Money(IEnumerable<LifeDrop.Application.Reports.CurrencyTotal> list) => string.Join(",", list.Select(t => $"{t.Currency}{t.Total.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)}"));
+
+        // Who may: places.manage writes, customers.read reads, a driver reads nothing
+        As(t1, rep);
+        await AssertProblemAsync(await client.PostAsJsonAsync("/provinces", new { Name = "Kurdistan" }), HttpStatusCode.Forbidden, "FORBIDDEN");
+        Assert.Empty(await Provinces());
+        As(t1, driver);
+        await AssertProblemAsync(await client.GetAsync("/provinces"), HttpStatusCode.Forbidden, "FORBIDDEN");
+        As(t1, manager);
+        var kurdistan = await CreateProvince("Kurdistan");
+        await AssertProblemAsync(await client.PostAsJsonAsync("/provinces", new { Name = "  kurdistan " }), HttpStatusCode.Conflict, "DUPLICATE_NAME");   // the same name: case and spaces do not make another
+        await AssertProblemAsync(await client.PostAsJsonAsync("/provinces", new { Name = " " }), HttpStatusCode.BadRequest, "INVALID_DATA");
+        var south = await CreateProvince("South");
+
+        // A city gets a province; a neighbourhood or a place that is not there cannot; the places tree itself is unchanged (cities are still its roots)
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/places/{erbil}/province", new { ProvinceId = kurdistan })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/places/{suli}/province", new { ProvinceId = kurdistan })).StatusCode);
+        await AssertProblemAsync(await client.PutAsJsonAsync($"/places/{hood}/province", new { ProvinceId = kurdistan }), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await client.PutAsJsonAsync($"/places/{Guid.NewGuid()}/province", new { ProvinceId = kurdistan }), HttpStatusCode.NotFound, "NOT_FOUND");
+        await AssertProblemAsync(await client.PutAsJsonAsync($"/places/{basra}/province", new { ProvinceId = Guid.NewGuid() }), HttpStatusCode.NotFound, "NOT_FOUND");
+        As(t1, rep);
+        await AssertProblemAsync(await client.PutAsJsonAsync($"/places/{basra}/province", new { ProvinceId = south }), HttpStatusCode.Forbidden, "FORBIDDEN");
+        Assert.Equal(new[] { ("Kurdistan", 2), ("South", 0) }, (await Provinces()).Select(p => (p.Name, p.CityCount)).ToArray());
+        var cities = (await client.GetFromJsonAsync<List<LifeDrop.Application.Places.PlaceDto>>("/places?kind=city"))!;
+        Assert.Equal(new[] { ("Basra", (string?)null), ("Erbil", "Kurdistan"), ("Sulaymaniyah", "Kurdistan") }, cities.OrderBy(c => c.Name, StringComparer.Ordinal).Select(c => (c.Name, c.ProvinceName)).ToArray());
+        Assert.Equal(new Guid?[] { null }, (await client.GetFromJsonAsync<List<LifeDrop.Application.Places.PlaceDto>>($"/places?parentId={erbil}"))!.Select(c => c.ProvinceId).Distinct().ToArray());   // a neighbourhood has none
+
+        // Rename; a name of another province is refused; delete only when no city points to it
+        As(t1, manager);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/provinces/{south}", new { Name = "Southern Iraq", NameEn = "Southern Iraq" })).StatusCode);
+        await AssertProblemAsync(await client.PutAsJsonAsync($"/provinces/{south}", new { Name = "Kurdistan" }), HttpStatusCode.Conflict, "DUPLICATE_NAME");
+        await AssertProblemAsync(await client.PutAsJsonAsync($"/provinces/{Guid.NewGuid()}", new { Name = "Nowhere" }), HttpStatusCode.NotFound, "NOT_FOUND");
+        await AssertProblemAsync(await client.DeleteAsync($"/provinces/{kurdistan}"), HttpStatusCode.Conflict, "PROVINCE_IN_USE");
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/provinces/{south}")).StatusCode);
+        await AssertProblemAsync(await client.DeleteAsync($"/provinces/{south}"), HttpStatusCode.NotFound, "NOT_FOUND");
+
+        // The sales report groups by the province of the city of the customer; Basra and the customer without a city belong to none
+        var report = (await client.GetFromJsonAsync<LifeDrop.Application.Reports.SalesReportDto>("/reports/sales?from=2026-10-01&to=2026-10-05&by=province"))!;
+        Assert.Equal(new[] { "Kurdistan: 2/1 [IQD1500]", "-: 2/0 [IQD2000,USD10]" }, report.Rows.Select(r => $"{r.Name ?? "-"}: {r.Orders}/{r.OrdersDelivered} [{Money(r.OrderTotals)}]").ToArray());
+        Assert.Equal(4, report.Total.Orders);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/places/{suli}/province", new { ProvinceId = (Guid?)null })).StatusCode);   // taken out of the province
+        Assert.Equal(("Kurdistan", 1), ((await Provinces()).Single().Name, (await Provinces()).Single().CityCount));
+        var after = (await client.GetFromJsonAsync<LifeDrop.Application.Reports.SalesReportDto>("/reports/sales?from=2026-10-01&to=2026-10-05&by=province"))!;
+        Assert.Equal(new[] { "Kurdistan: 1/1", "-: 3/0" }, after.Rows.Select(r => $"{r.Name ?? "-"}: {r.Orders}/{r.OrdersDelivered}").ToArray());
+
+        // Companies are kept apart: another company sees none of this and cannot reach the cities of this one
+        As(t2, other);
+        Assert.Empty(await Provinces());
+        await AssertProblemAsync(await client.PutAsJsonAsync($"/places/{erbil}/province", new { ProvinceId = kurdistan }), HttpStatusCode.NotFound, "NOT_FOUND");
+        var foreign = await CreateProvince("Kurdistan");   // the same name in another company is fine
+        Assert.NotEqual(kurdistan, foreign);
+
+        // What existed before is unchanged: a city is still made without a province and the tree still lists its roots with parentId null
+        As(t1, manager);
+        Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/places", new { Kind = "city", Name = "Duhok" })).StatusCode);
+        Assert.Contains("Duhok", (await client.GetFromJsonAsync<List<LifeDrop.Application.Places.PlaceDto>>("/places?kind=city"))!.Select(c => c.Name));
+    }
+
     [SkippableFact]
     public async Task Reports_SalesPerWarehouseAndPerCityWithReturnsAndNetSalesInsideTheReadersArea()
     {
@@ -7599,6 +7712,7 @@ public class CustomerApiIntegrationTests
 /places CompanyManager,SalesManager,Supervisor,FinanceManager,SalesRep,ScientificRep
 /platform/tenants 
 /products CompanyManager,SalesManager,Supervisor,FinanceManager,SalesRep,ScientificRep
+/provinces CompanyManager,SalesManager,Supervisor,FinanceManager,SalesRep,ScientificRep
 /regions CompanyManager,SalesManager,Supervisor
 /reports/kpis?from=2026-10-01&to=2026-10-05 CompanyManager,SalesManager,Supervisor
 /reports/sales?from=2026-10-01&to=2026-10-05&by=warehouse CompanyManager,SalesManager,Supervisor
@@ -7661,7 +7775,7 @@ public class CustomerApiIntegrationTests
 
         var endpoints = new[]
         {
-            "/customers", "/customers/map", "/customer-approvals", "/visits", "/visit-plan", "/offline-reviews", "/regions", "/teams", "/places", "/products", "/orders",
+            "/customers", "/customers/map", "/customer-approvals", "/visits", "/visit-plan", "/offline-reviews", "/regions", "/teams", "/places", "/provinces", "/products", "/orders",
             "/warehouses", "/warehouse/orders", "/warehouse/drivers", "/deliveries", "/payments", "/payments/mine", "/samples", "/followups", "/alerts", "/live-map",
             "/tracking/users", "/reports/kpis?from=2026-10-01&to=2026-10-05", "/reports/sales?from=2026-10-01&to=2026-10-05&by=warehouse", "/notifications", "/saved-reports", "/form-fields", "/audit-logs", "/users", "/roles", "/devices", "/channels", "/settings/shift-alerts",
             "/platform/tenants",

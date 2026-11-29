@@ -44,6 +44,58 @@ public static class PlaceEndpoints
             .WithName("UpdatePlace").WithTags("Places").Produces(204)
             .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(429).ProducesProblem(503);
 
+        // Plan step 5.78: provinces group cities (not a level of the tree). Read with customers.read, written with places.manage.
+        app.MapGet("/provinces", async (HttpContext context, PlaceService service, DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole) return Unavailable();
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var (result, items) = await service.ListProvincesAsync(tenantId, actorId, cancellationToken);
+            return result == PlaceResult.Success ? Results.Ok(items) : ToError(result);
+        }).RequireAuthorization()
+            .WithName("ListProvinces").WithTags("Places").Produces<List<ProvinceDto>>(200)
+            .ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
+
+        app.MapPost("/provinces", async (SaveProvinceRequest request, HttpContext context, PlaceService service, DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole) return Unavailable();
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var (result, id) = await service.CreateProvinceAsync(tenantId, actorId, request, cancellationToken);
+            return result == PlaceResult.Success ? Results.Created($"/provinces/{id}", new CreatedResponse(id)) : ToError(result);
+        }).RequireAuthorization()
+            .WithName("CreateProvince").WithTags("Places").Produces<CreatedResponse>(201)
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(409).ProducesProblem(429).ProducesProblem(503);
+
+        app.MapPut("/provinces/{provinceId:guid}", async (Guid provinceId, SaveProvinceRequest request, HttpContext context, PlaceService service, DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole) return Unavailable();
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var result = await service.UpdateProvinceAsync(tenantId, actorId, provinceId, request, cancellationToken);
+            return result == PlaceResult.Success ? Results.NoContent() : ToError(result);
+        }).RequireAuthorization()
+            .WithName("UpdateProvince").WithTags("Places").Produces(204)
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(429).ProducesProblem(503);
+
+        app.MapDelete("/provinces/{provinceId:guid}", async (Guid provinceId, HttpContext context, PlaceService service, DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole) return Unavailable();
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var result = await service.DeleteProvinceAsync(tenantId, actorId, provinceId, cancellationToken);
+            return result == PlaceResult.Success ? Results.NoContent() : ToError(result);
+        }).RequireAuthorization()
+            .WithName("DeleteProvince").WithTags("Places").Produces(204)
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(429).ProducesProblem(503);
+
+        // The province of a city; ProvinceId null takes the city out of its province.
+        app.MapPut("/places/{placeId:guid}/province", async (Guid placeId, SetCityProvinceRequest request, HttpContext context, PlaceService service, DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole) return Unavailable();
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var result = await service.SetCityProvinceAsync(tenantId, actorId, placeId, request, cancellationToken);
+            return result == PlaceResult.Success ? Results.NoContent() : ToError(result);
+        }).RequireAuthorization()
+            .WithName("SetCityProvince").WithTags("Places").Produces(204)
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(429).ProducesProblem(503);
+
         app.MapPost("/places/{placeId:guid}/merge", async (Guid placeId, MergePlaceRequest request, HttpContext context, PlaceService service,
             DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
         {
@@ -157,6 +209,7 @@ public static class PlaceEndpoints
         PlaceResult.NotFound => ApiErrors.Problem(StatusCodes.Status404NotFound, ApiErrors.NotFound),
         PlaceResult.Duplicate => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.DuplicateName),
         PlaceResult.Conflict => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.ConcurrencyConflict),
+        PlaceResult.InUse => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.ProvinceInUse),
         _ => ApiErrors.Problem(StatusCodes.Status500InternalServerError, ApiErrors.Unexpected)
     };
 }

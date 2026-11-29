@@ -439,6 +439,7 @@ function WarehouseCities({ admin, warehouse, onSaved }: { admin: AdminApi; wareh
     onSaved()
     served.reload()
   })
+  const provinces = useLoad(useCallback(() => admin.provinces(), [admin]))
   const [chosen, setChosen] = useState<Set<string> | null>(null)
   const ofOthers = new Map((served.data ?? []).filter((c) => c.warehouseId !== warehouse.id).map((c) => [c.cityId, c.warehouseName]))
   const current = chosen ?? new Set((served.data ?? []).filter((c) => c.warehouseId === warehouse.id).map((c) => c.cityId))
@@ -455,6 +456,20 @@ function WarehouseCities({ admin, warehouse, onSaved }: { admin: AdminApi; wareh
       <h4 className="font-semibold">{t('web.orders.citiesOf', { name: warehouse.name })}</h4>
       <p className="text-slate-600">{t('web.orders.citiesHint')}</p>
       {(cities.error ?? served.error ?? action.error) && <p role="alert" className="text-red-700">{cities.error ?? served.error ?? action.error}</p>}
+      {(provinces.data ?? []).length > 0 && (
+        <label className="flex items-center gap-2">
+          {t('web.orders.tickProvince')}
+          <select aria-label={t('web.orders.tickProvince')} className="rounded border px-2 py-1" value="" onChange={(e) => {
+            const wanted = (cities.data ?? []).filter((c) => c.provinceId === e.target.value).map((c) => c.id)
+            if (wanted.length > 0) setChosen(new Set([...current, ...wanted]))
+          }}>
+            <option value="">—</option>
+            {(provinces.data ?? []).map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+        </label>
+      )}
       <div className="flex flex-wrap gap-3">
         {(cities.data ?? []).map((c) => (
           <label key={c.id} className="flex items-center gap-1">

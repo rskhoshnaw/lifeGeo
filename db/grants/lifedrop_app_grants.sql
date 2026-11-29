@@ -78,3 +78,5 @@ GRANT SELECT, INSERT, UPDATE ON stock_transfer_items TO lifedrop_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON city_warehouses TO lifedrop_app;
 -- Step 5.76: sales targets per city (set, changed and cleared).
 GRANT SELECT, INSERT, UPDATE, DELETE ON city_targets TO lifedrop_app;
+-- Step 5.78: provinces (created, renamed, deleted when empty); the link of a city to its province is a column of places (UPDATE already granted).
+GRANT SELECT, INSERT, UPDATE, DELETE ON provinces TO lifedrop_app;
