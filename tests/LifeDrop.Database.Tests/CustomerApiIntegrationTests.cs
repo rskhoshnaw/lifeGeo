@@ -6572,6 +6572,48 @@ public class CustomerApiIntegrationTests
         Assert.Equal(keep.ToString(), await Sql($"SELECT place_id FROM customers WHERE id = '{cSame}'"));
     }
 
+    // Plan step 5.80: a city can be created with its province at once; nothing else can carry one and the province must exist in the company.
+    [SkippableFact]
+    public async Task Places_ACityIsCreatedWithItsProvinceAndNothingElseCanCarryOne()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), t2 = Guid.NewGuid(), manager = Guid.NewGuid(), otherProvince = Guid.NewGuid(), city = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1'), (@t2, 'T2', 'T2');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1);
+                INSERT INTO user_roles (tenant_id, user_id, role_id) SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager';
+                SELECT set_config('app.current_tenant', @t2::text, false);
+                INSERT INTO provinces (id, tenant_id, name) VALUES (@op, @t2, 'Other company province');
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO places (id, tenant_id, kind, name) VALUES (@city, @t1, 'city', 'Existing city');", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("t2", t2), ("m", manager), ("op", otherProvince), ("city", city) }) cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, manager, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        var province = (await (await client.PostAsJsonAsync("/provinces", new { Name = "Kurdistan" })).Content.ReadFromJsonAsync<CreatedResponseDto>())!.Id;
+
+        Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/places", new { ParentId = (Guid?)null, Kind = "city", Name = "Koya", ProvinceId = province })).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/places", new { ParentId = (Guid?)null, Kind = "city", Name = "Without province" })).StatusCode);
+        var cities = (await client.GetFromJsonAsync<List<LifeDrop.Application.Places.PlaceDto>>("/places?kind=city"))!;
+        Assert.Equal("Kurdistan", cities.Single(c => c.Name == "Koya").ProvinceName);
+        Assert.Null(cities.Single(c => c.Name == "Without province").ProvinceId);
+        // not for a neighbourhood, not a province that is missing or belongs to another company; nothing is created then
+        await AssertProblemAsync(await client.PostAsJsonAsync("/places", new { ParentId = city, Kind = "neighbourhood", Name = "Hood", ProvinceId = province }), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await client.PostAsJsonAsync("/places", new { ParentId = (Guid?)null, Kind = "city", Name = "Elsewhere", ProvinceId = otherProvince }), HttpStatusCode.NotFound, "NOT_FOUND");
+        await AssertProblemAsync(await client.PostAsJsonAsync("/places", new { ParentId = (Guid?)null, Kind = "city", Name = "Nowhere", ProvinceId = Guid.NewGuid() }), HttpStatusCode.NotFound, "NOT_FOUND");
+        Assert.Equal(3, (await client.GetFromJsonAsync<List<LifeDrop.Application.Places.PlaceDto>>("/places?kind=city"))!.Count);
+    }
+
     [SkippableFact]
     public async Task Provinces_GroupCitiesWithoutChangingThePlacesTreeAndTheSalesReportGroupsByProvince()
     {

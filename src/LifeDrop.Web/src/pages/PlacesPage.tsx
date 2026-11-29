@@ -292,6 +292,8 @@ function NewPlaceForm({ admin, parent, onCreated }: { admin: AdminApi; parent: P
   const kinds = childKinds[parent?.kind ?? 'root']
   const [kind, setKind] = useState<PlaceKind | null>(null)
   const [fields, setFields] = useState<NameFields>(emptyFields)
+  const [provinceId, setProvinceId] = useState('')
+  const provinces = useLoad(useCallback(() => (parent ? Promise.resolve([]) : admin.provinces()), [admin, parent]))   // a province is chosen only when adding a city
   const chosen = kind && kinds.includes(kind) ? kind : kinds[0]
   if (!chosen) return null
 
@@ -299,8 +301,9 @@ function NewPlaceForm({ admin, parent, onCreated }: { admin: AdminApi; parent: P
     e.preventDefault()
     if (!fields.name.trim()) return
     void action.run(async () => {
-      await admin.createPlace(parent?.id ?? null, chosen!, toNames(fields))
+      await admin.createPlace(parent?.id ?? null, chosen!, toNames(fields), provinceId || undefined)
       setFields(emptyFields)
+      setProvinceId('')
     })
   }
 
@@ -324,6 +327,16 @@ function NewPlaceForm({ admin, parent, onCreated }: { admin: AdminApi; parent: P
       {input('web.places.nameCkb', 'nameCkb')}
       {input('web.places.nameAr', 'nameAr')}
       {input('web.places.nameEn', 'nameEn')}
+      {!parent && (provinces.data ?? []).length > 0 && (
+        <select aria-label={t('web.places.newCityProvince')} className="rounded border px-2 py-1" value={provinceId} onChange={(e) => setProvinceId(e.target.value)}>
+          <option value="">{t('web.places.newCityNoProvince')}</option>
+          {(provinces.data ?? []).map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      )}
       <button type="submit" className="rounded border px-3 py-1" disabled={action.busy || !fields.name.trim()}>
         {t('web.places.add')}
       </button>

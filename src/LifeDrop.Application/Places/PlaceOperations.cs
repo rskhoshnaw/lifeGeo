@@ -25,7 +25,8 @@ public sealed record SetCityProvinceRequest(Guid? ProvinceId);
 
 // ParentId: null for a city, otherwise the place above (neighbourhood: a city, street: a neighbourhood, alley: a street
 // or a neighbourhood).
-public sealed record CreatePlaceRequest(Guid? ParentId, string Kind, string Name, string? NameCkb = null, string? NameAr = null, string? NameEn = null);
+// ProvinceId (plan step 5.80): only for a city, the province it belongs to from the start.
+public sealed record CreatePlaceRequest(Guid? ParentId, string Kind, string Name, string? NameCkb = null, string? NameAr = null, string? NameEn = null, Guid? ProvinceId = null);
 
 // Status: active | inactive. ParentId: when given and different, the place moves there (same kind rules as above).
 public sealed record UpdatePlaceRequest(string Name, string? NameCkb, string? NameAr, string? NameEn, string Status, Guid? ParentId = null);
@@ -99,7 +100,8 @@ public sealed class PlaceService(IPlaceStore store, IPermissionStore permissions
         var permission = request.Kind == "city" ? PermissionKeys.PlacesManage : PermissionKeys.CustomersWrite;
         if (!await AllowedAsync(tenantId, actorId, permission, cancellationToken)) return (PlaceResult.Forbidden, Guid.Empty);
         if (!IsName(request.Name) || !AreNames(request.NameCkb, request.NameAr, request.NameEn) ||
-            (request.Kind == "city") != (request.ParentId is null) || request.ParentId == Guid.Empty)
+            (request.Kind == "city") != (request.ParentId is null) || request.ParentId == Guid.Empty ||
+            request.ProvinceId == Guid.Empty || (request.ProvinceId is not null && request.Kind != "city"))
             return (PlaceResult.InvalidData, Guid.Empty);
 
         var id = Guid.NewGuid();
