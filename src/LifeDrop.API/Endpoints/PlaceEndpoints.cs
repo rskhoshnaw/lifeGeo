@@ -210,6 +210,11 @@ public static class PlaceEndpoints
         PlaceResult.Duplicate => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.DuplicateName),
         PlaceResult.Conflict => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.ConcurrencyConflict),
         PlaceResult.InUse => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.ProvinceInUse),
+        PlaceResult.BlockedWarehouse => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.PlaceMergeBlockedWarehouse),
+        PlaceResult.BlockedPrices => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.PlaceMergeBlockedPrices),
+        PlaceResult.BlockedTargets => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.PlaceMergeBlockedTargets),
+        PlaceResult.BlockedPriceVisibility => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.PlaceMergeBlockedPriceVisibility),
+        PlaceResult.BlockedProvince => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.PlaceMergeBlockedProvince),
         _ => ApiErrors.Problem(StatusCodes.Status500InternalServerError, ApiErrors.Unexpected)
     };
 }

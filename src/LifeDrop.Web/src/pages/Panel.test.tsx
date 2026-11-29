@@ -1105,7 +1105,7 @@ describe('panel management screens', () => {
   })
 
   it('browses the places tree and adds, renames, moves, merges and deactivates without approval', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
     const manager2: Me = { id: 'm', email: 'm@t1', roles: ['SalesManager'], permissions: ['customers.read', 'places.manage'] }
     const none = { nameCkb: null, nameAr: null, nameEn: null }
     const erbil = place('ci', 'city', 'Erbil', null, 'active', null, 2)
@@ -1129,6 +1129,7 @@ describe('panel management screens', () => {
     expect(screen.queryByRole('combobox', { name: 'Move Duhok to' })).not.toBeInTheDocument()
     await user.selectOptions(screen.getByRole('combobox', { name: 'Merge Duhok into' }), 'ci')
     await user.click(screen.getByRole('button', { name: 'Merge Duhok' }))
+    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('AND its settings'))   // a city hands over its warehouse, prices, targets, visitor cities and province
 
     // Below a city: neighbourhoods, and the form adds one under it
     await user.click(screen.getByRole('button', { name: 'Open Erbil' }))

@@ -55,7 +55,7 @@ export function PlacesPage({ admin }: { admin: AdminApi }) {
 
   function merge(place: Place) {
     const target = items.find((p) => p.id === mergeInto[place.id])
-    if (!target || !window.confirm(t('web.places.mergeConfirm', { name: place.name, target: target.name }))) return
+    if (!target || !window.confirm(t(place.kind === 'city' ? 'web.places.mergeConfirmCity' : 'web.places.mergeConfirm', { name: place.name, target: target.name }))) return
     void action.run(() => admin.mergePlace(place.id, target.id))
   }
 

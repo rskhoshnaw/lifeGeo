@@ -12694,5 +12694,41 @@
   "ckb": "ئەم هەژمارە یان کۆمپانیایە ڕاگیراوە. پەیوەندی بە بەڕێوەبەرەکەتەوە بکە.",
   "ar": "هذا الحساب أو الشركة متوقف. تواصل مع مديرك.",
   "fa": "این حساب یا شرکت غیرفعال است. با مدیرتان تماس بگیرید."
+ },
+ "web.error.placeMergeBlockedWarehouse": {
+  "en": "Cannot merge: the two cities use different warehouses. Give both the same warehouse first, then merge.",
+  "ckb": "ناتوانرێت تێکەڵ بکرێن: دوو شارەکە کۆگای جیاواز بەکاردەهێنن. سەرەتا هەردووکیان بکە بە یەک کۆگا، پاشان تێکەڵیان بکە.",
+  "ar": "لا يمكن الدمج: المدينتان تستخدمان مستودعين مختلفين. وحّد المستودع أولاً ثم ادمج.",
+  "fa": "ادغام ممکن نیست: دو شهر انبار متفاوت دارند. ابتدا انبار هر دو را یکی کنید، بعد ادغام کنید."
+ },
+ "web.error.placeMergeBlockedPrices": {
+  "en": "Cannot merge: both cities have prices for the same period. Fix the dates of one of them first.",
+  "ckb": "ناتوانرێت تێکەڵ بکرێن: هەردوو شار لە هەمان ماوەدا نرخیان هەیە. سەرەتا بەرواری یەکێکیان ڕاست بکەرەوە.",
+  "ar": "لا يمكن الدمج: للمدينتين أسعار لنفس الفترة. عدّل تواريخ إحداهما أولاً.",
+  "fa": "ادغام ممکن نیست: هر دو شهر برای یک بازه قیمت دارند. ابتدا تاریخ‌های یکی را اصلاح کنید."
+ },
+ "web.error.placeMergeBlockedTargets": {
+  "en": "Cannot merge: both cities have a target for the same product and month. Remove one of them first.",
+  "ckb": "ناتوانرێت تێکەڵ بکرێن: هەردوو شار ئامانجیان بۆ هەمان بەرهەم و مانگ هەیە. سەرەتا یەکێکیان لابە.",
+  "ar": "لا يمكن الدمج: للمدينتين هدف لنفس المنتج والشهر. احذف أحدهما أولاً.",
+  "fa": "ادغام ممکن نیست: هر دو شهر برای یک محصول و ماه هدف دارند. ابتدا یکی را حذف کنید."
+ },
+ "web.error.placeMergeBlockedPriceVisibility": {
+  "en": "Cannot merge: one city hides prices from its customers and the other does not. Make both the same first.",
+  "ckb": "ناتوانرێت تێکەڵ بکرێن: یەکێک لە شارەکان نرخ لە کڕیارەکانی دەشارێتەوە و ئەوی دیکە نا. سەرەتا هەردووکیان وەک یەک بکە.",
+  "ar": "لا يمكن الدمج: إحدى المدينتين تخفي الأسعار عن عملائها والأخرى لا. وحّد الإعداد أولاً.",
+  "fa": "ادغام ممکن نیست: یکی از شهرها قیمت را از مشتریان پنهان می‌کند و دیگری نه. ابتدا هر دو را یکسان کنید."
+ },
+ "web.error.placeMergeBlockedProvince": {
+  "en": "Cannot merge: the two cities are in different provinces. Move them to the same province first.",
+  "ckb": "ناتوانرێت تێکەڵ بکرێن: دوو شارەکە لە پارێزگای جیاوازن. سەرەتا بیانخە ناو یەک پارێزگا.",
+  "ar": "لا يمكن الدمج: المدينتان في محافظتين مختلفتين. انقلهما إلى المحافظة نفسها أولاً.",
+  "fa": "ادغام ممکن نیست: دو شهر در استان‌های متفاوت‌اند. ابتدا آن‌ها را به یک استان ببرید."
+ },
+ "web.places.mergeConfirmCity": {
+  "en": "Merge {name} into {target}? Customers, everything below {name} AND its settings (warehouse, prices, targets, visitor cities, province) move to {target}, and {name} is retired.",
+  "ckb": "{name} تێکەڵ بکرێت لەگەڵ {target}؟ کڕیارەکان، هەموو ئەوەی لە ژێر {name}ە و ڕێکخستنەکانی (کۆگا، نرخ، ئامانج، شارەکانی ڤیزیتەر، پارێزگا) دەگوازرێنەوە بۆ {target} و {name} ڕادەگیرێت.",
+  "ar": "دمج {name} في {target}؟ سينتقل العملاء وكل ما تحت {name} وإعداداتها (المستودع، الأسعار، الأهداف، مدن الزائرين، المحافظة) إلى {target} ويتوقف {name}.",
+  "fa": "{name} در {target} ادغام شود؟ مشتریان، هر چه زیر {name} است و تنظیمات آن (انبار، قیمت‌ها، هدف‌ها، شهرهای ویزیتور، استان) به {target} منتقل می‌شود و {name} کنار گذاشته می‌شود."
  }
 }
