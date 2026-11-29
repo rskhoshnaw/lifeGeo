@@ -16,7 +16,8 @@ describe('sales per warehouse and per city (step 5.74)', () => {
       total: row(null, null, 3, 1, 3500, 1, 250),
     })
     const salesReport = vi.fn().mockImplementation(async (_from: string, _to: string, by: 'warehouse' | 'city' | 'province') => report(by === 'province' ? 'city' : by))
-    const admin = { salesReport } as unknown as AdminApi
+    const places = vi.fn().mockResolvedValue([{ id: 'p1', provinceName: 'Kurdistan' }])
+    const admin = { salesReport, places } as unknown as AdminApi
     const user = userEvent.setup()
     render(<SalesByPlace admin={admin} filter={{ from: '2026-10-01', to: '2026-10-05', regionId: '', teamId: '', customerType: 'Pharmacy' }} />)
     expect(await screen.findByText('Erbil warehouse')).toBeInTheDocument()
@@ -26,6 +27,7 @@ describe('sales per warehouse and per city (step 5.74)', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Sales by' }), 'city')
     expect(await screen.findByText('(none)')).toBeInTheDocument()                                          // a customer without a city
     expect(salesReport).toHaveBeenLastCalledWith('2026-10-01', '2026-10-05', 'city', '', '', 'Pharmacy')
+    expect(await screen.findByText('· Kurdistan')).toBeInTheDocument()                                   // step 5.84: the province next to the city
     await user.selectOptions(screen.getByRole('combobox', { name: 'Sales by' }), 'province')                 // step 5.78: by the province of the customer's city
     await vi.waitFor(() => expect(salesReport).toHaveBeenLastCalledWith('2026-10-01', '2026-10-05', 'province', '', '', 'Pharmacy'))
   })

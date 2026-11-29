@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { AdminApi, customerTypes, doctorClasses, doctorSpecialties, type CustomerFilters, type UserSummary } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
 import { PlaceCascade } from './PlaceCascade.tsx'
+import { useLoad } from './useLoad.ts'
 
 const typeKey = (type: string) => (type === 'MedicalAssistant' ? 'medical_assistant' : type.toLowerCase())
 
@@ -9,6 +10,7 @@ const typeKey = (type: string) => (type === 'MedicalAssistant' ? 'medical_assist
 // Every change is sent up at once, so the list follows the filters; `users` may be empty (a caller who cannot list users has no owner filters).
 export function CustomerFilterBar({ admin, users, filters, onChange }: { admin: AdminApi; users: UserSummary[]; filters: CustomerFilters; onChange: (filters: CustomerFilters) => void }) {
   const [path, setPath] = useState<string[]>([])
+  const provinces = useLoad(useCallback(() => admin.provinces().catch(() => []), [admin])).data ?? []   // a caller who cannot read them simply has no province filter
   const set = (patch: Partial<CustomerFilters>) => onChange({ ...filters, ...patch })
   const yesNo = (name: 'hasLocation' | 'dealer' | 'cooperates', any: TextKey) => (
     <select aria-label={t(any)} className="rounded border px-2 py-1" value={filters[name] ?? ''} onChange={(e) => set({ [name]: e.target.value as 'yes' | 'no' | '' })}>
@@ -47,6 +49,14 @@ export function CustomerFilterBar({ admin, users, filters, onChange }: { admin: 
             <option key={x} value={x}>{t(`app.type.${typeKey(x)}` as TextKey)}</option>
           ))}
         </select>
+        {provinces.length > 0 && (
+          <select aria-label={t('web.customers.allProvinces')} className="rounded border px-2 py-1" value={filters.provinceId ?? ''} onChange={(e) => set({ provinceId: e.target.value })}>
+            <option value="">{t('web.customers.allProvinces')}</option>
+            {provinces.map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+        )}
         {users.length > 0 && userSelect('ownerId', 'web.customers.allOwners')}
         {users.length > 0 && userSelect('createdBy', 'web.customers.allCreators')}
         <label className="flex items-center gap-1">

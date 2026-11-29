@@ -34,6 +34,7 @@ export function PlacesPage({ admin }: { admin: AdminApi }) {
   const parentOfCurrent = trail.length >= 2 ? trail[trail.length - 2]!.id : null
   const siblings = useLoad(useCallback(() => (current ? admin.places(parentOfCurrent) : Promise.resolve([] as Place[])), [admin, current, parentOfCurrent]))
   const action = useAction(places.reload)
+  const provinceList = useLoad(useCallback(() => (current ? Promise.resolve([]) : admin.provinces()), [admin, current])).data ?? []   // only the list of cities has the province choice
   const [editing, setEditing] = useState<{ id: string; fields: NameFields } | null>(null)
   const [mergeInto, setMergeInto] = useState<Record<string, string>>({})
   const [moveTo, setMoveTo] = useState<Record<string, string>>({})
@@ -222,6 +223,22 @@ export function PlacesPage({ admin }: { admin: AdminApi }) {
                         >
                           {t(next === 'active' ? 'web.places.activate' : 'web.places.deactivate')}
                         </button>
+                        {place.kind === 'city' && provinceList.length > 0 && (
+                          <select
+                            aria-label={`${t('web.places.provinceOf')} ${place.name}`}
+                            className="rounded border px-2 py-1"
+                            value={place.provinceId ?? ''}
+                            disabled={action.busy}
+                            onChange={(e) => void action.run(() => admin.setCityProvince(place.id, e.target.value || null))}
+                          >
+                            <option value="">{t('web.places.newCityNoProvince')}</option>
+                            {provinceList.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.name}
+                              </option>
+                            ))}
+                          </select>
+                        )}
                         {place.kind === 'city' && (
                           <label className="inline-flex items-center gap-1">
                             <input type="checkbox" checked={!!place.hidePrices} disabled={action.busy} onChange={(e) => void action.run(() => admin.setCityHidePrices(place.id, e.target.checked))} />
@@ -328,8 +345,8 @@ function NewPlaceForm({ admin, parent, onCreated }: { admin: AdminApi; parent: P
       {input('web.places.nameAr', 'nameAr')}
       {input('web.places.nameEn', 'nameEn')}
       {!parent && (provinces.data ?? []).length > 0 && (
-        <select aria-label={t('web.places.newCityProvince')} className="rounded border px-2 py-1" value={provinceId} onChange={(e) => setProvinceId(e.target.value)}>
-          <option value="">{t('web.places.newCityNoProvince')}</option>
+        <select aria-label={t('web.places.newCityProvince')} required className="rounded border px-2 py-1" value={provinceId} onChange={(e) => setProvinceId(e.target.value)}>
+          <option value="">{t('web.places.chooseProvince')}</option>
           {(provinces.data ?? []).map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -337,7 +354,7 @@ function NewPlaceForm({ admin, parent, onCreated }: { admin: AdminApi; parent: P
           ))}
         </select>
       )}
-      <button type="submit" className="rounded border px-3 py-1" disabled={action.busy || !fields.name.trim()}>
+      <button type="submit" className="rounded border px-3 py-1" disabled={action.busy || !fields.name.trim() || (!parent && (provinces.data ?? []).length > 0 && !provinceId)}>
         {t('web.places.add')}
       </button>
     </form>

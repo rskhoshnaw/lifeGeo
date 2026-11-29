@@ -11,6 +11,7 @@ export function SalesByPlace({ admin, filter }: { admin: AdminApi; filter: { fro
   const [by, setBy] = useState<'warehouse' | 'city' | 'province'>('warehouse')
   const [report, setReport] = useState<SalesReport | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [provinceOfCity, setProvinceOfCity] = useState<Record<string, string>>({})   // step 5.84: the rows by city say which province the city is in
   useEffect(() => {
     let active = true
     admin.salesReport(filter.from, filter.to, by, filter.regionId, filter.teamId, filter.customerType).then(
@@ -21,6 +22,18 @@ export function SalesByPlace({ admin, filter }: { admin: AdminApi; filter: { fro
       active = false
     }
   }, [admin, by, filter.from, filter.to, filter.regionId, filter.teamId, filter.customerType])
+
+  useEffect(() => {
+    if (by !== 'city') return
+    let active = true
+    admin.places(null).then(
+      (cities) => active && setProvinceOfCity(Object.fromEntries(cities.filter((c) => c.provinceName).map((c) => [c.id, c.provinceName!]))),
+      () => undefined,   // without it the rows simply show no province
+    )
+    return () => {
+      active = false
+    }
+  }, [admin, by])
 
   const name = (r: SalesRow) => r.name ?? t('web.reports.noPlace')
   const download = () => {
@@ -63,7 +76,7 @@ export function SalesByPlace({ admin, filter }: { admin: AdminApi; filter: { fro
               const last = i === report.rows.length
               return (
                 <tr key={last ? 'total' : (r.id ?? 'none')} className={`border-b ${last ? 'font-semibold' : ''}`}>
-                  <td className="py-2">{last ? t('web.reports.total') : name(r)}</td>
+                  <td className="py-2">{last ? t('web.reports.total') : name(r)}{!last && by === 'city' && r.id && provinceOfCity[r.id] && <span className="ms-2 text-slate-500">· {provinceOfCity[r.id]}</span>}</td>
                   <td>
                     {r.orders} {money(r.orderTotals)}
                   </td>

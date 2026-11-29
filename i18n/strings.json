@@ -2358,10 +2358,10 @@
   "fa": "هنوز چیزی اینجا نیست. در پایین نامی اضافه کنید یا فایل CSV را وارد کنید."
  },
  "web.places.importHelp": {
-  "en": "CSV with the columns kind, city, neighbourhood, street, name, name_ckb, name_ar, name_en (and status or active). An exported file can be imported again. Existing names are skipped.",
-  "ckb": "CSV بە ستوونەکانی kind, city, neighbourhood, street, name, name_ckb, name_ar, name_en (و status یان active). فایلی هەناردەکراو دەتوانرێت دووبارە هاوردە بکرێتەوە. ناوە هەبووەکان تێدەپەڕێنرێن.",
-  "ar": "ملف CSV بالأعمدة kind وcity وneighbourhood وstreet وname وname_ckb وname_ar وname_en (وstatus أو active). يمكن استيراد الملف المُصدَّر مرة أخرى. تُتجاهل الأسماء الموجودة.",
-  "fa": "فایل CSV با ستون‌های kind, city, neighbourhood, street, name, name_ckb, name_ar, name_en (و status یا active). فایل خروجی را می‌توان دوباره وارد کرد. نام‌های موجود نادیده گرفته می‌شود."
+  "en": "CSV with the columns kind, city, neighbourhood, street, name, name_ckb, name_ar, name_en (and status or active; province for a new city, created if it does not exist yet). An exported file can be imported again. Existing names are skipped.",
+  "ckb": "CSV بە ستوونەکانی kind, city, neighbourhood, street, name, name_ckb, name_ar, name_en (و status یان active؛ province بۆ شاری نوێ، ئەگەر نەبوو دروست دەکرێت). فایلی هەناردەکراو دەتوانرێت دووبارە هاوردە بکرێتەوە. ناوە هەبووەکان تێدەپەڕێنرێن.",
+  "ar": "ملف CSV بالأعمدة kind وcity وneighbourhood وstreet وname وname_ckb وname_ar وname_en (وstatus أو active؛ وprovince للمدينة الجديدة، وتُنشأ إن لم تكن موجودة). يمكن استيراد الملف المُصدَّر مرة أخرى. تُتجاهل الأسماء الموجودة.",
+  "fa": "فایل CSV با ستون‌های kind, city, neighbourhood, street, name, name_ckb, name_ar, name_en (و status یا active؛ و province برای شهر جدید، اگر نبود ساخته می‌شود). فایل خروجی را می‌توان دوباره وارد کرد. نام‌های موجود نادیده گرفته می‌شود."
  },
  "web.places.importResult": {
   "en": "Imported: {created} new, {skipped} already existed.",
@@ -12742,5 +12742,23 @@
   "ckb": "بێ پارێزگا",
   "ar": "بدون محافظة",
   "fa": "بدون استان"
+ },
+ "web.places.provinceOf": {
+  "en": "Province of",
+  "ckb": "پارێزگای",
+  "ar": "محافظة",
+  "fa": "استان"
+ },
+ "web.places.chooseProvince": {
+  "en": "Choose the province",
+  "ckb": "پارێزگا هەڵبژێرە",
+  "ar": "اختر المحافظة",
+  "fa": "استان را انتخاب کنید"
+ },
+ "web.customers.allProvinces": {
+  "en": "All provinces",
+  "ckb": "هەموو پارێزگاکان",
+  "ar": "كل المحافظات",
+  "fa": "همهٔ استان‌ها"
  }
 }

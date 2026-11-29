@@ -100,6 +100,7 @@ export interface Customer {
 export interface CustomerFilters {
   type?: string
   placeId?: string
+  provinceId?: string
   ownerId?: string
   createdBy?: string
   createdFrom?: string
@@ -118,6 +119,7 @@ export function customerFilterQuery(filters: CustomerFilters = {}): string {
   const yesNo = (name: string, value: string | undefined) => value && parts.push(`${name}=${value === 'yes'}`)
   add('type', filters.type)
   add('placeId', filters.placeId)
+  add('provinceId', filters.provinceId)
   add('ownerId', filters.ownerId)
   add('createdBy', filters.createdBy)
   add('createdFrom', filters.createdFrom)
@@ -189,6 +191,7 @@ export interface ImportRow {
   nameAr: string | null
   nameEn: string | null
   active: boolean
+  province?: string | null
 }
 
 export interface ImportSummary {

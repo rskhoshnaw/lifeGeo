@@ -44,7 +44,7 @@ export function placesFromCsv(text: string): ImportRow[] {
   const [header, ...records] = parseCsv(text)
   if (!header) return []
   const index = (name: string) => header.findIndex((h) => h.trim().toLowerCase() === name)
-  const columns = Object.fromEntries(['kind', 'city', 'neighbourhood', 'street', 'name', 'name_ckb', 'name_ar', 'name_en', 'status', 'active'].map((n) => [n, index(n)]))
+  const columns = Object.fromEntries(['kind', 'city', 'neighbourhood', 'street', 'name', 'name_ckb', 'name_ar', 'name_en', 'status', 'active', 'province'].map((n) => [n, index(n)]))
   const cell = (record: string[], name: string) => {
     const at = columns[name]!
     const value = at < 0 ? '' : (record[at] ?? '').trim()
@@ -73,6 +73,7 @@ export function placesFromCsv(text: string): ImportRow[] {
       nameCkb: cell(record, 'name_ckb') || null,
       nameAr: cell(record, 'name_ar') || null,
       nameEn: cell(record, 'name_en') || null,
+      province: kind === 'city' ? cell(record, 'province') || null : null,
       active: cell(record, 'status').toLowerCase() !== 'inactive' && cell(record, 'active').toLowerCase() !== 'no',
     })
   }

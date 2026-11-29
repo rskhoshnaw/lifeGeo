@@ -38,13 +38,13 @@ public sealed record MergePlaceRequest(Guid IntoPlaceId);
 // One row of an import file. City is needed for every kind except a city (where it is ignored), Neighbourhood for a street and an
 // alley, Street is optional for an alley. Missing places above are created. Existing places are skipped, never overwritten.
 public sealed record ImportPlaceRow(string Kind, string Name, string? City = null, string? Neighbourhood = null, string? Street = null,
-    string? NameCkb = null, string? NameAr = null, string? NameEn = null, bool Active = true);
+    string? NameCkb = null, string? NameAr = null, string? NameEn = null, bool Active = true, string? Province = null);   // Province (step 5.82): only read for a NEW city; a province with that name that does not exist is created
 public sealed record ImportPlacesRequest(IReadOnlyList<ImportPlaceRow> Rows);
 public sealed record ImportPlacesResult(int Created, int Skipped);
 
 // One line of the export for other projects: stable id, parent id and the names of the whole path.
 public sealed record PlaceExportRow(Guid Id, Guid? ParentId, string Kind, string City, string? Neighbourhood, string? Street, string Name,
-    string? NameCkb, string? NameAr, string? NameEn, string Status);
+    string? NameCkb, string? NameAr, string? NameEn, string Status, string? Province = null);
 
 // Plan step 5.79: a city merge moves the settings of the city to the kept one; it is refused, with nothing changed, when both cities have their own and they do not fit together:
 // Blocked* = the two cities have different warehouses / prices that overlap in time / a target for the same product and month / a different "hide prices" setting / different provinces.
@@ -179,7 +179,7 @@ public sealed class PlaceService(IPlaceStore store, IPermissionStore permissions
 
     public static bool IsValidImportRow(ImportPlaceRow? row)
     {
-        if (row is null || !IsKind(row.Kind) || !IsName(row.Name) || !AreNames(row.NameCkb, row.NameAr, row.NameEn, row.City, row.Neighbourhood, row.Street)) return false;
+        if (row is null || !IsKind(row.Kind) || !IsName(row.Name) || !AreNames(row.NameCkb, row.NameAr, row.NameEn, row.City, row.Neighbourhood, row.Street, row.Province)) return false;
         var city = !string.IsNullOrWhiteSpace(row.City);
         var neighbourhood = !string.IsNullOrWhiteSpace(row.Neighbourhood);
         var street = !string.IsNullOrWhiteSpace(row.Street);
@@ -214,7 +214,7 @@ public sealed class PlaceService(IPlaceStore store, IPermissionStore permissions
 // status, so an exported file can be edited and imported again.
 public static class PlaceExport
 {
-    public const string CsvHeader = "id,parent_id,kind,city,neighbourhood,street,name,name_ckb,name_ar,name_en,status";
+    public const string CsvHeader = "id,parent_id,kind,city,neighbourhood,street,name,name_ckb,name_ar,name_en,status,province";
 
     public static IReadOnlyList<PlaceExportRow> Build(IReadOnlyList<PlaceDto> places)
     {
@@ -234,7 +234,7 @@ public static class PlaceExport
         return places
             .Select(p => new PlaceExportRow(p.Id, p.ParentId, p.Kind,
                 NameOf(p, "city") ?? "", p.Kind == "neighbourhood" ? null : NameOf(p, "neighbourhood"), p.Kind is "street" ? null : NameOf(p, "street"),
-                p.Name, p.NameCkb, p.NameAr, p.NameEn, p.Status))
+                p.Name, p.NameCkb, p.NameAr, p.NameEn, p.Status, p.Kind == "city" ? p.ProvinceName : null))
             .OrderBy(r => r.City, StringComparer.Ordinal).ThenBy(r => order[r.Kind]).ThenBy(r => r.Neighbourhood ?? "", StringComparer.Ordinal)
             .ThenBy(r => r.Street ?? "", StringComparer.Ordinal).ThenBy(r => r.Name, StringComparer.Ordinal).ThenBy(r => r.Id)
             .ToList();
@@ -246,7 +246,7 @@ public static class PlaceExport
         var text = new StringBuilder(CsvHeader).Append("\r\n");
         foreach (var r in rows)
             text.AppendJoin(',', Field(r.Id.ToString()), Field(r.ParentId?.ToString()), Field(r.Kind), Field(r.City), Field(r.Neighbourhood), Field(r.Street),
-                Field(r.Name), Field(r.NameCkb), Field(r.NameAr), Field(r.NameEn), Field(r.Status)).Append("\r\n");
+                Field(r.Name), Field(r.NameCkb), Field(r.NameAr), Field(r.NameEn), Field(r.Status), Field(r.Province)).Append("\r\n");
         return text.ToString();
     }
 

@@ -1128,8 +1128,12 @@ describe('panel management screens', () => {
 
     // A new city can get its province at once (step 5.80); below a city there is no such choice
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Koya')
+    expect(screen.getByRole('button', { name: 'Add place' })).toBeDisabled()   // with provinces defined, a city needs one
     await user.selectOptions(screen.getByRole('combobox', { name: 'Province of the new city' }), 'pv')
     await user.click(screen.getByRole('button', { name: 'Add place' }))
+
+    // The province of an existing city is changed in its row (step 5.81); a neighbourhood has no such choice
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Province of Duhok' }), 'pv')
 
     // Cities: duplicates are merged into the kept one (customers and everything below move along); a city cannot be moved
     expect(screen.queryByRole('combobox', { name: 'Move Duhok to' })).not.toBeInTheDocument()
@@ -1172,6 +1176,7 @@ describe('panel management screens', () => {
 
     expect(posts(calls)).toEqual([
       { method: 'POST', path: '/places', body: { parentId: null, kind: 'city', name: 'Koya', ...none, provinceId: 'pv' } },
+      { method: 'PUT', path: '/places/du/province', body: { provinceId: 'pv' } },
       { method: 'POST', path: '/places/du/merge', body: { intoPlaceId: 'ci' } },
       { method: 'POST', path: '/places', body: { parentId: 'ci', kind: 'neighbourhood', name: 'Nishtiman', ...none } },
       { method: 'POST', path: '/places', body: { parentId: 'an', kind: 'alley', name: 'Alley 9', ...none } },
@@ -1212,9 +1217,9 @@ describe('panel management screens', () => {
         path: '/places/import',
         body: {
           rows: [
-            { kind: 'city', name: 'Erbil', city: null, neighbourhood: null, street: null, nameCkb: 'هەولێر', nameAr: 'أربيل', nameEn: null, active: true },
-            { kind: 'street', name: 'Main, Street', city: 'Erbil', neighbourhood: 'Ankawa', street: null, nameCkb: null, nameAr: null, nameEn: null, active: false },
-            { kind: 'alley', name: '=A1', city: 'Erbil', neighbourhood: 'Ankawa', street: 'Main Street', nameCkb: null, nameAr: null, nameEn: null, active: true },
+            { kind: 'city', name: 'Erbil', city: null, neighbourhood: null, street: null, nameCkb: 'هەولێر', nameAr: 'أربيل', nameEn: null, province: null, active: true },
+            { kind: 'street', name: 'Main, Street', city: 'Erbil', neighbourhood: 'Ankawa', street: null, nameCkb: null, nameAr: null, nameEn: null, province: null, active: false },
+            { kind: 'alley', name: '=A1', city: 'Erbil', neighbourhood: 'Ankawa', street: 'Main Street', nameCkb: null, nameAr: null, nameEn: null, province: null, active: true },
           ],
         },
       },
