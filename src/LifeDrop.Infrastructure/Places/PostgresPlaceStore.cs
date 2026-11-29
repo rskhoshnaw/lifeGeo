@@ -285,6 +285,7 @@ public sealed class PostgresPlaceStore(NpgsqlDataSource dataSource) : IPlaceStor
         // Parents are created first (cities, then neighbourhoods, streets, alleys); every level is found by name below its parent.
         var rank = new Dictionary<string, int> { ["city"] = 0, ["neighbourhood"] = 1, ["street"] = 2, ["alley"] = 3 };
         var known = new Dictionary<string, Guid>();
+        var provinceIds = new Dictionary<string, Guid>();
         int created = 0, skipped = 0;
 
         async Task<(Guid Id, bool Created)> EnsureAsync(Guid? parentId, string kind, string name, ImportPlaceRow? names)
@@ -363,6 +364,28 @@ public sealed class PostgresPlaceStore(NpgsqlDataSource dataSource) : IPlaceStor
             var place = await EnsureAsync(parent, row.Kind, row.Name, row);
             if (place.Created) created++;
             else skipped++;
+            // The province of a city that is NEW in this file (an existing city is never overwritten); a province that does not exist yet is created.
+            if (place.Created && row.Kind == "city" && !string.IsNullOrWhiteSpace(row.Province))
+            {
+                var provinceName = row.Province.Trim();
+                if (!provinceIds.TryGetValue(provinceName.ToLowerInvariant(), out var provinceId))
+                {
+                    await using var province = new NpgsqlCommand("""
+                        INSERT INTO provinces (tenant_id, name, created_by) VALUES (@tenant, @name, @actor)
+                        ON CONFLICT (tenant_id, lower(btrim(name))) DO UPDATE SET name = provinces.name RETURNING id
+                        """, connection, transaction);
+                    province.Parameters.AddWithValue("tenant", tenantId.Value);
+                    province.Parameters.AddWithValue("name", provinceName);
+                    province.Parameters.AddWithValue("actor", actorId.Value);
+                    provinceId = (Guid)(await province.ExecuteScalarAsync(cancellationToken))!;
+                    provinceIds[provinceName.ToLowerInvariant()] = provinceId;
+                }
+                await using var setProvince = new NpgsqlCommand("UPDATE places SET province_id = @province WHERE tenant_id = @tenant AND id = @id", connection, transaction);
+                setProvince.Parameters.AddWithValue("province", provinceId);
+                setProvince.Parameters.AddWithValue("tenant", tenantId.Value);
+                setProvince.Parameters.AddWithValue("id", place.Id);
+                await setProvince.ExecuteNonQueryAsync(cancellationToken);
+            }
         }
 
         await AuditAsync(connection, transaction, tenantId, actorId, "places.imported", Guid.NewGuid().ToString(), cancellationToken);

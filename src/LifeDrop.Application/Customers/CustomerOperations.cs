@@ -164,15 +164,15 @@ public sealed class GetCustomer(ICustomerStore store)
 // Step 5.28: OwnerId (current owner), CreatedBy (who added it), CreatedFrom/CreatedTo (day added, Iraq time, both ends included), Specialty and CustomerClass (doctors),
 // HasLocation (true = has a position) and Dealer.
 public sealed record CustomerFilter(string? Type, Guid? PlaceId, bool? Cooperates, Guid? OwnerId = null, Guid? CreatedBy = null, DateOnly? CreatedFrom = null, DateOnly? CreatedTo = null,
-    string? Specialty = null, string? CustomerClass = null, bool? HasLocation = null, bool? Dealer = null)
+    string? Specialty = null, string? CustomerClass = null, bool? HasLocation = null, bool? Dealer = null, Guid? ProvinceId = null)   // ProvinceId (step 5.83): the customers of the cities of that province
 {
     public const int MaxTypeLength = 40;
     public bool IsEmpty => string.IsNullOrWhiteSpace(Type) && PlaceId is null && Cooperates is null && OwnerId is null && CreatedBy is null && CreatedFrom is null && CreatedTo is null
-        && string.IsNullOrWhiteSpace(Specialty) && string.IsNullOrWhiteSpace(CustomerClass) && HasLocation is null && Dealer is null;
+        && string.IsNullOrWhiteSpace(Specialty) && string.IsNullOrWhiteSpace(CustomerClass) && HasLocation is null && Dealer is null && ProvinceId is null;
 
     // The parts a client can get wrong: empty ids, an upside-down date range, a specialty or class that does not exist.
     public bool IsValid() =>
-        OwnerId != Guid.Empty && CreatedBy != Guid.Empty && (CreatedFrom is null || CreatedTo is null || CreatedFrom <= CreatedTo)
+        OwnerId != Guid.Empty && CreatedBy != Guid.Empty && ProvinceId != Guid.Empty && (CreatedFrom is null || CreatedTo is null || CreatedFrom <= CreatedTo)
         && (string.IsNullOrWhiteSpace(Specialty) || DoctorSpecialties.Keys.Contains(Specialty.Trim().ToLowerInvariant()))
         && (string.IsNullOrWhiteSpace(CustomerClass) || DoctorSpecialties.Classes.Contains(CustomerClass.Trim().ToUpperInvariant()));
 }

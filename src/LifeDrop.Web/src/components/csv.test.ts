@@ -41,9 +41,14 @@ describe('CSV', () => {
     expect(placesFromCsv(text).map((r) => [r.name, r.active])).toEqual([['Erbil, old', true], ['=Hood', false], ["'normal", true]])
   })
 
+  it('reads the province of a city row only (step 5.82)', () => {
+    const rows = placesFromCsv('kind,city,name,province\ncity,,Koya,Kurdistan\nneighbourhood,Koya,Hood,Kurdistan\ncity,,Plain,')
+    expect(rows.map((r) => [r.name, r.province])).toEqual([['Koya', 'Kurdistan'], ['Hood', null], ['Plain', null]])
+  })
+
   it('accepts a file with only some of the columns and refuses one without a header', () => {
     expect(placesFromCsv('kind,name\ncity,Zakho')).toEqual([
-      { kind: 'city', name: 'Zakho', city: null, neighbourhood: null, street: null, nameCkb: null, nameAr: null, nameEn: null, active: true },
+      { kind: 'city', name: 'Zakho', city: null, neighbourhood: null, street: null, nameCkb: null, nameAr: null, nameEn: null, province: null, active: true },
     ])
     expect(placesFromCsv('')).toEqual([])
     expect(placesFromCsv('name\nX')).toEqual([])

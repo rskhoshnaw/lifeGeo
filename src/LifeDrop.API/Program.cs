@@ -725,6 +725,7 @@ public partial class Program
             string? customerClass,
             bool? hasLocation,
             bool? dealer,
+            Guid? provinceId,
             HttpContext context, 
             LifeDrop.Application.Customers.ListCustomers listCustomers,
             LifeDrop.Application.Roles.IPermissionStore permissionStore,
@@ -747,7 +748,7 @@ public partial class Program
             if (archived == true && await permissionStore.GetAccessScopeAsync(new LifeDrop.Domain.Common.TenantId(tenantId), new LifeDrop.Domain.Common.UserId(actorId), "customers.approve", cancellationToken) is null)
                 return Results.Forbid();
 
-            var filter = new LifeDrop.Application.Customers.CustomerFilter(type, placeId, cooperates, ownerId, createdBy, createdFrom, createdTo, specialty, customerClass, hasLocation, dealer);
+            var filter = new LifeDrop.Application.Customers.CustomerFilter(type, placeId, cooperates, ownerId, createdBy, createdFrom, createdTo, specialty, customerClass, hasLocation, dealer, provinceId);
             var result = archived != true && !filter.IsEmpty
                 ? await listCustomers.FilterAsync(new LifeDrop.Domain.Common.TenantId(tenantId), readScope, limit, cursorCreatedAt, cursorId, q, filter, cancellationToken)
                 : archived != true && !string.IsNullOrWhiteSpace(q)

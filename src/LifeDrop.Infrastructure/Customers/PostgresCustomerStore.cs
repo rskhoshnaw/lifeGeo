@@ -162,6 +162,8 @@ public sealed class PostgresCustomerStore(NpgsqlDataSource dataSource) : ICustom
         if (!string.IsNullOrWhiteSpace(filter?.Type)) sql += "\nAND lower(type) = lower(@fType)";
         if (filter?.PlaceId is not null)
             sql += "\nAND place_id IN (WITH RECURSIVE below AS (SELECT id FROM places WHERE id = @fPlace UNION ALL SELECT p.id FROM places p JOIN below b ON p.parent_id = b.id) SELECT id FROM below)";
+        if (filter?.ProvinceId is not null)
+            sql += "\nAND place_id IN (WITH RECURSIVE below AS (SELECT id FROM places WHERE kind = 'city' AND province_id = @fProvince UNION ALL SELECT p.id FROM places p JOIN below b ON p.parent_id = b.id) SELECT id FROM below)";
         if (filter?.Cooperates is not null) sql += "\nAND cooperates = @fCooperates";
         if (filter?.OwnerId is not null) sql += "\nAND owner_user_id = @fOwner";
         if (filter?.CreatedBy is not null) sql += "\nAND created_by = @fCreatedBy";
@@ -184,6 +186,7 @@ public sealed class PostgresCustomerStore(NpgsqlDataSource dataSource) : ICustom
         AddScopeParameters(command, scope);
         if (!string.IsNullOrWhiteSpace(filter?.Type)) command.Parameters.AddWithValue("fType", filter!.Type!);
         if (filter?.PlaceId is { } placeFilter) command.Parameters.AddWithValue("fPlace", placeFilter);
+        if (filter?.ProvinceId is { } provinceFilter) command.Parameters.AddWithValue("fProvince", provinceFilter);
         if (filter?.Cooperates is { } cooperatesFilter) command.Parameters.Add(new NpgsqlParameter("fCooperates", NpgsqlTypes.NpgsqlDbType.Boolean) { Value = cooperatesFilter });
         if (filter?.OwnerId is { } ownerFilter) command.Parameters.AddWithValue("fOwner", ownerFilter);
         if (filter?.CreatedBy is { } createdByFilter) command.Parameters.AddWithValue("fCreatedBy", createdByFilter);

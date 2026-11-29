@@ -6614,6 +6614,101 @@ public class CustomerApiIntegrationTests
         Assert.Equal(3, (await client.GetFromJsonAsync<List<LifeDrop.Application.Places.PlaceDto>>("/places?kind=city"))!.Count);
     }
 
+    // Plan step 5.82: the places file has a province column: a NEW city gets its province (created when missing, found again whatever the case and spaces), an existing city is never overwritten, and the export carries it.
+    [SkippableFact]
+    public async Task Places_TheImportFileCarriesTheProvinceOfNewCitiesAndTheExportWritesItBack()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), manager = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1);
+                INSERT INTO user_roles (tenant_id, user_id, role_id) SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager';", conn);
+            cmd.Parameters.AddWithValue("t1", t1);
+            cmd.Parameters.AddWithValue("m", manager);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, manager, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/places/import", new
+        {
+            Rows = new object[]
+            {
+                new { Kind = "city", Name = "Koya", Province = "Kurdistan" },
+                new { Kind = "city", Name = "Soran", Province = "  kurdistan " },       // the same province, found again
+                new { Kind = "city", Name = "Basra", Province = "South" },
+                new { Kind = "city", Name = "Plain" },
+                new { Kind = "neighbourhood", Name = "Hood", City = "Koya", Province = "Ignored" }   // only a city carries one
+            }
+        })).StatusCode);
+        // an existing city is never overwritten
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/places/import", new { Rows = new object[] { new { Kind = "city", Name = "Koya", Province = "South" }, new { Kind = "city", Name = "Plain", Province = "South" } } })).StatusCode);
+
+        var provinces = (await client.GetFromJsonAsync<List<LifeDrop.Application.Places.ProvinceDto>>("/provinces"))!;
+        Assert.Equal(new[] { ("Kurdistan", 2), ("South", 1) }, provinces.OrderBy(p => p.Name).Select(p => (p.Name, p.CityCount)).ToArray());
+        var cities = (await client.GetFromJsonAsync<List<LifeDrop.Application.Places.PlaceDto>>("/places?kind=city"))!;
+        Assert.Equal(new[] { ("Basra", "South"), ("Koya", "Kurdistan"), ("Plain", null), ("Soran", "Kurdistan") }, cities.OrderBy(c => c.Name).Select(c => (c.Name, c.ProvinceName)).ToArray());
+
+        var csv = await client.GetStringAsync("/places/export?format=csv");
+        Assert.Contains("name_en,status,province", csv);
+        Assert.Contains(",Koya,,,,active,Kurdistan", csv);
+        Assert.Contains(",Plain,,,,active,\r\n", csv);
+    }
+
+    // Plan step 5.83: the customer list can be filtered by province: the customers of its cities, at any level below them.
+    [SkippableFact]
+    public async Task Customers_TheListCanBeFilteredByProvince()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), manager = Guid.NewGuid(), pv = Guid.NewGuid(), pv2 = Guid.NewGuid(), a = Guid.NewGuid(), b = Guid.NewGuid(), c = Guid.NewGuid(), hood = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1);
+                INSERT INTO user_roles (tenant_id, user_id, role_id) SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO provinces (id, tenant_id, name) VALUES (@pv, @t1, 'Kurdistan'), (@pv2, @t1, 'South');
+                INSERT INTO places (id, tenant_id, kind, name, province_id) VALUES (@a, @t1, 'city', 'Erbil', @pv), (@b, @t1, 'city', 'Basra', @pv2), (@c, @t1, 'city', 'Plain', NULL);
+                INSERT INTO places (id, tenant_id, parent_id, kind, name) VALUES (@hood, @t1, @a, 'neighbourhood', 'Hood');
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, approval_status, place_id) VALUES
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'C1', 'In a hood of Erbil', 'no_location', @m, 'approved', @hood),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'C2', 'In Erbil', 'no_location', @m, 'approved', @a),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'C3', 'In Basra', 'no_location', @m, 'approved', @b),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'C4', 'In a city without province', 'no_location', @m, 'approved', @c),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'C5', 'No place', 'no_location', @m, 'approved', NULL);", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("pv", pv), ("pv2", pv2), ("a", a), ("b", b), ("c", c), ("hood", hood) }) cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, manager, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        async Task<string[]> Codes(string query) => (await client.GetFromJsonAsync<List<CustomerDto>>($"/customers?limit=100{query}"))!.Select(x => x.Code).OrderBy(x => x).ToArray();
+
+        Assert.Equal(5, (await Codes("")).Length);
+        Assert.Equal(new[] { "C1", "C2" }, await Codes($"&provinceId={pv}"));            // the city itself and everything below it
+        Assert.Equal(new[] { "C3" }, await Codes($"&provinceId={pv2}"));
+        Assert.Equal(new[] { "C2" }, await Codes($"&provinceId={pv}&placeId={a}&q=In%20Erbil"));   // together with the other filters
+        Assert.Empty(await Codes($"&provinceId={Guid.NewGuid()}"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"/customers?provinceId={Guid.Empty}&limit=10")).StatusCode);
+    }
+
     [SkippableFact]
     public async Task Provinces_GroupCitiesWithoutChangingThePlacesTreeAndTheSalesReportGroupsByProvince()
     {
