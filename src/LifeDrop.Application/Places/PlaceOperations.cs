@@ -13,7 +13,15 @@ namespace LifeDrop.Application.Places;
 public sealed record PlaceDto(Guid Id, Guid? ParentId, string Kind, string Name, string? NameCkb, string? NameAr, string? NameEn, string Status,
     Guid? MergedInto = null, int ChildCount = 0,
     // Plan step 4.42: prices are hidden from field users for customers in this city.
-    bool HidePrices = false);
+    bool HidePrices = false,
+    // Plan step 5.78: the province of a city (null for a city without one, and for every other kind).
+    Guid? ProvinceId = null, string? ProvinceName = null);
+
+// Plan step 5.78: a province groups cities for statistics and work; it is not a level of the places tree. CityCount: the cities that point to it.
+public sealed record ProvinceDto(Guid Id, string Name, string? NameCkb, string? NameAr, string? NameEn, int CityCount);
+public sealed record SaveProvinceRequest(string Name, string? NameCkb = null, string? NameAr = null, string? NameEn = null);
+// ProvinceId null takes the city out of its province.
+public sealed record SetCityProvinceRequest(Guid? ProvinceId);
 
 // ParentId: null for a city, otherwise the place above (neighbourhood: a city, street: a neighbourhood, alley: a street
 // or a neighbourhood).
@@ -36,7 +44,7 @@ public sealed record ImportPlacesResult(int Created, int Skipped);
 public sealed record PlaceExportRow(Guid Id, Guid? ParentId, string Kind, string City, string? Neighbourhood, string? Street, string Name,
     string? NameCkb, string? NameAr, string? NameEn, string Status);
 
-public enum PlaceResult { Success, Forbidden, InvalidData, NotFound, Duplicate, Conflict }
+public enum PlaceResult { Success, Forbidden, InvalidData, NotFound, Duplicate, Conflict, InUse }
 
 public interface IPlaceStore
 {
@@ -50,6 +58,14 @@ public interface IPlaceStore
     Task<PlaceResult> MergeAsync(TenantId tenantId, UserId actorId, Guid id, Guid intoPlaceId, CancellationToken cancellationToken);
     Task<ImportPlacesResult> ImportAsync(TenantId tenantId, UserId actorId, IReadOnlyList<ImportPlaceRow> rows, CancellationToken cancellationToken);
     Task<IReadOnlyList<PlaceDto>> ListAllAsync(TenantId tenantId, bool includeInactive, CancellationToken cancellationToken);
+
+    // Plan step 5.78. Duplicate: a province of that name exists (letters case and spaces ignored). NotFound: no such province / city. InvalidData: the place is not a city.
+    // InUse (delete): cities still point to the province: take them out first. Audit province.created / .updated / .deleted and place.province_set.
+    Task<IReadOnlyList<ProvinceDto>> ListProvincesAsync(TenantId tenantId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    Task<PlaceResult> CreateProvinceAsync(TenantId tenantId, UserId actorId, Guid id, SaveProvinceRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+    Task<PlaceResult> UpdateProvinceAsync(TenantId tenantId, UserId actorId, Guid id, SaveProvinceRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+    Task<PlaceResult> DeleteProvinceAsync(TenantId tenantId, UserId actorId, Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
+    Task<PlaceResult> SetCityProvinceAsync(TenantId tenantId, UserId actorId, Guid cityId, Guid? provinceId, CancellationToken cancellationToken) => throw new NotSupportedException();
 }
 
 public sealed class PlaceService(IPlaceStore store, IPermissionStore permissions)
@@ -96,6 +112,42 @@ public sealed class PlaceService(IPlaceStore store, IPermissionStore permissions
             return PlaceResult.InvalidData;
         return await store.UpdateAsync(tenantId, actorId, id,
             request with { Name = request.Name.Trim(), NameCkb = Trim(request.NameCkb), NameAr = Trim(request.NameAr), NameEn = Trim(request.NameEn) }, cancellationToken);
+    }
+
+    // Plan step 5.78: provinces are read with customers.read (like the places) and written with places.manage.
+    public async Task<(PlaceResult Result, IReadOnlyList<ProvinceDto> Items)> ListProvincesAsync(TenantId tenantId, UserId actorId, CancellationToken cancellationToken)
+    {
+        if (!await AllowedAsync(tenantId, actorId, PermissionKeys.CustomersRead, cancellationToken)) return (PlaceResult.Forbidden, Array.Empty<ProvinceDto>());
+        return (PlaceResult.Success, await store.ListProvincesAsync(tenantId, cancellationToken));
+    }
+
+    public async Task<(PlaceResult Result, Guid Id)> CreateProvinceAsync(TenantId tenantId, UserId actorId, SaveProvinceRequest request, CancellationToken cancellationToken)
+    {
+        if (!await AllowedAsync(tenantId, actorId, PermissionKeys.PlacesManage, cancellationToken)) return (PlaceResult.Forbidden, Guid.Empty);
+        if (request is null || !IsName(request.Name) || !AreNames(request.NameCkb, request.NameAr, request.NameEn)) return (PlaceResult.InvalidData, Guid.Empty);
+        var id = Guid.NewGuid();
+        var result = await store.CreateProvinceAsync(tenantId, actorId, id, request with { Name = request.Name.Trim(), NameCkb = Trim(request.NameCkb), NameAr = Trim(request.NameAr), NameEn = Trim(request.NameEn) }, cancellationToken);
+        return (result, result == PlaceResult.Success ? id : Guid.Empty);
+    }
+
+    public async Task<PlaceResult> UpdateProvinceAsync(TenantId tenantId, UserId actorId, Guid id, SaveProvinceRequest request, CancellationToken cancellationToken)
+    {
+        if (!await AllowedAsync(tenantId, actorId, PermissionKeys.PlacesManage, cancellationToken)) return PlaceResult.Forbidden;
+        if (id == Guid.Empty || request is null || !IsName(request.Name) || !AreNames(request.NameCkb, request.NameAr, request.NameEn)) return PlaceResult.InvalidData;
+        return await store.UpdateProvinceAsync(tenantId, actorId, id, request with { Name = request.Name.Trim(), NameCkb = Trim(request.NameCkb), NameAr = Trim(request.NameAr), NameEn = Trim(request.NameEn) }, cancellationToken);
+    }
+
+    public async Task<PlaceResult> DeleteProvinceAsync(TenantId tenantId, UserId actorId, Guid id, CancellationToken cancellationToken)
+    {
+        if (!await AllowedAsync(tenantId, actorId, PermissionKeys.PlacesManage, cancellationToken)) return PlaceResult.Forbidden;
+        return id == Guid.Empty ? PlaceResult.InvalidData : await store.DeleteProvinceAsync(tenantId, actorId, id, cancellationToken);
+    }
+
+    public async Task<PlaceResult> SetCityProvinceAsync(TenantId tenantId, UserId actorId, Guid cityId, SetCityProvinceRequest request, CancellationToken cancellationToken)
+    {
+        if (!await AllowedAsync(tenantId, actorId, PermissionKeys.PlacesManage, cancellationToken)) return PlaceResult.Forbidden;
+        if (cityId == Guid.Empty || request is null || request.ProvinceId == Guid.Empty) return PlaceResult.InvalidData;
+        return await store.SetCityProvinceAsync(tenantId, actorId, cityId, request.ProvinceId, cancellationToken);
     }
 
     public async Task<PlaceResult> MergeAsync(TenantId tenantId, UserId actorId, Guid id, MergePlaceRequest request, CancellationToken cancellationToken)

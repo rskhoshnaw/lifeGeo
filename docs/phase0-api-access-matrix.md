@@ -837,3 +837,17 @@ Migration 0086: `city_targets` (tenant, city, product, month, quantity; unique p
 | `GET /targets/cities?month=` | `targets.read`, whole-company scope | Rows for every city and product that has a target or a delivered quantity in the Iraq month: `cityId`, `cityName`, `productCode`, `productName`, `unit`, `target` (null when none), `actual` = delivered quantity (`delivered_quantity`, else the ordered one) of the orders in status `delivered` whose last `delivered` step is in the month, for the customers whose city is this one (the place of kind city at or above his place), whoever placed the orders; customers without a city are not in it. 400 for a month more than two years back or a year ahead | — |
 | `PUT /targets/cities` | `targets.manage`, whole-company scope | Body `{cityId, productId, month, quantity}` (any date of the month; quantity 0 or null clears; at most 1,000,000). 204; 400; 403; 404 when the place is not a city of the company (a neighbourhood is not) or the product is not | `city_target.set`, `city_target.cleared` |
 
+## Step 5.78: provinces
+
+Migration 0087 (additive): `provinces` (name and optional ckb/ar/en names, unique per company by name with case and spaces ignored; RLS; grants) and the nullable `places.province_id` (only for a place of kind `city`, enforced by a check constraint). **A province is not a level of the places tree**: cities stay the roots (city → neighbourhood → street → alley), so the place pickers, the import and export of places, the customer profile and every city-based rule (warehouse of a city, price of a city, targets of a city) are unchanged. The province of a customer is the province of his city.
+
+| Route | Who | Rules | Audit |
+| --- | --- | --- | --- |
+| `GET /provinces` | `customers.read` (like the places) | `[{id, name, nameCkb, nameAr, nameEn, cityCount}]` by name | — |
+| `POST /provinces` | `places.manage` | `{name, nameCkb?, nameAr?, nameEn?}` (name 1-160). 201 `{id}`; 400; 403; 409 `DUPLICATE_NAME` | `province.created` |
+| `PUT /provinces/{id}` | `places.manage` | the same body renames it. 204; 400; 404; 409 `DUPLICATE_NAME` | `province.updated` |
+| `DELETE /provinces/{id}` | `places.manage` | 204 only when no place points to it; 409 `PROVINCE_IN_USE` otherwise; 404 | `province.deleted` |
+| `PUT /places/{cityId}/province` | `places.manage` | `{provinceId}` (null takes the city out of its province). 204; 400 when the place is not a city; 404 for an unknown city or province (also another company's) | `place.province_set` |
+| `GET /places` | as before | every row now also carries `provinceId` and `provinceName` (null for all kinds but a city with a province) | — |
+| `GET /reports/sales?by=province` | `reports.read` | as `by=city`, grouped by the province of the customer's city; cities and customers without a province, and customers without a city, come as one row without a name | — |
+

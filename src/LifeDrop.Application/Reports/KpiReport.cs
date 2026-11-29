@@ -35,7 +35,7 @@ public sealed record KpiReportDto(DateOnly From, DateOnly To, KpiRow Total, IRea
 
 public enum ReportResult { Success, Forbidden, InvalidData, NotFound }
 
-// Plan step 5.74: sales per warehouse or per city of the customer. Id and Name are null for the orders and returns that belong to none (a customer without a city; a return that put nothing back in a warehouse).
+// Plan step 5.74: sales per warehouse or per city of the customer (5.78: or per province of that city). Id and Name are null for the orders and returns that belong to none (a customer without a city; a return that put nothing back in a warehouse).
 public sealed record SalesRow(Guid? Id, string? Name, int Orders, int OrdersDelivered, IReadOnlyList<CurrencyTotal> OrderTotals, int ReturnsApproved, IReadOnlyList<CurrencyTotal> ReturnTotals, IReadOnlyList<CurrencyTotal> NetSales);
 public sealed record SalesReportDto(DateOnly From, DateOnly To, string By, SalesRow Total, IReadOnlyList<SalesRow> Rows);
 
@@ -86,7 +86,7 @@ public sealed class KpiReport(IReportStore store, IPermissionStore permissions, 
         var scope = tenantId.IsEmpty || actorId.IsEmpty ? null : await permissions.GetAccessScopeAsync(tenantId, actorId, PermissionKeys.ReportsRead, cancellationToken);
         if (scope is null) return (ReportResult.Forbidden, null);
         var customerType = string.IsNullOrWhiteSpace(filter.CustomerType) ? null : filter.CustomerType.Trim();
-        if (by is not ("warehouse" or "city") || filter.To < filter.From || filter.To.DayNumber - filter.From.DayNumber >= MaxDays || filter.RegionId == Guid.Empty || filter.TeamId == Guid.Empty || customerType?.Length > 50)
+        if (by is not ("warehouse" or "city" or "province") || filter.To < filter.From || filter.To.DayNumber - filter.From.DayNumber >= MaxDays || filter.RegionId == Guid.Empty || filter.TeamId == Guid.Empty || customerType?.Length > 50)
             return (ReportResult.InvalidData, null);
         filter = filter with { CustomerType = customerType };
         var users = await store.ListUsersAsync(tenantId, scope, filter, cancellationToken);

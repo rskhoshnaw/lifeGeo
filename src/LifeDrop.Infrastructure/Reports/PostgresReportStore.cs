@@ -177,10 +177,10 @@ public sealed class PostgresReportStore(NpgsqlDataSource dataSource) : IReportSt
     // Plan step 5.74. The city of a customer is the place of kind city at or above his place (the same rule as the price of a city and the warehouse of a city).
     private const string CityOfCustomer = """
         WITH RECURSIVE up AS (
-            SELECT c.id AS customer_id, p.id AS place_id, p.parent_id, p.kind, p.name FROM customers c JOIN places p ON p.tenant_id = c.tenant_id AND p.id = c.place_id WHERE c.tenant_id = @tenant
+            SELECT c.id AS customer_id, p.id AS place_id, p.parent_id, p.kind, p.name, p.province_id FROM customers c JOIN places p ON p.tenant_id = c.tenant_id AND p.id = c.place_id WHERE c.tenant_id = @tenant
             UNION ALL
-            SELECT up.customer_id, p.id, p.parent_id, p.kind, p.name FROM places p JOIN up ON p.tenant_id = @tenant AND p.id = up.parent_id),
-        city AS (SELECT customer_id, place_id AS city_id, name FROM up WHERE kind = 'city')
+            SELECT up.customer_id, p.id, p.parent_id, p.kind, p.name, p.province_id FROM places p JOIN up ON p.tenant_id = @tenant AND p.id = up.parent_id),
+        city AS (SELECT customer_id, place_id AS city_id, name, province_id FROM up WHERE kind = 'city')
         """;
 
     public async Task<IReadOnlyList<SalesRow>> SalesAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, KpiFilter filter, string by, CancellationToken cancellationToken)
@@ -190,9 +190,12 @@ public sealed class PostgresReportStore(NpgsqlDataSource dataSource) : IReportSt
         var users = userIds.ToArray();
         var warehouse = by == "warehouse";
         var cte = warehouse ? "" : CityOfCustomer;
-        string Key(string table) => warehouse ? $"{table}.warehouse_id" : "ct.city_id";
-        string Name() => warehouse ? "w.name" : "ct.name";
-        string Join(string table, string customer) => warehouse ? $"LEFT JOIN warehouses w ON w.tenant_id = {table}.tenant_id AND w.id = {table}.warehouse_id" : $"LEFT JOIN city ct ON ct.customer_id = {table}.{customer}";
+        var province = by == "province";   // plan step 5.78: the province of the city of the customer
+        string Key(string table) => warehouse ? $"{table}.warehouse_id" : province ? "pv.id" : "ct.city_id";
+        string Name() => warehouse ? "w.name" : province ? "pv.name" : "ct.name";
+        string Join(string table, string customer) => warehouse ? $"LEFT JOIN warehouses w ON w.tenant_id = {table}.tenant_id AND w.id = {table}.warehouse_id"
+            : province ? $"LEFT JOIN city ct ON ct.customer_id = {table}.{customer} LEFT JOIN provinces pv ON pv.tenant_id = {table}.tenant_id AND pv.id = ct.province_id"
+            : $"LEFT JOIN city ct ON ct.customer_id = {table}.{customer}";
         var rows = new Dictionary<Guid, (string? Name, int Orders, int Delivered, List<CurrencyTotal> OrderTotals, int Returns, List<CurrencyTotal> ReturnTotals)>();
         (string? Name, int Orders, int Delivered, List<CurrencyTotal> OrderTotals, int Returns, List<CurrencyTotal> ReturnTotals) Of(Guid? id, string? name)
         {

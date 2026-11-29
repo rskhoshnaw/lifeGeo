@@ -8,7 +8,7 @@ const money = (list?: { currency: string; total: number }[] | null) => (list ?? 
 
 // Sales per warehouse or per city of the customer (plan step 5.74): orders, approved returns and net sales (orders minus returns) per currency, for the day range and filters of the report above.
 export function SalesByPlace({ admin, filter }: { admin: AdminApi; filter: { from: string; to: string; regionId: string; teamId: string; customerType: string } }) {
-  const [by, setBy] = useState<'warehouse' | 'city'>('warehouse')
+  const [by, setBy] = useState<'warehouse' | 'city' | 'province'>('warehouse')
   const [report, setReport] = useState<SalesReport | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
@@ -34,9 +34,10 @@ export function SalesByPlace({ admin, filter }: { admin: AdminApi; filter: { fro
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-3">
         <h3 className="font-medium">{t('web.reports.salesBy')}</h3>
-        <select aria-label={t('web.reports.salesBy')} className="rounded border px-2 py-1 text-sm" value={by} onChange={(e) => setBy(e.target.value as 'warehouse' | 'city')}>
+        <select aria-label={t('web.reports.salesBy')} className="rounded border px-2 py-1 text-sm" value={by} onChange={(e) => setBy(e.target.value as 'warehouse' | 'city' | 'province')}>
           <option value="warehouse">{t('web.reports.byWarehouse')}</option>
           <option value="city">{t('web.reports.byCity')}</option>
+          <option value="province">{t('web.reports.byProvince')}</option>
         </select>
         {report && report.rows.length > 0 && (
           <button className="rounded border px-3 py-1 text-sm" onClick={download}>
@@ -50,7 +51,7 @@ export function SalesByPlace({ admin, filter }: { admin: AdminApi; filter: { fro
         <table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
-              <th className="py-2">{t(by === 'warehouse' ? 'web.reports.byWarehouse' : 'web.reports.byCity')}</th>
+              <th className="py-2">{t(by === 'warehouse' ? 'web.reports.byWarehouse' : by === 'city' ? 'web.reports.byCity' : 'web.reports.byProvince')}</th>
               <th>{t('web.reports.orders')}</th>
               <th>{t('web.reports.delivery')}</th>
               <th>{t('web.reports.returnsApproved')}</th>

@@ -1,6 +1,7 @@
 import { useCallback, useState, type ChangeEvent, type FormEvent } from 'react'
 import { AdminApi, errorMessage, type ImportSummary, type Place, type PlaceKind, type PlaceNames } from '../api/admin.ts'
 import { placesFromCsv } from '../components/csv.ts'
+import { ProvincesPanel } from '../components/ProvincesPanel.tsx'
 import { downloadText } from '../components/download.ts'
 import { useAction, useLoad } from '../components/useLoad.ts'
 import { t, type TextKey } from '../i18n.ts'
@@ -118,6 +119,8 @@ export function PlacesPage({ admin }: { admin: AdminApi }) {
       <p className="text-slate-600">{t('web.places.exportHelp')}</p>
       {summary && <p role="status">{t('web.places.importResult', { created: summary.created, skipped: summary.skipped })}</p>}
 
+      <ProvincesPanel admin={admin} />
+
       <nav aria-label={t('web.places.title')} className="flex flex-wrap items-center gap-2">
         <button className={trail.length === 0 ? 'font-semibold' : 'underline'} onClick={() => goTo(0)}>
           {t('web.places.allCities')}
@@ -177,6 +180,7 @@ export function PlacesPage({ admin }: { admin: AdminApi }) {
                           </button>
                         )}
                         {place.childCount > 0 && <span className="ms-2 text-slate-500">{t('web.places.below', { count: place.childCount })}</span>}
+                        {place.provinceName && <span className="ms-2 text-slate-500">· {place.provinceName}</span>}
                       </td>
                       <td>{kindText(place.kind)}</td>
                       <td>{place.nameCkb}</td>
