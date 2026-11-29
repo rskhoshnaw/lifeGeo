@@ -24531,6 +24531,13 @@
               "null",
               "string"
             ]
+          },
+          "provinceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },

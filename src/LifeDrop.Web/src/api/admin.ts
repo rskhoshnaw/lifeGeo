@@ -1614,7 +1614,7 @@ export class AdminApi {
   updateProvince = (id: string, names: PlaceNames) => this.send('PUT', `/provinces/${id}`, names)
   deleteProvince = (id: string) => this.send('DELETE', `/provinces/${id}`)
   setCityProvince = (cityId: string, provinceId: string | null) => this.send('PUT', `/places/${cityId}/province`, { provinceId })
-  createPlace = (parentId: string | null, kind: PlaceKind, names: PlaceNames) => this.post('/places', { parentId, kind, ...names })
+  createPlace = (parentId: string | null, kind: PlaceKind, names: PlaceNames, provinceId?: string) => this.post('/places', { parentId, kind, ...names, ...(provinceId ? { provinceId } : {}) })
   updatePlace = (id: string, names: PlaceNames, status: 'active' | 'inactive', parentId: string | null = null) =>
     this.send('PUT', `/places/${id}`, { ...names, status, parentId })
   mergePlace = (id: string, intoPlaceId: string) => this.post(`/places/${id}/merge`, { intoPlaceId })

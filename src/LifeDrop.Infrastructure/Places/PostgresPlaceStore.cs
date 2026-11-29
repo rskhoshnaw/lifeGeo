@@ -64,12 +64,20 @@ public sealed class PostgresPlaceStore(NpgsqlDataSource dataSource) : IPlaceStor
             if (reader.GetString(0) != "active" || reader.GetBoolean(1)) return PlaceResult.InvalidData;
         }
 
+        if (request.ProvinceId is { } provinceId)
+        {
+            await using var exists = new NpgsqlCommand("SELECT EXISTS (SELECT 1 FROM provinces WHERE tenant_id = @tenant AND id = @id)", connection, transaction);
+            exists.Parameters.AddWithValue("tenant", tenantId.Value);
+            exists.Parameters.AddWithValue("id", provinceId);
+            if (!(bool)(await exists.ExecuteScalarAsync(cancellationToken))!) return PlaceResult.NotFound;
+        }
+
         // A name that only differs in letters of another keyboard, digits or spaces is the same place (plan step 4.45).
         if (await SimilarExistsAsync(connection, transaction, request.ParentId, request.Kind, request.Name, null, cancellationToken)) return PlaceResult.Duplicate;
 
         await using var insert = new NpgsqlCommand("""
-            INSERT INTO places (id, tenant_id, parent_id, kind, name, name_ckb, name_ar, name_en, created_by)
-            VALUES (@id, @tenant, @parent, @kind, @name, @ckb, @ar, @en, @actor)
+            INSERT INTO places (id, tenant_id, parent_id, kind, name, name_ckb, name_ar, name_en, created_by, province_id)
+            VALUES (@id, @tenant, @parent, @kind, @name, @ckb, @ar, @en, @actor, @province)
             ON CONFLICT (tenant_id, parent_key, kind, name_key) WHERE merged_into IS NULL DO NOTHING
             """, connection, transaction);
         insert.Parameters.AddWithValue("id", id);
@@ -78,6 +86,7 @@ public sealed class PostgresPlaceStore(NpgsqlDataSource dataSource) : IPlaceStor
         insert.Parameters.AddWithValue("kind", request.Kind);
         AddNames(insert, request.Name, request.NameCkb, request.NameAr, request.NameEn);
         insert.Parameters.AddWithValue("actor", actorId.Value);
+        insert.Parameters.Add(new NpgsqlParameter("province", NpgsqlDbType.Uuid) { Value = (object?)request.ProvinceId ?? DBNull.Value });
         try
         {
             if (await insert.ExecuteNonQueryAsync(cancellationToken) == 0) return PlaceResult.Duplicate;

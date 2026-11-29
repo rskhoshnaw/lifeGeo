@@ -1116,6 +1116,7 @@ describe('panel management screens', () => {
     const alley2 = place('a2', 'alley', 'Alley 2', 'an')
     const { api, calls } = server(manager2, {
       '/places?limit=2000&kind=city': [erbil, duhok],
+      '/provinces': [{ id: 'pv', name: 'Hawler', nameCkb: null, nameAr: null, nameEn: null, cityCount: 0 }],
       '/places?limit=2000&parentId=ci': [ankawa, bakhtiari],
       '/places?limit=2000&parentId=an': [main, alley2],
       '/places?limit=2000&parentId=an&includeInactive=true': [main, alley2, place('old', 'street', 'Old Street', 'an', 'inactive'), place('gone', 'street', 'Gone Street', 'an', 'inactive', 'ms')],
@@ -1124,6 +1125,11 @@ describe('panel management screens', () => {
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Places' }))
     await screen.findByRole('button', { name: 'Open Erbil' })
+
+    // A new city can get its province at once (step 5.80); below a city there is no such choice
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Koya')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Province of the new city' }), 'pv')
+    await user.click(screen.getByRole('button', { name: 'Add place' }))
 
     // Cities: duplicates are merged into the kept one (customers and everything below move along); a city cannot be moved
     expect(screen.queryByRole('combobox', { name: 'Move Duhok to' })).not.toBeInTheDocument()
@@ -1135,6 +1141,7 @@ describe('panel management screens', () => {
     await user.click(screen.getByRole('button', { name: 'Open Erbil' }))
     await screen.findByRole('button', { name: 'Open Ankawa' })
     expect(screen.getByRole('heading', { name: 'Add under Erbil' })).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Province of the new city' })).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Kind' })).not.toBeInTheDocument()   // only a neighbourhood can go under a city
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Nishtiman')
     await user.click(screen.getByRole('button', { name: 'Add place' }))
@@ -1164,6 +1171,7 @@ describe('panel management screens', () => {
     await user.click(screen.getByRole('button', { name: 'Activate Old Street' }))
 
     expect(posts(calls)).toEqual([
+      { method: 'POST', path: '/places', body: { parentId: null, kind: 'city', name: 'Koya', ...none, provinceId: 'pv' } },
       { method: 'POST', path: '/places/du/merge', body: { intoPlaceId: 'ci' } },
       { method: 'POST', path: '/places', body: { parentId: 'ci', kind: 'neighbourhood', name: 'Nishtiman', ...none } },
       { method: 'POST', path: '/places', body: { parentId: 'an', kind: 'alley', name: 'Alley 9', ...none } },
