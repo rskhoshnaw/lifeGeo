@@ -20,6 +20,11 @@ public static class ApiErrors
     public const string InvalidPrice = "INVALID_PRICE";
     public const string NoCityWarehouse = "NO_CITY_WAREHOUSE";
     public const string ProvinceInUse = "PROVINCE_IN_USE";
+    public const string PlaceMergeBlockedWarehouse = "PLACE_MERGE_BLOCKED_WAREHOUSE";
+    public const string PlaceMergeBlockedPrices = "PLACE_MERGE_BLOCKED_PRICES";
+    public const string PlaceMergeBlockedTargets = "PLACE_MERGE_BLOCKED_TARGETS";
+    public const string PlaceMergeBlockedPriceVisibility = "PLACE_MERGE_BLOCKED_PRICE_VISIBILITY";
+    public const string PlaceMergeBlockedProvince = "PLACE_MERGE_BLOCKED_PROVINCE";
     public const string DuplicateCodeInactive = "DUPLICATE_CODE_INACTIVE";
     public const string ConcurrencyConflict = "CONCURRENCY_CONFLICT";
     public const string UserNotFound = "USER_NOT_FOUND";

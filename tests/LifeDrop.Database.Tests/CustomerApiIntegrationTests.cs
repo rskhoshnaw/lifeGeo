@@ -6473,6 +6473,105 @@ public class CustomerApiIntegrationTests
     // Plan step 5.74: sales per warehouse and per city of the customer, with the approved returns and the net sales, for the same readers and filters as the KPI report.
     // Plan step 5.78: provinces group cities without touching the places tree: created and renamed by places.manage, read with customers.read, assigned to cities, deleted only when empty, kept apart
     // per company, and the sales report can group by province.
+    // Plan step 5.79: merging a city hands over what is set for the city itself (its warehouse, prices, targets, visitor cities, province, the location of warehouses) so the customers that move
+    // are not left without them; where both cities have their own and they do not fit, the merge is refused with the reason and nothing changes.
+    [SkippableFact]
+    public async Task Places_MergingACityHandsOverItsSettingsOrIsRefusedWithTheReasonAndNothingChanges()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+
+        var t1 = Guid.NewGuid();
+        Guid manager = Guid.NewGuid(), rep = Guid.NewGuid(), p1 = Guid.NewGuid(), wa = Guid.NewGuid(), wb = Guid.NewGuid(), prov1 = Guid.NewGuid(), prov2 = Guid.NewGuid();
+        Guid src = Guid.NewGuid(), hood = Guid.NewGuid(), dst = Guid.NewGuid(), keep = Guid.NewGuid();             // src is merged into dst (dst has nothing set); keep has its own settings
+        Guid sWarehouse = Guid.NewGuid(), sPrices = Guid.NewGuid(), sTargets = Guid.NewGuid(), sHide = Guid.NewGuid(), sProvince = Guid.NewGuid(), sSame = Guid.NewGuid();
+        Guid cSrc = Guid.NewGuid(), cWarehouse = Guid.NewGuid(), cSame = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1), (@rep, @t1);
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager' UNION ALL SELECT @t1, @rep, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO provinces (id, tenant_id, name) VALUES (@prov1, @t1, 'Province One'), (@prov2, @t1, 'Province Two');
+                INSERT INTO places (id, tenant_id, kind, name, province_id) VALUES
+                    (@src, @t1, 'city', 'Source', @prov1), (@dst, @t1, 'city', 'Target without settings', NULL), (@keep, @t1, 'city', 'Kept with settings', @prov2),
+                    (@sw, @t1, 'city', 'Other warehouse', NULL), (@sp, @t1, 'city', 'Overlapping prices', NULL), (@st, @t1, 'city', 'Same target', NULL), (@sh, @t1, 'city', 'Hides prices', NULL),
+                    (@spr, @t1, 'city', 'Other province', @prov1), (@ss, @t1, 'city', 'Same warehouse', NULL);
+                UPDATE places SET hide_prices = true WHERE id = @sh;
+                INSERT INTO places (id, tenant_id, parent_id, kind, name) VALUES (@hood, @t1, @src, 'neighbourhood', 'Hood');
+                INSERT INTO warehouses (id, tenant_id, code, name, city_id) VALUES (@wa, @t1, 'WA', 'Warehouse A', @src), (@wb, @t1, 'WB', 'Warehouse B', NULL);
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p1, @t1, 'P1', 'Product', 'box', 'IQD', 1000);
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, approval_status, place_id) VALUES
+                    (@c, @t1, 'Pharmacy', 'C1', 'In the source', 'no_location', @rep, 'approved', @src),
+                    (@cw, @t1, 'Pharmacy', 'C2', 'In the other warehouse city', 'no_location', @rep, 'approved', @sw),
+                    (@cs, @t1, 'Pharmacy', 'C3', 'In the same warehouse city', 'no_location', @rep, 'approved', @ss);
+                INSERT INTO city_warehouses (tenant_id, city_id, warehouse_id) VALUES (@t1, @src, @wa), (@t1, @sw, @wa), (@t1, @keep, @wb), (@t1, @ss, @wb);
+                INSERT INTO city_prices (tenant_id, product_id, city_id, price, valid_from, valid_to) VALUES
+                    (@t1, @p1, @src, 1800, '2026-01-01', NULL), (@t1, @p1, @keep, 1700, '2026-06-01', NULL), (@t1, @p1, @sp, 1600, '2026-09-01', NULL);
+                INSERT INTO city_targets (tenant_id, city_id, product_id, month, quantity, set_by) VALUES (@t1, @src, @p1, '2026-10-01', 100, @m), (@t1, @keep, @p1, '2026-10-01', 50, @m), (@t1, @st, @p1, '2026-10-01', 70, @m);
+                INSERT INTO user_cities (tenant_id, user_id, city_id) VALUES (@t1, @rep, @src);", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("rep", rep), ("p1", p1), ("wa", wa), ("wb", wb), ("prov1", prov1), ("prov2", prov2), ("src", src), ("dst", dst), ("keep", keep), ("hood", hood),
+                ("sw", sWarehouse), ("sp", sPrices), ("st", sTargets), ("sh", sHide), ("spr", sProvince), ("ss", sSame), ("c", cSrc), ("cw", cWarehouse), ("cs", cSame) })
+                cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        async Task<string> Sql(string sql)
+        {
+            await using var conn = new NpgsqlConnection(schemaBlock.ConnectionString);
+            await conn.OpenAsync();
+            await using (var set = new NpgsqlCommand($"SELECT set_config('app.current_tenant', '{t1}', false)", conn)) await set.ExecuteNonQueryAsync();
+            await using var command = new NpgsqlCommand(sql, conn);
+            return Convert.ToString(await command.ExecuteScalarAsync()) ?? "";
+        }
+        void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        Task<HttpResponseMessage> Merge(Guid from, Guid into) => client.PostAsJsonAsync($"/places/{from}/merge", new { IntoPlaceId = into });
+
+        As(manager);
+        // 1. The kept city has nothing set: the customers, the places below AND everything set for the source city go to it
+        Assert.Equal(HttpStatusCode.NoContent, (await Merge(src, dst)).StatusCode);
+        Assert.Equal(dst.ToString(), await Sql($"SELECT place_id FROM customers WHERE id = '{cSrc}'"));
+        Assert.Equal(dst.ToString(), await Sql($"SELECT parent_id FROM places WHERE id = '{hood}'"));
+        Assert.Equal(wa.ToString(), await Sql($"SELECT warehouse_id FROM city_warehouses WHERE city_id = '{dst}'"));            // the orders of its customers still go to warehouse A
+        Assert.Equal("0", await Sql($"SELECT count(*) FROM city_warehouses WHERE city_id = '{src}'"));
+        Assert.Equal("1800.000", await Sql($"SELECT price FROM city_prices WHERE city_id = '{dst}'"));
+        Assert.Equal("100.000", await Sql($"SELECT quantity FROM city_targets WHERE city_id = '{dst}'"));
+        Assert.Equal(rep.ToString(), await Sql($"SELECT user_id FROM user_cities WHERE city_id = '{dst}'"));
+        Assert.Equal(prov1.ToString(), await Sql($"SELECT province_id FROM places WHERE id = '{dst}'"));                         // the kept city had no province: it gets the source's
+        Assert.Equal(dst.ToString(), await Sql($"SELECT city_id FROM warehouses WHERE id = '{wa}'"));                           // the location of the warehouse follows
+        Assert.Equal(dst.ToString(), await Sql($"SELECT merged_into FROM places WHERE id = '{src}'"));
+        Assert.Equal("0", await Sql($"SELECT (SELECT count(*) FROM city_prices WHERE city_id = '{src}') + (SELECT count(*) FROM city_targets WHERE city_id = '{src}') + (SELECT count(*) FROM user_cities WHERE city_id = '{src}')"));
+
+        // 2. Both cities have their own and they do not fit: refused with the reason, and nothing is changed (the customer stays, the settings stay, the place stays active)
+        async Task Refused(Guid from, string code, Guid? customer = null)
+        {
+            await AssertProblemAsync(await Merge(from, keep), HttpStatusCode.Conflict, code);
+            Assert.Equal("", await Sql($"SELECT merged_into FROM places WHERE id = '{from}'"));
+            if (customer is not null) Assert.Equal(from.ToString(), await Sql($"SELECT place_id FROM customers WHERE id = '{customer}'"));
+        }
+        await Refused(sWarehouse, "PLACE_MERGE_BLOCKED_WAREHOUSE", cWarehouse);                      // warehouse A against the warehouse B of the kept city
+        Assert.Equal(wa.ToString(), await Sql($"SELECT warehouse_id FROM city_warehouses WHERE city_id = '{sWarehouse}'"));
+        await Refused(sPrices, "PLACE_MERGE_BLOCKED_PRICES");   // a price that overlaps the price of the kept city
+        await Refused(sTargets, "PLACE_MERGE_BLOCKED_TARGETS");                                 // a target for the same product and month
+        await Refused(sHide, "PLACE_MERGE_BLOCKED_PRICE_VISIBILITY");                           // one hides the prices of its customers, the other does not
+        await Refused(sProvince, "PLACE_MERGE_BLOCKED_PROVINCE");                               // Province One against Province Two
+        Assert.Equal("1", await Sql($"SELECT count(*) FROM city_prices WHERE city_id = '{sPrices}'"));
+        Assert.Equal("1", await Sql($"SELECT count(*) FROM city_targets WHERE city_id = '{sTargets}'"));
+
+        // 3. The same warehouse on both is no conflict: the kept city keeps its one row
+        Assert.Equal(HttpStatusCode.NoContent, (await Merge(sSame, keep)).StatusCode);
+        Assert.Equal(("1", wb.ToString()), (await Sql($"SELECT count(*) FROM city_warehouses WHERE city_id = '{keep}'"), await Sql($"SELECT warehouse_id FROM city_warehouses WHERE city_id = '{keep}'")));
+        Assert.Equal(keep.ToString(), await Sql($"SELECT place_id FROM customers WHERE id = '{cSame}'"));
+    }
+
     [SkippableFact]
     public async Task Provinces_GroupCitiesWithoutChangingThePlacesTreeAndTheSalesReportGroupsByProvince()
     {

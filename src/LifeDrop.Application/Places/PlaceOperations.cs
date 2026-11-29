@@ -30,7 +30,8 @@ public sealed record CreatePlaceRequest(Guid? ParentId, string Kind, string Name
 // Status: active | inactive. ParentId: when given and different, the place moves there (same kind rules as above).
 public sealed record UpdatePlaceRequest(string Name, string? NameCkb, string? NameAr, string? NameEn, string Status, Guid? ParentId = null);
 
-// Moves every customer and every place below to IntoPlaceId (same kind) and retires the place.
+// Moves every customer and every place below to IntoPlaceId (same kind) and retires the place. A city also hands over its own settings (plan step 5.79): its warehouse, city prices, targets,
+// visitor cities, province; see PlaceResult.Blocked* for when that is refused.
 public sealed record MergePlaceRequest(Guid IntoPlaceId);
 
 // One row of an import file. City is needed for every kind except a city (where it is ignored), Neighbourhood for a street and an
@@ -44,7 +45,9 @@ public sealed record ImportPlacesResult(int Created, int Skipped);
 public sealed record PlaceExportRow(Guid Id, Guid? ParentId, string Kind, string City, string? Neighbourhood, string? Street, string Name,
     string? NameCkb, string? NameAr, string? NameEn, string Status);
 
-public enum PlaceResult { Success, Forbidden, InvalidData, NotFound, Duplicate, Conflict, InUse }
+// Plan step 5.79: a city merge moves the settings of the city to the kept one; it is refused, with nothing changed, when both cities have their own and they do not fit together:
+// Blocked* = the two cities have different warehouses / prices that overlap in time / a target for the same product and month / a different "hide prices" setting / different provinces.
+public enum PlaceResult { Success, Forbidden, InvalidData, NotFound, Duplicate, Conflict, InUse, BlockedWarehouse, BlockedPrices, BlockedTargets, BlockedPriceVisibility, BlockedProvince }
 
 public interface IPlaceStore
 {

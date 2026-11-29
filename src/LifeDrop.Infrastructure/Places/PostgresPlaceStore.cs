@@ -158,6 +158,13 @@ public sealed class PostgresPlaceStore(NpgsqlDataSource dataSource) : IPlaceStor
         if (target.Value.Merged || target.Value.Status == "inactive") return PlaceResult.Conflict;
         if (target.Value.Kind != source.Value.Kind) return PlaceResult.InvalidData;
 
+        // Plan step 5.79: a city also hands over what is set for the city itself, in this same transaction (a refusal leaves everything as it was).
+        if (source.Value.Kind == "city")
+        {
+            var settings = await MergeCitySettingsAsync(connection, transaction, tenantId, id, intoPlaceId, cancellationToken);
+            if (settings != PlaceResult.Success) return settings;
+        }
+
         try
         {
             // Places below and customers move to the kept place; a name that already exists below it is a conflict.
@@ -187,6 +194,77 @@ public sealed class PostgresPlaceStore(NpgsqlDataSource dataSource) : IPlaceStor
 
         await AuditAsync(connection, transaction, tenantId, actorId, "place.merged", id.ToString(), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        return PlaceResult.Success;
+    }
+
+    // What is set for a city itself (not for its customers) follows the customers when the city is merged into another: the warehouse of the city, the prices of the city, the targets of the city, the
+    // cities of visitors, the province, and the location of the warehouses. Where both cities have their own and they cannot both stand, the merge is refused with the reason.
+    private static async Task<PlaceResult> MergeCitySettingsAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, TenantId tenantId, Guid id, Guid into, CancellationToken cancellationToken)
+    {
+        async Task<object?> ScalarAsync(string sql)
+        {
+            await using var command = new NpgsqlCommand(sql, connection, transaction);
+            command.Parameters.AddWithValue("tenant", tenantId.Value);
+            command.Parameters.AddWithValue("id", id);
+            command.Parameters.AddWithValue("into", into);
+            return await command.ExecuteScalarAsync(cancellationToken);
+        }
+        async Task RunAsync(string sql) => await ScalarAsync(sql);
+
+        // Refusals first, so nothing is changed before one is found.
+        string? sourceWarehouse = null, targetWarehouse = null;
+        await using (var command = new NpgsqlCommand("""
+            SELECT (SELECT warehouse_id::text FROM city_warehouses WHERE tenant_id = @tenant AND city_id = @id), (SELECT warehouse_id::text FROM city_warehouses WHERE tenant_id = @tenant AND city_id = @into)
+            """, connection, transaction))
+        {
+            command.Parameters.AddWithValue("tenant", tenantId.Value);
+            command.Parameters.AddWithValue("id", id);
+            command.Parameters.AddWithValue("into", into);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            await reader.ReadAsync(cancellationToken);
+            sourceWarehouse = reader.IsDBNull(0) ? null : reader.GetString(0);
+            targetWarehouse = reader.IsDBNull(1) ? null : reader.GetString(1);
+        }
+        if (sourceWarehouse is not null && targetWarehouse is not null && sourceWarehouse != targetWarehouse) return PlaceResult.BlockedWarehouse;
+        if (await ScalarAsync("""
+            SELECT 1 FROM city_prices s JOIN city_prices t ON t.tenant_id = s.tenant_id AND t.product_id = s.product_id AND t.city_id = @into
+            WHERE s.tenant_id = @tenant AND s.city_id = @id AND s.valid_from <= coalesce(t.valid_to, 'infinity'::date) AND coalesce(s.valid_to, 'infinity'::date) >= t.valid_from LIMIT 1
+            """) is not null) return PlaceResult.BlockedPrices;
+        if (await ScalarAsync("""
+            SELECT 1 FROM city_targets s JOIN city_targets t ON t.tenant_id = s.tenant_id AND t.product_id = s.product_id AND t.month = s.month AND t.city_id = @into
+            WHERE s.tenant_id = @tenant AND s.city_id = @id LIMIT 1
+            """) is not null) return PlaceResult.BlockedTargets;
+        Guid? sourceProvince, targetProvince;
+        bool sourceHide, targetHide;
+        await using (var command = new NpgsqlCommand("SELECT province_id, hide_prices FROM places WHERE tenant_id = @tenant AND id = @place", connection, transaction))
+        {
+            command.Parameters.AddWithValue("tenant", tenantId.Value);
+            command.Parameters.AddWithValue("place", id);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            await reader.ReadAsync(cancellationToken);
+            (sourceProvince, sourceHide) = (reader.IsDBNull(0) ? null : reader.GetGuid(0), reader.GetBoolean(1));
+        }
+        await using (var command = new NpgsqlCommand("SELECT province_id, hide_prices FROM places WHERE tenant_id = @tenant AND id = @place", connection, transaction))
+        {
+            command.Parameters.AddWithValue("tenant", tenantId.Value);
+            command.Parameters.AddWithValue("place", into);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            await reader.ReadAsync(cancellationToken);
+            (targetProvince, targetHide) = (reader.IsDBNull(0) ? null : reader.GetGuid(0), reader.GetBoolean(1));
+        }
+        if (sourceHide != targetHide) return PlaceResult.BlockedPriceVisibility;
+        if (sourceProvince is not null && targetProvince is not null && sourceProvince != targetProvince) return PlaceResult.BlockedProvince;
+
+        // Nothing stands in the way: hand everything over.
+        if (sourceWarehouse is not null) await RunAsync(targetWarehouse is null
+            ? "UPDATE city_warehouses SET city_id = @into WHERE tenant_id = @tenant AND city_id = @id"
+            : "DELETE FROM city_warehouses WHERE tenant_id = @tenant AND city_id = @id");   // the same warehouse is already on the kept city
+        await RunAsync("UPDATE city_prices SET city_id = @into WHERE tenant_id = @tenant AND city_id = @id");
+        await RunAsync("UPDATE city_targets SET city_id = @into WHERE tenant_id = @tenant AND city_id = @id");
+        await RunAsync("INSERT INTO user_cities (tenant_id, user_id, city_id) SELECT tenant_id, user_id, @into FROM user_cities WHERE tenant_id = @tenant AND city_id = @id ON CONFLICT DO NOTHING");
+        await RunAsync("DELETE FROM user_cities WHERE tenant_id = @tenant AND city_id = @id");
+        await RunAsync("UPDATE warehouses SET city_id = @into WHERE tenant_id = @tenant AND city_id = @id");
+        if (sourceProvince is not null && targetProvince is null) await RunAsync($"UPDATE places SET province_id = '{sourceProvince}' WHERE tenant_id = @tenant AND id = @into");
         return PlaceResult.Success;
     }
 
