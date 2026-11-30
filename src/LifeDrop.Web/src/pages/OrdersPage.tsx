@@ -3,6 +3,7 @@ import { AdminApi, can, errorMessage, iraqToday, Permissions, type Customer, typ
 import { t, type TextKey } from '../i18n.ts'
 import { useAction, useLoad } from '../components/useLoad.ts'
 import { WarehouseStock } from '../components/WarehouseStock.tsx'
+import { StockShortages } from '../components/StockShortages.tsx'
 import { unitLabel } from './productView.ts'
 
 const money = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 3 })
@@ -103,6 +104,7 @@ export function WarehousesPage({ admin, me }: { admin: AdminApi; me: Me }) {
     <section className="space-y-6 p-6">
       <h2 className="text-xl font-semibold">{t('web.orders.warehouses')}</h2>
       {can(me, ...Permissions.manageWarehouses) && <Warehouses admin={admin} />}
+      {can(me, ...Permissions.manageWarehouses) && <StockShortages admin={admin} />}
       {can(me, ...Permissions.manageWarehouses, ...Permissions.reports) && <WarehouseStock admin={admin} canEdit={can(me, ...Permissions.manageWarehouses)} />}
     </section>
   )

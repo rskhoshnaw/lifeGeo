@@ -59,6 +59,8 @@ public sealed record MyFeedbackReply(string? UserEmail, string Body, DateTimeOff
 
 public sealed record MyFeedback(Guid Id, string Kind, string Body, string Status, DateTimeOffset CreatedAt, string? CustomerCode, string? CustomerName, List<Guid>? PhotoIds, List<MyFeedbackReply>? Replies);
 
+// A customer who has not ordered for a while (plan step 5.88); DaysSince counts from the last order, or from the day he was added when he never ordered.
+public sealed record LapsedCustomerItem(Guid Id, string Code, string Name, string? City, string? OwnerEmail, DateTimeOffset? LastOrderAt, int DaysSince);
 public sealed record MyTargetRow(Guid ProductId, string ProductCode, string ProductName, string Unit, decimal? Target, decimal Actual);
 
 // A day and the hours in which a customer accepts visits (plan step 5.3): Weekday 0 = Sunday .. 6 = Saturday, times as HH:mm:ss in Iraq time.
@@ -86,6 +88,9 @@ public interface ICustomersApiClient
     Task<VisitActionResult> SetContactAsync(Guid customerId, string? contactName, string? phone2, string? notes, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
     Task<(VisitActionResult Result, CustomerHistoryData? History)> GetCustomerHistoryAsync(Guid customerId, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+    // The customers the caller may see who have not ordered for `days` days (plan step 5.88), longest first.
+    Task<(VisitActionResult Result, IReadOnlyList<LapsedCustomerItem> Items)> GetLapsedCustomersAsync(int days, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
     // The caller's own targets and deliveries of a month, month = the first day of it, "2026-10-01" (plan step 5.5).
     Task<(VisitActionResult Result, IReadOnlyList<MyTargetRow> Rows)> GetMyTargetsAsync(string month, CancellationToken cancellationToken = default) =>
@@ -208,6 +213,13 @@ public sealed class CustomersApiClient : ICustomersApiClient
         var (result, history) = await CallAsync<CustomerHistoryData>(HttpMethod.Get, $"/customers/{customerId}/history?limit=50", null, cancellationToken);
         if (result != VisitActionResult.Success) return (result, null);
         return history?.Visits is null ? (VisitActionResult.ServerError, null) : (result, history);
+    }
+
+    public async Task<(VisitActionResult Result, IReadOnlyList<LapsedCustomerItem> Items)> GetLapsedCustomersAsync(int days, CancellationToken cancellationToken = default)
+    {
+        var (result, items) = await CallAsync<List<LapsedCustomerItem>>(HttpMethod.Get, $"/customers/lapsed?days={days}", null, cancellationToken);
+        if (result != VisitActionResult.Success) return (result, Array.Empty<LapsedCustomerItem>());
+        return items is null || items.Any(i => i is null || i.Id == Guid.Empty || string.IsNullOrWhiteSpace(i.Code)) ? (VisitActionResult.ServerError, Array.Empty<LapsedCustomerItem>()) : (result, items);
     }
 
     public async Task<(VisitActionResult Result, IReadOnlyList<MyTargetRow> Rows)> GetMyTargetsAsync(string month, CancellationToken cancellationToken = default)

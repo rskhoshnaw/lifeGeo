@@ -103,6 +103,7 @@
     <None Include="../../db/migrations/0085_city_warehouses.sql" Link="0085_city_warehouses.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/migrations/0086_city_targets.sql" Link="0086_city_targets.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/migrations/0087_provinces.sql" Link="0087_provinces.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0088_stock_shortages.sql" Link="0088_stock_shortages.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/grants/lifedrop_app_grants.sql" Link="lifedrop_app_grants.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

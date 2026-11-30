@@ -169,6 +169,41 @@ public class OrdersTests
         Assert.Single(draft.Find("", "en", max: 1));
     }
 
+    // Plan step 5.89: the suggestion adds quantities for products that are on the list now, never over what was typed, never more than once.
+    [Fact]
+    public void ASuggestionAddsOnlyWhatCanBeOrderedAndKeepsWhatWasTyped()
+    {
+        var draft = Draft(out var a, out var b, out _);
+        draft.SetQuantity(b.ProductId, "7");                                        // typed by hand already
+        var gone = Guid.NewGuid();                                                  // no longer on the list (no price, or unavailable)
+        var lines = new[] { new SuggestedLine(a.ProductId, "A", "Name A", "box", 2.5m, 1), new SuggestedLine(b.ProductId, "B", "Name B", "box", 9m, 1), new SuggestedLine(gone, "X", "Gone", "box", 1m, 1) };
+        Assert.Equal(1, draft.AddSuggested(lines));
+        Assert.Equal(2.5m, draft.QuantityOf(a.ProductId));
+        Assert.Equal(7m, draft.QuantityOf(b.ProductId));
+        Assert.Equal(0m, draft.QuantityOf(gone));
+        Assert.Equal(0, draft.AddSuggested(lines));                                 // again: nothing new
+        Assert.Equal(2, draft.Lines.Count);
+    }
+
+    [Fact]
+    public async Task TheSuggestedOrderIsReadWithoutPricesAndBadLinesAreDropped()
+    {
+        var good = Guid.NewGuid();
+        var body = "{\"lastOrderAt\":\"2026-11-01T08:00:00Z\",\"lastOrder\":[{\"productId\":\"" + good + "\",\"code\":\"A\",\"name\":\"Name A\",\"unit\":\"box\",\"quantity\":5,\"orders\":1},"
+            + "{\"productId\":\"00000000-0000-0000-0000-000000000000\",\"code\":\"B\",\"name\":\"x\",\"unit\":\"box\",\"quantity\":1,\"orders\":1}],\"frequent\":[]}";
+        var handler = new Handler(_ => Json(HttpStatusCode.OK, body));
+        var customer = Guid.NewGuid();
+        var (result, suggestion) = await Client(handler).GetSuggestedOrderAsync(customer);
+        Assert.Equal(VisitActionResult.Success, result);
+        Assert.Equal($"/customers/{customer}/suggested-order", handler.Last!.RequestUri!.AbsolutePath);
+        Assert.Equal(new[] { (good, 5m) }, suggestion!.LastOrder.Select(l => (l.ProductId, l.Quantity)).ToArray());
+        Assert.False(suggestion.IsEmpty);
+        var (denied, none) = await Client(new Handler(_ => Json(HttpStatusCode.Forbidden, "{\"code\":\"FORBIDDEN\"}"))).GetSuggestedOrderAsync(customer);
+        Assert.Equal(VisitActionResult.Forbidden, denied);
+        Assert.Null(none);
+        Assert.True(new SuggestedOrder(null, [], []).IsEmpty);
+    }
+
     private sealed class Handler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
     {
         public string Body = "";

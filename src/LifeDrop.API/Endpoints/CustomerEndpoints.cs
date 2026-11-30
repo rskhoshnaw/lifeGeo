@@ -104,6 +104,41 @@ public static class CustomerEndpoints
             .WithName("GetSuggestedOrder").WithTags("Customers").Produces<SuggestedOrderDto>(200)
             .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(429).ProducesProblem(503);
 
+        // Plan step 5.94: a product that is out of stock at a customer, noted by the visitor; the stock people see the products missing most often and mark a report as solved.
+        app.MapPost("/customers/{customerId:guid}/shortages", async (Guid customerId, ReportShortageRequest request, HttpContext context, StockShortages shortages, DatabaseSecurityState securityState,
+            CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole)
+                return ApiErrors.Problem(StatusCodes.Status503ServiceUnavailable, ApiErrors.ServiceUnavailable);
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var result = await shortages.ReportAsync(tenantId, actorId, customerId, request, cancellationToken);
+            return result == ShortageResult.Success ? Results.NoContent() : ShortageError(result);
+        }).RequireAuthorization()
+            .WithName("ReportStockShortage").WithTags("Customers").Produces(204)
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(429).ProducesProblem(503);
+
+        app.MapGet("/shortages", async (int? days, HttpContext context, StockShortages shortages, DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole)
+                return ApiErrors.Problem(StatusCodes.Status503ServiceUnavailable, ApiErrors.ServiceUnavailable);
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var (result, summary) = await shortages.SummaryAsync(tenantId, actorId, days, cancellationToken);
+            return result == ShortageResult.Success ? Results.Ok(summary) : ShortageError(result);
+        }).RequireAuthorization()
+            .WithName("GetStockShortages").WithTags("Customers").Produces<ShortageSummaryDto>(200)
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
+
+        app.MapPost("/shortages/{shortageId:guid}/resolve", async (Guid shortageId, HttpContext context, StockShortages shortages, DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole)
+                return ApiErrors.Problem(StatusCodes.Status503ServiceUnavailable, ApiErrors.ServiceUnavailable);
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var result = await shortages.ResolveAsync(tenantId, actorId, shortageId, cancellationToken);
+            return result == ShortageResult.Success ? Results.NoContent() : ShortageError(result);
+        }).RequireAuthorization()
+            .WithName("ResolveStockShortage").WithTags("Customers").Produces(204)
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(429).ProducesProblem(503);
+
         // Customers registered outside the rep's region, waiting for approval (plan step 1.15, decision D11).
         app.MapGet("/customer-approvals", async (HttpContext context, CustomerApprovals approvals, DatabaseSecurityState securityState,
             CancellationToken cancellationToken) =>
@@ -185,6 +220,13 @@ public static class CustomerEndpoints
             .WithName("RestoreCustomer").WithTags("Customers").Produces(204)
             .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(429).ProducesProblem(503);
     }
+
+    private static IResult ShortageError(ShortageResult result) => result switch
+    {
+        ShortageResult.NotFound => ApiErrors.Problem(StatusCodes.Status404NotFound, ApiErrors.NotFound),
+        ShortageResult.InvalidData => ApiErrors.Problem(StatusCodes.Status400BadRequest, ApiErrors.InvalidData),
+        _ => ApiErrors.Problem(StatusCodes.Status403Forbidden, ApiErrors.Forbidden)
+    };
 
     private static IResult InsightError(InsightResult result) => result switch
     {

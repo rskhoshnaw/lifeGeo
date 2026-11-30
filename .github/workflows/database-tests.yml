@@ -33,7 +33,7 @@ jobs:
       # The older integration tests replay a refresh token at once and expect the session to end; the grace window (plan step 5.21) has its own test.
       Auth__RefreshReplayGraceSeconds: "0"
       # Raise this when database tests are added; CI fails if fewer tests run.
-      MIN_EXPECTED_TESTS: 136
+      MIN_EXPECTED_TESTS: 137
 
     steps:
     - uses: actions/checkout@v7
@@ -57,6 +57,9 @@ jobs:
 
     - name: Install-cron script (what it writes, run again, remove)
       run: deploy/tests/install-cron.sh
+
+    - name: Backup e-mail alerts (notify.sh, backup-mail.sh, the cron lines with an address)
+      run: deploy/tests/backup-mail.sh
 
     - name: Load-test data fits the real schema (and the load scripts parse)
       run: |

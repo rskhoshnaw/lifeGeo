@@ -42,6 +42,9 @@ public sealed class OrderPage : ContentPage
     private readonly Button _place = new() { IsEnabled = false };
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
     private readonly Label _message = new() { IsVisible = false };
+    private readonly Button _addLast = new() { IsVisible = false };
+    private readonly Button _addFrequent = new() { IsVisible = false };
+    private SuggestedOrder? _suggestion;
     private bool _loaded;
     private readonly Guid? _firstProduct;
 
@@ -66,6 +69,10 @@ public sealed class OrderPage : ContentPage
             _draft.Note = _note.Text;
             Refresh();
         };
+        _addLast.Text = Texts.Get("app.order.addLast");
+        _addLast.Clicked += (_, _) => AddSuggested(_suggestion?.LastOrder);
+        _addFrequent.Text = Texts.Get("app.order.addFrequent");
+        _addFrequent.Clicked += (_, _) => AddSuggested(_suggestion?.Frequent);
         _place.Text = Texts.Get("app.order.place");
         _place.Clicked += async (_, _) => await PlaceAsync();
 
@@ -92,7 +99,7 @@ public sealed class OrderPage : ContentPage
         var header = new VerticalStackLayout
         {
             Spacing = 8,
-            Children = { new Label { Text = _customerName ?? "", FontAttributes = FontAttributes.Bold, FontSize = 18 }, _warehouse, _search, _spinner, _message, new Label { Text = Texts.Get("app.order.prices"), FontSize = 12 } }
+            Children = { new Label { Text = _customerName ?? "", FontAttributes = FontAttributes.Bold, FontSize = 18 }, _warehouse, _search, new HorizontalStackLayout { Spacing = 8, Children = { _addLast, _addFrequent } }, _spinner, _message, new Label { Text = Texts.Get("app.order.prices"), FontSize = 12 } }
         };
         var footer = new VerticalStackLayout { Spacing = 8, Children = { _note, _total, _place } };
         var grid2 = new Grid
@@ -163,7 +170,42 @@ public sealed class OrderPage : ContentPage
         _warehouse.ItemsSource = _draft.Warehouses.Select(w => w.IsWholesaler ? $"{w.Code} · {w.Name} ({Texts.Get("app.order.wholesaler")})" : $"{w.Code} · {w.Name}").ToList();
         if (_draft.WarehouseId is { } id) _warehouse.SelectedIndex = _draft.Warehouses.ToList().FindIndex(w => w.Id == id);
         ShowProducts();
+        await LoadSuggestionAsync(api);
         Show(!_draft.PricesKnown ? Texts.Get("app.order.offline") : _draft.Warehouses.Count == 0 ? Texts.Get("app.order.noWarehouse") : _draft.Products.Count == 0 ? Texts.Get("app.order.noProducts") : null);
+    }
+
+    // Plan step 5.89: what he ordered last time and what he orders often, offered as two buttons. Best effort: without internet, or when the server says no, there are simply no buttons.
+    private async Task LoadSuggestionAsync(IOrdersApiClient api)
+    {
+        if (!_draft.PricesKnown) return;
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            var (result, suggestion) = await api.GetSuggestedOrderAsync(_draft.CustomerId, cts.Token);
+            if (result != VisitActionResult.Success || suggestion is null) return;
+            _suggestion = suggestion;
+            _addLast.IsVisible = suggestion.LastOrder.Count > 0;
+            _addFrequent.IsVisible = suggestion.Frequent.Count > 0;
+        }
+        catch (Exception)
+        {
+            // no suggestion this time
+        }
+    }
+
+    // The quantities go into the draft first (it decides what can be ordered and never overwrites what was typed); the boxes on the screen then follow the draft.
+    private void AddSuggested(IReadOnlyList<SuggestedLine>? lines)
+    {
+        if (lines is null || lines.Count == 0) return;
+        _search.Text = "";
+        var added = _draft.AddSuggested(lines);
+        foreach (var product in _draft.Products)
+        {
+            var quantity = _draft.QuantityOf(product.ProductId);
+            if (quantity > 0 && _byProduct.TryGetValue(product.ProductId, out var row)) row.Quantity = quantity.ToString(CultureInfo.InvariantCulture);
+        }
+        ShowProducts();
+        Show(added == 0 ? Texts.Get("app.order.suggestNothingNew") : null);
     }
 
     private void ShowProducts()

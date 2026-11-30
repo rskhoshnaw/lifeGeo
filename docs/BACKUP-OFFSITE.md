@@ -66,7 +66,7 @@ sudo /opt/lifedrop/deploy/install-cron.sh
 - **هر شب ۰۴:۱۵:** `backup-offsite.sh` (نسخهٔ رمزنگاری‌شده روی Google Drive) — فقط وقتی `AGE_RECIPIENT` و `OFFSITE_RCLONE_REMOTE` در `deploy/.env` پر باشند.
 - **هر دوشنبه ۰۸:۳۰:** `backup-status.sh` (اگر نسخهٔ سالمی قدیمی‌تر از ۴۸ ساعت باشد یا آخرین تلاش شکست خورده باشد، در لاگ و در لاگ سیستم `PROBLEM` می‌نویسد).
 اگر بعداً Drive را راه انداختید، **همین دستور را دوباره بزنید**. دوباره‌زدنش بی‌خطر است (همان فایل را بازنویسی می‌کند). برای دیدن بدون نصب: `--print`؛ برای برداشتن: `--remove`.
-لاگ‌ها: `/var/log/lifedrop-backup.log`، `/var/log/lifedrop-offsite.log`، `/var/log/lifedrop-backup-status.log` (ماهانه چرخانده می‌شوند). **این اسکریپت ایمیل نمی‌فرستد** (دلیلش در پایین است).
+لاگ‌ها: `/var/log/lifedrop-backup.log`، `/var/log/lifedrop-offsite.log`، `/var/log/lifedrop-backup-status.log` (ماهانه چرخانده می‌شوند). ایمیل هشدار فقط وقتی کار می‌کند که بخش «ایمیل هشدار» پایین همین سند انجام شده باشد.
 بررسی اینکه نصب شده: `cat /etc/cron.d/lifedrop-backup`. اگر پیش‌تر خط‌هایی با `crontab -e` گذاشته‌اید، آن‌ها را پاک کنید (`crontab -e`) تا هر کار دو بار انجام نشود.
 
 نسخه‌های قدیمی‌تر از `OFFSITE_KEEP_DAYS` (پیش‌فرض ۴۵ روز) از Drive پاک می‌شوند.
@@ -94,3 +94,42 @@ sudo /opt/lifedrop/deploy/install-cron.sh
 4. فایل `lifedrop.dump` را طبق `docs/DEPLOY.md` (بخش بازگردانی) برگردانید.
 
 **یک بار بازگردانی را با هر دو کلید جداگانه امتحان کنید** (باید هر دو فایل را باز کنند). پشتیبانی که بازگردانی نشده، پشتیبان نیست.
+
+## ایمیل هشدار (شکست فوری، و گزارش هر دوشنبه)
+با این بخش، اگر پشتیبان شبانه یا نسخهٔ بیرونی **شکست بخورد** همان لحظه ایمیل می‌آید، و **هر دوشنبه** نتیجهٔ `backup-status.sh` (سالم یا مشکل‌دار) ایمیل می‌شود. آدرس ایمیل و رمز فقط روی خود سرور می‌مانند و وارد مخزن نمی‌شوند.
+
+۱) در حساب Google که ایمیل را می‌فرستد، «تأیید دومرحله‌ای» را روشن کنید و یک **App password** بسازید (Google Account ← Security ← 2-Step Verification ← App passwords). این رمز ۱۶ حرفی را به کسی نشان ندهید و در چت نفرستید.
+
+۲) روی سرور:
+```
+sudo apt install -y msmtp msmtp-mta
+sudo nano /etc/msmtprc
+```
+با این محتوا (به‌جای دو مقدار نمونه، ایمیل فرستنده و App password را بگذارید):
+```
+defaults
+auth on
+tls on
+tls_trust_file /etc/ssl/certs/ca-certificates.crt
+logfile /var/log/msmtp.log
+
+account gmail
+host smtp.gmail.com
+port 587
+tls_starttls on
+from SENDER@gmail.com
+user SENDER@gmail.com
+password APP-PASSWORD-HERE
+
+account default : gmail
+```
+سپس `sudo chmod 600 /etc/msmtprc` (فقط root بتواند بخواند).
+
+۳) در `/opt/lifedrop/deploy/.env` یک خط اضافه کنید: `BACKUP_ALERT_EMAIL=آدرس‌گیرنده` (فقط یک آدرس، بدون فاصله و ویرگول).
+
+۴) آزمایش (باید ایمیل برسد؛ اگر نرسید، `/var/log/msmtp.log` را ببینید):
+```
+echo "test" | /opt/lifedrop/deploy/notify.sh "test"
+```
+
+۵) برای اینکه cron از این به بعد با ایمیل کار کند: `sudo /opt/lifedrop/deploy/install-cron.sh` را دوباره بزنید. خروجی‌اش اگر `NOTE: no e-mail alerts` ننویسد، فعال شده است. اگر ایمیل ارسال نشود، کار پشتیبان‌گیری خراب نمی‌شود و فقط در لاگ سیستم (`logger`) نوشته می‌شود.

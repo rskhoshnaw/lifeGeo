@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import type { AdminApi } from '../api/admin.ts'
 import { LapsedCustomers } from './LapsedCustomers.tsx'
 import { CustomerSegments } from './CustomerSegments.tsx'
+import { StockShortages } from './StockShortages.tsx'
 import { NewOrderForm } from '../pages/OrdersPage.tsx'
 
 describe('customers who have not ordered (step 5.88)', () => {
@@ -84,5 +85,38 @@ describe('customer classes (step 5.91)', () => {
     unmount()
     render(<CustomerSegments admin={{ customerSegments: vi.fn().mockRejectedValue(new Error('x')) } as unknown as AdminApi} canPrioritise />)
     expect(await screen.findByText('The classes could not be loaded now.')).toBeInTheDocument()
+  })
+})
+
+describe('stock shortages (step 5.94)', () => {
+  const summary = {
+    days: 30,
+    products: [{ productId: 'p1', code: 'P1', name: 'First', reports: 2, customers: 2, lastReportedAt: '2026-11-20T08:00:00Z' }],
+    open: [
+      { id: 's1', customerId: 'c1', customerCode: 'C-1', customerName: 'Azadi', productId: 'p1', productCode: 'P1', productName: 'First', note: 'out since Monday', reportedByEmail: 'rep@t1', createdAt: '2026-11-20T08:00:00Z' },
+      { id: 's2', customerId: 'c2', customerCode: 'C-2', customerName: 'Shifa', productId: 'p1', productCode: 'P1', productName: 'First', note: null, reportedByEmail: null, createdAt: '2026-11-19T08:00:00Z' },
+    ],
+  }
+
+  it('shows the products missing most often and the reports, marks one as solved and asks again for other days', async () => {
+    const shortages = vi.fn().mockResolvedValue(summary)
+    const resolveShortage = vi.fn().mockResolvedValue(undefined)
+    render(<StockShortages admin={{ shortages, resolveShortage } as unknown as AdminApi} />)
+    expect(await screen.findByText('out since Monday')).toBeInTheDocument()
+    expect(screen.getAllByText('P1 · First')).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Mark P1 at C-2 as solved' }))
+    await waitFor(() => expect(resolveShortage).toHaveBeenCalledWith('s2'))
+    await waitFor(() => expect(shortages).toHaveBeenCalledTimes(2))                              // the list is read again
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Days back' }), '90')
+    await waitFor(() => expect(shortages).toHaveBeenLastCalledWith(90))
+  })
+
+  it('says so quietly when there is nothing or the reports cannot be loaded', async () => {
+    const { unmount } = render(<StockShortages admin={{ shortages: vi.fn().mockResolvedValue({ days: 30, products: [], open: [] }) } as unknown as AdminApi} />)
+    expect(await screen.findByText('No open report in this time.')).toBeInTheDocument()
+    unmount()
+    render(<StockShortages admin={{ shortages: vi.fn().mockRejectedValue(new Error('x')) } as unknown as AdminApi} />)
+    expect(await screen.findByText('The reports could not be loaded now.')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })
