@@ -6764,6 +6764,56 @@ public class CustomerApiIntegrationTests
         Assert.Equal(new[] { "A2", "A0", "A1", "A3" }, products);                                              // by manufacturer (any letter case), then code; those without a manufacturer last
     }
 
+    // Plan step 5.86: someone below the whole company, with visitor cities that have a province, does not see the wholesalers (dealers) of the other provinces.
+    [SkippableFact]
+    public async Task Customers_ADealerOfAnotherProvinceIsHiddenFromThoseWithVisitorCities()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), manager = Guid.NewGuid(), sup = Guid.NewGuid(), plain = Guid.NewGuid(), pv = Guid.NewGuid(), pv2 = Guid.NewGuid(), region = Guid.NewGuid(), team = Guid.NewGuid();
+        Guid erbil = Guid.NewGuid(), soran = Guid.NewGuid(), basra = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1), (@sup, @t1), (@plain, @t1);
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @sup, id FROM roles WHERE tenant_id = @t1 AND name = 'Supervisor'
+                UNION ALL SELECT @t1, @plain, id FROM roles WHERE tenant_id = @t1 AND name = 'Supervisor';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO regions (id, tenant_id, name) VALUES (@r, @t1, 'All');
+                INSERT INTO teams (id, tenant_id, region_id, name) VALUES (@team, @t1, @r, 'Team');
+                INSERT INTO team_members (tenant_id, user_id, team_id) VALUES (@t1, @sup, @team), (@t1, @plain, @team);
+                INSERT INTO provinces (id, tenant_id, name) VALUES (@pv, @t1, 'Kurdistan'), (@pv2, @t1, 'South');
+                INSERT INTO places (id, tenant_id, kind, name, province_id) VALUES (@erbil, @t1, 'city', 'Erbil', @pv), (@soran, @t1, 'city', 'Soran', @pv), (@basra, @t1, 'city', 'Basra', @pv2);
+                INSERT INTO user_cities (tenant_id, user_id, city_id) VALUES (@t1, @sup, @erbil);
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, region_id, approval_status, place_id, is_dealer) VALUES
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'D1', 'Dealer in Soran', 'no_location', @m, @r, 'approved', @soran, true),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'D2', 'Dealer in Basra', 'no_location', @m, @r, 'approved', @basra, true),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'D3', 'Dealer without place', 'no_location', @m, @r, 'approved', NULL, true),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'P1', 'Pharmacy in Basra', 'no_location', @m, @r, 'approved', @basra, false);", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("sup", sup), ("plain", plain), ("pv", pv), ("pv2", pv2), ("r", region), ("team", team), ("erbil", erbil), ("soran", soran), ("basra", basra) }) cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        async Task<string[]> Codes() => (await client.GetFromJsonAsync<List<CustomerDto>>("/customers?limit=100"))!.Select(x => x.Code).OrderBy(x => x).ToArray();
+
+        As(manager);
+        Assert.Equal(new[] { "D1", "D2", "D3", "P1" }, await Codes());                 // the whole company sees everything
+        As(sup);
+        Assert.Equal(new[] { "D1", "D3", "P1" }, await Codes());                       // not the dealer of Basra; the other customers are not touched
+        As(plain);
+        Assert.Equal(new[] { "D1", "D2", "D3", "P1" }, await Codes());                 // no visitor city, no limit
+    }
+
     [SkippableFact]
     public async Task Provinces_GroupCitiesWithoutChangingThePlacesTreeAndTheSalesReportGroupsByProvince()
     {
