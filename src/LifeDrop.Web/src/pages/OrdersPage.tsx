@@ -210,6 +210,7 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
   // One reference per order form: a retry of a lost answer returns the same order instead of making a second one.
   const [clientRef, setClientRef] = useState(() => crypto.randomUUID())
   const prices = useLoad(useCallback(() => (customer ? admin.customerPrices(customer, iraqToday()) : Promise.resolve(null)), [admin, customer]))
+  const suggestion = useLoad(useCallback(async () => { try { return customer ? await admin.suggestedOrder(customer) : null } catch { return null } }, [admin, customer]))   // step 5.89
   const action = useAction()
   const priceOf = (id: string): EffectivePrice | undefined => prices.data?.find((p) => p.productId === id)
   const approved = (customers.data ?? []).filter((c) => c.approvalStatus === 'approved')
@@ -227,6 +228,12 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
     setLines([...lines, { productId, quantity }])
     setProductId('')
     setQuantity('')
+  }
+
+  // The products of his last order, or the ones he orders often, with the quantity of the latest time; what is already in the order or cannot be priced now is left out.
+  function addSuggested(items: { productId: string; quantity: number }[]) {
+    const fresh = items.filter((i) => priceOf(i.productId) && priceOf(i.productId)?.available !== false && !lines.some((l) => l.productId === i.productId))
+    if (fresh.length > 0) setLines([...lines, ...fresh.map((i) => ({ productId: i.productId, quantity: String(i.quantity) }))])
   }
 
   async function place() {
@@ -281,6 +288,20 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
             {t('web.orders.addLine')}
           </button>
         </form>
+      )}
+      {customer && ((suggestion.data?.lastOrder.length ?? 0) > 0 || (suggestion.data?.frequent.length ?? 0) > 0) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {(suggestion.data?.lastOrder.length ?? 0) > 0 && (
+            <button type="button" className="rounded border px-3 py-1" disabled={!prices.data} onClick={() => addSuggested(suggestion.data!.lastOrder)}>
+              {t('web.orders.addLast')}
+            </button>
+          )}
+          {(suggestion.data?.frequent.length ?? 0) > 0 && (
+            <button type="button" className="rounded border px-3 py-1" disabled={!prices.data} onClick={() => addSuggested(suggestion.data!.frequent)}>
+              {t('web.orders.addFrequent')}
+            </button>
+          )}
+        </div>
       )}
       {prices.error && <p role="alert" className="text-red-700">{prices.error}</p>}
       {rows.length > 0 && (

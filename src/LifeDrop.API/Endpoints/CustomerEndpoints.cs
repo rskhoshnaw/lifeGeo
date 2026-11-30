@@ -68,6 +68,30 @@ public static class CustomerEndpoints
             .WithName("GetCustomerHistory").WithTags("Customers").Produces<CustomerHistoryDto>(200)
             .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(429).ProducesProblem(503);
 
+        // Plan step 5.88: customers who have not ordered for `days` days (default 30), longest first; the reader's own customer scope. Plan step 5.89: what to offer when an order is taken.
+        app.MapGet("/customers/lapsed", async (int? days, int? limit, HttpContext context, CustomerInsights insights, DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole)
+                return ApiErrors.Problem(StatusCodes.Status503ServiceUnavailable, ApiErrors.ServiceUnavailable);
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var (result, items) = await insights.ListLapsedAsync(tenantId, actorId, days, limit, cancellationToken);
+            return result == InsightResult.Success ? Results.Ok(items) : InsightError(result);
+        }).RequireAuthorization()
+            .WithName("ListLapsedCustomers").WithTags("Customers").Produces<List<LapsedCustomerDto>>(200)
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
+
+        app.MapGet("/customers/{customerId:guid}/suggested-order", async (Guid customerId, HttpContext context, CustomerInsights insights, DatabaseSecurityState securityState,
+            CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole)
+                return ApiErrors.Problem(StatusCodes.Status503ServiceUnavailable, ApiErrors.ServiceUnavailable);
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var (result, suggestion) = await insights.GetSuggestedOrderAsync(tenantId, actorId, customerId, cancellationToken);
+            return result == InsightResult.Success ? Results.Ok(suggestion) : InsightError(result);
+        }).RequireAuthorization()
+            .WithName("GetSuggestedOrder").WithTags("Customers").Produces<SuggestedOrderDto>(200)
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(429).ProducesProblem(503);
+
         // Customers registered outside the rep's region, waiting for approval (plan step 1.15, decision D11).
         app.MapGet("/customer-approvals", async (HttpContext context, CustomerApprovals approvals, DatabaseSecurityState securityState,
             CancellationToken cancellationToken) =>
@@ -149,6 +173,13 @@ public static class CustomerEndpoints
             .WithName("RestoreCustomer").WithTags("Customers").Produces(204)
             .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(429).ProducesProblem(503);
     }
+
+    private static IResult InsightError(InsightResult result) => result switch
+    {
+        InsightResult.NotFound => ApiErrors.Problem(StatusCodes.Status404NotFound, ApiErrors.NotFound),
+        InsightResult.InvalidData => ApiErrors.Problem(StatusCodes.Status400BadRequest, ApiErrors.InvalidData),
+        _ => ApiErrors.Problem(StatusCodes.Status403Forbidden, ApiErrors.Forbidden)
+    };
 
     private static IResult ToResult(CustomerApprovalResult result) => result switch
     {

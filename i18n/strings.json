@@ -12760,5 +12760,77 @@
   "ckb": "هەموو پارێزگاکان",
   "ar": "كل المحافظات",
   "fa": "همهٔ استان‌ها"
+ },
+ "web.lapsed.title": {
+  "en": "Customers who have not ordered lately",
+  "ckb": "کڕیارەکانی ئەم دواییە داواکاریان نەکردووە",
+  "ar": "العملاء الذين لم يطلبوا مؤخراً",
+  "fa": "مشتریانی که اخیراً سفارش نداده‌اند"
+ },
+ "web.lapsed.days": {
+  "en": "Days without an order",
+  "ckb": "ڕۆژی بێ داواکاری",
+  "ar": "أيام بلا طلب",
+  "fa": "روزهای بدون سفارش"
+ },
+ "web.lapsed.customer": {
+  "en": "Customer",
+  "ckb": "کڕیار",
+  "ar": "العميل",
+  "fa": "مشتری"
+ },
+ "web.lapsed.city": {
+  "en": "City",
+  "ckb": "شار",
+  "ar": "المدينة",
+  "fa": "شهر"
+ },
+ "web.lapsed.owner": {
+  "en": "Visitor",
+  "ckb": "ڤیزیتەر",
+  "ar": "الزائر",
+  "fa": "ویزیتور"
+ },
+ "web.lapsed.lastOrder": {
+  "en": "Last order",
+  "ckb": "دوا داواکاری",
+  "ar": "آخر طلب",
+  "fa": "آخرین سفارش"
+ },
+ "web.lapsed.daysSince": {
+  "en": "Days",
+  "ckb": "ڕۆژ",
+  "ar": "أيام",
+  "fa": "روز"
+ },
+ "web.lapsed.never": {
+  "en": "Never ordered",
+  "ckb": "هەرگیز داواکاری نەکردووە",
+  "ar": "لم يطلب أبداً",
+  "fa": "هرگز سفارش نداده"
+ },
+ "web.lapsed.none": {
+  "en": "Every customer ordered within this time.",
+  "ckb": "هەموو کڕیارەکان لەم ماوەیەدا داواکاریان کردووە.",
+  "ar": "كل العملاء طلبوا خلال هذه المدة.",
+  "fa": "همهٔ مشتریان در این مدت سفارش داده‌اند."
+ },
+ "web.lapsed.failed": {
+  "en": "The list could not be loaded now.",
+  "ckb": "لیستەکە ئێستا بار نەکرا.",
+  "ar": "تعذّر تحميل القائمة الآن.",
+  "fa": "فهرست اکنون بارگذاری نشد."
+ },
+ "web.orders.addLast": {
+  "en": "Add the products of his last order",
+  "ckb": "بەرهەمەکانی دوا داواکاری زیاد بکە",
+  "ar": "أضف منتجات آخر طلب له",
+  "fa": "محصولات آخرین سفارش او را اضافه کن"
+ },
+ "web.orders.addFrequent": {
+  "en": "Add what he orders often",
+  "ckb": "ئەوەی زۆر داوای دەکات زیاد بکە",
+  "ar": "أضف ما يطلبه كثيراً",
+  "fa": "محصولاتی را که زیاد سفارش می‌دهد اضافه کن"
  }
 }

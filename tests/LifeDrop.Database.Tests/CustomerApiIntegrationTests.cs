@@ -6814,6 +6814,98 @@ public class CustomerApiIntegrationTests
         Assert.Equal(new[] { "D1", "D2", "D3", "P1" }, await Codes());                 // no visitor city, no limit
     }
 
+    // Plan steps 5.88 and 5.89: customers who have not ordered for a while, and what to offer when an order is taken (the last order and what he orders often).
+    [SkippableFact]
+    public async Task Customers_LapsedCustomersAreListedAndAnOrderCanBeSuggestedFromHisHistory()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), t2 = Guid.NewGuid(), manager = Guid.NewGuid(), rep = Guid.NewGuid(), rep2 = Guid.NewGuid(), driver = Guid.NewGuid(), other = Guid.NewGuid(), w = Guid.NewGuid();
+        Guid p1 = Guid.NewGuid(), p2 = Guid.NewGuid(), p3 = Guid.NewGuid(), a = Guid.NewGuid(), b = Guid.NewGuid(), c = Guid.NewGuid(), d = Guid.NewGuid(), e = Guid.NewGuid(), g = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1'), (@t2, 'T2', 'T2');
+                SELECT seed_default_roles(@t1);
+                SELECT seed_default_roles(@t2);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1), (@rep, @t1), (@rep2, @t1), (@dr, @t1), (@o, @t2);
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @rep, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @rep2, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @dr, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver'
+                UNION ALL SELECT @t2, @o, id FROM roles WHERE tenant_id = @t2 AND name = 'SalesManager';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO warehouses (id, tenant_id, code, name) VALUES (@w, @t1, 'W1', 'Warehouse');
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price, status) VALUES
+                    (@p1, @t1, 'P1', 'First', 'box', 'IQD', 1000, 'active'), (@p2, @t1, 'P2', 'Second', 'box', 'IQD', 1000, 'active'), (@p3, @t1, 'P3', 'Gone', 'box', 'IQD', 1000, 'inactive');
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, approval_status, created_at) VALUES
+                    (@a, @t1, 'Pharmacy', 'A', 'Ordered 40 days ago', 'no_location', @rep, 'approved', now() - interval '200 days'),
+                    (@b, @t1, 'Pharmacy', 'B', 'Ordered 5 days ago', 'no_location', @rep, 'approved', now() - interval '200 days'),
+                    (@c, @t1, 'Pharmacy', 'C', 'Never ordered, 50 days old', 'no_location', @rep, 'approved', now() - interval '50 days'),
+                    (@d, @t1, 'Pharmacy', 'D', 'Never ordered, new', 'no_location', @rep, 'approved', now()),
+                    (@e, @t1, 'Pharmacy', 'E', 'Of the other visitor', 'no_location', @rep2, 'approved', now() - interval '200 days'),
+                    (@g, @t1, 'Pharmacy', 'G', 'Only a cancelled order lately', 'no_location', @rep, 'approved', now() - interval '200 days');
+                INSERT INTO orders (id, tenant_id, number, customer_id, warehouse_id, created_by, status, currency, total, client_ref, created_at) VALUES
+                    ('00000000-0000-0000-0000-0000000000a1', @t1, 1, @a, @w, @rep, 'placed', 'IQD', 1000, gen_random_uuid(), now() - interval '100 days'),
+                    ('00000000-0000-0000-0000-0000000000a2', @t1, 2, @a, @w, @rep, 'placed', 'IQD', 1000, gen_random_uuid(), now() - interval '70 days'),
+                    ('00000000-0000-0000-0000-0000000000a3', @t1, 3, @a, @w, @rep, 'placed', 'IQD', 1000, gen_random_uuid(), now() - interval '40 days'),
+                    ('00000000-0000-0000-0000-0000000000b1', @t1, 4, @b, @w, @rep, 'placed', 'IQD', 1000, gen_random_uuid(), now() - interval '5 days'),
+                    ('00000000-0000-0000-0000-0000000000e1', @t1, 5, @e, @w, @rep2, 'placed', 'IQD', 1000, gen_random_uuid(), now() - interval '60 days'),
+                    ('00000000-0000-0000-0000-0000000000f1', @t1, 6, @g, @w, @rep, 'placed', 'IQD', 1000, gen_random_uuid(), now() - interval '45 days');
+                INSERT INTO orders (id, tenant_id, number, customer_id, warehouse_id, created_by, status, currency, total, client_ref, created_at, cancelled_at, cancel_reason) VALUES
+                    ('00000000-0000-0000-0000-0000000000f2', @t1, 7, @g, @w, @rep, 'cancelled', 'IQD', 1000, gen_random_uuid(), now() - interval '3 days', now() - interval '2 days', 'mistake');
+                INSERT INTO order_items (tenant_id, order_id, line_no, product_id, product_code, product_name, unit, quantity, list_price, unit_price, line_total) VALUES
+                    (@t1, '00000000-0000-0000-0000-0000000000a1', 1, @p1, 'P1', 'First', 'box', 4, 1000, 1000, 4000),
+                    (@t1, '00000000-0000-0000-0000-0000000000a2', 1, @p1, 'P1', 'First', 'box', 3, 1000, 1000, 3000),
+                    (@t1, '00000000-0000-0000-0000-0000000000a3', 1, @p1, 'P1', 'First', 'box', 5, 1000, 1000, 5000),
+                    (@t1, '00000000-0000-0000-0000-0000000000a3', 2, @p2, 'P2', 'Second', 'box', 2, 1000, 1000, 2000),
+                    (@t1, '00000000-0000-0000-0000-0000000000a3', 3, @p3, 'P3', 'Gone', 'box', 9, 1000, 1000, 9000);", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("t2", t2), ("m", manager), ("rep", rep), ("rep2", rep2), ("dr", driver), ("o", other), ("w", w), ("p1", p1), ("p2", p2), ("p3", p3),
+                ("a", a), ("b", b), ("c", c), ("d", d), ("e", e), ("g", g) }) cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid tenant, Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(tenant, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        async Task<string[]> Lapsed(string query = "") => (await client.GetFromJsonAsync<List<LifeDrop.Application.Customers.LapsedCustomerDto>>($"/customers/lapsed{query}"))!.Select(x => $"{x.Code}:{x.DaysSince}").ToArray();
+
+        // The manager sees every customer of the company; the longest wait first; a cancelled order does not count as an order; a new customer is not "lapsed"
+        As(t1, manager);
+        Assert.Equal(new[] { "E:60", "C:50", "G:45", "A:40" }, await Lapsed());
+        Assert.Equal(new[] { "E:60", "C:50" }, await Lapsed("?days=46"));
+        Assert.Equal(new[] { "E:60" }, await Lapsed("?days=46&limit=1"));
+        // A visitor sees only the customers he owns
+        As(t1, rep);
+        Assert.Equal(new[] { "C:50", "G:45", "A:40" }, await Lapsed());
+        // The input is checked; who may not read customers or orders is refused; another company has none of these
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/customers/lapsed?days=0")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/customers/lapsed?limit=100000")).StatusCode);
+        As(t1, driver);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/customers/lapsed")).StatusCode);
+        As(t2, other);
+        Assert.Empty(await Lapsed());
+
+        // The suggestion: the products of the last order (an inactive product is left out) and what he orders often
+        As(t1, rep);
+        var suggestion = (await client.GetFromJsonAsync<LifeDrop.Application.Customers.SuggestedOrderDto>($"/customers/{a}/suggested-order"))!;
+        Assert.Equal(new[] { "P1:5", "P2:2" }, suggestion.LastOrder.Select(x => $"{x.Code}:{x.Quantity:0.###}").ToArray());
+        Assert.Equal(new[] { "P1:5:3" }, suggestion.Frequent.Select(x => $"{x.Code}:{x.Quantity:0.###}:{x.Orders}").ToArray());   // ordered 3 times, the latest quantity
+        Assert.NotNull(suggestion.LastOrderAt);
+        var none = (await client.GetFromJsonAsync<LifeDrop.Application.Customers.SuggestedOrderDto>($"/customers/{d}/suggested-order"))!;   // never ordered: nothing to suggest
+        Assert.Null(none.LastOrderAt);
+        Assert.Empty(none.LastOrder);
+        // Not his customer, or not there at all: not found; whoever may not read orders: forbidden
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/customers/{e}/suggested-order")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/customers/{Guid.NewGuid()}/suggested-order")).StatusCode);
+        As(t1, driver);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"/customers/{a}/suggested-order")).StatusCode);
+    }
+
     [SkippableFact]
     public async Task Provinces_GroupCitiesWithoutChangingThePlacesTreeAndTheSalesReportGroupsByProvince()
     {

@@ -158,6 +158,8 @@ public partial class Program
         builder.Services.AddScoped<LifeDrop.Application.Targets.SalesTargets>();
         builder.Services.AddScoped<LifeDrop.Application.Customers.ICustomerHistoryStore, LifeDrop.Infrastructure.Customers.PostgresCustomerHistoryStore>();
         builder.Services.AddScoped<LifeDrop.Application.Customers.CustomerHistory>();
+        builder.Services.AddScoped<LifeDrop.Application.Customers.ICustomerInsightsStore, LifeDrop.Infrastructure.Customers.PostgresCustomerInsightsStore>();   // step 5.88/5.89
+        builder.Services.AddScoped<LifeDrop.Application.Customers.CustomerInsights>();
         builder.Services.AddScoped<LifeDrop.Application.Visits.VisitPlanBoard>();
         builder.Services.AddScoped<LifeDrop.Application.Visits.VisitReports>();
         builder.Services.AddScoped<LifeDrop.Application.Visits.IVisitDetailsStore, LifeDrop.Infrastructure.Visits.PostgresVisitDetailsStore>();

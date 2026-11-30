@@ -805,6 +805,30 @@ export interface TargetRow {
   actual: number
 }
 // A city and a product of a month (step 5.76): the target and what was delivered to the customers of the city, whoever placed the orders.
+// Customers who have not ordered for a while (step 5.88); daysSince counts from the last order, or from the day he was added when he never ordered.
+export interface LapsedCustomer {
+  id: string
+  code: string
+  name: string
+  city: string | null
+  ownerEmail: string | null
+  lastOrderAt: string | null
+  daysSince: number
+}
+// What to offer when an order is taken (step 5.89): the products of his last order and the ones he orders often, with the quantity of the latest time.
+export interface SuggestedProduct {
+  productId: string
+  code: string
+  name: string
+  unit: string
+  quantity: number
+  orders: number
+}
+export interface SuggestedOrder {
+  lastOrderAt: string | null
+  lastOrder: SuggestedProduct[]
+  frequent: SuggestedProduct[]
+}
 // A province groups cities (step 5.78); it is not a level of the places tree. cityCount: the cities that point to it.
 export interface Province {
   id: string
@@ -1611,6 +1635,8 @@ export class AdminApi {
     this.get<Place[]>(
       `/places?limit=2000${parentId ? `&parentId=${parentId}` : '&kind=city'}${search ? `&q=${encodeURIComponent(search)}` : ''}${includeInactive ? '&includeInactive=true' : ''}`,
     )
+  lapsedCustomers = (days: number) => this.get<LapsedCustomer[]>(`/customers/lapsed?days=${days}`)
+  suggestedOrder = (customerId: string) => this.get<SuggestedOrder>(`/customers/${customerId}/suggested-order`)
   // Step 5.78: provinces (read with customers.read, written with places.manage) and the province of a city (null takes the city out of it).
   provinces = () => this.get<Province[]>('/provinces')
   createProvince = (names: PlaceNames) => this.post('/provinces', names)
