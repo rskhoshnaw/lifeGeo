@@ -21,7 +21,7 @@ public sealed class PostgresCustomerStore(NpgsqlDataSource dataSource) : ICustom
 
         var sql = "SELECT " + SelectColumns + " FROM customers WHERE id = @id";
 
-        await using var command = new NpgsqlCommand(sql + " AND " + ScopeFilter(scope), connection, transaction);
+        await using var command = new NpgsqlCommand(sql + " AND " + ReadScopeFilter(scope), connection, transaction);
         command.Parameters.AddWithValue("id", id.Value);
         AddScopeParameters(command, scope);
 
@@ -151,7 +151,7 @@ public sealed class PostgresCustomerStore(NpgsqlDataSource dataSource) : ICustom
 
         var sql = "SELECT " + SelectColumns + " FROM customers";
 
-        sql += "\nWHERE " + ScopeFilter(scope) + (archived ? " AND archived_at IS NOT NULL" : " AND archived_at IS NULL");
+        sql += "\nWHERE " + ReadScopeFilter(scope) + (archived ? " AND archived_at IS NOT NULL" : " AND archived_at IS NULL");
         if (search is not null)
             // Owner request 2026-11-25: the text also finds the clinic, contact person, address, the place (any level, so a city name finds everything below it) and the owner's e-mail.
             sql += "\nAND (name ILIKE @search ESCAPE '\\' OR code ILIKE @search ESCAPE '\\' OR phone ILIKE @search ESCAPE '\\' OR phone2 ILIKE @search ESCAPE '\\'"
@@ -219,6 +219,21 @@ public sealed class PostgresCustomerStore(NpgsqlDataSource dataSource) : ICustom
         DataScope.Region when scope.RegionId is not null => "(owner_user_id = @scopeActor OR region_id = @scopeRegion)",
         _ => "owner_user_id = @scopeActor"
     }) + scope.DoctorFilter("type");
+
+    // What a reader gets to see (the list and one customer): the scope above, and without the dealers of other provinces (step 5.86). Writes use the scope alone.
+    private static string ReadScopeFilter(AccessScope scope) => ScopeFilter(scope) + (scope.Scope == DataScope.Tenant ? "" : DealersOfHisProvince);
+
+    // Plan step 5.86: someone below the whole company who has visitor cities with a province does not see the wholesalers (dealers) of other provinces: dealers he owns, dealers without a place
+    // and everyone who is not a dealer stay as they were; no visitor city with a province, no limit.
+    private const string DealersOfHisProvince = """
+         AND (COALESCE(is_dealer, false) = false OR owner_user_id = @scopeActor OR place_id IS NULL
+              OR NOT EXISTS (SELECT 1 FROM user_cities uc JOIN places own ON own.tenant_id = uc.tenant_id AND own.id = uc.city_id WHERE uc.user_id = @scopeActor AND own.province_id IS NOT NULL)
+              OR (WITH RECURSIVE up(id, parent_id, kind, province_id) AS (
+                      SELECT p.id, p.parent_id, p.kind, p.province_id FROM places p WHERE p.id = customers.place_id
+                      UNION ALL SELECT p.id, p.parent_id, p.kind, p.province_id FROM places p JOIN up ON p.id = up.parent_id)
+                  SELECT province_id FROM up WHERE kind = 'city' LIMIT 1)
+                 IN (SELECT own.province_id FROM user_cities uc JOIN places own ON own.tenant_id = uc.tenant_id AND own.id = uc.city_id WHERE uc.user_id = @scopeActor AND own.province_id IS NOT NULL))
+        """;
 
     private static void AddScopeParameters(NpgsqlCommand command, AccessScope scope)
     {
