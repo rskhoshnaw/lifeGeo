@@ -314,7 +314,7 @@ function CustomerList({ admin, canEdit, canMove, canArchive, canPrioritise, canA
           </tbody>
         </table>
       )}
-      {editFor && <CustomerDetailsEditor key={editFor.id} admin={admin} customer={editFor} onClose={() => setEditFor(null)} onSaved={reload} />}
+      {editFor && <CustomerDetailsEditor key={editFor.id} admin={admin} customer={editFor} canMove={canMove} onClose={() => setEditFor(null)} onSaved={reload} />}
       {historyFor && <CustomerHistoryPanel key={historyFor.id} admin={admin} customer={historyFor} onClose={() => setHistoryFor(null)} />}
       {profileFor && <CustomerProfileEditor key={profileFor.id} admin={admin} customer={profileFor} canEdit={canEdit} onClose={() => setProfileFor(null)} />}
       {hoursFor && <VisitWindowsEditor key={hoursFor.id} admin={admin} customer={hoursFor} canEdit={canEdit} onClose={() => setHoursFor(null)} />}

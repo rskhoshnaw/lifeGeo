@@ -20,6 +20,19 @@ public class CustomersApiClientTests
 
     private static HttpResponseMessage Json(HttpStatusCode status, string body) => new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 
+    // Plan step 5.106: a position typed by the user goes to the location route as "manual".
+    [Fact]
+    public async Task SetManualLocation_SendsThePositionAsManual()
+    {
+        var (client, recorder) = Create((_, _) => new HttpResponseMessage(HttpStatusCode.NoContent));
+        Assert.Equal(VisitActionResult.Success, await client.SetManualLocationAsync(CustomerId, 36.1911, 44.0092));
+        Assert.Equal(($"/customers/{CustomerId}/location", HttpMethod.Put), (recorder.Last!.RequestUri!.AbsolutePath, recorder.Last.Method));
+        Assert.Contains("\"source\":\"manual\"", recorder.LastBody);
+        Assert.Contains("\"latitude\":36.1911", recorder.LastBody);
+        Assert.DoesNotContain("accuracy", recorder.LastBody);
+        Assert.Equal(VisitActionResult.Forbidden, await Create((_, _) => Json(HttpStatusCode.Forbidden, "{\"code\":\"FORBIDDEN\"}")).Client.SetManualLocationAsync(CustomerId, 36, 44));
+    }
+
     // Plan step 5.96: the map customers say whether they cooperate (an old server that does not say counts as not cooperating).
     [Fact]
     public async Task GetMapCustomers_ReadsWhoCooperates()

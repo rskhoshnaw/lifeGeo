@@ -83,6 +83,8 @@ public interface ICustomersApiClient
     Task<(VisitActionResult Result, IReadOnlyList<PlaceItem> Places)> GetPlacesAsync(Guid? parentId, CancellationToken cancellationToken = default);
     Task<(VisitActionResult Result, Guid? Id)> CreatePlaceAsync(Guid parentId, string kind, string name, CancellationToken cancellationToken = default);
     Task<(VisitActionResult Result, Guid? Id)> CreateCustomerAsync(string type, string code, string name, CancellationToken cancellationToken = default);
+    // A position typed or pasted by the user (plan step 5.106; source "manual"): the server checks customers.location.write and the customer's area.
+    Task<VisitActionResult> SetManualLocationAsync(Guid customerId, double latitude, double longitude, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     Task<VisitActionResult> SetLocationAsync(Guid customerId, DeviceFix fix, CancellationToken cancellationToken = default);
     // Contact person, second phone and note (plan step 4.15); null or empty clears. Own route, so a client that does not send them never clears them.
     Task<VisitActionResult> SetContactAsync(Guid customerId, string? contactName, string? phone2, string? notes, CancellationToken cancellationToken = default) =>
@@ -319,6 +321,9 @@ public sealed class CustomersApiClient : ICustomersApiClient
             path += "&cursorCreatedAt=" + Uri.EscapeDataString(cursorDate.ToString("O", System.Globalization.CultureInfo.InvariantCulture)) + "&cursorId=" + cursor;
         return path;
     }
+
+    public async Task<VisitActionResult> SetManualLocationAsync(Guid customerId, double latitude, double longitude, CancellationToken cancellationToken = default) =>
+        (await CallAsync<object>(HttpMethod.Put, $"/customers/{customerId}/location", new { latitude, longitude, source = "manual" }, cancellationToken)).Result;
 
     public async Task<VisitActionResult> SetLocationAsync(Guid customerId, DeviceFix fix, CancellationToken cancellationToken = default) =>
         (await CallAsync<object>(HttpMethod.Put, $"/customers/{customerId}/location",
