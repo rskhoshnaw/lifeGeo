@@ -89,9 +89,12 @@ public sealed class OrderPage : ContentPage
                 var quantity = new Entry { Keyboard = Keyboard.Numeric, WidthRequest = 90, Placeholder = Texts.Get("app.order.quantity"), HorizontalTextAlignment = TextAlignment.Center };
                 quantity.SetBinding(Entry.TextProperty, new Binding(nameof(OrderRow.Quantity), BindingMode.TwoWay));
                 quantity.TextChanged += OnQuantityChanged;
-                var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 8, Padding = new Thickness(0, 4) };
+                var shortage = new Button { Text = "⚠", WidthRequest = 44, Padding = 0, BackgroundColor = Colors.Transparent };   // out of stock at this customer (step 5.97)
+                shortage.Clicked += OnShortageClicked;
+                var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 8, Padding = new Thickness(0, 4) };
                 grid.Add(new VerticalStackLayout { Children = { title, price } }, 0);
                 grid.Add(quantity, 1);
+                grid.Add(shortage, 2);
                 return grid;
             })
         };
@@ -224,6 +227,29 @@ public sealed class OrderPage : ContentPage
             _rows.Add(row);
         }
         Refresh();
+    }
+
+    // Plan step 5.97: the visitor sees the product is missing at this customer: ask, then tell the stock people (online only; nothing is kept on the phone for later).
+    private async void OnShortageClicked(object? sender, EventArgs e)
+    {
+        if ((sender as BindableObject)?.BindingContext is not OrderRow row || TrackingHost.OrdersApi is not { } api) return;
+        if (!await DisplayAlertAsync(Texts.Get("app.order.shortage"), Texts.Get("app.order.shortageConfirm", ("product", row.Title), ("customer", _customerName ?? "")), Texts.Get("app.yes"), Texts.Get("app.cancel"))) return;
+        VisitActionResult result;
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            result = await api.ReportShortageAsync(_draft.CustomerId, row.Product.ProductId, null, _draft.VisitId, cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            result = VisitActionResult.NetworkError;
+        }
+        if (result == VisitActionResult.SessionExpired)
+        {
+            AppLanguage.ShowRoot(new MainPage());
+            return;
+        }
+        await DisplayAlertAsync(Texts.Get("app.order.shortage"), result == VisitActionResult.Success ? Texts.Get("app.order.shortageSent") : VisitLifecycle.Describe(result), Texts.Get("app.ok"));
     }
 
     private void OnQuantityChanged(object? sender, TextChangedEventArgs e)

@@ -46,6 +46,9 @@ public interface IOrdersApiClient
     // What the order of this customer may go to (plan step 5.67): the warehouse of the customer's city first (IsDefault), and the wholesalers of the visitor's cities.
     Task<(VisitActionResult Result, IReadOnlyList<OrderWarehouse> Warehouses)> GetWarehousesForCustomerAsync(Guid customerId, CancellationToken cancellationToken = default) => GetWarehousesAsync(cancellationToken);
     Task<(VisitActionResult Result, IReadOnlyList<PricedProduct> Products)> GetPricesAsync(Guid customerId, DateOnly day, CancellationToken cancellationToken = default);
+    // "Out of stock at this customer" (plan step 5.94/5.97): a note for the stock people; the server keeps one open report per customer and product. Online only.
+    Task<VisitActionResult> ReportShortageAsync(Guid customerId, Guid productId, string? note, Guid? visitId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(VisitActionResult.ServerError);
     // The suggestion for this customer (plan step 5.89); a failure only means no suggestion, the order can be written as before.
     Task<(VisitActionResult Result, SuggestedOrder? Suggestion)> GetSuggestedOrderAsync(Guid customerId, CancellationToken cancellationToken = default) =>
         Task.FromResult<(VisitActionResult, SuggestedOrder?)>((VisitActionResult.Success, null));
@@ -84,6 +87,12 @@ public sealed class OrdersApiClient : IOrdersApiClient
             return (VisitActionResult.ServerError, Array.Empty<PricedProduct>());
         // A product that is temporarily unavailable cannot be ordered, so the order page does not list it.
         return (result, items.Where(p => p.Available).Select(p => new PricedProduct(p.ProductId, p.Code!, p.Name ?? "", p.NameCkb, p.NameAr, p.NameEn, p.Unit ?? "", p.Currency!, p.ListPrice, p.Price, p.PricesHidden)).ToList());
+    }
+
+    public async Task<VisitActionResult> ReportShortageAsync(Guid customerId, Guid productId, string? note, Guid? visitId, CancellationToken cancellationToken = default)
+    {
+        var text = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        return (await CallAsync<object>(HttpMethod.Post, $"/customers/{customerId}/shortages", new { productId, note = text, visitId }, cancellationToken)).Result;
     }
 
     public async Task<(VisitActionResult Result, SuggestedOrder? Suggestion)> GetSuggestedOrderAsync(Guid customerId, CancellationToken cancellationToken = default)

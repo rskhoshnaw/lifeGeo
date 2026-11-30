@@ -204,6 +204,24 @@ public class OrdersTests
         Assert.True(new SuggestedOrder(null, [], []).IsEmpty);
     }
 
+    // Plan step 5.97: "out of stock here" from the order page: a note to the stock people, sent online only.
+    [Fact]
+    public async Task AShortageIsReportedForTheCustomerAndTheProductAndTheAnswersAreMapped()
+    {
+        var (customer, product, visit) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var handler = new Handler(_ => new HttpResponseMessage(HttpStatusCode.NoContent));
+        Assert.Equal(VisitActionResult.Success, await Client(handler).ReportShortageAsync(customer, product, "  shelf empty ", visit));
+        Assert.Equal(($"/customers/{customer}/shortages", HttpMethod.Post), (handler.Last!.RequestUri!.AbsolutePath, handler.Last.Method));
+        Assert.Contains($"\"productId\":\"{product}\"", handler.Body);
+        Assert.Contains("\"note\":\"shelf empty\"", handler.Body);                       // trimmed
+        Assert.Contains($"\"visitId\":\"{visit}\"", handler.Body);
+        Assert.Equal(VisitActionResult.Success, await Client(handler).ReportShortageAsync(customer, product, "   ", null));
+        Assert.Contains("\"note\":null", handler.Body);                                  // an empty note is no note
+        Assert.Equal(VisitActionResult.Forbidden, await Client(new Handler(_ => Json(HttpStatusCode.Forbidden, "{\"code\":\"FORBIDDEN\"}"))).ReportShortageAsync(customer, product, null, null));
+        Assert.Equal(VisitActionResult.NotFound, await Client(new Handler(_ => Json(HttpStatusCode.NotFound, "{\"code\":\"NOT_FOUND\"}"))).ReportShortageAsync(customer, product, null, null));
+        Assert.Equal(VisitActionResult.SessionExpired, await Client(new Handler(_ => Json(HttpStatusCode.Unauthorized, "{}"))).ReportShortageAsync(customer, product, null, null));
+    }
+
     private sealed class Handler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
     {
         public string Body = "";
