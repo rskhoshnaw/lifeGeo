@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { AdminApi, can, Permissions, type Driver, type Me, type Order } from '../api/admin.ts'
+import { DeliveryIssues } from '../components/DeliveryIssues.tsx'
 import { FinalizeOrder } from '../components/FinalizeOrder.tsx'
 import { t, type TextKey } from '../i18n.ts'
 import { useAction, useLoad } from '../components/useLoad.ts'
@@ -69,6 +70,7 @@ export function WarehousePage({ admin, me }: { admin: AdminApi; me?: Me }) {
         </table>
       )}
       {open && <WorkOrder key={open} admin={admin} me={me} orderId={open} onChanged={orders.reload} />}
+      <DeliveryIssues admin={admin} />
       <WarehouseStock admin={admin} canEdit />
     </section>
   )

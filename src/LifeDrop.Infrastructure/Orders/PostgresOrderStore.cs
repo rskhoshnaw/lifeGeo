@@ -791,6 +791,96 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         return items;
     }
 
+    // Plan step 5.104: orders delivered short or not delivered (delivery_failed) since a moment. Without a scope: the orders of the actor's warehouses (WorksHere).
+    public async Task<IReadOnlyList<OrderDto>> ListDeliveryIssuesAsync(TenantId tenantId, UserId actorId, AccessScope? scope, DateTimeOffset since, int limit,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginAsync(connection, tenantId, null, cancellationToken);
+        const string Moment = "(SELECT max(h.occurred_at) FROM order_status_history h WHERE h.tenant_id = o.tenant_id AND h.order_id = o.id AND h.status IN ('delivered', 'delivery_failed'))";
+        await using var command = new NpgsqlCommand($"""
+            SELECT {OrderColumns} {OrderJoins}
+            WHERE o.tenant_id = @tenant AND {(scope is null ? WorksHere : ScopeFilter(scope))}
+              AND o.status IN ('delivered', 'delivery_failed')
+              AND (o.status = 'delivery_failed' OR EXISTS (SELECT 1 FROM order_items i WHERE i.tenant_id = o.tenant_id AND i.order_id = o.id
+                   AND i.delivered_quantity IS NOT NULL AND i.delivered_quantity < coalesce(i.prepared_quantity, i.quantity)))
+              AND {Moment} >= @since
+            ORDER BY {Moment} DESC, o.id DESC
+            LIMIT @limit
+            """, connection, transaction);
+        command.Parameters.AddWithValue("tenant", tenantId.Value);
+        command.Parameters.AddWithValue("actor", actorId.Value);
+        command.Parameters.Add(new NpgsqlParameter("scopeRegion", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)scope?.RegionId ?? DBNull.Value });
+        command.Parameters.Add(new NpgsqlParameter("since", NpgsqlTypes.NpgsqlDbType.TimestampTz) { Value = since });
+        command.Parameters.AddWithValue("limit", limit);
+        var orders = new List<OrderDto>();
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+            while (await reader.ReadAsync(cancellationToken)) orders.Add(ReadOrder(reader));
+        var items = new List<OrderDto>();
+        foreach (var order in orders) items.Add(await LoadDetailsAsync(connection, transaction, tenantId, order, cancellationToken));
+        return items;
+    }
+
+    public async Task<IReadOnlyList<OrderExportRow>> ExportAsync(TenantId tenantId, AccessScope scope, OrderExportFilter filter, int limit, CancellationToken cancellationToken)
+    {
+        var lines = filter.Layout == "line";
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginAsync(connection, tenantId, null, cancellationToken);
+        await using var command = new NpgsqlCommand($"""
+            SELECT o.number::text, o.created_at, o.status, c.id, c.code, c.name, c.type, city.name, w.name, u.email, d.email, o.currency, coalesce(o.gross_total, o.total), o.discount_percent, o.total, o.note,
+                   {(lines ? "i.product_code, i.product_name, i.unit, i.quantity, i.bonus_quantity, i.unit_price, i.line_total, i.prepared_quantity, i.delivered_quantity, i.shortage_reason, i.delivery_reason"
+                           : "NULL, NULL, NULL, NULL::numeric, NULL::numeric, NULL::numeric, NULL::numeric, NULL::numeric, NULL::numeric, NULL, NULL")}
+            FROM orders o
+            JOIN customers c ON c.tenant_id = o.tenant_id AND c.id = o.customer_id
+            JOIN warehouses w ON w.tenant_id = o.tenant_id AND w.id = o.warehouse_id
+            LEFT JOIN users u ON u.tenant_id = o.tenant_id AND u.id = o.created_by
+            LEFT JOIN users d ON d.tenant_id = o.tenant_id AND d.id = o.driver_id
+            LEFT JOIN LATERAL (
+                WITH RECURSIVE up AS (
+                    SELECT p.id, p.parent_id, p.kind, p.name FROM places p WHERE p.tenant_id = o.tenant_id AND p.id = c.place_id
+                    UNION ALL
+                    SELECT p.id, p.parent_id, p.kind, p.name FROM places p JOIN up ON p.tenant_id = o.tenant_id AND p.id = up.parent_id)
+                SELECT id, name FROM up WHERE kind = 'city' LIMIT 1) city ON TRUE
+            {(lines ? "JOIN order_items i ON i.tenant_id = o.tenant_id AND i.order_id = o.id AND (@product::uuid IS NULL OR i.product_id = @product)" : "")}
+            WHERE o.tenant_id = @tenant AND {ScopeFilter(scope)}
+              AND (@from::date IS NULL OR (o.created_at AT TIME ZONE 'Asia/Baghdad')::date >= @from)
+              AND (@to::date IS NULL OR (o.created_at AT TIME ZONE 'Asia/Baghdad')::date <= @to)
+              AND (@status::text IS NULL OR o.status = @status)
+              AND (@warehouse::uuid IS NULL OR o.warehouse_id = @warehouse)
+              AND (@city::uuid IS NULL OR city.id = @city)
+              AND (@visitor::uuid IS NULL OR o.created_by = @visitor)
+              AND (@driver::uuid IS NULL OR o.driver_id = @driver)
+              AND (@customer::uuid IS NULL OR o.customer_id = @customer)
+              AND (@type::text IS NULL OR lower(c.type) = lower(@type))
+              {(lines ? "" : "AND (@product::uuid IS NULL OR EXISTS (SELECT 1 FROM order_items i WHERE i.tenant_id = o.tenant_id AND i.order_id = o.id AND i.product_id = @product))")}
+            ORDER BY o.created_at, o.id{(lines ? ", i.line_no" : "")}
+            LIMIT @limit
+            """, connection, transaction);
+        command.Parameters.AddWithValue("tenant", tenantId.Value);
+        AddScope(command, scope);
+        void Add(string name, NpgsqlTypes.NpgsqlDbType type, object? value) => command.Parameters.Add(new NpgsqlParameter(name, type) { Value = value ?? DBNull.Value });
+        Add("from", NpgsqlTypes.NpgsqlDbType.Date, filter.From is { } f ? f.ToDateTime(TimeOnly.MinValue) : null);
+        Add("to", NpgsqlTypes.NpgsqlDbType.Date, filter.To is { } t ? t.ToDateTime(TimeOnly.MinValue) : null);
+        Add("status", NpgsqlTypes.NpgsqlDbType.Text, filter.Status);
+        Add("warehouse", NpgsqlTypes.NpgsqlDbType.Uuid, filter.WarehouseId);
+        Add("city", NpgsqlTypes.NpgsqlDbType.Uuid, filter.CityId);
+        Add("visitor", NpgsqlTypes.NpgsqlDbType.Uuid, filter.VisitorId);
+        Add("driver", NpgsqlTypes.NpgsqlDbType.Uuid, filter.DriverId);
+        Add("customer", NpgsqlTypes.NpgsqlDbType.Uuid, filter.CustomerId);
+        Add("type", NpgsqlTypes.NpgsqlDbType.Text, filter.CustomerType);
+        Add("product", NpgsqlTypes.NpgsqlDbType.Uuid, filter.ProductId);
+        command.Parameters.AddWithValue("limit", limit);
+        string? Str(NpgsqlDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);
+        decimal? Dec(NpgsqlDataReader r, int i) => r.IsDBNull(i) ? null : r.GetDecimal(i);
+        var rows = new List<OrderExportRow>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            rows.Add(new OrderExportRow(reader.GetString(0), reader.GetFieldValue<DateTimeOffset>(1), reader.GetString(2), reader.GetGuid(3), reader.GetString(4), reader.GetString(5), reader.GetString(6),
+                Str(reader, 7), reader.GetString(8), Str(reader, 9), Str(reader, 10), reader.GetString(11), reader.GetDecimal(12), reader.GetDecimal(13), reader.GetDecimal(14), Str(reader, 15),
+                Str(reader, 16), Str(reader, 17), Str(reader, 18), Dec(reader, 19), Dec(reader, 20), Dec(reader, 21), Dec(reader, 22), Dec(reader, 23), Dec(reader, 24), Str(reader, 25), Str(reader, 26)));
+        return rows;
+    }
+
     public async Task<OrderDto?> GetForWarehouseAsync(TenantId tenantId, UserId actorId, Guid orderId, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);

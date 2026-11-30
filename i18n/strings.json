@@ -13456,5 +13456,125 @@
   "ckb": "شوێنەکە بنووسە وەک پان، درێژی، بۆ نموونە 36.1911, 44.0092.",
   "ar": "اكتب الموقع كخط العرض ثم خط الطول، مثل 36.1911, 44.0092.",
   "fa": "موقعیت را به شکل عرض، طول بنویسید، مثل 36.1911, 44.0092."
+ },
+ "web.issues.title": {
+  "en": "Shortages and returns at delivery",
+  "ckb": "کەمی و گەڕاندنەوە لە گەیاندن",
+  "ar": "النواقص والمرتجعات عند التسليم",
+  "fa": "کسری و مرجوعی هنگام تحویل"
+ },
+ "web.issues.days": {
+  "en": "Last (days)",
+  "ckb": "دوایین (ڕۆژ)",
+  "ar": "آخر (أيام)",
+  "fa": "آخرین (روز)"
+ },
+ "web.issues.none": {
+  "en": "No shortages or returns in this period.",
+  "ckb": "لەم ماوەیەدا هیچ کەمی و گەڕاندنەوەیەک نییە.",
+  "ar": "لا نواقص ولا مرتجعات في هذه الفترة.",
+  "fa": "در این بازه کسری یا مرجوعی نیست."
+ },
+ "web.issues.failed": {
+  "en": "Not delivered: {reason}",
+  "ckb": "نەگەیەندرا: {reason}",
+  "ar": "لم يُسلَّم: {reason}",
+  "fa": "تحویل نشد: {reason}"
+ },
+ "web.issues.reason": {
+  "en": "Reason",
+  "ckb": "هۆکار",
+  "ar": "السبب",
+  "fa": "دلیل"
+ },
+ "web.export.open": {
+  "en": "Export orders to Excel",
+  "ckb": "ناردنی داواکارییەکان بۆ ئێکسڵ",
+  "ar": "تصدير الطلبات إلى إكسل",
+  "fa": "خروجی اکسل سفارش‌ها"
+ },
+ "web.export.any": {
+  "en": "Any",
+  "ckb": "هەموو",
+  "ar": "الكل",
+  "fa": "همه"
+ },
+ "web.export.from": {
+  "en": "From date",
+  "ckb": "لە ڕێکەوتی",
+  "ar": "من تاريخ",
+  "fa": "از تاریخ"
+ },
+ "web.export.to": {
+  "en": "To date",
+  "ckb": "تا ڕێکەوتی",
+  "ar": "إلى تاريخ",
+  "fa": "تا تاریخ"
+ },
+ "web.export.city": {
+  "en": "City",
+  "ckb": "شار",
+  "ar": "المدينة",
+  "fa": "شهر"
+ },
+ "web.export.visitor": {
+  "en": "Visitor",
+  "ckb": "ڤیزیتەر",
+  "ar": "المندوب",
+  "fa": "ویزیتور"
+ },
+ "web.export.driver": {
+  "en": "Driver",
+  "ckb": "شوفێر",
+  "ar": "السائق",
+  "fa": "راننده"
+ },
+ "web.export.customerType": {
+  "en": "Customer type",
+  "ckb": "جۆری کڕیار",
+  "ar": "نوع الزبون",
+  "fa": "نوع مشتری"
+ },
+ "web.export.customerSearch": {
+  "en": "Find a customer",
+  "ckb": "گەڕان بۆ کڕیار",
+  "ar": "بحث عن زبون",
+  "fa": "جستجوی مشتری"
+ },
+ "web.export.layout": {
+  "en": "Layout",
+  "ckb": "شێوازی خشتە",
+  "ar": "شكل الجدول",
+  "fa": "شکل جدول"
+ },
+ "web.export.layout.order": {
+  "en": "One row per order",
+  "ckb": "یەک ڕیز بۆ هەر داواکارییەک",
+  "ar": "صف لكل طلب",
+  "fa": "یک ردیف برای هر سفارش"
+ },
+ "web.export.layout.line": {
+  "en": "One row per product line",
+  "ckb": "یەک ڕیز بۆ هەر کاڵایەک",
+  "ar": "صف لكل منتج في الطلب",
+  "fa": "یک ردیف برای هر کالا"
+ },
+ "web.export.download": {
+  "en": "Download file",
+  "ckb": "داگرتنی فایل",
+  "ar": "تنزيل الملف",
+  "fa": "دانلود فایل"
+ },
+ "web.export.done": {
+  "en": "The file was saved.",
+  "ckb": "فایلەکە هەڵگیرا.",
+  "ar": "تم حفظ الملف.",
+  "fa": "فایل ذخیره شد."
+ },
+ "web.export.tooMany": {
+  "en": "Too many rows (over 20,000). Narrow the dates or the filters.",
+  "ckb": "ڕیزەکان زۆرن (زیاتر لە ٢٠٬٠٠٠). ماوە یان فلتەرەکان کەم بکەرەوە.",
+  "ar": "عدد الصفوف كبير جداً (أكثر من 20,000). ضيّق التواريخ أو المرشحات.",
+  "fa": "تعداد ردیف‌ها زیاد است (بیش از ۲۰٬۰۰۰). بازه یا فیلترها را محدودتر کنید."
  }
 }

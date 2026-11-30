@@ -1,3 +1,5 @@
+import { DeliveryIssues } from '../components/DeliveryIssues.tsx'
+import { OrdersExport } from '../components/OrdersExport.tsx'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { AdminApi, can, errorMessage, iraqToday, Permissions, type Customer, type EffectivePrice, type Me, type Order, type Place, type Warehouse } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
@@ -85,6 +87,8 @@ export function OrdersPage({ admin, me }: { admin: AdminApi; me: Me }) {
         </button>
       )}
       {open && <OrderDetails key={open} admin={admin} me={me} orderId={open} onChanged={refresh} />}
+      <OrdersExport admin={admin} />
+      <DeliveryIssues admin={admin} />
       {can(me, ...Permissions.createOrders) && (
         <NewOrderForm
           admin={admin}

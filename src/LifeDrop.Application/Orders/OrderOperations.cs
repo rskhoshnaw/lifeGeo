@@ -162,6 +162,10 @@ public interface IOrderStore
     Task<IReadOnlyList<OrderDto>> ListForWarehouseAsync(TenantId tenantId, UserId actorId, string? status, int limit, DateTimeOffset? before, Guid? beforeId,
         CancellationToken cancellationToken);
     Task<OrderDto?> GetForWarehouseAsync(TenantId tenantId, UserId actorId, Guid orderId, CancellationToken cancellationToken);
+    // Plan step 5.105: rows of the export within the scope (at most limit rows).
+    Task<IReadOnlyList<OrderExportRow>> ExportAsync(TenantId tenantId, AccessScope scope, OrderExportFilter filter, int limit, CancellationToken cancellationToken) => throw new NotSupportedException();
+    // Plan step 5.104: delivered short or not delivered since a moment; scope null = the actor's warehouses, else the orders in that scope.
+    Task<IReadOnlyList<OrderDto>> ListDeliveryIssuesAsync(TenantId tenantId, UserId actorId, AccessScope? scope, DateTimeOffset since, int limit, CancellationToken cancellationToken) => throw new NotSupportedException();
     // placed -> preparing; preparing -> ready with the prepared quantity of every line; ready -> handed_over to a driver (a user with the Driver role).
     // Conflict: the order is in another status. InvalidData: the lines do not match, a quantity is out of range or a reason is missing, or the driver is not a driver.
     Task<OrderResult> StartPreparingAsync(TenantId tenantId, UserId actorId, Guid orderId, CancellationToken cancellationToken);
@@ -464,6 +468,45 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
         return (OrderResult.Success, await store.ListDriversAsync(tenantId, cancellationToken));
     }
 
+    // Plan step 5.104: shortages and returns at delivery for the warehouse officer (their warehouses) and for whoever reads orders (sales manager: their scope).
+    public async Task<(OrderResult Result, IReadOnlyList<OrderDto> Items)> ListDeliveryIssuesAsync(TenantId tenantId, UserId actorId, int? days, CancellationToken cancellationToken)
+    {
+        var take = days ?? 30;
+        if (take is < 1 or > 365) return (OrderResult.InvalidData, Array.Empty<OrderDto>());
+        var since = clock.GetUtcNow().AddDays(-take);
+        if (await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseWork, cancellationToken) is not null)
+            return (OrderResult.Success, await store.ListDeliveryIssuesAsync(tenantId, actorId, null, since, 100, cancellationToken));
+        var scope = await ScopeAsync(tenantId, actorId, PermissionKeys.OrdersRead, cancellationToken);
+        if (scope is null) return (OrderResult.Forbidden, Array.Empty<OrderDto>());
+        var items = await store.ListDeliveryIssuesAsync(tenantId, actorId, scope, since, 100, cancellationToken);
+        var hidden = await visibility.HiddenForAsync(tenantId, actorId, items.Select(o => o.CustomerId).Distinct().ToList(), cancellationToken);
+        return (OrderResult.Success, hidden.Count == 0 ? items : items.Select(o => hidden.Contains(o.CustomerId) ? Mask(o) : o).ToList());
+    }
+
+    // Plan step 5.105: the managers' export (orders.read, within their scope). Result Conflict = more than MaxRows rows (narrow the filters).
+    public async Task<(OrderResult Result, string? Csv)> ExportAsync(TenantId tenantId, UserId actorId, OrderExportFilter filter, CancellationToken cancellationToken)
+    {
+        var scope = await ScopeAsync(tenantId, actorId, PermissionKeys.OrdersRead, cancellationToken);
+        if (scope is null) return (OrderResult.Forbidden, null);
+        if (filter.Layout is not ("order" or "line") || (filter.Status is not null && !OrderExport.Statuses.Contains(filter.Status))
+            || (filter.From is not null && filter.To is not null && filter.From > filter.To)
+            || filter.WarehouseId == Guid.Empty || filter.CityId == Guid.Empty || filter.VisitorId == Guid.Empty || filter.DriverId == Guid.Empty
+            || filter.CustomerId == Guid.Empty || filter.ProductId == Guid.Empty || (filter.CustomerType is not null && string.IsNullOrWhiteSpace(filter.CustomerType)))
+            return (OrderResult.InvalidData, null);
+        var rows = await store.ExportAsync(tenantId, scope, filter with { CustomerType = filter.CustomerType?.Trim() }, OrderExport.MaxRows + 1, cancellationToken);
+        if (rows.Count > OrderExport.MaxRows) return (OrderResult.Conflict, null);
+        var hidden = await visibility.HiddenForAsync(tenantId, actorId, rows.Select(r => r.CustomerId).Distinct().ToList(), cancellationToken);
+        if (hidden.Count > 0) rows = rows.Select(r => hidden.Contains(r.CustomerId) ? r with { PricesHidden = true } : r).ToList();
+        return (OrderResult.Success, OrderExport.ToCsv(rows, filter.Layout == "line", ExportZone));
+    }
+
+    private static readonly TimeZoneInfo ExportZone = ResolveZone();
+    private static TimeZoneInfo ResolveZone()
+    {
+        try { return TimeZoneInfo.FindSystemTimeZoneById("Asia/Baghdad"); }
+        catch (TimeZoneNotFoundException) { return TimeZoneInfo.CreateCustomTimeZone("Asia/Baghdad", TimeSpan.FromHours(3), "Asia/Baghdad", "Asia/Baghdad"); }
+    }
+
     public async Task<(OrderResult Result, IReadOnlyList<OrderDto> Items)> ListForWarehouseAsync(TenantId tenantId, UserId actorId, string? status, int? limit,
         DateTimeOffset? before, Guid? beforeId, CancellationToken cancellationToken)
     {
@@ -604,5 +647,50 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
         if (request.CityId == Guid.Empty || address?.Length > 300 || phone?.Length > 40) return false;
         clean = request with { Name = name, Status = status, Kind = kind, Address = address, Phone = phone };
         return true;
+    }
+}
+
+// Plan step 5.105: export of orders for managers. Layout "order" = one row per order, "line" = one row per product line.
+public sealed record OrderExportFilter(DateOnly? From, DateOnly? To, string? Status, Guid? WarehouseId, Guid? CityId, Guid? VisitorId, Guid? DriverId,
+    Guid? CustomerId, string? CustomerType, Guid? ProductId, string Layout);
+
+public sealed record OrderExportRow(string Number, DateTimeOffset CreatedAt, string Status, Guid CustomerId, string CustomerCode, string CustomerName, string CustomerType,
+    string? City, string Warehouse, string? Visitor, string? Driver, string Currency, decimal GrossTotal, decimal DiscountPercent, decimal Total, string? Note,
+    string? ProductCode = null, string? ProductName = null, string? Unit = null, decimal? Quantity = null, decimal? Bonus = null, decimal? UnitPrice = null, decimal? LineTotal = null,
+    decimal? Prepared = null, decimal? Delivered = null, string? ShortageReason = null, string? DeliveryReason = null, bool PricesHidden = false);
+
+public static class OrderExport
+{
+    public const int MaxRows = 20000;
+    public static readonly string[] Statuses = ["placed", "preparing", "ready", "handed_over", "picked_up", "on_the_way", "delivered", "delivery_failed", "cancelled"];
+
+    private static string Cell(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return "";
+        // A cell starting with = + - @ would run as a formula in Excel.
+        var text = value[0] is '=' or '+' or '-' or '@' or '\t' or '\r' ? "'" + value : value;
+        return text.IndexOfAny([',', '"', '\n', '\r']) >= 0 ? "\"" + text.Replace("\"", "\"\"") + "\"" : text;
+    }
+
+    private static string Num(decimal? value) => value?.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture) ?? "";
+
+    public static string ToCsv(IReadOnlyList<OrderExportRow> rows, bool lines, TimeZoneInfo zone)
+    {
+        var builder = new System.Text.StringBuilder();
+        builder.Append("number,date,status,customer_code,customer,customer_type,city,warehouse,visitor,driver,currency,gross_total,discount_percent,total,note");
+        if (lines) builder.Append(",product_code,product,unit,quantity,bonus,unit_price,line_total,prepared,delivered,shortage_reason,delivery_reason");
+        builder.Append('\n');
+        foreach (var r in rows)
+        {
+            var hidden = r.PricesHidden;
+            builder.Append(string.Join(',', Cell(r.Number), TimeZoneInfo.ConvertTime(r.CreatedAt, zone).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture),
+                r.Status, Cell(r.CustomerCode), Cell(r.CustomerName), Cell(r.CustomerType), Cell(r.City), Cell(r.Warehouse), Cell(r.Visitor), Cell(r.Driver), r.Currency,
+                hidden ? "" : Num(r.GrossTotal), Num(r.DiscountPercent), hidden ? "" : Num(r.Total), Cell(r.Note)));
+            if (lines)
+                builder.Append(',').Append(string.Join(',', Cell(r.ProductCode), Cell(r.ProductName), Cell(r.Unit), Num(r.Quantity), Num(r.Bonus),
+                    hidden ? "" : Num(r.UnitPrice), hidden ? "" : Num(r.LineTotal), Num(r.Prepared), Num(r.Delivered), Cell(r.ShortageReason), Cell(r.DeliveryReason)));
+            builder.Append('\n');
+        }
+        return builder.ToString();
     }
 }

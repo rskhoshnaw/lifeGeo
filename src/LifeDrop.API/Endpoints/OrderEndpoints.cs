@@ -316,6 +316,30 @@ public static class OrderEndpoints
             .WithName("ListOrders").WithTags("Orders").Produces<List<OrderDto>>(200)
             .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
 
+        // Plan step 5.105: CSV (opens in Excel) of the orders in the caller's scope, one row per order or per product line.
+        app.MapGet("/orders/export", async (DateOnly? from, DateOnly? to, string? status, Guid? warehouseId, Guid? cityId, Guid? visitorId, Guid? driverId, Guid? customerId,
+            string? customerType, Guid? productId, string? layout, HttpContext context, OrderService service, DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole) return Unavailable();
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var (result, csv) = await service.ExportAsync(tenantId, actorId,
+                new OrderExportFilter(from, to, status, warehouseId, cityId, visitorId, driverId, customerId, customerType, productId, layout ?? "order"), cancellationToken);
+            return result == OrderResult.Success ? Results.Text("\uFEFF" + csv, "text/csv; charset=utf-8") : ToError(result);
+        }).RequireAuthorization()
+            .WithName("ExportOrders").WithTags("Orders").Produces(200, contentType: "text/csv")
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(409).ProducesProblem(429).ProducesProblem(503);
+
+        // Plan step 5.104: shortages and returns at delivery (warehouse officer: own warehouses; sales manager: orders in scope).
+        app.MapGet("/orders/delivery-issues", async (int? days, HttpContext context, OrderService service, DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole) return Unavailable();
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var (result, items) = await service.ListDeliveryIssuesAsync(tenantId, actorId, days, cancellationToken);
+            return result == OrderResult.Success ? Results.Ok(items) : ToError(result);
+        }).RequireAuthorization()
+            .WithName("ListDeliveryIssues").WithTags("Orders").Produces<List<OrderDto>>(200)
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
+
         app.MapGet("/orders/{orderId:guid}", async (Guid orderId, HttpContext context, OrderService service, DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
         {
             if (securityState.IsInsecureDbRole) return Unavailable();
