@@ -203,7 +203,13 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
   // The warehouses of this customer (step 5.67): the one of his city is chosen already; the sales manager may choose another.
   const warehouses = useLoad(useCallback(() => admin.warehousesForOrder(customer || undefined), [admin, customer]))
   const [picked, setWarehouse] = useState('')
-  const offered = warehouses.data ?? []
+  // Step 5.101: the visitor first chooses WHERE the order goes (the warehouse of his city or a wholesaler) and then which one; the first choice only appears when both exist.
+  const allTargets = warehouses.data ?? []
+  const hasCompany = allTargets.some((w) => w.kind !== 'wholesaler')
+  const hasWholesaler = allTargets.some((w) => w.kind === 'wholesaler')
+  const [kindChoice, setKindChoice] = useState<'company' | 'wholesaler'>('company')
+  const kind: 'company' | 'wholesaler' = hasCompany && hasWholesaler ? kindChoice : hasWholesaler ? 'wholesaler' : 'company'
+  const offered = allTargets.filter((w) => (w.kind === 'wholesaler') === (kind === 'wholesaler'))
   const warehouse = offered.some((w) => w.id === picked) ? picked : (offered.find((w) => w.isDefault)?.id ?? (offered.length === 1 ? offered[0]!.id : ''))
   const [lines, setLines] = useState<Line[]>([])
   const [productId, setProductId] = useState('')
@@ -266,9 +272,15 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
             </option>
           ))}
         </select>
-        <select aria-label={t('web.orders.warehouse')} className="rounded border px-2 py-1" value={warehouse} onChange={(e) => setWarehouse(e.target.value)}>
-          <option value="">{t('web.orders.chooseWarehouse')}</option>
-          {(warehouses.data ?? []).map((w) => (
+        {hasCompany && hasWholesaler && (
+          <select aria-label={t('web.orders.sendTo')} className="rounded border px-2 py-1" value={kind} onChange={(e) => { setKindChoice(e.target.value as 'company' | 'wholesaler'); setWarehouse('') }}>
+            <option value="company">{t('web.orders.toWarehouse')}</option>
+            <option value="wholesaler">{t('web.orders.toWholesaler')}</option>
+          </select>
+        )}
+        <select aria-label={t(kind === 'wholesaler' ? 'web.orders.wholesaler' : 'web.orders.warehouse')} className="rounded border px-2 py-1" value={warehouse} onChange={(e) => setWarehouse(e.target.value)}>
+          <option value="">{t(kind === 'wholesaler' ? 'web.orders.chooseWholesaler' : 'web.orders.chooseWarehouse')}</option>
+          {offered.map((w) => (
             <option key={w.id} value={w.id}>
               {w.code} · {w.name}
             </option>

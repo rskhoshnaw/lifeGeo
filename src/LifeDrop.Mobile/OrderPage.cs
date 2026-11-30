@@ -33,7 +33,10 @@ public sealed class OrderPage : ContentPage
 {
     private readonly OrderDraft _draft;
     private readonly string? _customerName;
+    private readonly Picker _kind = new() { IsVisible = false };   // step 5.101: the warehouse of the city or a wholesaler (only when both exist)
     private readonly Picker _warehouse = new();
+    private bool _wholesale;
+    private IReadOnlyList<OrderWarehouse> _shown = Array.Empty<OrderWarehouse>();
     private readonly Entry _search = new();
     private readonly ObservableCollection<OrderRow> _rows = [];
     private readonly Dictionary<Guid, OrderRow> _byProduct = [];
@@ -58,8 +61,16 @@ public sealed class OrderPage : ContentPage
         _warehouse.Title = Texts.Get("app.order.chooseWarehouse");
         _warehouse.SelectedIndexChanged += (_, _) =>
         {
-            _draft.WarehouseId = _warehouse.SelectedIndex >= 0 && _warehouse.SelectedIndex < _draft.Warehouses.Count ? _draft.Warehouses[_warehouse.SelectedIndex].Id : null;
+            _draft.WarehouseId = _warehouse.SelectedIndex >= 0 && _warehouse.SelectedIndex < _shown.Count ? _shown[_warehouse.SelectedIndex].Id : null;
             Refresh();
+        };
+        _kind.Title = Texts.Get("app.order.sendTo");
+        _kind.ItemsSource = new List<string> { Texts.Get("app.order.toWarehouse"), Texts.Get("app.order.toWholesaler") };
+        _kind.SelectedIndexChanged += (_, _) =>
+        {
+            if (_kind.SelectedIndex < 0 || !_loaded) return;
+            _wholesale = _kind.SelectedIndex == 1;
+            ShowTargets();
         };
         _search.Placeholder = Texts.Get("app.order.search");
         _search.TextChanged += (_, _) => ShowProducts();
@@ -102,7 +113,7 @@ public sealed class OrderPage : ContentPage
         var header = new VerticalStackLayout
         {
             Spacing = 8,
-            Children = { new Label { Text = _customerName ?? "", FontAttributes = FontAttributes.Bold, FontSize = 18 }, _warehouse, _search, new HorizontalStackLayout { Spacing = 8, Children = { _addLast, _addFrequent } }, _spinner, _message, new Label { Text = Texts.Get("app.order.prices"), FontSize = 12 } }
+            Children = { new Label { Text = _customerName ?? "", FontAttributes = FontAttributes.Bold, FontSize = 18 }, _kind, _warehouse, _search, new HorizontalStackLayout { Spacing = 8, Children = { _addLast, _addFrequent } }, _spinner, _message, new Label { Text = Texts.Get("app.order.prices"), FontSize = 12 } }
         };
         var footer = new VerticalStackLayout { Spacing = 8, Children = { _note, _total, _place } };
         var grid2 = new Grid
@@ -170,8 +181,11 @@ public sealed class OrderPage : ContentPage
         {
             SetBusy(false);
         }
-        _warehouse.ItemsSource = _draft.Warehouses.Select(w => w.IsWholesaler ? $"{w.Code} · {w.Name} ({Texts.Get("app.order.wholesaler")})" : $"{w.Code} · {w.Name}").ToList();
-        if (_draft.WarehouseId is { } id) _warehouse.SelectedIndex = _draft.Warehouses.ToList().FindIndex(w => w.Id == id);
+        // Plan step 5.101: with both a warehouse and wholesalers to choose from, the visitor first says where the order goes.
+        _wholesale = _draft.WarehouseId is { } chosen && _draft.Warehouses.FirstOrDefault(w => w.Id == chosen)?.IsWholesaler == true;
+        _kind.IsVisible = _draft.OffersBothKinds;
+        if (_kind.IsVisible) _kind.SelectedIndex = _wholesale ? 1 : 0;
+        ShowTargets();
         ShowProducts();
         await LoadSuggestionAsync(api);
         Show(!_draft.PricesKnown ? Texts.Get("app.order.offline") : _draft.Warehouses.Count == 0 ? Texts.Get("app.order.noWarehouse") : _draft.Products.Count == 0 ? Texts.Get("app.order.noProducts") : null);
@@ -209,6 +223,16 @@ public sealed class OrderPage : ContentPage
         }
         ShowProducts();
         Show(added == 0 ? Texts.Get("app.order.suggestNothingNew") : null);
+    }
+
+    // The list of the chosen kind goes into the picker; what was chosen before stays when it is of that kind.
+    private void ShowTargets()
+    {
+        _shown = _draft.OffersBothKinds ? _draft.ChooseKind(_wholesale) : _draft.Warehouses;
+        _warehouse.Title = Texts.Get(_wholesale && _draft.OffersBothKinds ? "app.order.chooseWholesaler" : "app.order.chooseWarehouse");
+        _warehouse.ItemsSource = _shown.Select(w => w.IsWholesaler ? $"{w.Code} · {w.Name} ({Texts.Get("app.order.wholesaler")})" : $"{w.Code} · {w.Name}").ToList();
+        _warehouse.SelectedIndex = _draft.WarehouseId is { } id ? _shown.ToList().FindIndex(w => w.Id == id) : -1;
+        Refresh();
     }
 
     private void ShowProducts()
@@ -320,6 +344,6 @@ public sealed class OrderPage : ContentPage
     {
         _spinner.IsVisible = _spinner.IsRunning = busy;
         _place.IsEnabled = !busy && _draft.CanPlace;
-        _warehouse.IsEnabled = _search.IsEnabled = !busy;
+        _kind.IsEnabled = _warehouse.IsEnabled = _search.IsEnabled = !busy;
     }
 }

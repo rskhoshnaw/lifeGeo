@@ -222,6 +222,34 @@ public class OrdersTests
         Assert.Equal(VisitActionResult.SessionExpired, await Client(new Handler(_ => Json(HttpStatusCode.Unauthorized, "{}"))).ReportShortageAsync(customer, product, null, null));
     }
 
+    // Plan step 5.101: where the order goes: the warehouse of the city or a wholesaler, then which one.
+    [Fact]
+    public void TheVisitorChoosesTheKindFirstAndThenTheWarehouseOrTheWholesaler()
+    {
+        var city = W("W1") with { IsDefault = true };
+        var w1 = W("WW1") with { Kind = "wholesaler" };
+        var w2 = W("WW2") with { Kind = "wholesaler" };
+        var draft = new OrderDraft(Customer);
+        draft.Load(new[] { P("A") }, new[] { city, w1, w2 });
+        Assert.True(draft.OffersBothKinds);
+        Assert.Equal(city.Id, draft.WarehouseId);                                           // the city's warehouse is chosen from the start
+        Assert.Equal(new[] { "WW1", "WW2" }, draft.ChooseKind(true).Select(w => w.Code).ToArray());
+        Assert.Null(draft.WarehouseId);                                                     // several wholesalers: the visitor chooses
+        draft.WarehouseId = w2.Id;
+        Assert.Equal(new[] { "WW1", "WW2" }, draft.ChooseKind(true).Select(w => w.Code).ToArray());
+        Assert.Equal(w2.Id, draft.WarehouseId);                                             // the choice of the same kind stays
+        Assert.Equal(new[] { "W1" }, draft.ChooseKind(false).Select(w => w.Code).ToArray());
+        Assert.Equal(city.Id, draft.WarehouseId);                                           // back to the warehouse: the city's one again
+
+        var onlyWholesalers = new OrderDraft(Customer);
+        onlyWholesalers.Load(new[] { P("A") }, new[] { w1, w2 });
+        Assert.False(onlyWholesalers.OffersBothKinds);                                      // nothing to ask first
+        var offline = new OrderDraft(Customer) { WarehouseAutomatic = true };
+        offline.Load(new[] { P("A") }, new[] { city, w1 });
+        offline.ChooseKind(false);
+        Assert.Null(offline.WarehouseId);                                                   // without internet the server finds the warehouse
+    }
+
     private sealed class Handler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
     {
         public string Body = "";
