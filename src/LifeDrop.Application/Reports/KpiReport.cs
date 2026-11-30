@@ -41,6 +41,14 @@ public sealed record SalesReportDto(DateOnly From, DateOnly To, string By, Sales
 
 public sealed record KpiUser(Guid UserId, string? Email, string? TeamName);
 
+// Plan step 5.95: the customers each visitor added in a month (Iraq time): all, those already approved, how many cooperate (the customer's "cooperates" mark) and how many do not (not marked),
+// how many have a position on the map, and the count per customer type. Month = the first day. UserId empty = the total of all the rows of that month.
+public sealed record NewCustomerRow(Guid UserId, string? Email, string? TeamName, DateOnly Month, int Total, int Approved, int Cooperates, int NotCooperates, int WithLocation,
+    IReadOnlyDictionary<string, int> ByType);
+public sealed record NewCustomersReportDto(DateOnly FromMonth, DateOnly ToMonth, IReadOnlyList<NewCustomerRow> Months, IReadOnlyList<NewCustomerRow> Rows);
+
+public sealed record NewCustomerCell(Guid UserId, DateOnly Month, string Type, int Total, int Approved, int Cooperates, int WithLocation);
+
 public interface IReportStore
 {
     // Active users inside the scope that match the region and team filters.
@@ -49,6 +57,8 @@ public interface IReportStore
     Task<IReadOnlyDictionary<Guid, KpiCounts>> CountsAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, KpiFilter filter, DateOnly today, DateTimeOffset now, CancellationToken cancellationToken);
     // Orders (not cancelled) and approved returns written by these users in the range, grouped by warehouse (by = "warehouse") or by the city of the customer (by = "city").
     Task<IReadOnlyList<SalesRow>> SalesAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, KpiFilter filter, string by, CancellationToken cancellationToken) => throw new NotSupportedException();
+    // Customers added (created_by) by these users from the first of FromMonth to the end of ToMonth, one row per user, month and customer type.
+    Task<IReadOnlyList<NewCustomerCell>> NewCustomersAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, DateOnly fromMonth, DateOnly toMonth, CancellationToken cancellationToken) => throw new NotSupportedException();
     Task<IReadOnlyList<AlertKpi>> AlertsAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, IReadOnlyList<string> categories, KpiFilter filter, CancellationToken cancellationToken);
 }
 
@@ -95,6 +105,36 @@ public sealed class KpiReport(IReportStore store, IPermissionStore permissions, 
         var total = new SalesRow(null, null, rows.Sum(r => r.Orders), rows.Sum(r => r.OrdersDelivered), SumMoney(rows.Select(r => (IReadOnlyList<CurrencyTotal>?)r.OrderTotals)), rows.Sum(r => r.ReturnsApproved),
             SumMoney(rows.Select(r => (IReadOnlyList<CurrencyTotal>?)r.ReturnTotals)), SumMoney(rows.Select(r => (IReadOnlyList<CurrencyTotal>?)r.NetSales)));
         return (ReportResult.Success, new SalesReportDto(filter.From, filter.To, by, total, rows));
+    }
+
+    public const int MaxMonths = 24;
+
+    // Plan step 5.95: the same readers and region/team filters as the KPI report; UserId = only that user (he must be one the reader may see, otherwise there are no rows).
+    public async Task<(ReportResult Result, NewCustomersReportDto? Report)> NewCustomersAsync(TenantId tenantId, UserId actorId, DateOnly from, DateOnly to, Guid? userId, Guid? regionId, Guid? teamId,
+        CancellationToken cancellationToken)
+    {
+        var scope = tenantId.IsEmpty || actorId.IsEmpty ? null : await permissions.GetAccessScopeAsync(tenantId, actorId, PermissionKeys.ReportsRead, cancellationToken);
+        if (scope is null) return (ReportResult.Forbidden, null);
+        var first = new DateOnly(from.Year, from.Month, 1);
+        var last = new DateOnly(to.Year, to.Month, 1);
+        if (last < first || (last.Year - first.Year) * 12 + last.Month - first.Month >= MaxMonths || userId == Guid.Empty || regionId == Guid.Empty || teamId == Guid.Empty) return (ReportResult.InvalidData, null);
+
+        var users = (await store.ListUsersAsync(tenantId, scope, new KpiFilter(first, last, regionId, teamId, null), cancellationToken)).Where(u => userId is null || u.UserId == userId).ToList();
+        var cells = users.Count == 0 ? Array.Empty<NewCustomerCell>() : await store.NewCustomersAsync(tenantId, users.Select(u => u.UserId).ToList(), first, last, cancellationToken);
+        var byUser = users.GroupBy(u => u.UserId).ToDictionary(g => g.Key, g => g.First());
+        NewCustomerRow Build(Guid user, DateOnly month, IEnumerable<NewCustomerCell> group)
+        {
+            var list = group.ToList();
+            var info = byUser.GetValueOrDefault(user);
+            var total = list.Sum(c => c.Total);
+            var cooperates = list.Sum(c => c.Cooperates);
+            return new NewCustomerRow(user, info?.Email, info?.TeamName, month, total, list.Sum(c => c.Approved), cooperates, total - cooperates, list.Sum(c => c.WithLocation),
+                list.GroupBy(c => c.Type).OrderBy(g => g.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Sum(c => c.Total)));
+        }
+        var rows = cells.Where(c => byUser.ContainsKey(c.UserId)).GroupBy(c => (c.UserId, c.Month)).Select(g => Build(g.Key.UserId, g.Key.Month, g))
+            .OrderBy(r => r.Month).ThenBy(r => r.Email, StringComparer.Ordinal).ThenBy(r => r.UserId).ToList();
+        var months = rows.GroupBy(r => r.Month).OrderBy(g => g.Key).Select(g => Build(Guid.Empty, g.Key, cells.Where(c => c.Month == g.Key && byUser.ContainsKey(c.UserId)))).ToList();
+        return (ReportResult.Success, new NewCustomersReportDto(first, last, months, rows));
     }
 
     private static async Task<Dictionary<Guid, KpiCounts>> ToDictionary(Task<IReadOnlyDictionary<Guid, KpiCounts>> task) => (await task).ToDictionary(p => p.Key, p => p.Value);

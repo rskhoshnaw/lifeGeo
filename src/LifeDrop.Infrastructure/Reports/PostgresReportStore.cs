@@ -34,6 +34,29 @@ public sealed class PostgresReportStore(NpgsqlDataSource dataSource) : IReportSt
         command.Parameters.Add(P("users", NpgsqlDbType.Array | NpgsqlDbType.Uuid, users));
     }
 
+    public async Task<IReadOnlyList<NewCustomerCell>> NewCustomersAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, DateOnly fromMonth, DateOnly toMonth, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginAsync(connection, tenantId, cancellationToken);
+        await using var command = new NpgsqlCommand("""
+            SELECT c.created_by, date_trunc('month', c.created_at AT TIME ZONE 'Asia/Baghdad')::date AS month, c.type, count(*)::int,
+                   count(*) FILTER (WHERE c.approval_status = 'approved')::int, count(*) FILTER (WHERE c.cooperates IS TRUE)::int, count(*) FILTER (WHERE c.geom IS NOT NULL)::int
+            FROM customers c
+            WHERE c.tenant_id = @tenant AND c.created_by = ANY(@users)
+              AND (c.created_at AT TIME ZONE 'Asia/Baghdad')::date >= @from AND (c.created_at AT TIME ZONE 'Asia/Baghdad')::date < (@to::date + interval '1 month')::date
+            GROUP BY 1, 2, 3
+            """, connection, transaction);
+        command.Parameters.AddWithValue("tenant", tenantId.Value);
+        command.Parameters.AddWithValue("users", userIds.ToArray());
+        command.Parameters.Add(new NpgsqlParameter("from", NpgsqlDbType.Date) { Value = fromMonth });
+        command.Parameters.Add(new NpgsqlParameter("to", NpgsqlDbType.Date) { Value = toMonth });
+        var cells = new List<NewCustomerCell>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            cells.Add(new NewCustomerCell(reader.GetGuid(0), DateOnly.FromDateTime(reader.GetDateTime(1)), reader.GetString(2), reader.GetInt32(3), reader.GetInt32(4), reader.GetInt32(5), reader.GetInt32(6)));
+        return cells;
+    }
+
     public async Task<IReadOnlyList<KpiUser>> ListUsersAsync(TenantId tenantId, AccessScope scope, KpiFilter filter, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);

@@ -7002,6 +7002,72 @@ public class CustomerApiIntegrationTests
         Assert.Empty((await Summary()).Open);
     }
 
+    // Plan step 5.95: how many customers each visitor added in each month (Iraq months), with the approved ones, the ones who cooperate, those with a position and the types; a total per month;
+    // one visitor on request; a supervisor sees only the visitors of his region.
+    [SkippableFact]
+    public async Task Reports_NewCustomersPerVisitorAndMonthWithCooperationPositionAndType()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), manager = Guid.NewGuid(), sup = Guid.NewGuid(), repA = Guid.NewGuid(), repB = Guid.NewGuid(), driver = Guid.NewGuid();
+        Guid erbil = Guid.NewGuid(), baghdad = Guid.NewGuid(), teamA = Guid.NewGuid(), teamB = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id, email) VALUES (@m, @t1, 'manager@t1'), (@sup, @t1, 'sup@t1'), (@a, @t1, 'a@t1'), (@b, @t1, 'b@t1'), (@dr, @t1, 'driver@t1');
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @sup, id FROM roles WHERE tenant_id = @t1 AND name = 'Supervisor'
+                UNION ALL SELECT @t1, @a, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @b, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @dr, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO regions (id, tenant_id, name) VALUES (@erbil, @t1, 'Erbil'), (@baghdad, @t1, 'Baghdad');
+                INSERT INTO teams (id, tenant_id, region_id, name) VALUES (@ta, @t1, @erbil, 'Team A'), (@tb, @t1, @baghdad, 'Team B');
+                INSERT INTO team_members (tenant_id, user_id, team_id) VALUES (@t1, @a, @ta), (@t1, @sup, @ta), (@t1, @b, @tb);
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, created_by, approval_status, cooperates, geom, created_at) VALUES
+                    (gen_random_uuid(), @t1, 'Doctor', 'A1', 'A: doctor, cooperates, with position', 'located', @a, @a, 'approved', true, ST_SetSRID(ST_MakePoint(44.0, 36.1), 4326)::geography, '2026-10-10 08:00:00+00'),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'A2', 'A: pharmacy, not marked, pending', 'no_location', @a, @a, 'pending', NULL, NULL, '2026-10-20 08:00:00+00'),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'A3', 'A: added 01:00 on 1 November in Iraq', 'no_location', @a, @a, 'approved', false, NULL, '2026-10-31 22:00:00+00'),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'A4', 'A: too early', 'no_location', @a, @a, 'approved', false, NULL, '2026-08-01 08:00:00+00'),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'B1', 'B: pharmacy', 'no_location', @b, @b, 'approved', false, NULL, '2026-10-12 08:00:00+00');", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("sup", sup), ("a", repA), ("b", repB), ("dr", driver), ("erbil", erbil), ("baghdad", baghdad), ("ta", teamA), ("tb", teamB) })
+                cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        async Task<LifeDrop.Application.Reports.NewCustomersReportDto> Get(string query) => (await client.GetFromJsonAsync<LifeDrop.Application.Reports.NewCustomersReportDto>($"/reports/new-customers?{query}"))!;
+        static string Line(LifeDrop.Application.Reports.NewCustomerRow r) => $"{r.Email ?? "ALL"}:{r.Month:yyyy-MM}:{r.Total}/{r.Approved}/{r.Cooperates}/{r.NotCooperates}/{r.WithLocation}";
+
+        As(manager);
+        var all = await Get("from=2026-10-15&to=2026-11-02");               // any day of a month stands for the month
+        Assert.Equal(("2026-10", "2026-11"), (all.FromMonth.ToString("yyyy-MM"), all.ToMonth.ToString("yyyy-MM")));
+        Assert.Equal(new[] { "a@t1:2026-10:2/1/1/1/1", "b@t1:2026-10:1/1/0/1/0", "a@t1:2026-11:1/1/0/1/0" }, all.Rows.Select(Line).ToArray());   // the one at 01:00 Iraq time is November's
+        Assert.Equal(new[] { "ALL:2026-10:3/2/1/2/1", "ALL:2026-11:1/1/0/1/0" }, all.Months.Select(Line).ToArray());
+        Assert.Equal(new[] { ("Doctor", 1), ("Pharmacy", 1) }, all.Rows[0].ByType.OrderBy(p => p.Key).Select(p => (p.Key, p.Value)).ToArray());
+        // One visitor
+        var one = await Get($"from=2026-08-01&to=2026-11-30&userId={repA}");
+        Assert.Equal(new[] { "a@t1:2026-08:1/1/0/1/0", "a@t1:2026-10:2/1/1/1/1", "a@t1:2026-11:1/1/0/1/0" }, one.Rows.Select(Line).ToArray());
+        Assert.Empty((await Get($"from=2026-10-01&to=2026-10-31&userId={Guid.NewGuid()}")).Rows);
+        // The supervisor of Erbil sees his region only, even when he asks for the other visitor
+        As(sup);
+        Assert.Equal(new[] { "a@t1:2026-10:2/1/1/1/1", "a@t1:2026-11:1/1/0/1/0" }, (await Get("from=2026-10-01&to=2026-11-30")).Rows.Select(Line).ToArray());
+        Assert.Empty((await Get($"from=2026-10-01&to=2026-11-30&userId={repB}")).Rows);
+        // Input is checked; who may not read reports is refused
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/reports/new-customers?from=2026-11-01&to=2026-10-01")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/reports/new-customers?from=2020-01-01&to=2026-10-01")).StatusCode);
+        As(driver);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/reports/new-customers?from=2026-10-01&to=2026-10-31")).StatusCode);
+    }
+
     [SkippableFact]
     public async Task Provinces_GroupCitiesWithoutChangingThePlacesTreeAndTheSalesReportGroupsByProvince()
     {

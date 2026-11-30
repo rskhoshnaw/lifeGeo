@@ -13066,5 +13066,89 @@
   "ckb": "{code} لای {customer} وەک چارەسەرکراو دیاری بکە",
   "ar": "وضع علامة معالجة على {code} عند {customer}",
   "fa": "علامت‌گذاری {code} نزد {customer} به‌عنوان حل‌شده"
+ },
+ "web.newCustomers.title": {
+  "en": "New customers per visitor and month",
+  "ckb": "کڕیاری نوێ بۆ هەر ڤیزیتەر و مانگ",
+  "ar": "العملاء الجدد لكل زائر وشهر",
+  "fa": "مشتریان جدید هر ویزیتور در هر ماه"
+ },
+ "web.newCustomers.from": {
+  "en": "From month",
+  "ckb": "لە مانگی",
+  "ar": "من شهر",
+  "fa": "از ماه"
+ },
+ "web.newCustomers.to": {
+  "en": "To month",
+  "ckb": "بۆ مانگی",
+  "ar": "إلى شهر",
+  "fa": "تا ماه"
+ },
+ "web.newCustomers.visitor": {
+  "en": "Visitor",
+  "ckb": "ڤیزیتەر",
+  "ar": "الزائر",
+  "fa": "ویزیتور"
+ },
+ "web.newCustomers.all": {
+  "en": "All visitors",
+  "ckb": "هەموو ڤیزیتەرەکان",
+  "ar": "كل الزائرين",
+  "fa": "همهٔ ویزیتورها"
+ },
+ "web.newCustomers.month": {
+  "en": "Month",
+  "ckb": "مانگ",
+  "ar": "الشهر",
+  "fa": "ماه"
+ },
+ "web.newCustomers.total": {
+  "en": "New customers",
+  "ckb": "کڕیاری نوێ",
+  "ar": "عملاء جدد",
+  "fa": "مشتری جدید"
+ },
+ "web.newCustomers.approved": {
+  "en": "Approved",
+  "ckb": "پەسەندکراو",
+  "ar": "معتمد",
+  "fa": "تأییدشده"
+ },
+ "web.newCustomers.cooperates": {
+  "en": "Cooperates",
+  "ckb": "هاوکاری دەکات",
+  "ar": "يتعاون",
+  "fa": "همکاری می‌کند"
+ },
+ "web.newCustomers.notCooperates": {
+  "en": "Does not cooperate",
+  "ckb": "هاوکاری ناکات",
+  "ar": "لا يتعاون",
+  "fa": "همکاری نمی‌کند"
+ },
+ "web.newCustomers.withPosition": {
+  "en": "With position",
+  "ckb": "بە شوێن",
+  "ar": "بموقع",
+  "fa": "دارای مکان"
+ },
+ "web.newCustomers.types": {
+  "en": "Types",
+  "ckb": "جۆرەکان",
+  "ar": "الأنواع",
+  "fa": "نوع‌ها"
+ },
+ "web.newCustomers.none": {
+  "en": "No customer was added in these months.",
+  "ckb": "لەم مانگانەدا کڕیار زیاد نەکراوە.",
+  "ar": "لم يُضف عميل في هذه الأشهر.",
+  "fa": "در این ماه‌ها مشتری اضافه نشده است."
+ },
+ "web.newCustomers.failed": {
+  "en": "This report could not be loaded now.",
+  "ckb": "ئەم ڕاپۆرتە ئێستا بار نەکرا.",
+  "ar": "تعذّر تحميل هذا التقرير الآن.",
+  "fa": "این گزارش اکنون بارگذاری نشد."
  }
 }
