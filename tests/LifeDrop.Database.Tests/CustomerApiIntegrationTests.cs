@@ -7102,6 +7102,76 @@ public class CustomerApiIntegrationTests
         Assert.Equal(new[] { "NO=False", "NONE=False", "YES=True" }, map.OrderBy(c => c.Code, StringComparer.Ordinal).Select(c => $"{c.Code}={c.Cooperates}").ToArray());
     }
 
+    // Plan step 5.98: of the completed visits whose window is over, the share after which the customer ordered (cancelled orders do not count, recent visits are left out until their window is over).
+    [SkippableFact]
+    public async Task Reports_VisitImpactCountsOrdersAfterCompletedVisitsWhoseWindowIsOver()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), manager = Guid.NewGuid(), repA = Guid.NewGuid(), repB = Guid.NewGuid(), driver = Guid.NewGuid(), w = Guid.NewGuid();
+        var customers = Enumerable.Range(0, 7).Select(_ => Guid.NewGuid()).ToArray();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id, email) VALUES (@m, @t1, 'manager@t1'), (@a, @t1, 'a@t1'), (@b, @t1, 'b@t1'), (@dr, @t1, 'driver@t1');
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @a, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @b, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @dr, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO warehouses (id, tenant_id, code, name) VALUES (@w, @t1, 'W1', 'Warehouse');
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, approval_status) VALUES
+                    (@c0, @t1, 'Pharmacy', 'C0', 'ordered 2 days after the visit', 'no_location', @a, 'approved'),
+                    (@c1, @t1, 'Pharmacy', 'C1', 'no order', 'no_location', @a, 'approved'),
+                    (@c2, @t1, 'Pharmacy', 'C2', 'ordered 10 days after', 'no_location', @a, 'approved'),
+                    (@c3, @t1, 'Pharmacy', 'C3', 'visit 3 days ago, ordered', 'no_location', @a, 'approved'),
+                    (@c4, @t1, 'Pharmacy', 'C4', 'only a cancelled order', 'no_location', @a, 'approved'),
+                    (@c5, @t1, 'Pharmacy', 'C5', 'failed visit', 'no_location', @a, 'approved'),
+                    (@c6, @t1, 'Pharmacy', 'C6', 'ordered on the day of the visit', 'no_location', @b, 'approved');
+                INSERT INTO visits (id, tenant_id, user_id, customer_id, status, schedule_date) VALUES
+                    (gen_random_uuid(), @t1, @a, @c0, 'Completed', '2026-09-15'), (gen_random_uuid(), @t1, @a, @c1, 'Completed', '2026-09-15'),
+                    (gen_random_uuid(), @t1, @a, @c2, 'Completed', '2026-09-15'), (gen_random_uuid(), @t1, @a, @c3, 'Completed', '2026-10-02'),
+                    (gen_random_uuid(), @t1, @a, @c4, 'Completed', '2026-09-15'), (gen_random_uuid(), @t1, @a, @c5, 'Failed', '2026-09-15'),
+                    (gen_random_uuid(), @t1, @b, @c6, 'Completed', '2026-09-15');
+                INSERT INTO orders (tenant_id, number, customer_id, warehouse_id, created_by, status, currency, total, client_ref, created_at, cancelled_at, cancel_reason) VALUES
+                    (@t1, 1, @c0, @w, @a, 'placed', 'IQD', 1, gen_random_uuid(), '2026-09-17 09:00:00+00', NULL, NULL),
+                    (@t1, 2, @c2, @w, @a, 'placed', 'IQD', 1, gen_random_uuid(), '2026-09-25 09:00:00+00', NULL, NULL),
+                    (@t1, 3, @c3, @w, @a, 'placed', 'IQD', 1, gen_random_uuid(), '2026-10-03 09:00:00+00', NULL, NULL),
+                    (@t1, 4, @c4, @w, @a, 'cancelled', 'IQD', 1, gen_random_uuid(), '2026-09-16 09:00:00+00', '2026-09-17 09:00:00+00', 'mistake'),
+                    (@t1, 5, @c6, @w, @b, 'placed', 'IQD', 1, gen_random_uuid(), '2026-09-15 09:00:00+00', NULL, NULL);", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("a", repA), ("b", repB), ("dr", driver), ("w", w) }) cmd.Parameters.AddWithValue(name, value);
+            for (var i = 0; i < 7; i++) cmd.Parameters.AddWithValue("c" + i, customers[i]);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        var today = new DateOnly(2026, 10, 5);   // the clock of this test host
+        async Task<LifeDrop.Application.Reports.VisitImpactDto> Get(string extra = "") => (await client.GetFromJsonAsync<LifeDrop.Application.Reports.VisitImpactDto>($"/reports/visit-impact?from={today.AddDays(-40):yyyy-MM-dd}&to={today:yyyy-MM-dd}{extra}"))!;
+        static string Line(LifeDrop.Application.Reports.VisitImpactRow r) => $"{r.Email ?? "ALL"}:{r.Completed}/{r.Matured}/{r.WithOrder}/{r.Rate}";
+
+        As(manager);
+        var week = await Get();                                       // 7 days by default
+        Assert.Equal(7, week.Days);
+        Assert.Equal(new[] { "a@t1:5/4/1/25", "b@t1:1/1/1/100" }, week.Rows.Select(Line).ToArray());   // A: the order 2 days after counts, 10 days after not; the 3-day-old visit has no finished window yet
+        Assert.Equal("ALL:6/5/2/40", Line(week.Total));
+        var fortnight = await Get("&days=14");
+        Assert.Equal(new[] { "a@t1:5/4/2/50", "b@t1:1/1/1/100" }, fortnight.Rows.Select(Line).ToArray());   // the order 10 days after counts now
+        Assert.Equal("ALL:6/5/3/60", Line(fortnight.Total));
+        // Input is checked; who may not read reports is refused
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"/reports/visit-impact?from={today.AddDays(-5):yyyy-MM-dd}&to={today:yyyy-MM-dd}&days=0")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"/reports/visit-impact?from={today.AddDays(-5):yyyy-MM-dd}&to={today:yyyy-MM-dd}&days=31")).StatusCode);
+        As(driver);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"/reports/visit-impact?from={today.AddDays(-5):yyyy-MM-dd}&to={today:yyyy-MM-dd}")).StatusCode);
+    }
+
     [SkippableFact]
     public async Task Provinces_GroupCitiesWithoutChangingThePlacesTreeAndTheSalesReportGroupsByProvince()
     {

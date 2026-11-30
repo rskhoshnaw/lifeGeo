@@ -41,6 +41,13 @@ public sealed record SalesReportDto(DateOnly From, DateOnly To, string By, Sales
 
 public sealed record KpiUser(Guid UserId, string? Email, string? TeamName);
 
+// Plan step 5.98: do visits lead to orders? Of the completed visits in the range, the ones whose window of `Days` days after the visit day is over (Matured) and, of those, the ones after which the
+// customer ordered (any user, not cancelled) on the day of the visit or within the window (WithOrder). Rate = WithOrder / Matured in percent, null when nothing matured. A recent visit is left
+// out until its window is over, so the rate is never pulled down by visits that have had no time yet.
+public sealed record VisitImpactCounts(int Completed, int Matured, int WithOrder);
+public sealed record VisitImpactRow(Guid UserId, string? Email, string? TeamName, int Completed, int Matured, int WithOrder, double? Rate);
+public sealed record VisitImpactDto(DateOnly From, DateOnly To, int Days, VisitImpactRow Total, IReadOnlyList<VisitImpactRow> Rows);
+
 // Plan step 5.95: the customers each visitor added in a month (Iraq time): all, those already approved, how many cooperate (the customer's "cooperates" mark) and how many do not (not marked),
 // how many have a position on the map, and the count per customer type. Month = the first day. UserId empty = the total of all the rows of that month.
 public sealed record NewCustomerRow(Guid UserId, string? Email, string? TeamName, DateOnly Month, int Total, int Approved, int Cooperates, int NotCooperates, int WithLocation,
@@ -59,6 +66,7 @@ public interface IReportStore
     Task<IReadOnlyList<SalesRow>> SalesAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, KpiFilter filter, string by, CancellationToken cancellationToken) => throw new NotSupportedException();
     // Customers added (created_by) by these users from the first of FromMonth to the end of ToMonth, one row per user, month and customer type.
     Task<IReadOnlyList<NewCustomerCell>> NewCustomersAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, DateOnly fromMonth, DateOnly toMonth, CancellationToken cancellationToken) => throw new NotSupportedException();
+    Task<IReadOnlyDictionary<Guid, VisitImpactCounts>> VisitImpactAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, KpiFilter filter, int days, DateOnly today, CancellationToken cancellationToken) => throw new NotSupportedException();
     Task<IReadOnlyList<AlertKpi>> AlertsAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, IReadOnlyList<string> categories, KpiFilter filter, CancellationToken cancellationToken);
 }
 
@@ -105,6 +113,26 @@ public sealed class KpiReport(IReportStore store, IPermissionStore permissions, 
         var total = new SalesRow(null, null, rows.Sum(r => r.Orders), rows.Sum(r => r.OrdersDelivered), SumMoney(rows.Select(r => (IReadOnlyList<CurrencyTotal>?)r.OrderTotals)), rows.Sum(r => r.ReturnsApproved),
             SumMoney(rows.Select(r => (IReadOnlyList<CurrencyTotal>?)r.ReturnTotals)), SumMoney(rows.Select(r => (IReadOnlyList<CurrencyTotal>?)r.NetSales)));
         return (ReportResult.Success, new SalesReportDto(filter.From, filter.To, by, total, rows));
+    }
+
+    public const int MaxImpactDays = 30;
+
+    // Plan step 5.98: the same readers, users and filters as the KPI report.
+    public async Task<(ReportResult Result, VisitImpactDto? Report)> VisitImpactAsync(TenantId tenantId, UserId actorId, KpiFilter filter, int? days, CancellationToken cancellationToken)
+    {
+        var scope = tenantId.IsEmpty || actorId.IsEmpty ? null : await permissions.GetAccessScopeAsync(tenantId, actorId, PermissionKeys.ReportsRead, cancellationToken);
+        if (scope is null) return (ReportResult.Forbidden, null);
+        var window = days ?? 7;
+        var customerType = string.IsNullOrWhiteSpace(filter.CustomerType) ? null : filter.CustomerType.Trim();
+        if (window is < 1 or > MaxImpactDays || filter.To < filter.From || filter.To.DayNumber - filter.From.DayNumber >= MaxDays || filter.RegionId == Guid.Empty || filter.TeamId == Guid.Empty || customerType?.Length > 50)
+            return (ReportResult.InvalidData, null);
+        filter = filter with { CustomerType = customerType };
+        var users = await store.ListUsersAsync(tenantId, scope, filter, cancellationToken);
+        var counts = users.Count == 0 ? new Dictionary<Guid, VisitImpactCounts>() : (await store.VisitImpactAsync(tenantId, users.Select(u => u.UserId).ToList(), filter, window, IraqCalendar.Today(clock), cancellationToken)).ToDictionary(p => p.Key, p => p.Value);
+        static VisitImpactRow Row(Guid id, string? email, string? team, VisitImpactCounts c) => new(id, email, team, c.Completed, c.Matured, c.WithOrder, Percent(c.WithOrder, c.Matured));
+        var rows = users.Where(u => counts.ContainsKey(u.UserId)).Select(u => Row(u.UserId, u.Email, u.TeamName, counts[u.UserId])).OrderBy(r => r.Email, StringComparer.Ordinal).ThenBy(r => r.UserId).ToList();
+        var total = Row(Guid.Empty, null, null, new VisitImpactCounts(rows.Sum(r => r.Completed), rows.Sum(r => r.Matured), rows.Sum(r => r.WithOrder)));
+        return (ReportResult.Success, new VisitImpactDto(filter.From, filter.To, window, total, rows));
     }
 
     public const int MaxMonths = 24;

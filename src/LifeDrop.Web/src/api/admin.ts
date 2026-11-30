@@ -841,6 +841,23 @@ export interface SuggestedOrder {
   lastOrder: SuggestedProduct[]
   frequent: SuggestedProduct[]
 }
+// Do visits lead to orders? (step 5.98) Per visitor: completed visits, those whose window is over (matured) and, of those, how many were followed by an order; rate in percent.
+export interface VisitImpactRow {
+  userId: string
+  email: string | null
+  teamName: string | null
+  completed: number
+  matured: number
+  withOrder: number
+  rate: number | null
+}
+export interface VisitImpact {
+  from: string
+  to: string
+  days: number
+  total: VisitImpactRow
+  rows: VisitImpactRow[]
+}
 // The customers each visitor added in a month (step 5.95). userId = 00000000-... is the total of that month. Month = the first day, "2026-10-01".
 export interface NewCustomerRow {
   userId: string
@@ -1694,6 +1711,8 @@ export class AdminApi {
       `/places?limit=2000${parentId ? `&parentId=${parentId}` : '&kind=city'}${search ? `&q=${encodeURIComponent(search)}` : ''}${includeInactive ? '&includeInactive=true' : ''}`,
     )
   lapsedCustomers = (days: number) => this.get<LapsedCustomer[]>(`/customers/lapsed?days=${days}`)
+  visitImpact = (from: string, to: string, days: number, regionId: string, teamId: string, customerType: string) =>
+    this.get<VisitImpact>(`/reports/visit-impact?from=${from}&to=${to}&days=${days}${regionId ? `&regionId=${regionId}` : ''}${teamId ? `&teamId=${teamId}` : ''}${customerType ? `&customerType=${encodeURIComponent(customerType)}` : ''}`)
   newCustomersReport = (from: string, to: string, userId: string, regionId: string, teamId: string) =>
     this.get<NewCustomersReport>(`/reports/new-customers?from=${from}-01&to=${to}-01${userId ? `&userId=${userId}` : ''}${regionId ? `&regionId=${regionId}` : ''}${teamId ? `&teamId=${teamId}` : ''}`)
   shortages = (days: number) => this.get<ShortageSummary>(`/shortages?days=${days}`)

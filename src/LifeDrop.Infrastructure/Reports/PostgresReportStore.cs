@@ -34,6 +34,33 @@ public sealed class PostgresReportStore(NpgsqlDataSource dataSource) : IReportSt
         command.Parameters.Add(P("users", NpgsqlDbType.Array | NpgsqlDbType.Uuid, users));
     }
 
+    public async Task<IReadOnlyDictionary<Guid, VisitImpactCounts>> VisitImpactAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, KpiFilter filter, int days, DateOnly today, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginAsync(connection, tenantId, cancellationToken);
+        await using var command = new NpgsqlCommand("""
+            SELECT v.user_id, count(*)::int,
+                   count(*) FILTER (WHERE v.schedule_date + @days <= @today)::int,
+                   count(*) FILTER (WHERE v.schedule_date + @days <= @today AND EXISTS (
+                       SELECT 1 FROM orders o WHERE o.tenant_id = v.tenant_id AND o.customer_id = v.customer_id AND o.status <> 'cancelled'
+                         AND (o.created_at AT TIME ZONE 'Asia/Baghdad')::date BETWEEN v.schedule_date AND v.schedule_date + @days))::int
+            FROM visits v JOIN customers c ON c.tenant_id = v.tenant_id AND c.id = v.customer_id
+            WHERE v.tenant_id = @tenant AND v.user_id = ANY(@users) AND v.status = 'Completed' AND v.schedule_date BETWEEN @from AND @to AND (@ctype::text IS NULL OR c.type = @ctype)
+            GROUP BY v.user_id
+            """, connection, transaction);
+        command.Parameters.AddWithValue("tenant", tenantId.Value);
+        command.Parameters.AddWithValue("users", userIds.ToArray());
+        command.Parameters.AddWithValue("days", days);
+        command.Parameters.Add(new NpgsqlParameter("today", NpgsqlDbType.Date) { Value = today });
+        command.Parameters.Add(new NpgsqlParameter("from", NpgsqlDbType.Date) { Value = filter.From });
+        command.Parameters.Add(new NpgsqlParameter("to", NpgsqlDbType.Date) { Value = filter.To });
+        command.Parameters.Add(new NpgsqlParameter("ctype", NpgsqlDbType.Text) { Value = (object?)filter.CustomerType ?? DBNull.Value });
+        var result = new Dictionary<Guid, VisitImpactCounts>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken)) result[reader.GetGuid(0)] = new VisitImpactCounts(reader.GetInt32(1), reader.GetInt32(2), reader.GetInt32(3));
+        return result;
+    }
+
     public async Task<IReadOnlyList<NewCustomerCell>> NewCustomersAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, DateOnly fromMonth, DateOnly toMonth, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
