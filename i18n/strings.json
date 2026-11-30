@@ -13408,5 +13408,53 @@
   "ckb": "+ {quantity} {unit} بێبەرامبەر (بۆنس)",
   "ar": "+ {quantity} {unit} مجاناً (بونص)",
   "fa": "+ {quantity} {unit} رایگان (بونص)"
+ },
+ "web.customers.latitude": {
+  "en": "Latitude",
+  "ckb": "پانی (latitude)",
+  "ar": "خط العرض",
+  "fa": "عرض جغرافیایی"
+ },
+ "web.customers.longitude": {
+  "en": "Longitude",
+  "ckb": "درێژی (longitude)",
+  "ar": "خط الطول",
+  "fa": "طول جغرافیایی"
+ },
+ "web.customers.locationTitle": {
+  "en": "Position of the customer",
+  "ckb": "شوێنی کڕیار",
+  "ar": "موقع العميل",
+  "fa": "موقعیت مشتری"
+ },
+ "web.customers.locationInvalid": {
+  "en": "Latitude -90..90 and longitude -180..180, both or neither.",
+  "ckb": "پان لە -٩٠ تا ٩٠ و درێژی لە -١٨٠ تا ١٨٠، هەردووکیان یان هیچیان.",
+  "ar": "خط العرض من -90 إلى 90 وخط الطول من -180 إلى 180، كلاهما أو لا شيء.",
+  "fa": "عرض ۹۰- تا ۹۰ و طول ۱۸۰- تا ۱۸۰، هر دو یا هیچ‌کدام."
+ },
+ "app.customer.codeLabel": {
+  "en": "Code",
+  "ckb": "کۆد",
+  "ar": "الرمز",
+  "fa": "کد"
+ },
+ "app.customer.coordinates": {
+  "en": "Position: latitude, longitude (e.g. 36.1911, 44.0092)",
+  "ckb": "شوێن: پان، درێژی (بۆ نموونە 36.1911, 44.0092)",
+  "ar": "الموقع: خط العرض، خط الطول (مثلاً 36.1911, 44.0092)",
+  "fa": "موقعیت: عرض، طول (مثلاً 36.1911, 44.0092)"
+ },
+ "app.customer.setCoordinates": {
+  "en": "Save the typed position",
+  "ckb": "شوێنی نووسراو پاشەکەوت بکە",
+  "ar": "حفظ الموقع المكتوب",
+  "fa": "ذخیرهٔ موقعیت واردشده"
+ },
+ "app.customer.coordinatesInvalid": {
+  "en": "Write the position as latitude, longitude, for example 36.1911, 44.0092.",
+  "ckb": "شوێنەکە بنووسە وەک پان، درێژی، بۆ نموونە 36.1911, 44.0092.",
+  "ar": "اكتب الموقع كخط العرض ثم خط الطول، مثل 36.1911, 44.0092.",
+  "fa": "موقعیت را به شکل عرض، طول بنویسید، مثل 36.1911, 44.0092."
  }
 }
