@@ -32,7 +32,7 @@ export function LiveMapPage({ admin }: { admin: AdminApi }) {
     <section className="space-y-4 p-6">
       <h2 className="text-xl font-semibold">{t('web.map.title')}</h2>
       {live.error && <p role="alert" className="text-sm text-red-700">{live.error}</p>}
-      {customers.length > 0 && anyPrecise && <p className="text-xs text-slate-600">{t('web.map.customers')}</p>}
+      {customers.length > 0 && anyPrecise && <p className="text-xs text-slate-600">{t('web.map.customers')} · {t('web.map.cooperates')}</p>}
       {live.data && anyPrecise && <LiveMapView entries={entries} customers={customers} focus={focus} />}
       {live.data && !anyPrecise && entries.length > 0 && <p className="text-sm text-slate-600">{t('web.map.statusOnly')}</p>}
       {live.data?.length === 0 && <p className="text-slate-600">{t('web.map.nobody')}</p>}

@@ -137,7 +137,7 @@ public interface ICustomersApiClient
 }
 
 // A customer with a position, for the map of the app.
-public sealed record MapCustomerItem(Guid Id, string Code, string Name, string Type, double Latitude, double Longitude, bool Mine);
+public sealed record MapCustomerItem(Guid Id, string Code, string Name, string Type, double Latitude, double Longitude, bool Mine, bool Cooperates = false);
 
 public sealed class CustomersApiClient : ICustomersApiClient
 {
@@ -177,10 +177,10 @@ public sealed class CustomersApiClient : ICustomersApiClient
         var (result, items) = await CallAsync<List<MapDto>>(HttpMethod.Get, "/customers/map", null, cancellationToken);
         if (result != VisitActionResult.Success) return (result, Array.Empty<MapCustomerItem>());
         if (items is null || items.Any(c => c is null || c.Id == Guid.Empty)) return (VisitActionResult.ServerError, Array.Empty<MapCustomerItem>());
-        return (result, items.Select(c => new MapCustomerItem(c.Id, c.Code ?? "", c.Name ?? "", c.Type ?? "", c.Latitude, c.Longitude, c.Mine)).ToList());
+        return (result, items.Select(c => new MapCustomerItem(c.Id, c.Code ?? "", c.Name ?? "", c.Type ?? "", c.Latitude, c.Longitude, c.Mine, c.Cooperates)).ToList());
     }
 
-    private sealed record MapDto(Guid Id, string? Code, string? Name, string? Type, double Latitude, double Longitude, bool Mine);
+    private sealed record MapDto(Guid Id, string? Code, string? Name, string? Type, double Latitude, double Longitude, bool Mine, bool Cooperates = false);
 
     public async Task<(VisitActionResult Result, IReadOnlyList<PlaceItem> Places)> GetPlacesAsync(Guid? parentId, CancellationToken cancellationToken = default)
     {

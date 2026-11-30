@@ -28297,6 +28297,10 @@
           "mine": {
             "type": "boolean",
             "default": false
+          },
+          "cooperates": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
