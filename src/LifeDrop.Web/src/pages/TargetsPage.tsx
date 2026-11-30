@@ -21,8 +21,10 @@ export function TargetsPage({ admin, me }: { admin: AdminApi; me: Me }) {
   const [mode, setMode] = useState<'visitors' | 'cities'>('visitors')
   const visitorRows = useLoad(useCallback(() => (mode === 'visitors' ? admin.targets(`${month}-01`) : Promise.resolve([] as TargetRow[])), [admin, month, mode]))
   const cityRows = useLoad(useCallback(() => (mode === 'cities' ? admin.cityTargets(`${month}-01`) : Promise.resolve([] as CityTargetRow[])), [admin, month, mode]))
+  const cityList = useLoad(useCallback(() => (mode === 'cities' ? admin.places(null).catch(() => [] as Place[]) : Promise.resolve([] as Place[])), [admin, mode])).data ?? []   // step 5.87: the province next to the city
+  const provinceOf = new Map(cityList.map((c) => [c.id, c.provinceName]))
   // A city is shown like a visitor: the same lines by "who", by product and in detail.
-  const rows = mode === 'visitors' ? visitorRows : { ...cityRows, data: cityRows.data?.map((r): TargetRow => ({ userId: r.cityId, userEmail: r.cityName, productId: r.productId, productCode: r.productCode, productName: r.productName, unit: r.unit, target: r.target, actual: r.actual })) }
+  const rows = mode === 'visitors' ? visitorRows : { ...cityRows, data: cityRows.data?.map((r): TargetRow => ({ userId: r.cityId, userEmail: provinceOf.get(r.cityId) ? `${r.cityName} · ${provinceOf.get(r.cityId)}` : r.cityName, productId: r.productId, productCode: r.productCode, productName: r.productName, unit: r.unit, target: r.target, actual: r.actual })) }
   const manage = can(me, ...Permissions.manageTargets)
   const lines = targetLines(rows.data ?? [], view)
   const firstLabel = (v: { value: TargetView; label: TextKey }): TextKey => (mode === 'cities' && v.value === 'visitor' ? 'web.targets.byCity' : v.label)

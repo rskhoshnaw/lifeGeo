@@ -67,10 +67,11 @@ describe('targets page', () => {
     ]
     const setCityTarget = vi.fn().mockResolvedValue(undefined)
     const cityTargets = vi.fn().mockResolvedValue(cityRows)
-    const admin = { targets: vi.fn().mockResolvedValue([]), users: vi.fn().mockResolvedValue(users), cityTargets, places: vi.fn().mockResolvedValue([{ id: 'c-erbil', name: 'Erbil' }, { id: 'c-basra', name: 'Basra' }]), products: vi.fn().mockResolvedValue(products), setCityTarget } as unknown as AdminApi
+    const admin = { targets: vi.fn().mockResolvedValue([]), users: vi.fn().mockResolvedValue(users), cityTargets, places: vi.fn().mockResolvedValue([{ id: 'c-erbil', name: 'Erbil', provinceName: 'Kurdistan' }, { id: 'c-basra', name: 'Basra' }]), products: vi.fn().mockResolvedValue(products), setCityTarget } as unknown as AdminApi
     render(<TargetsPage admin={admin} me={me} />)
     await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Targets of' }), 'cities')
-    expect(await screen.findByRole('cell', { name: 'Erbil' })).toBeInTheDocument()
+    expect(await screen.findByRole('cell', { name: 'Erbil · Kurdistan' })).toBeInTheDocument()   // step 5.87: the province next to the city
+    expect(screen.getByRole('cell', { name: 'Basra' })).toBeInTheDocument()                    // a city without province stays as it was
     expect(screen.getByText('75%')).toBeInTheDocument()                                       // 150 of 200
     expect(screen.getByRole('columnheader', { name: 'By city' })).toBeInTheDocument()
     expect(cityTargets).toHaveBeenCalledWith(expect.stringMatching(/^\d{4}-\d{2}-01$/))
