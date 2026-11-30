@@ -13168,5 +13168,23 @@
   "ckb": "سەوز: کڕیار هاوکاری دەکات. سوور: هاوکاری ناکات.",
   "ar": "الأخضر: العميل يتعاون. الأحمر: لا يتعاون.",
   "fa": "سبز: مشتری همکاری می‌کند. قرمز: همکاری نمی‌کند."
+ },
+ "app.order.shortage": {
+  "en": "Out of stock here",
+  "ckb": "لێرە نەماوە",
+  "ar": "نفد هنا",
+  "fa": "اینجا تمام شده"
+ },
+ "app.order.shortageConfirm": {
+  "en": "Tell the stock team that {product} is out of stock at {customer}?",
+  "ckb": "بە تیمی کۆگا بڵێیت {product} لای {customer} تەواو بووە؟",
+  "ar": "إبلاغ فريق المخزون أن {product} نفد عند {customer}؟",
+  "fa": "به تیم انبار اطلاع داده شود که {product} نزد {customer} تمام شده است؟"
+ },
+ "app.order.shortageSent": {
+  "en": "Reported to the stock team.",
+  "ckb": "بە تیمی کۆگا ڕاگەیەنرا.",
+  "ar": "تم إبلاغ فريق المخزون.",
+  "fa": "به تیم انبار گزارش شد."
  }
 }
