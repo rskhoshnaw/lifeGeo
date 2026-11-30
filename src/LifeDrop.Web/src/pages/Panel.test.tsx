@@ -463,6 +463,23 @@ describe('panel management screens', () => {
     ])
   })
 
+  it('products: the code can be changed in the edit form and goes to the server with the rest (step 5.100)', async () => {
+    const seller: Me = { id: 'm', email: 'sm@t1', roles: ['SalesManager'], permissions: ['catalog.read', 'catalog.manage'] }
+    const product = { id: 'pr1', code: 'PAR-500', name: 'Paracetamol 500', nameCkb: null, nameAr: null, nameEn: 'Paracetamol', unit: 'box', currency: 'IQD', basePrice: 1500, status: 'active' }
+    const { api, calls } = server(seller, { '/products?': [product] })
+    const user = userEvent.setup()
+    render(<App api={api} />)
+    await user.click(await screen.findByRole('button', { name: 'Products' }))
+    await user.click(await screen.findByRole('button', { name: 'Table' }))
+    await user.click(await screen.findByRole('button', { name: 'Edit PAR-500' }))
+    const code = await screen.findByRole('textbox', { name: 'Code' })
+    expect(code).toBeEnabled()                                   // it used to be fixed
+    await user.clear(code)
+    await user.type(code, ' PAR-501 ')
+    await user.click(screen.getByRole('button', { name: 'Save product' }))
+    await waitFor(() => expect(posts(calls).find((c) => c.method === 'PUT' && c.path === '/products/pr1')?.body).toMatchObject({ code: 'PAR-501', name: 'Paracetamol 500' }))
+  })
+
   it('manages products, city prices and discounts, and reads the price a customer pays', async () => {
     const prompt = vi.spyOn(window, 'prompt').mockReturnValue(' 2026-12-31 ')
     const seller: Me = { id: 'm', email: 'sm@t1', roles: ['SalesManager'], permissions: ['catalog.read', 'catalog.manage', 'customers.read'] }

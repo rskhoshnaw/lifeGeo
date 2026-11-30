@@ -5024,10 +5024,23 @@ public class CustomerApiIntegrationTests
         Assert.Equal("پاراسیتامۆل", (await Products("?q=par")).Single().NameCkb);
         Assert.Empty(await Products("?q=%25"));   // a % is a plain character
 
-        // Edit: the code never changes; an inactive product leaves the lists and the prices (managers can still list it)
-        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/products/{p2}", Product(code: "IGNORED", name: "Amoxicillin 250 mg", currency: "USD", price: 4m, status: "inactive"))).StatusCode);
+        // Edit: an inactive product leaves the lists and the prices (managers can still list it); the code may stay the same
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/products/{p2}", Product(code: "AMX-250", name: "Amoxicillin 250 mg", currency: "USD", price: 4m, status: "inactive"))).StatusCode);
         await AssertProblemAsync(await client.PutAsJsonAsync($"/products/{Guid.NewGuid()}", Product()), HttpStatusCode.NotFound, "NOT_FOUND");
         await AssertProblemAsync(await client.PutAsJsonAsync($"/products/{p1}", Product(price: -5m)), HttpStatusCode.BadRequest, "INVALID_DATA");
+
+        // Plan step 5.100: the code can be changed (a wrong or old code). The new code must be free (also not held by a switched-off product) and well formed; leaving the code out keeps it.
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/products/{p3}", Product(code: " ZZZ-11 ", name: "Zinc 10", currency: "USD", price: 10m))).StatusCode);   // trimmed
+        Assert.Contains("ZZZ-11", (await Products()).Select(p => p.Code));
+        Assert.DoesNotContain("ZZZ-10", (await Products()).Select(p => p.Code));
+        await AssertProblemAsync(await client.PutAsJsonAsync($"/products/{p3}", Product(code: "PAR-500", name: "Zinc 10", currency: "USD", price: 10m)), HttpStatusCode.Conflict, "DUPLICATE_CODE");
+        await AssertProblemAsync(await client.PutAsJsonAsync($"/products/{p3}", Product(code: "GONE-1", name: "Zinc 10", currency: "USD", price: 10m)), HttpStatusCode.Conflict, "DUPLICATE_CODE_INACTIVE");
+        await AssertProblemAsync(await client.PutAsJsonAsync($"/products/{p3}", Product(code: "has space", name: "Zinc 10", currency: "USD", price: 10m)), HttpStatusCode.BadRequest, "INVALID_DATA");
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/products/{p3}", new { Name = "Zinc 10 mg", Unit = "box", Currency = "USD", BasePrice = 10m })).StatusCode);   // an older client sends no code: it stays
+        Assert.Contains("ZZZ-11", (await Products()).Select(p => p.Code));
+        Assert.Contains("PAR-500", (await Products()).Select(p => p.Code));                                                              // the failed tries changed nothing
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/products/{p3}", Product(code: "ZZZ-10", name: "Zinc 10", currency: "USD", price: 10m))).StatusCode);   // and back, so the rest of this test is as before
         Assert.Equal(new[] { "PAR-500", "ZZZ-10" }, (await Products()).Select(p => p.Code).ToArray());
         var all = await Products("?includeInactive=true");
         Assert.Equal(("AMX-250", "Amoxicillin 250 mg", 4m, "inactive"), (all[0].Code, all[0].Name, all[0].BasePrice, all[0].Status));
@@ -5202,7 +5215,7 @@ public class CustomerApiIntegrationTests
             await using var reader = await cmd.ExecuteReaderAsync();
             await reader.NextResultAsync();
             await reader.ReadAsync();
-            Assert.Equal("city_price.created=5,city_price.ended=1,discount.created=4,discount.ended=1,product.created=4,product.details_changed=2,product.photo_changed=3,product.photo_removed=1,product.updated=3", reader.GetString(0));
+            Assert.Equal("city_price.created=5,city_price.ended=1,discount.created=4,discount.ended=1,product.code_changed=2,product.created=4,product.details_changed=2,product.photo_changed=3,product.photo_removed=1,product.updated=6", reader.GetString(0));
         }
     }
 

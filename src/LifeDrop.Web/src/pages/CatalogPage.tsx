@@ -319,7 +319,7 @@ function ProductForm({ admin, product, onDone }: { admin: AdminApi; product: Pro
     }
     void action.run(async () => {
       let id = product?.id
-      if (product) await admin.updateProduct(product.id, input)
+      if (product) await admin.updateProduct(product.id, { ...input, code: code.trim() })
       else {
         // A new product: when a photo or any detail was filled in, they are saved right after it is created.
         const created = await admin.createProduct({ ...input, code: code.trim() })
@@ -344,7 +344,7 @@ function ProductForm({ admin, product, onDone }: { admin: AdminApi; product: Pro
       <h3 className="font-semibold">{product ? t('web.catalog.editProduct', { code: product.code }) : t('web.catalog.newProduct')}</h3>
       {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
       <div className="flex flex-wrap gap-2">
-        <input aria-label={t('web.catalog.code')} placeholder={t('web.catalog.code')} className={field} maxLength={40} disabled={!!product} title={product ? t('web.catalog.codeFixed') : undefined} value={code} onChange={(e) => setCode(e.target.value)} />
+        <input aria-label={t('web.catalog.code')} placeholder={t('web.catalog.code')} className={field} maxLength={40} title={product ? t('web.catalog.codeFixed') : undefined} value={code} onChange={(e) => setCode(e.target.value)} />
         <input aria-label={t('web.catalog.name')} placeholder={t('web.catalog.name')} className={`${field} min-w-56`} maxLength={160} value={name} onChange={(e) => setName(e.target.value)} />
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -398,7 +398,7 @@ function ProductForm({ admin, product, onDone }: { admin: AdminApi; product: Pro
           <option value="active">{t('web.catalog.active')}</option>
           <option value="inactive">{t('web.catalog.inactive')}</option>
         </select>
-        <button type="submit" className="rounded border px-3 py-1" disabled={action.busy || !name.trim() || !unit.trim() || parsedPrice.problem !== undefined || (!product && !code.trim())} onClick={() => (saveNext.current = false)}>
+        <button type="submit" className="rounded border px-3 py-1" disabled={action.busy || !name.trim() || !unit.trim() || parsedPrice.problem !== undefined || !code.trim()} onClick={() => (saveNext.current = false)}>
           {t('web.catalog.save')}
         </button>
         {!product && (

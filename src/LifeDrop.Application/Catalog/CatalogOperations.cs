@@ -81,6 +81,8 @@ public sealed record ProductPriceRow(ProductDto Product, decimal? CityPrice, Gui
 public sealed record DiscountRow(Guid Id, Guid? ProductId, string Kind, decimal Value, DateTimeOffset CreatedAt);
 public sealed record PricingData(IReadOnlyList<ProductPriceRow> Products, IReadOnlyList<DiscountRow> Discounts);
 
+public enum ProductWriteResult { Success, NotFound, DuplicateCode }
+
 public interface IProductStore
 {
     Task<IReadOnlyList<ProductDto>> ListAsync(TenantId tenantId, bool includeInactive, string? query, CancellationToken cancellationToken);
@@ -90,8 +92,8 @@ public interface IProductStore
     Task<string?> CurrencyOfAsync(TenantId tenantId, Guid productId, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
     // Null when the code exists already.
     Task<Guid?> CreateAsync(TenantId tenantId, UserId actorId, SaveProductRequest product, CancellationToken cancellationToken);
-    // False when the product does not exist.
-    Task<bool> UpdateAsync(TenantId tenantId, UserId actorId, Guid productId, SaveProductRequest product, CancellationToken cancellationToken);
+    // NotFound when the product does not exist. A Code in the request (plan step 5.100) renames the product's code (DuplicateCode when another product has it); no Code leaves it as it is.
+    Task<ProductWriteResult> UpdateAsync(TenantId tenantId, UserId actorId, Guid productId, SaveProductRequest product, CancellationToken cancellationToken);
 
     // Specialty, manufacturer, expiry day, stock and note (plan step 4.28); null clears. False when the product does not exist. Audit product.details_changed.
     Task<bool> SetDetailsAsync(TenantId tenantId, UserId actorId, Guid productId, ProductDetailsRequest details, CancellationToken cancellationToken) =>
@@ -178,7 +180,12 @@ public sealed partial class CatalogService(IProductStore store, IPermissionStore
         if (!await CanAsync(tenantId, actorId, PermissionKeys.CatalogManage, cancellationToken)) return CatalogResult.Forbidden;
         if (productId == Guid.Empty) return CatalogResult.InvalidData;
         if (Clean(request, out var clean) is { } error && error != CatalogResult.Success) return error;
-        return await store.UpdateAsync(tenantId, actorId, productId, clean!, cancellationToken) ? CatalogResult.Success : CatalogResult.NotFound;
+        // Plan step 5.100: the code can be changed (a wrong or old code). Old orders keep the code they were made with; the product keeps its id, prices and stock.
+        var code = request.Code?.Trim();
+        if (code is not null && (code.Length is 0 or > MaxCodeLength || !CodePattern().IsMatch(code))) return CatalogResult.InvalidData;
+        var result = await store.UpdateAsync(tenantId, actorId, productId, clean! with { Code = code }, cancellationToken);
+        if (result == ProductWriteResult.DuplicateCode) return await store.StatusOfCodeAsync(tenantId, code!, cancellationToken) == "inactive" ? CatalogResult.DuplicateCodeInactive : CatalogResult.DuplicateCode;
+        return result == ProductWriteResult.Success ? CatalogResult.Success : CatalogResult.NotFound;
     }
 
     public const int MaxManufacturerLength = 100;
