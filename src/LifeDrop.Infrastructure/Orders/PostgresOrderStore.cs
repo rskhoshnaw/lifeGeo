@@ -61,7 +61,11 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
 
     private const string AllowedCities = """
         (w.city_id IS NULL OR NOT EXISTS (SELECT 1 FROM user_cities uc WHERE uc.tenant_id = w.tenant_id AND uc.user_id = @user)
-         OR EXISTS (SELECT 1 FROM user_cities uc WHERE uc.tenant_id = w.tenant_id AND uc.user_id = @user AND uc.city_id = w.city_id))
+         OR EXISTS (SELECT 1 FROM user_cities uc WHERE uc.tenant_id = w.tenant_id AND uc.user_id = @user AND uc.city_id = w.city_id)
+         -- plan step 5.85: and every warehouse or dealer in a city of the same province as one of his cities
+         OR EXISTS (SELECT 1 FROM user_cities uc JOIN places own ON own.tenant_id = uc.tenant_id AND own.id = uc.city_id
+                    JOIN places there ON there.tenant_id = w.tenant_id AND there.id = w.city_id
+                    WHERE uc.tenant_id = w.tenant_id AND uc.user_id = @user AND own.province_id IS NOT NULL AND own.province_id = there.province_id))
         """;
 
     // Plan step 5.67: the city of a customer is the place of kind city at or above his place; the warehouse that serves it (active, company) is the one for his orders.

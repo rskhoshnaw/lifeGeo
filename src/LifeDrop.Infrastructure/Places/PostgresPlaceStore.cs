@@ -16,7 +16,7 @@ public sealed class PostgresPlaceStore(NpgsqlDataSource dataSource) : IPlaceStor
         p.province_id, (SELECT pv.name FROM provinces pv WHERE pv.tenant_id = p.tenant_id AND pv.id = p.province_id)
         """;
 
-    public async Task<IReadOnlyList<PlaceDto>> ListAsync(TenantId tenantId, Guid? parentId, string? kind, string? search, bool includeInactive, int limit,
+    public async Task<IReadOnlyList<PlaceDto>> ListAsync(TenantId tenantId, Guid? parentId, string? kind, string? search, bool includeInactive, int limit, Guid? viewerId,
         CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
@@ -28,6 +28,10 @@ public sealed class PostgresPlaceStore(NpgsqlDataSource dataSource) : IPlaceStor
               AND (@all OR (p.status = 'active' AND p.merged_into IS NULL))
               AND (@pattern::text IS NULL OR p.name ILIKE @pattern ESCAPE '\' OR p.name_ckb ILIKE @pattern ESCAPE '\'
                    OR p.name_ar ILIKE @pattern ESCAPE '\' OR p.name_en ILIKE @pattern ESCAPE '\')
+              AND (@viewer::uuid IS NULL OR p.kind <> 'city'
+                   OR NOT EXISTS (SELECT 1 FROM user_cities uc JOIN places own ON own.tenant_id = uc.tenant_id AND own.id = uc.city_id WHERE uc.user_id = @viewer AND own.province_id IS NOT NULL)
+                   OR p.id IN (SELECT uc.city_id FROM user_cities uc WHERE uc.user_id = @viewer)
+                   OR p.province_id IN (SELECT own.province_id FROM user_cities uc JOIN places own ON own.tenant_id = uc.tenant_id AND own.id = uc.city_id WHERE uc.user_id = @viewer AND own.province_id IS NOT NULL))
             ORDER BY p.name COLLATE "C", p.id
             LIMIT @limit
             """, connection, transaction);
@@ -36,6 +40,7 @@ public sealed class PostgresPlaceStore(NpgsqlDataSource dataSource) : IPlaceStor
         command.Parameters.AddWithValue("all", includeInactive);
         command.Parameters.Add(new NpgsqlParameter("pattern", NpgsqlDbType.Text) { Value = search is null ? DBNull.Value : "%" + EscapeLike(search) + "%" });
         command.Parameters.AddWithValue("limit", limit);
+        command.Parameters.Add(new NpgsqlParameter("viewer", NpgsqlDbType.Uuid) { Value = (object?)viewerId ?? DBNull.Value });
         return await ReadPlacesAsync(command, cancellationToken);
     }
 

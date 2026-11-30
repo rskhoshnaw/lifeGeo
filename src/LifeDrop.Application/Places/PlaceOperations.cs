@@ -53,7 +53,7 @@ public enum PlaceResult { Success, Forbidden, InvalidData, NotFound, Duplicate, 
 public interface IPlaceStore
 {
     // Without includeInactive: active places only. parentId limits to the children of one place, kind to one kind.
-    Task<IReadOnlyList<PlaceDto>> ListAsync(TenantId tenantId, Guid? parentId, string? kind, string? search, bool includeInactive, int limit,
+    Task<IReadOnlyList<PlaceDto>> ListAsync(TenantId tenantId, Guid? parentId, string? kind, string? search, bool includeInactive, int limit, Guid? viewerId,
         CancellationToken cancellationToken);
     // NotFound: unknown parent. InvalidData: the parent is inactive or of a kind that cannot hold this kind. Duplicate: the name
     // exists under that parent.
@@ -90,7 +90,9 @@ public sealed class PlaceService(IPlaceStore store, IPermissionStore permissions
             return (PlaceResult.InvalidData, Array.Empty<PlaceDto>());
         var all = includeInactive && await AllowedAsync(tenantId, actorId, PermissionKeys.PlacesManage, cancellationToken);
         var term = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
-        return (PlaceResult.Success, await store.ListAsync(tenantId, parentId, kind, term, all, limit ?? DefaultListLimit, cancellationToken));
+        // Plan step 5.85: someone who does not manage places sees the cities of his own province(s) only (the provinces of his visitor cities); no province, no limit.
+        var viewer = await AllowedAsync(tenantId, actorId, PermissionKeys.PlacesManage, cancellationToken) ? (Guid?)null : actorId.Value;
+        return (PlaceResult.Success, await store.ListAsync(tenantId, parentId, kind, term, all, limit ?? DefaultListLimit, viewer, cancellationToken));
     }
 
     // A city needs places.manage; a neighbourhood, street or alley can be added by any employee who may write customers.

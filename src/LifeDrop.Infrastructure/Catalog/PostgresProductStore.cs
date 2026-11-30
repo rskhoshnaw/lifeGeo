@@ -24,7 +24,7 @@ public sealed class PostgresProductStore(NpgsqlDataSource dataSource) : IProduct
             SELECT {ProductColumns} FROM products
             WHERE (@all OR status = 'active')
               AND (@q::text IS NULL OR code ILIKE @q ESCAPE '\' OR name ILIKE @q ESCAPE '\' OR name_ckb ILIKE @q ESCAPE '\' OR name_ar ILIKE @q ESCAPE '\' OR name_en ILIKE @q ESCAPE '\' OR scientific_name ILIKE @q ESCAPE '\' OR manufacturer ILIKE @q ESCAPE '\')
-            ORDER BY code COLLATE "C"
+            ORDER BY lower(btrim(manufacturer)) COLLATE "C" NULLS LAST, code COLLATE "C"
             LIMIT 1000
             """, connection, transaction);
         command.Parameters.AddWithValue("all", includeInactive);
@@ -359,7 +359,7 @@ public sealed class PostgresProductStore(NpgsqlDataSource dataSource) : IProduct
                   AND r.valid_from <= @day AND coalesce(r.valid_to, 'infinity'::date) >= @day
                 ORDER BY r.valid_from DESC LIMIT 1) cp ON TRUE
             WHERE p.tenant_id = @tenant AND p.status = 'active'
-            ORDER BY p.code COLLATE "C"
+            ORDER BY lower(btrim(p.manufacturer)) COLLATE "C" NULLS LAST, p.code COLLATE "C"
             """, connection, transaction))
         {
             command.Parameters.AddWithValue("tenant", tenantId.Value);
