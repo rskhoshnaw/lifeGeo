@@ -841,6 +841,25 @@ export interface SuggestedOrder {
   lastOrder: SuggestedProduct[]
   frequent: SuggestedProduct[]
 }
+// The customers each visitor added in a month (step 5.95). userId = 00000000-... is the total of that month. Month = the first day, "2026-10-01".
+export interface NewCustomerRow {
+  userId: string
+  email: string | null
+  teamName: string | null
+  month: string
+  total: number
+  approved: number
+  cooperates: number
+  notCooperates: number
+  withLocation: number
+  byType: Record<string, number>
+}
+export interface NewCustomersReport {
+  fromMonth: string
+  toMonth: string
+  months: NewCustomerRow[]
+  rows: NewCustomerRow[]
+}
 // Stock shortages noted in the field (step 5.94): the open reports of the last days per product, and one by one.
 export interface ShortageProduct {
   productId: string
@@ -1674,6 +1693,8 @@ export class AdminApi {
       `/places?limit=2000${parentId ? `&parentId=${parentId}` : '&kind=city'}${search ? `&q=${encodeURIComponent(search)}` : ''}${includeInactive ? '&includeInactive=true' : ''}`,
     )
   lapsedCustomers = (days: number) => this.get<LapsedCustomer[]>(`/customers/lapsed?days=${days}`)
+  newCustomersReport = (from: string, to: string, userId: string, regionId: string, teamId: string) =>
+    this.get<NewCustomersReport>(`/reports/new-customers?from=${from}-01&to=${to}-01${userId ? `&userId=${userId}` : ''}${regionId ? `&regionId=${regionId}` : ''}${teamId ? `&teamId=${teamId}` : ''}`)
   shortages = (days: number) => this.get<ShortageSummary>(`/shortages?days=${days}`)
   resolveShortage = (id: string) => this.post(`/shortages/${id}/resolve`)
   customerSegments = () => this.get<CustomerSegment[]>('/customers/segments')

@@ -42,6 +42,23 @@ public static class ReportEndpoints
             .WithName("GetSalesReport").WithTags("Reports").Produces<SalesReportDto>(200)
             .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
 
+        // Plan step 5.95: the customers each visitor added, per month, for the same readers and region/team filters as the KPI report; the months are the ones of `from` and `to` (any day of them).
+        app.MapGet("/reports/new-customers", async (DateOnly from, DateOnly to, Guid? userId, Guid? regionId, Guid? teamId, HttpContext context, KpiReport report,
+            DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole) return ApiErrors.Problem(StatusCodes.Status503ServiceUnavailable, ApiErrors.ServiceUnavailable);
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var (result, dto) = await report.NewCustomersAsync(tenantId, actorId, from, to, userId, regionId, teamId, cancellationToken);
+            return result switch
+            {
+                ReportResult.Success => Results.Ok(dto),
+                ReportResult.InvalidData => ApiErrors.Problem(StatusCodes.Status400BadRequest, ApiErrors.InvalidData),
+                _ => Results.Forbid()
+            };
+        }).RequireAuthorization()
+            .WithName("GetNewCustomersReport").WithTags("Reports").Produces<NewCustomersReportDto>(200)
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
+
         // A user's own KPIs for a month with the month before, the same month last year and 12 months of trend (plan step 5.29). Own numbers need no permission; another user's need reports.read.
         app.MapGet("/reports/kpi-compare", async (DateOnly month, Guid? userId, HttpContext context, KpiCompare compare,
             DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
