@@ -93,7 +93,8 @@ public sealed record MarkReadyRequest(IReadOnlyList<PreparedLineRequest>? Lines)
 public sealed record HandOverRequest(Guid? DriverId);
 public sealed record StaffMemberDto(Guid UserId, string? Email);
 public sealed record AddStaffRequest(Guid? UserId);
-public sealed record DriverDto(Guid Id, string? Email);
+// WarehouseIds: the warehouses the driver is staff of (plan step 5.102: the list for an order shows the drivers of its warehouse first).
+public sealed record DriverDto(Guid Id, string? Email, IReadOnlyList<Guid>? WarehouseIds = null);
 
 // The order with prices already worked out, ready to be written.
 public sealed record PricedLine(Guid ProductId, string ProductCode, string ProductName, string Unit, decimal Quantity, decimal ListPrice, decimal UnitPrice,
@@ -254,6 +255,7 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
     {
         if (tenantId.IsEmpty || actorId.IsEmpty) return (OrderResult.Forbidden, Array.Empty<WarehouseStockDto>());
         var all = await ScopeAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken) is not null ||
+                  await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseCentral, cancellationToken) is not null ||
                   await ScopeAsync(tenantId, actorId, PermissionKeys.ReportsRead, cancellationToken) is not null;
         if (!all && await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseWork, cancellationToken) is null) return (OrderResult.Forbidden, Array.Empty<WarehouseStockDto>());
         return (OrderResult.Success, await store.ListStockAsync(tenantId, all ? null : actorId.Value, cancellationToken));
@@ -264,7 +266,7 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
     {
         ArgumentNullException.ThrowIfNull(request);
         if (tenantId.IsEmpty || actorId.IsEmpty) return OrderResult.Forbidden;
-        var manager = await ScopeAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken) is not null;
+        var manager = await ScopeAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken) is not null || await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseCentral, cancellationToken) is not null;   // step 5.102: the central officer too
         if (!manager && await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseWork, cancellationToken) is null) return OrderResult.Forbidden;
         if (warehouseId == Guid.Empty || productId == Guid.Empty || request.Quantity is not { } quantity || quantity < 0 || quantity > MaxStock || decimal.Round(quantity, 3) != quantity) return OrderResult.InvalidData;
         return await store.SetStockAsync(tenantId, actorId, warehouseId, productId, quantity, manager ? null : actorId.Value, cancellationToken);
@@ -274,7 +276,7 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
     {
         ArgumentNullException.ThrowIfNull(request);
         if (tenantId.IsEmpty || actorId.IsEmpty) return OrderResult.Forbidden;
-        var manager = await ScopeAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken) is not null;
+        var manager = await ScopeAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken) is not null || await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseCentral, cancellationToken) is not null;   // step 5.102: the central officer too
         if (!manager && await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseWork, cancellationToken) is null) return OrderResult.Forbidden;
         var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
         if (warehouseId == Guid.Empty || productId == Guid.Empty || request.Quantity is not { } quantity || quantity <= 0 || quantity > MaxStock || decimal.Round(quantity, 3) != quantity ||
@@ -286,7 +288,7 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
     {
         ArgumentNullException.ThrowIfNull(request);
         if (tenantId.IsEmpty || actorId.IsEmpty) return OrderResult.Forbidden;
-        var manager = await ScopeAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken) is not null;
+        var manager = await ScopeAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken) is not null || await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseCentral, cancellationToken) is not null;   // step 5.102: the central officer too
         if (!manager && await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseWork, cancellationToken) is null) return OrderResult.Forbidden;
         if (warehouseId == Guid.Empty || productId == Guid.Empty || request.Quantity is not { } quantity || quantity < 0 || quantity > MaxStock || decimal.Round(quantity, 3) != quantity) return OrderResult.InvalidData;
         return await store.SetDamagedAsync(tenantId, actorId, warehouseId, productId, quantity, manager ? null : actorId.Value, cancellationToken);

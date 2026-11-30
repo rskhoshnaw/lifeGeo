@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { AdminApi, type Order } from '../api/admin.ts'
+import { AdminApi, type Driver, type Order } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
 import { useAction, useLoad } from '../components/useLoad.ts'
 import { WarehouseStock } from '../components/WarehouseStock.tsx'
@@ -10,6 +10,12 @@ const filters = ['', 'placed', 'preparing', 'ready', 'handed_over', 'cancelled']
 
 // Warehouse work (plan step 2.3): the orders of the warehouses the user works in. Start preparing, say what was really prepared (less than
 // ordered needs a reason), hand the order to a driver. The server checks every step again and allows only the orders of the user's warehouses.
+// Step 5.102: the drivers of the order's warehouse (the ones that are staff of it); when none is, every driver, so an order is never stuck.
+export function driversOf(all: Driver[], warehouseId: string): Driver[] {
+  const own = all.filter((d) => d.warehouseIds?.includes(warehouseId))
+  return own.length > 0 ? own : all
+}
+
 export function WarehousePage({ admin }: { admin: AdminApi }) {
   const [status, setStatus] = useState('')
   const [open, setOpen] = useState<string | null>(null)
@@ -152,7 +158,7 @@ function WorkOrder({ admin, orderId, onChanged }: { admin: AdminApi; orderId: st
             <div className="flex flex-wrap items-center gap-2">
               <select aria-label={t('web.orders.driver')} className="rounded border px-2 py-1" value={driver} onChange={(e) => setDriver(e.target.value)}>
                 <option value="">{t('web.warehouse.chooseDriver')}</option>
-                {(drivers.data ?? []).map((d) => (
+                {driversOf(drivers.data ?? [], o.warehouseId).map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.email ?? d.id}
                   </option>

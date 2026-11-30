@@ -744,22 +744,25 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await BeginAsync(connection, tenantId, null, cancellationToken);
         await using var command = new NpgsqlCommand("""
-            SELECT DISTINCT u.id, u.email FROM users u
+            SELECT u.id, u.email, COALESCE(array_agg(DISTINCT ws.warehouse_id) FILTER (WHERE ws.warehouse_id IS NOT NULL), '{}')
+            FROM users u
             JOIN user_roles ur ON ur.tenant_id = u.tenant_id AND ur.user_id = u.id
             JOIN roles r ON r.tenant_id = ur.tenant_id AND r.id = ur.role_id
-            WHERE u.tenant_id = @tenant AND r.name = 'Driver' ORDER BY u.email
+            LEFT JOIN warehouse_staff ws ON ws.tenant_id = u.tenant_id AND ws.user_id = u.id
+            WHERE u.tenant_id = @tenant AND r.name = 'Driver'
+            GROUP BY u.id, u.email ORDER BY u.email
             """, connection, transaction);
         command.Parameters.AddWithValue("tenant", tenantId.Value);
         var items = new List<DriverDto>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken)) items.Add(new DriverDto(reader.GetGuid(0), reader.IsDBNull(1) ? null : reader.GetString(1)));
+        while (await reader.ReadAsync(cancellationToken)) items.Add(new DriverDto(reader.GetGuid(0), reader.IsDBNull(1) ? null : reader.GetString(1), reader.GetFieldValue<Guid[]>(2)));
         return items;
     }
 
     // ---- Warehouse work ----
 
-    // The orders of the warehouses the actor works in; a wholesaler's orders are handled by the wholesaler officer (plan step 5.6), never through the warehouse flow.
-    private const string WorksHere = "EXISTS (SELECT 1 FROM warehouse_staff s JOIN warehouses sw ON sw.tenant_id = s.tenant_id AND sw.id = s.warehouse_id WHERE s.tenant_id = o.tenant_id AND s.warehouse_id = o.warehouse_id AND s.user_id = @actor AND sw.kind = 'company')";
+    // The orders of the warehouses the actor works in (plan step 5.102: every company warehouse for the central warehouse officer, warehouse.central); a wholesaler's orders are handled by the wholesaler officer (plan step 5.6), never through the warehouse flow.
+    private const string WorksHere = "(EXISTS (SELECT 1 FROM warehouse_staff s JOIN warehouses sw ON sw.tenant_id = s.tenant_id AND sw.id = s.warehouse_id WHERE s.tenant_id = o.tenant_id AND s.warehouse_id = o.warehouse_id AND s.user_id = @actor AND sw.kind = 'company') OR (EXISTS (SELECT 1 FROM warehouses cw WHERE cw.tenant_id = o.tenant_id AND cw.id = o.warehouse_id AND cw.kind = 'company') AND EXISTS (SELECT 1 FROM user_roles cr JOIN role_permissions cp ON cp.tenant_id = cr.tenant_id AND cp.role_id = cr.role_id WHERE cr.tenant_id = o.tenant_id AND cr.user_id = @actor AND cp.permission_key = 'warehouse.central')))";
 
     public async Task<IReadOnlyList<OrderDto>> ListForWarehouseAsync(TenantId tenantId, UserId actorId, string? status, int limit, DateTimeOffset? before, Guid? beforeId,
         CancellationToken cancellationToken)

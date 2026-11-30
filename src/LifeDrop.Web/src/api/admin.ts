@@ -586,6 +586,7 @@ export interface StaffMember {
 export interface Driver {
   id: string
   email: string | null
+  warehouseIds?: string[]   // step 5.102: the warehouses the driver is staff of
 }
 export interface PaymentStep {
   status: string

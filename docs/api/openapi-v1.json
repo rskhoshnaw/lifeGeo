@@ -26891,6 +26891,16 @@
               "null",
               "string"
             ]
+          },
+          "warehouseIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
