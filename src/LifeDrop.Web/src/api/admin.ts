@@ -954,6 +954,7 @@ export interface MapCustomer {
   latitude: number
   longitude: number
   geofenceRadiusMeters: number
+  cooperates?: boolean   // step 5.96: the customer cooperates: drawn green, the others red
 }
 // KPI report (step 2.12): counts per user and in total; a rate is null when its denominator is 0. docs/KPI.md has every definition.
 export interface KpiCounts {

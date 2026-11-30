@@ -7068,6 +7068,40 @@ public class CustomerApiIntegrationTests
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/reports/new-customers?from=2026-10-01&to=2026-10-31")).StatusCode);
     }
 
+    // Plan step 5.96: the customer map says which customers cooperate (green on the maps of the panel and the app); not marked counts as not cooperating.
+    [SkippableFact]
+    public async Task Customers_TheMapSaysWhoCooperates()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), manager = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1);
+                INSERT INTO user_roles (tenant_id, user_id, role_id) SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, approval_status, cooperates, geom) VALUES
+                    (gen_random_uuid(), @t1, 'Doctor', 'YES', 'Cooperates', 'located', @m, 'approved', true, ST_SetSRID(ST_MakePoint(44.0, 36.1), 4326)::geography),
+                    (gen_random_uuid(), @t1, 'Doctor', 'NO', 'Does not', 'located', @m, 'approved', false, ST_SetSRID(ST_MakePoint(44.1, 36.1), 4326)::geography),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'NONE', 'Not marked', 'located', @m, 'approved', NULL, ST_SetSRID(ST_MakePoint(44.2, 36.1), 4326)::geography);", conn);
+            cmd.Parameters.AddWithValue("t1", t1);
+            cmd.Parameters.AddWithValue("m", manager);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, manager, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        var map = (await client.GetFromJsonAsync<List<LifeDrop.Application.Tracking.MapCustomerDto>>("/customers/map"))!;
+        Assert.Equal(new[] { "NO=False", "NONE=False", "YES=True" }, map.OrderBy(c => c.Code, StringComparer.Ordinal).Select(c => $"{c.Code}={c.Cooperates}").ToArray());
+    }
+
     [SkippableFact]
     public async Task Provinces_GroupCitiesWithoutChangingThePlacesTreeAndTheSalesReportGroupsByProvince()
     {

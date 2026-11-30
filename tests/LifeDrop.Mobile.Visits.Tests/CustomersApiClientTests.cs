@@ -20,6 +20,18 @@ public class CustomersApiClientTests
 
     private static HttpResponseMessage Json(HttpStatusCode status, string body) => new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 
+    // Plan step 5.96: the map customers say whether they cooperate (an old server that does not say counts as not cooperating).
+    [Fact]
+    public async Task GetMapCustomers_ReadsWhoCooperates()
+    {
+        var (client, recorder) = Create((_, _) => Json(HttpStatusCode.OK, "[{\"id\":\"" + CustomerId + "\",\"code\":\"A\",\"name\":\"Yes\",\"type\":\"Doctor\",\"latitude\":36.1,\"longitude\":44.0,\"mine\":true,\"cooperates\":true},"
+            + "{\"id\":\"" + CityId + "\",\"code\":\"B\",\"name\":\"Old server\",\"type\":\"Pharmacy\",\"latitude\":36.2,\"longitude\":44.1,\"mine\":false}]"));
+        var (result, items) = await client.GetMapCustomersAsync();
+        Assert.Equal(VisitActionResult.Success, result);
+        Assert.Equal("/customers/map", recorder.Last!.RequestUri!.AbsolutePath);
+        Assert.Equal(new[] { ("A", true), ("B", false) }, items.Select(i => (i.Code, i.Cooperates)).ToArray());
+    }
+
     // Plan step 5.88: the customers who have not ordered for a while.
     [Fact]
     public async Task GetLapsedCustomers_AsksForTheDaysAndReadsTheList()

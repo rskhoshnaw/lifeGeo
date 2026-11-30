@@ -5,7 +5,7 @@ namespace LifeDrop.Mobile.Visits.Tests;
 // The customer map of the app (step 5.52): the page carries every customer as JSON, marks the owned ones, and the open link is read back safely.
 public class CustomerMapHtmlTests
 {
-    private static MapCustomerItem C(string name, bool mine, double lat = 36.2, double lon = 44.0) => new(Guid.NewGuid(), "C-" + name.Length, name, "Pharmacy", lat, lon, mine);
+    private static MapCustomerItem C(string name, bool mine, double lat = 36.2, double lon = 44.0, bool cooperates = false) => new(Guid.NewGuid(), "C-" + name.Length, name, "Pharmacy", lat, lon, mine, cooperates);
 
     [Fact]
     public void ThePageHoldsEveryCustomerAsDataAndMarksTheOwnedOnes()
@@ -17,6 +17,20 @@ public class CustomerMapHtmlTests
         Assert.Contains("lifedrop://customer/", html);
         Assert.DoesNotContain("__DATA__", html);
         Assert.Contains("var me = [36.19,44.01];", html);
+    }
+
+    // Plan step 5.96: green for a customer who cooperates, red for one who does not (whoever owns it); the legend says so.
+    [Fact]
+    public void CooperatingCustomersAreGreenAndTheOthersRed()
+    {
+        var html = CustomerMapHtml.Build([C("Yes", true, cooperates: true), C("No", false)], null, null, "Open", "Mine", "Others", "Cooperates", "Does not cooperate");
+        Assert.Contains("\"coop\":true", html);
+        Assert.Contains("\"coop\":false", html);
+        Assert.Contains("c.coop ? '#16a34a' : '#dc2626'", html);
+        Assert.Contains("\"Cooperates\"", html);
+        Assert.Contains("\"Does not cooperate\"", html);
+        Assert.DoesNotContain("__COOP__", html);
+        Assert.DoesNotContain("__NOCOOP__", html);
     }
 
     [Fact]
