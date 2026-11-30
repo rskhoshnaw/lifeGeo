@@ -59,6 +59,23 @@ public static class ReportEndpoints
             .WithName("GetNewCustomersReport").WithTags("Reports").Produces<NewCustomersReportDto>(200)
             .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
 
+        // Plan step 5.98: do visits lead to orders? Per visitor: completed visits, the ones whose window of `days` days is over, and the share after which the customer ordered.
+        app.MapGet("/reports/visit-impact", async (DateOnly from, DateOnly to, int? days, Guid? regionId, Guid? teamId, string? customerType, HttpContext context, KpiReport report,
+            DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole) return ApiErrors.Problem(StatusCodes.Status503ServiceUnavailable, ApiErrors.ServiceUnavailable);
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var (result, dto) = await report.VisitImpactAsync(tenantId, actorId, new KpiFilter(from, to, regionId, teamId, customerType), days, cancellationToken);
+            return result switch
+            {
+                ReportResult.Success => Results.Ok(dto),
+                ReportResult.InvalidData => ApiErrors.Problem(StatusCodes.Status400BadRequest, ApiErrors.InvalidData),
+                _ => Results.Forbid()
+            };
+        }).RequireAuthorization()
+            .WithName("GetVisitImpactReport").WithTags("Reports").Produces<VisitImpactDto>(200)
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
+
         // A user's own KPIs for a month with the month before, the same month last year and 12 months of trend (plan step 5.29). Own numbers need no permission; another user's need reports.read.
         app.MapGet("/reports/kpi-compare", async (DateOnly month, Guid? userId, HttpContext context, KpiCompare compare,
             DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
