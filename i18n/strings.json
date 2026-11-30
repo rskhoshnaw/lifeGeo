@@ -3150,10 +3150,10 @@
   "fa": "ذخیرهٔ محصول"
  },
  "web.catalog.codeFixed": {
-  "en": "The code cannot be changed.",
-  "ckb": "کۆد ناگۆڕدرێت.",
-  "ar": "لا يمكن تغيير الرمز.",
-  "fa": "کد قابل تغییر نیست."
+  "en": "The code can be changed. Old orders keep the code they were made with.",
+  "ckb": "کۆد دەگۆڕدرێت. داواکارییە کۆنەکان هەمان کۆدی کاتی خۆیان دەهێڵنەوە.",
+  "ar": "يمكن تغيير الرمز. تحتفظ الطلبات القديمة بالرمز الذي أُنشئت به.",
+  "fa": "کد قابل تغییر است. سفارش‌های قدیمی همان کدی را که با آن ساخته شده‌اند نگه می‌دارند."
  },
  "web.catalog.chooseCustomer": {
   "en": "Choose a customer…",

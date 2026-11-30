@@ -78,24 +78,39 @@ public sealed class PostgresProductStore(NpgsqlDataSource dataSource) : IProduct
         return id;
     }
 
-    public async Task<bool> UpdateAsync(TenantId tenantId, UserId actorId, Guid productId, SaveProductRequest product, CancellationToken cancellationToken)
+    public async Task<ProductWriteResult> UpdateAsync(TenantId tenantId, UserId actorId, Guid productId, SaveProductRequest product, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await BeginAsync(connection, tenantId, actorId, cancellationToken);
-        await using (var update = new NpgsqlCommand("""
-            UPDATE products SET name = @name, name_ckb = @ckb, name_ar = @ar, name_en = @en, unit = @unit, currency = @currency,
-                base_price = @price, status = @status, updated_at = now()
-            WHERE tenant_id = @tenant AND id = @id
-            """, connection, transaction))
+        string? oldCode;
+        await using (var find = new NpgsqlCommand("SELECT code FROM products WHERE tenant_id = @tenant AND id = @id FOR UPDATE", connection, transaction))
         {
+            find.Parameters.AddWithValue("tenant", tenantId.Value);
+            find.Parameters.AddWithValue("id", productId);
+            oldCode = await find.ExecuteScalarAsync(cancellationToken) as string;
+        }
+        if (oldCode is null) return ProductWriteResult.NotFound;
+        try
+        {
+            await using var update = new NpgsqlCommand("""
+                UPDATE products SET code = COALESCE(@code, code), name = @name, name_ckb = @ckb, name_ar = @ar, name_en = @en, unit = @unit, currency = @currency,
+                    base_price = @price, status = @status, updated_at = now()
+                WHERE tenant_id = @tenant AND id = @id
+                """, connection, transaction);
             update.Parameters.AddWithValue("id", productId);
             update.Parameters.AddWithValue("tenant", tenantId.Value);
+            update.Parameters.Add(new NpgsqlParameter("code", NpgsqlTypes.NpgsqlDbType.Text) { Value = (object?)product.Code ?? DBNull.Value });
             AddFields(update, product);
-            if (await update.ExecuteNonQueryAsync(cancellationToken) == 0) return false;
+            await update.ExecuteNonQueryAsync(cancellationToken);
+        }
+        catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            return ProductWriteResult.DuplicateCode;   // the transaction is rolled back with the connection
         }
         await AuditAsync(connection, transaction, tenantId, actorId, "product.updated", productId, cancellationToken);
+        if (product.Code is not null && product.Code != oldCode) await AuditAsync(connection, transaction, tenantId, actorId, "product.code_changed", productId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return true;
+        return ProductWriteResult.Success;
     }
 
     public async Task<bool> SetDetailsAsync(TenantId tenantId, UserId actorId, Guid productId, ProductDetailsRequest details, CancellationToken cancellationToken)
