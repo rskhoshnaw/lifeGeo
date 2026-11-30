@@ -9572,6 +9572,159 @@ public class CustomerApiIntegrationTests
         }
     }
 
+    // Plan steps 5.104 (shortages and returns at delivery) and 5.105 (export of the orders to Excel).
+    [SkippableFact]
+    public async Task DeliveryIssuesAndOrderExport_ShowShortagesToWarehouseAndManagersAndExportWithFilters()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+
+        var t1 = Guid.NewGuid();
+        Guid manager = Guid.NewGuid(), worker = Guid.NewGuid(), worker2 = Guid.NewGuid(), driver = Guid.NewGuid(), rep = Guid.NewGuid();
+        Guid w1 = Guid.NewGuid(), city = Guid.NewGuid(), c1 = Guid.NewGuid(), c2 = Guid.NewGuid(), p1 = Guid.NewGuid(), p2 = Guid.NewGuid();
+        string today;
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1), (@w, @t1), (@w2, @t1), (@d, @t1), (@rep, @t1);
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @w, id FROM roles WHERE tenant_id = @t1 AND name = 'WarehouseManager'
+                UNION ALL SELECT @t1, @w2, id FROM roles WHERE tenant_id = @t1 AND name = 'WarehouseManager'
+                UNION ALL SELECT @t1, @d, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver'
+                UNION ALL SELECT @t1, @rep, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO places (id, tenant_id, kind, name) VALUES (@city, @t1, 'city', 'Erbil');
+                INSERT INTO warehouses (id, tenant_id, code, name) VALUES (@w1, @t1, 'W1', 'Erbil warehouse');
+                INSERT INTO warehouse_staff (tenant_id, warehouse_id, user_id) VALUES (@t1, @w1, @w);
+                INSERT INTO customers (id, tenant_id, type, code, name, phone, address, geom, status, place_id)
+                    VALUES (@c1, @t1, 'Pharmacy', 'C1', 'Customer 1', '0750 000 0000', 'Ankawa street 5', ST_SetSRID(ST_MakePoint(44.0092, 36.1911), 4326)::geography, 'located', @city),
+                           (@c2, @t1, 'Hospital', 'C2', 'Customer 2', '0750 000 0001', 'Hospital road', ST_SetSRID(ST_MakePoint(44.0092, 36.1911), 4326)::geography, 'located', NULL);
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES
+                    (@p1, @t1, 'P1', 'Product 1', 'box', 'IQD', 1000), (@p2, @t1, 'P2', 'Product 2', 'box', 'IQD', 2000);
+                ", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("w", worker), ("w2", worker2), ("d", driver), ("rep", rep), ("w1", w1), ("city", city), ("c1", c1), ("c2", c2), ("p1", p1), ("p2", p2) })
+                cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+            await using var dateCmd = new NpgsqlCommand("SELECT to_char((now() AT TIME ZONE 'Asia/Baghdad')::date, 'YYYY-MM-DD')", conn);
+            today = (string)(await dateCmd.ExecuteScalarAsync())!;
+        }
+
+        void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        Task<HttpResponseMessage> Post(string path, object? body = null) => client.PostAsJsonAsync(path, body ?? new { });
+        var near = new { Latitude = 36.1912, Longitude = 44.0093, AccuracyMeters = 8.0, IsMocked = false };
+        async Task<Guid> HandedOver(Guid customer, object[] items, object[] prepared)
+        {
+            As(manager);
+            var response = await client.PostAsJsonAsync("/orders", new { CustomerId = customer, WarehouseId = w1, ClientRef = Guid.NewGuid(), Items = items });
+            var id = (await response.Content.ReadFromJsonAsync<LifeDrop.Application.Orders.CreatedOrderDto>())!.Id;
+            As(worker);
+            Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{id}/start")).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{id}/ready", new { Lines = prepared })).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{id}/handover", new { DriverId = driver })).StatusCode);
+            return id;
+        }
+        async Task Deliver(Guid id, object body)
+        {
+            As(driver);
+            Assert.Equal(HttpStatusCode.NoContent, (await Post($"/deliveries/{id}/pickup", new { Location = near })).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await Post($"/deliveries/{id}/depart")).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await Post($"/deliveries/{id}/deliver", body)).StatusCode);
+        }
+
+        // A: delivered short (line 2: 2 of 3 prepared). B: the delivery failed. C: delivered in full for customer 2.
+        var orderA = await HandedOver(c1, [new { ProductId = p1, Quantity = 10m }, new { ProductId = p2, Quantity = 4m }],
+            [new { LineNo = 1, Quantity = 10m }, new { LineNo = 2, Quantity = 3m, Reason = "stock" }]);
+        await Deliver(orderA, new { ReceiverName = "Ali", Lines = new[] { new { LineNo = 1, Quantity = 10m, Reason = (string?)null }, new { LineNo = 2, Quantity = 2m, Reason = "customer refused one box" } } });
+        var orderB = await HandedOver(c1, [new { ProductId = p1, Quantity = 2m }], [new { LineNo = 1, Quantity = 2m }]);
+        As(driver);
+        Assert.Equal(HttpStatusCode.NoContent, (await Post($"/deliveries/{orderB}/fail", new { Reason = "Pharmacy closed" })).StatusCode);
+        var orderC = await HandedOver(c2, [new { ProductId = p1, Quantity = 5m }], [new { LineNo = 1, Quantity = 5m }]);
+        await Deliver(orderC, new { ReceiverName = "Sara", Lines = new[] { new { LineNo = 1, Quantity = 5m, Reason = (string?)null } } });
+
+        async Task<List<LifeDrop.Application.Orders.OrderDto>> Issues(Guid user, string query = "?days=365")
+        {
+            As(user);
+            return (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.OrderDto>>($"/orders/delivery-issues{query}"))!;
+        }
+
+        // 5.104: the warehouse officer and the sales manager see A (the shortage) and B (not delivered), never the full delivery C
+        foreach (var viewer in new[] { manager, worker })
+        {
+            var list = await Issues(viewer);
+            Assert.Equal(new HashSet<Guid> { orderA, orderB }, list.Select(o => o.Id).ToHashSet());
+            var a = list.Single(o => o.Id == orderA);
+            Assert.Equal(new decimal?[] { 3m, 2m }, new[] { a.Items[1].PreparedQuantity, a.Items[1].DeliveredQuantity });
+            Assert.Equal("customer refused one box", a.Items[1].DeliveryReason);
+            Assert.Equal("Pharmacy closed", list.Single(o => o.Id == orderB).Delivery!.FailureReason);
+        }
+        Assert.Empty(await Issues(worker2));   // a warehouse officer of another warehouse sees nothing
+        Assert.Empty(await Issues(rep));       // a seller sees only the orders in their own scope
+        As(driver);
+        await AssertProblemAsync(await client.GetAsync("/orders/delivery-issues"), HttpStatusCode.Forbidden, "FORBIDDEN");
+        As(manager);
+        foreach (var bad in new[] { "?days=0", "?days=366" })
+            await AssertProblemAsync(await client.GetAsync($"/orders/delivery-issues{bad}"), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t::text, false); UPDATE order_status_history SET occurred_at = '2026-01-01T00:00:00Z' WHERE order_id = @o AND status = 'delivery_failed'", conn);
+            cmd.Parameters.AddWithValue("t", t1);
+            cmd.Parameters.AddWithValue("o", orderB);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        Assert.Equal(new[] { orderA }, (await Issues(manager, "?days=30")).Select(o => o.Id).ToArray());   // an old failure falls out of the window
+
+        // 5.105: the export (orders.read, within the scope)
+        async Task<string[][]> Export(Guid user, string query)
+        {
+            As(user);
+            var response = await client.GetAsync($"/orders/export{query}");
+            Assert.True(response.StatusCode == HttpStatusCode.OK, query + " " + await response.Content.ReadAsStringAsync());
+            var bytes = await response.Content.ReadAsByteArrayAsync();
+            Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, bytes[..3]);   // BOM: Excel reads the Kurdish and Arabic names right
+            return System.Text.Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3).Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.Split(',')).ToArray();
+        }
+        var all = await Export(manager, "");
+        Assert.Equal("number", all[0][0]);
+        Assert.Equal(15, all[0].Length);   // order layout: no product columns
+        Assert.Equal(4, all.Length);       // header + 3 orders
+        var headerOrder = all[0].ToList();
+        Assert.Equal(new[] { "Erbil", "" }, all.Skip(1).Select(r => r[headerOrder.IndexOf("city")]).Distinct().OrderByDescending(x => x).ToArray());
+        Assert.Equal(new[] { "delivered", "delivery_failed", "delivered" }, all.Skip(1).Select(r => r[headerOrder.IndexOf("status")]).ToArray());
+        var lines = await Export(manager, "?layout=line");
+        Assert.Equal(1 + 2 + 1 + 1, lines.Length);   // one row per product line
+        var h = lines[0].ToList();
+        var shortRow = lines.Skip(1).Single(r => r[h.IndexOf("delivery_reason")] == "customer refused one box");
+        Assert.Equal(("P2", "4", "3", "2"), (shortRow[h.IndexOf("product_code")], shortRow[h.IndexOf("quantity")], shortRow[h.IndexOf("prepared")], shortRow[h.IndexOf("delivered")]));
+
+        Assert.Equal(2, (await Export(manager, "?status=delivered")).Length - 1);
+        Assert.Equal(2, (await Export(manager, $"?customerId={c1}")).Length - 1);
+        Assert.Equal(2, (await Export(manager, $"?cityId={city}")).Length - 1);
+        Assert.Equal(1, (await Export(manager, "?customerType=hospital")).Length - 1);   // not case sensitive
+        Assert.Equal(3, (await Export(manager, $"?warehouseId={w1}&visitorId={manager}&driverId={driver}")).Length - 1);
+        Assert.Equal(1, (await Export(manager, $"?productId={p2}")).Length - 1);
+        Assert.Equal(1, (await Export(manager, $"?productId={p2}&layout=line")).Length - 1);   // only that product's line
+        Assert.Equal(3, (await Export(manager, $"?from={today}&to={today}")).Length - 1);
+        Assert.Single(await Export(manager, "?from=2999-01-01"));
+        Assert.Single(await Export(manager, $"?visitorId={rep}"));
+        Assert.Single(await Export(rep, ""));   // a seller exports only what they may read
+        foreach (var bad in new[] { "?layout=wide", "?status=bogus", "?from=2026-02-01&to=2026-01-01", $"?customerId={Guid.Empty}", "?customerType=%20" })
+            await AssertProblemAsync(await client.GetAsync($"/orders/export{bad}"), HttpStatusCode.BadRequest, "INVALID_DATA");
+        As(driver);
+        await AssertProblemAsync(await client.GetAsync("/orders/export"), HttpStatusCode.Forbidden, "FORBIDDEN");
+    }
+
     // Phase 2 exit test (plan step 2.15, PRD §14): one order from the seller to the delivery, the payment and the finance numbers,
     // with the role, region and company limits checked along the way.
     [SkippableFact]

@@ -1637,6 +1637,15 @@ export class AdminApi {
   orders = (before?: Order) =>
     this.get<Order[]>(before ? `/orders?limit=50&before=${encodeURIComponent(before.createdAt)}&beforeId=${before.id}` : '/orders?limit=50')
   order = (id: string) => this.get<Order>(`/orders/${id}`)
+  // Plan step 5.104: orders delivered short or not delivered in the last N days (warehouse officer: own warehouses; managers: their scope).
+  deliveryIssues = (days = 30) => this.get<Order[]>(`/orders/delivery-issues?days=${days}`)
+  // Plan step 5.105: the orders as CSV (opens in Excel); empty filter values are left out.
+  exportOrders = async (filter: Record<string, string>): Promise<string> => {
+    const query = Object.entries(filter).filter(([, v]) => v !== '').map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')
+    const response = await this.api.request(`/orders/export${query ? `?${query}` : ''}`)
+    if (!response.ok) throw await toError(response)
+    return response.text()
+  }
   createOrder = (order: NewOrderInput) => this.postJson<CreatedOrder>('/orders', order)
   cancelOrder = (id: string, reason: string) => this.post(`/orders/${id}/cancel`, { reason })
   // Payments (step 2.5): a visitor's payment is "collected" until the finance manager confirms it.
