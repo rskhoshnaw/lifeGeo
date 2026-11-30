@@ -80,3 +80,5 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON city_warehouses TO lifedrop_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON city_targets TO lifedrop_app;
 -- Step 5.78: provinces (created, renamed, deleted when empty); the link of a city to its province is a column of places (UPDATE already granted).
 GRANT SELECT, INSERT, UPDATE, DELETE ON provinces TO lifedrop_app;
+-- Step 5.94: stock shortages reported in the field (reported, marked as solved).
+GRANT SELECT, INSERT, UPDATE ON stock_shortages TO lifedrop_app;

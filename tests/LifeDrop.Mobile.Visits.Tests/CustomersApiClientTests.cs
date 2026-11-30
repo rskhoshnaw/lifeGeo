@@ -20,6 +20,24 @@ public class CustomersApiClientTests
 
     private static HttpResponseMessage Json(HttpStatusCode status, string body) => new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 
+    // Plan step 5.88: the customers who have not ordered for a while.
+    [Fact]
+    public async Task GetLapsedCustomers_AsksForTheDaysAndReadsTheList()
+    {
+        var (client, recorder) = Create((_, _) => Json(HttpStatusCode.OK, "[{\"id\":\"" + CustomerId + "\",\"code\":\"P-001\",\"name\":\"Shifa\",\"city\":\"Erbil\",\"ownerEmail\":\"rep@t1\",\"lastOrderAt\":null,\"daysSince\":45}]"));
+        var (result, items) = await client.GetLapsedCustomersAsync(30);
+        Assert.Equal(VisitActionResult.Success, result);
+        Assert.Equal(("/customers/lapsed", "?days=30"), (recorder.Last!.RequestUri!.AbsolutePath, recorder.Last.RequestUri.Query));
+        Assert.Equal(new[] { ("P-001", "Erbil", 45) }, items.Select(i => (i.Code, i.City ?? "", i.DaysSince)).ToArray());
+        Assert.Null(items[0].LastOrderAt);
+
+        var (bad, empty) = await Create((_, _) => Json(HttpStatusCode.OK, "[{\"id\":\"00000000-0000-0000-0000-000000000000\",\"code\":\"\",\"name\":\"x\",\"daysSince\":1}]")).Client.GetLapsedCustomersAsync(30);
+        Assert.Equal(VisitActionResult.ServerError, bad);
+        Assert.Empty(empty);
+        var (denied, _) = await Create((_, _) => Json(HttpStatusCode.Forbidden, "{\"code\":\"FORBIDDEN\"}")).Client.GetLapsedCustomersAsync(30);
+        Assert.Equal(VisitActionResult.Forbidden, denied);
+    }
+
     [Fact]
     public async Task GetCustomer_ReadsContactDetailsAndThePlacePath()
     {

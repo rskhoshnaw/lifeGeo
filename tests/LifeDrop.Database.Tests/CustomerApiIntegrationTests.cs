@@ -187,7 +187,8 @@ public class CustomerApiIntegrationTests
                 var m85 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0085_city_warehouses.sql"));
                 var m86 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0086_city_targets.sql"));
                 var m87 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0087_provinces.sql"));
-                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87;
+                var m88 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0088_stock_shortages.sql"));
+                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88;
             }
 
             await using (var cmd = new NpgsqlCommand(migrations, migrationConnection))
@@ -6913,6 +6914,92 @@ public class CustomerApiIntegrationTests
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/customers/{Guid.NewGuid()}/suggested-order")).StatusCode);
         As(t1, driver);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"/customers/{a}/suggested-order")).StatusCode);
+    }
+
+    // Plan step 5.94: a visitor notes that a product is out of stock at a customer; the people who handle the warehouses see the products missing most often and mark reports as solved.
+    [SkippableFact]
+    public async Task Shortages_AreReportedByVisitorsSeenByTheStockPeopleAndMarkedAsSolved()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), t2 = Guid.NewGuid(), manager = Guid.NewGuid(), rep = Guid.NewGuid(), rep2 = Guid.NewGuid(), driver = Guid.NewGuid(), other = Guid.NewGuid();
+        Guid p1 = Guid.NewGuid(), p2 = Guid.NewGuid(), p3 = Guid.NewGuid(), a = Guid.NewGuid(), b = Guid.NewGuid(), c = Guid.NewGuid(), foreign = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1'), (@t2, 'T2', 'T2');
+                SELECT seed_default_roles(@t1);
+                SELECT seed_default_roles(@t2);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1), (@rep, @t1), (@rep2, @t1), (@dr, @t1), (@o, @t2);
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @rep, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @rep2, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @dr, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver'
+                UNION ALL SELECT @t2, @o, id FROM roles WHERE tenant_id = @t2 AND name = 'SalesManager';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price, status) VALUES
+                    (@p1, @t1, 'P1', 'First', 'box', 'IQD', 1000, 'active'), (@p2, @t1, 'P2', 'Second', 'box', 'IQD', 1000, 'active'), (@p3, @t1, 'P3', 'Gone', 'box', 'IQD', 1000, 'inactive');
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, approval_status) VALUES
+                    (@a, @t1, 'Pharmacy', 'A', 'Pharmacy A', 'no_location', @rep, 'approved'),
+                    (@b, @t1, 'Pharmacy', 'B', 'Pharmacy B', 'no_location', @rep, 'approved'),
+                    (@c, @t1, 'Pharmacy', 'C', 'Of the other visitor', 'no_location', @rep2, 'approved');", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("t2", t2), ("m", manager), ("rep", rep), ("rep2", rep2), ("dr", driver), ("o", other), ("p1", p1), ("p2", p2), ("p3", p3), ("a", a), ("b", b), ("c", c) })
+                cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid tenant, Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(tenant, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        Task<HttpResponseMessage> Report(Guid customer, Guid product, string? note = null) => client.PostAsJsonAsync($"/customers/{customer}/shortages", new { ProductId = product, Note = note });
+        async Task<LifeDrop.Application.Customers.ShortageSummaryDto> Summary(string query = "") => (await client.GetFromJsonAsync<LifeDrop.Application.Customers.ShortageSummaryDto>($"/shortages{query}"))!;
+
+        // A visitor reports for his own customers; a repeat of the same open report is one report; a customer that is not his, a product that is gone or not there: refused
+        As(t1, rep);
+        Assert.Equal(HttpStatusCode.NoContent, (await Report(a, p1, "  out since Monday ")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Report(a, p1)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Report(b, p1)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Report(b, p2)).StatusCode);
+        await AssertProblemAsync(await Report(c, p1), HttpStatusCode.NotFound, "NOT_FOUND");
+        await AssertProblemAsync(await Report(a, p3), HttpStatusCode.NotFound, "NOT_FOUND");
+        await AssertProblemAsync(await Report(a, Guid.NewGuid()), HttpStatusCode.NotFound, "NOT_FOUND");
+        await AssertProblemAsync(await Report(a, Guid.Empty), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await Report(a, p1, new string('x', 301)), HttpStatusCode.BadRequest, "INVALID_DATA");
+        // The visitor does not read the report; a driver cannot report; a visitor cannot mark as solved
+        await AssertProblemAsync(await client.GetAsync("/shortages"), HttpStatusCode.Forbidden, "FORBIDDEN");
+        As(t1, driver);
+        await AssertProblemAsync(await Report(a, p1), HttpStatusCode.Forbidden, "FORBIDDEN");
+
+        // The manager sees the products missing most often (reports, customers) and the open reports one by one, newest first, with the note kept by the repeat
+        As(t1, manager);
+        var summary = await Summary();
+        Assert.Equal(30, summary.Days);
+        Assert.Equal(new[] { "P1:2:2", "P2:1:1" }, summary.Products.Select(p => $"{p.Code}:{p.Reports}:{p.Customers}").ToArray());
+        Assert.Equal(3, summary.Open.Count);
+        Assert.Equal("out since Monday", summary.Open.Single(o => o.CustomerId == a).Note);
+        await AssertProblemAsync(await client.GetAsync("/shortages?days=0"), HttpStatusCode.BadRequest, "INVALID_DATA");
+
+        // Marked as solved it leaves the open list; the same shortage reported again later is a new report; an unknown or already solved one is not found; a visitor may not
+        var first = summary.Open.First(o => o.CustomerId == b && o.ProductCode == "P2").Id;
+        As(t1, rep);
+        await AssertProblemAsync(await client.PostAsync($"/shortages/{first}/resolve", null), HttpStatusCode.Forbidden, "FORBIDDEN");
+        As(t1, manager);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync($"/shortages/{first}/resolve", null)).StatusCode);
+        await AssertProblemAsync(await client.PostAsync($"/shortages/{first}/resolve", null), HttpStatusCode.NotFound, "NOT_FOUND");
+        await AssertProblemAsync(await client.PostAsync($"/shortages/{Guid.NewGuid()}/resolve", null), HttpStatusCode.NotFound, "NOT_FOUND");
+        Assert.Equal(new[] { "P1:2:2" }, (await Summary()).Products.Select(p => $"{p.Code}:{p.Reports}:{p.Customers}").ToArray());
+        As(t1, rep);
+        Assert.Equal(HttpStatusCode.NoContent, (await Report(b, p2)).StatusCode);
+        As(t1, manager);
+        Assert.Equal(2, (await Summary()).Products.Count);
+
+        // Another company sees nothing of it
+        As(t2, other);
+        Assert.Empty((await Summary()).Open);
     }
 
     [SkippableFact]

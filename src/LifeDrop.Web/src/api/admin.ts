@@ -841,6 +841,32 @@ export interface SuggestedOrder {
   lastOrder: SuggestedProduct[]
   frequent: SuggestedProduct[]
 }
+// Stock shortages noted in the field (step 5.94): the open reports of the last days per product, and one by one.
+export interface ShortageProduct {
+  productId: string
+  code: string
+  name: string
+  reports: number
+  customers: number
+  lastReportedAt: string
+}
+export interface Shortage {
+  id: string
+  customerId: string
+  customerCode: string
+  customerName: string
+  productId: string
+  productCode: string
+  productName: string
+  note: string | null
+  reportedByEmail: string | null
+  createdAt: string
+}
+export interface ShortageSummary {
+  days: number
+  products: ShortageProduct[]
+  open: Shortage[]
+}
 // A province groups cities (step 5.78); it is not a level of the places tree. cityCount: the cities that point to it.
 export interface Province {
   id: string
@@ -1648,6 +1674,8 @@ export class AdminApi {
       `/places?limit=2000${parentId ? `&parentId=${parentId}` : '&kind=city'}${search ? `&q=${encodeURIComponent(search)}` : ''}${includeInactive ? '&includeInactive=true' : ''}`,
     )
   lapsedCustomers = (days: number) => this.get<LapsedCustomer[]>(`/customers/lapsed?days=${days}`)
+  shortages = (days: number) => this.get<ShortageSummary>(`/shortages?days=${days}`)
+  resolveShortage = (id: string) => this.post(`/shortages/${id}/resolve`)
   customerSegments = () => this.get<CustomerSegment[]>('/customers/segments')
   suggestedOrder = (customerId: string) => this.get<SuggestedOrder>(`/customers/${customerId}/suggested-order`)
   // Step 5.78: provinces (read with customers.read, written with places.manage) and the province of a city (null takes the city out of it).

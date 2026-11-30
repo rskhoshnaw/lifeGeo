@@ -12928,5 +12928,143 @@
   "ckb": "پۆلەکان ئێستا بار نەکران.",
   "ar": "تعذّر تحميل الفئات الآن.",
   "fa": "رده‌ها اکنون بارگذاری نشد."
+ },
+ "app.home.lapsed": {
+  "en": "Customers without orders",
+  "ckb": "کڕیارانی بێ داواکاری",
+  "ar": "عملاء بلا طلبات",
+  "fa": "مشتریان بدون سفارش"
+ },
+ "app.lapsed.title": {
+  "en": "Customers without orders",
+  "ckb": "کڕیارانی بێ داواکاری",
+  "ar": "عملاء بلا طلبات",
+  "fa": "مشتریان بدون سفارش"
+ },
+ "app.lapsed.days": {
+  "en": "Days without an order",
+  "ckb": "ڕۆژی بێ داواکاری",
+  "ar": "أيام بلا طلب",
+  "fa": "روزهای بدون سفارش"
+ },
+ "app.lapsed.note": {
+  "en": "Customers who have not ordered for this many days, the longest wait first. Tap one to open it.",
+  "ckb": "ئەو کڕیارانەی ئەم ڕۆژانە داواکاریان نەکردووە، درێژترین چاوەڕوانی یەکەم. دەستی لێ بدە بۆ کردنەوە.",
+  "ar": "العملاء الذين لم يطلبوا منذ هذا العدد من الأيام، الأطول انتظاراً أولاً. المس واحداً لفتحه.",
+  "fa": "مشتریانی که این تعداد روز سفارش نداده‌اند، طولانی‌ترین انتظار اول. برای باز کردن لمس کنید."
+ },
+ "app.lapsed.none": {
+  "en": "Every customer ordered within this time.",
+  "ckb": "هەموو کڕیارەکان لەم ماوەیەدا داواکاریان کردووە.",
+  "ar": "كل العملاء طلبوا خلال هذه المدة.",
+  "fa": "همهٔ مشتریان در این مدت سفارش داده‌اند."
+ },
+ "app.lapsed.loadFailed": {
+  "en": "The list could not be loaded. Try again.",
+  "ckb": "لیستەکە بار نەکرا. دووبارە هەوڵ بدەرەوە.",
+  "ar": "تعذّر تحميل القائمة. حاول مرة أخرى.",
+  "fa": "فهرست بارگذاری نشد. دوباره تلاش کنید."
+ },
+ "app.lapsed.since": {
+  "en": "{days} days since the last order ({date})",
+  "ckb": "{days} ڕۆژ لە دوا داواکاری ({date})",
+  "ar": "{days} يوماً منذ آخر طلب ({date})",
+  "fa": "{days} روز از آخرین سفارش ({date})"
+ },
+ "app.lapsed.never": {
+  "en": "Never ordered ({days} days since he was added)",
+  "ckb": "هەرگیز داواکاری نەکردووە ({days} ڕۆژ لە زیادکردنی)",
+  "ar": "لم يطلب أبداً ({days} يوماً منذ إضافته)",
+  "fa": "هرگز سفارش نداده ({days} روز از افزودنش)"
+ },
+ "app.order.addLast": {
+  "en": "Add the products of his last order",
+  "ckb": "بەرهەمەکانی دوا داواکاری زیاد بکە",
+  "ar": "أضف منتجات آخر طلب له",
+  "fa": "محصولات آخرین سفارش او را اضافه کن"
+ },
+ "app.order.addFrequent": {
+  "en": "Add what he orders often",
+  "ckb": "ئەوەی زۆر داوای دەکات زیاد بکە",
+  "ar": "أضف ما يطلبه كثيراً",
+  "fa": "محصولاتی را که زیاد سفارش می‌دهد اضافه کن"
+ },
+ "app.order.suggestNothingNew": {
+  "en": "Nothing new to add: those products are already in the order or cannot be ordered now.",
+  "ckb": "شتی نوێ نییە: ئەو بەرهەمانە پێشتر لە داواکارییەکەن یان ئێستا ناکرێت داوا بکرێن.",
+  "ar": "لا جديد لإضافته: هذه المنتجات موجودة في الطلب أو لا يمكن طلبها الآن.",
+  "fa": "چیز تازه‌ای برای افزودن نیست: این محصولات از قبل در سفارش‌اند یا اکنون قابل سفارش نیستند."
+ },
+ "web.shortages.title": {
+  "en": "Products out of stock at customers",
+  "ckb": "بەرهەمە تەواوبووەکان لای کڕیارەکان",
+  "ar": "منتجات نفدت عند العملاء",
+  "fa": "محصولات تمام‌شده نزد مشتریان"
+ },
+ "web.shortages.days": {
+  "en": "Days back",
+  "ckb": "ڕۆژی ڕابردوو",
+  "ar": "الأيام السابقة",
+  "fa": "روزهای گذشته"
+ },
+ "web.shortages.failed": {
+  "en": "The reports could not be loaded now.",
+  "ckb": "ڕاپۆرتەکان ئێستا بار نەکران.",
+  "ar": "تعذّر تحميل البلاغات الآن.",
+  "fa": "گزارش‌ها اکنون بارگذاری نشد."
+ },
+ "web.shortages.none": {
+  "en": "No open report in this time.",
+  "ckb": "لەم ماوەیەدا ڕاپۆرتی کراوە نییە.",
+  "ar": "لا يوجد بلاغ مفتوح في هذه المدة.",
+  "fa": "در این مدت گزارش بازی نیست."
+ },
+ "web.shortages.reports": {
+  "en": "Reports",
+  "ckb": "ڕاپۆرت",
+  "ar": "بلاغات",
+  "fa": "گزارش"
+ },
+ "web.shortages.customers": {
+  "en": "Customers",
+  "ckb": "کڕیار",
+  "ar": "عملاء",
+  "fa": "مشتری"
+ },
+ "web.shortages.last": {
+  "en": "Last",
+  "ckb": "دواهەم",
+  "ar": "الأخير",
+  "fa": "آخرین"
+ },
+ "web.shortages.customer": {
+  "en": "Customer",
+  "ckb": "کڕیار",
+  "ar": "العميل",
+  "fa": "مشتری"
+ },
+ "web.shortages.note": {
+  "en": "Note",
+  "ckb": "تێبینی",
+  "ar": "ملاحظة",
+  "fa": "یادداشت"
+ },
+ "web.shortages.by": {
+  "en": "Reported by",
+  "ckb": "ڕاپۆرتکەر",
+  "ar": "المُبلِّغ",
+  "fa": "گزارش‌دهنده"
+ },
+ "web.shortages.solved": {
+  "en": "Solved",
+  "ckb": "چارەسەر کرا",
+  "ar": "تمت المعالجة",
+  "fa": "حل شد"
+ },
+ "web.shortages.solve": {
+  "en": "Mark {code} at {customer} as solved",
+  "ckb": "{code} لای {customer} وەک چارەسەرکراو دیاری بکە",
+  "ar": "وضع علامة معالجة على {code} عند {customer}",
+  "fa": "علامت‌گذاری {code} نزد {customer} به‌عنوان حل‌شده"
  }
 }

@@ -32,6 +32,13 @@ public sealed record PlacedOrder(Guid Id, string Number, string Currency, decima
 
 public sealed record OrderLineInput(Guid ProductId, decimal Quantity);
 
+// What to offer when an order is taken (plan step 5.89): the products of his last order and the ones he orders often, each with the quantity of the latest time; never a price.
+public sealed record SuggestedLine(Guid ProductId, string Code, string Name, string Unit, decimal Quantity, int Orders);
+public sealed record SuggestedOrder(DateTimeOffset? LastOrderAt, IReadOnlyList<SuggestedLine> LastOrder, IReadOnlyList<SuggestedLine> Frequent)
+{
+    public bool IsEmpty => LastOrder.Count == 0 && Frequent.Count == 0;
+}
+
 // Placing an order from the phone (plan step 2.2). Online only: an order counts as placed only after the server accepts it.
 public interface IOrdersApiClient
 {
@@ -39,6 +46,9 @@ public interface IOrdersApiClient
     // What the order of this customer may go to (plan step 5.67): the warehouse of the customer's city first (IsDefault), and the wholesalers of the visitor's cities.
     Task<(VisitActionResult Result, IReadOnlyList<OrderWarehouse> Warehouses)> GetWarehousesForCustomerAsync(Guid customerId, CancellationToken cancellationToken = default) => GetWarehousesAsync(cancellationToken);
     Task<(VisitActionResult Result, IReadOnlyList<PricedProduct> Products)> GetPricesAsync(Guid customerId, DateOnly day, CancellationToken cancellationToken = default);
+    // The suggestion for this customer (plan step 5.89); a failure only means no suggestion, the order can be written as before.
+    Task<(VisitActionResult Result, SuggestedOrder? Suggestion)> GetSuggestedOrderAsync(Guid customerId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<(VisitActionResult, SuggestedOrder?)>((VisitActionResult.Success, null));
     // ClientRef stays the same for every retry of one order, so a lost answer never makes two orders.
     // offline: the order was kept on the phone without internet; the server then places it even when its visit was cancelled meanwhile (without the visit), plan step 2.13.
     Task<(VisitActionResult Result, PlacedOrder? Order)> PlaceAsync(Guid customerId, Guid? warehouseId, Guid? visitId, Guid clientRef, string? note,
@@ -76,6 +86,15 @@ public sealed class OrdersApiClient : IOrdersApiClient
         return (result, items.Where(p => p.Available).Select(p => new PricedProduct(p.ProductId, p.Code!, p.Name ?? "", p.NameCkb, p.NameAr, p.NameEn, p.Unit ?? "", p.Currency!, p.ListPrice, p.Price, p.PricesHidden)).ToList());
     }
 
+    public async Task<(VisitActionResult Result, SuggestedOrder? Suggestion)> GetSuggestedOrderAsync(Guid customerId, CancellationToken cancellationToken = default)
+    {
+        var (result, dto) = await CallAsync<SuggestedDto>(HttpMethod.Get, $"/customers/{customerId}/suggested-order", null, cancellationToken);
+        if (result != VisitActionResult.Success) return (result, null);
+        if (dto is null) return (VisitActionResult.ServerError, null);
+        static IReadOnlyList<SuggestedLine> Clean(List<SuggestedLine>? lines) => (lines ?? []).Where(l => l is not null && l.ProductId != Guid.Empty && !string.IsNullOrWhiteSpace(l.Code) && l.Quantity > 0).ToList();
+        return (result, new SuggestedOrder(dto.LastOrderAt, Clean(dto.LastOrder), Clean(dto.Frequent)));
+    }
+
     public async Task<(VisitActionResult Result, PlacedOrder? Order)> PlaceAsync(Guid customerId, Guid? warehouseId, Guid? visitId, Guid clientRef, string? note,
         IReadOnlyList<OrderLineInput> lines, CancellationToken cancellationToken = default, bool offline = false)
     {
@@ -91,6 +110,7 @@ public sealed class OrdersApiClient : IOrdersApiClient
     private Task<(VisitActionResult Result, T? Data)> CallAsync<T>(HttpMethod method, string path, object? body, CancellationToken cancellationToken) =>
         _http.CallAsync<T>(method, path, body, cancellationToken);
 
+    private sealed record SuggestedDto(DateTimeOffset? LastOrderAt, List<SuggestedLine>? LastOrder, List<SuggestedLine>? Frequent);
     private sealed record WarehouseDto(Guid Id, string? Code, string? Name, string? Kind = null, bool IsDefault = false);
     private sealed record PriceDto(Guid ProductId, string? Code, string? Name, string? NameCkb, string? NameAr, string? NameEn, string? Unit, string? Currency, decimal ListPrice, decimal Price, bool PricesHidden, bool Available = true);
     private sealed record PlacedDto(Guid Id, string? Number, string? Currency, decimal Total, bool Replayed, bool PricesHidden, List<string>? StockWarnings = null);

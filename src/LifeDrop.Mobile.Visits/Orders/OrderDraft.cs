@@ -57,6 +57,16 @@ public sealed class OrderDraft(Guid customerId, Guid? visitId = null)
         return true;
     }
 
+    // The suggestion of plan step 5.89: the quantities of his last order or of what he orders often. Only products that are in this list now (so they have a price and are available)
+    // and that have no quantity yet are taken; what the user typed is never changed. Returns how many lines were added.
+    public int AddSuggested(IEnumerable<SuggestedLine> lines)
+    {
+        var added = 0;
+        foreach (var line in lines)
+            if (QuantityOf(line.ProductId) == 0 && SetQuantity(line.ProductId, line.Quantity.ToString(CultureInfo.InvariantCulture)) && QuantityOf(line.ProductId) > 0) added++;
+        return added;
+    }
+
     public decimal QuantityOf(Guid productId) => _quantities.GetValueOrDefault(productId);
 
     public static decimal? ParseQuantity(string? text)
