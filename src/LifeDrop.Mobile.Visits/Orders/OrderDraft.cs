@@ -44,6 +44,20 @@ public sealed class OrderDraft(Guid customerId, Guid? visitId = null)
         }
     }
 
+    // Plan step 5.101: the visitor first chooses where the order goes (the warehouse of the city or a wholesaler) and then which one. The first choice is only offered when both kinds exist.
+    public bool OffersBothKinds => Warehouses.Any(w => w.IsWholesaler) && Warehouses.Any(w => !w.IsWholesaler);
+    public IReadOnlyList<OrderWarehouse> OfKind(bool wholesaler) => Warehouses.Where(w => w.IsWholesaler == wholesaler).ToList();
+
+    // Chooses the kind: what was chosen before stays only when it is of that kind; else the warehouse of the customer's city (or the only one of the kind) is chosen, and nothing for several wholesalers.
+    // Returns the list of that kind, to show.
+    public IReadOnlyList<OrderWarehouse> ChooseKind(bool wholesaler)
+    {
+        var list = OfKind(wholesaler);
+        if (WarehouseId is { } current && list.All(w => w.Id != current)) WarehouseId = null;
+        if (WarehouseId is null && !WarehouseAutomatic) WarehouseId = (list.FirstOrDefault(w => w.IsDefault) ?? (list.Count == 1 ? list[0] : null))?.Id;
+        return list;
+    }
+
     // The text a user typed in the quantity box: digits of any script (Arabic-Indic and Persian digits are common on these phones), a dot or
     // a comma as decimal mark. Empty or 0 removes the line. Returns false (and keeps the old value) for text that is not a quantity.
     public bool SetQuantity(Guid productId, string? text)

@@ -13294,5 +13294,59 @@
   "ckb": "داواکاری",
   "ar": "طلبات",
   "fa": "سفارش"
+ },
+ "web.orders.sendTo": {
+  "en": "Send the order to",
+  "ckb": "داواکاری بنێرە بۆ",
+  "ar": "إرسال الطلب إلى",
+  "fa": "سفارش ارسال شود به"
+ },
+ "web.orders.toWarehouse": {
+  "en": "The warehouse of the city",
+  "ckb": "کۆگای شار",
+  "ar": "مستودع المدينة",
+  "fa": "انبار شهر"
+ },
+ "web.orders.toWholesaler": {
+  "en": "A wholesaler",
+  "ckb": "عومدەفرۆش",
+  "ar": "تاجر جملة",
+  "fa": "عمده‌فروش"
+ },
+ "web.orders.wholesaler": {
+  "en": "Wholesaler",
+  "ckb": "عومدەفرۆش",
+  "ar": "تاجر جملة",
+  "fa": "عمده‌فروش"
+ },
+ "web.orders.chooseWholesaler": {
+  "en": "Choose a wholesaler…",
+  "ckb": "عومدەفرۆشێک هەڵبژێرە…",
+  "ar": "اختر تاجر جملة…",
+  "fa": "عمده‌فروش را انتخاب کنید…"
+ },
+ "app.order.sendTo": {
+  "en": "Send to",
+  "ckb": "بنێرە بۆ",
+  "ar": "إرسال إلى",
+  "fa": "ارسال به"
+ },
+ "app.order.toWarehouse": {
+  "en": "The warehouse of the city",
+  "ckb": "کۆگای شار",
+  "ar": "مستودع المدينة",
+  "fa": "انبار شهر"
+ },
+ "app.order.toWholesaler": {
+  "en": "A wholesaler",
+  "ckb": "عومدەفرۆش",
+  "ar": "تاجر جملة",
+  "fa": "عمده‌فروش"
+ },
+ "app.order.chooseWholesaler": {
+  "en": "Choose a wholesaler",
+  "ckb": "عومدەفرۆشێک هەڵبژێرە",
+  "ar": "اختر تاجر جملة",
+  "fa": "عمده‌فروش را انتخاب کنید"
  }
 }
