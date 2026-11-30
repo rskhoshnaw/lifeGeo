@@ -16,6 +16,40 @@ public sealed class PostgresCustomerInsightsStore(NpgsqlDataSource dataSource) :
         return transaction;
     }
 
+    public async Task<IReadOnlyList<CustomerSegmentRow>> ListSegmentRowsAsync(TenantId tenantId, AccessScope scope, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginAsync(connection, tenantId, cancellationToken);
+        var visible = scope.Scope switch
+        {
+            DataScope.Tenant => "TRUE",
+            DataScope.Region when scope.RegionId is not null => "(c.owner_user_id = @scopeActor OR c.region_id = @scopeRegion)",
+            _ => "c.owner_user_id = @scopeActor"
+        } + scope.DoctorFilter("c.type");
+        await using var command = new NpgsqlCommand($"""
+            SELECT c.id, c.code, c.name,
+                   (WITH RECURSIVE up(id, parent_id, kind, name) AS (
+                        SELECT p.id, p.parent_id, p.kind, p.name FROM places p WHERE p.id = c.place_id
+                        UNION ALL SELECT p.id, p.parent_id, p.kind, p.name FROM places p JOIN up ON p.id = up.parent_id)
+                    SELECT name FROM up WHERE kind = 'city' LIMIT 1),
+                   o.orders, o.last_order, c.priority, c.created_at < now() - interval '90 days'
+            FROM customers c
+            LEFT JOIN LATERAL (SELECT count(*) FILTER (WHERE x.created_at >= now() - interval '180 days')::int AS orders, max(x.created_at) AS last_order
+                               FROM orders x WHERE x.tenant_id = c.tenant_id AND x.customer_id = c.id AND x.status <> 'cancelled') o ON TRUE
+            WHERE c.tenant_id = @tenant AND c.approval_status = 'approved' AND c.archived_at IS NULL AND lower(c.type) <> 'doctor' AND {visible}
+            LIMIT 2000
+            """, connection, transaction);
+        command.Parameters.AddWithValue("tenant", tenantId.Value);
+        command.Parameters.AddWithValue("scopeActor", scope.ActorId.Value);
+        command.Parameters.AddWithValue("scopeRegion", (object?)scope.RegionId ?? DBNull.Value);
+        var items = new List<CustomerSegmentRow>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            items.Add(new CustomerSegmentRow(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.IsDBNull(3) ? null : reader.GetString(3), reader.GetInt32(4),
+                reader.IsDBNull(5) ? null : reader.GetFieldValue<DateTimeOffset>(5), reader.GetString(6), reader.GetBoolean(7)));
+        return items;
+    }
+
     public async Task<IReadOnlyList<LapsedCustomerDto>> ListLapsedAsync(TenantId tenantId, AccessScope scope, int days, int limit, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);

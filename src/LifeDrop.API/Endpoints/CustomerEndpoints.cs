@@ -80,6 +80,18 @@ public static class CustomerEndpoints
             .WithName("ListLapsedCustomers").WithTags("Customers").Produces<List<LapsedCustomerDto>>(200)
             .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
 
+        // Plan step 5.91: A / B / C by how often the customers ordered in the last 180 days, with the priority they have and the one that would fit.
+        app.MapGet("/customers/segments", async (HttpContext context, CustomerInsights insights, DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole)
+                return ApiErrors.Problem(StatusCodes.Status503ServiceUnavailable, ApiErrors.ServiceUnavailable);
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var (result, items) = await insights.ListSegmentsAsync(tenantId, actorId, cancellationToken);
+            return result == InsightResult.Success ? Results.Ok(items) : InsightError(result);
+        }).RequireAuthorization()
+            .WithName("ListCustomerSegments").WithTags("Customers").Produces<List<CustomerSegmentDto>>(200)
+            .ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
+
         app.MapGet("/customers/{customerId:guid}/suggested-order", async (Guid customerId, HttpContext context, CustomerInsights insights, DatabaseSecurityState securityState,
             CancellationToken cancellationToken) =>
         {

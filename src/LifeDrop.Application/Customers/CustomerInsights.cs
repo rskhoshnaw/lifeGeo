@@ -11,8 +11,34 @@ public sealed record LapsedCustomerDto(Guid Id, string Code, string Name, string
 public sealed record SuggestedProductDto(Guid ProductId, string Code, string Name, string Unit, decimal Quantity, int Orders);
 public sealed record SuggestedOrderDto(DateTimeOffset? LastOrderAt, IReadOnlyList<SuggestedProductDto> LastOrder, IReadOnlyList<SuggestedProductDto> Frequent);
 
+// Plan step 5.91: A / B / C by how often a customer ordered in the last 180 days (the top fifth of those who ordered is A, the next three tenths B, the rest C; "none" = did not order),
+// with the manual priority he has now and the one that would fit: A high, B and C normal, none low (only when he was added more than 90 days ago, otherwise normal).
+public sealed record CustomerSegmentRow(Guid Id, string Code, string Name, string? City, int Orders, DateTimeOffset? LastOrderAt, string Priority, bool Old);
+public sealed record CustomerSegmentDto(Guid Id, string Code, string Name, string? City, string Segment, int Orders, DateTimeOffset? LastOrderAt, string Priority, string SuggestedPriority);
+
+public static class CustomerSegments
+{
+    public static IReadOnlyList<CustomerSegmentDto> Assign(IReadOnlyList<CustomerSegmentRow> rows)
+    {
+        var ordered = rows.Where(r => r.Orders > 0).OrderByDescending(r => r.Orders).ThenByDescending(r => r.LastOrderAt).ThenBy(r => r.Code, StringComparer.Ordinal).ToList();
+        var a = (int)Math.Ceiling(ordered.Count * 0.2);
+        var b = (int)Math.Ceiling(ordered.Count * 0.5);
+        var result = new List<CustomerSegmentDto>(rows.Count);
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            var (segment, suggested) = i < a ? ("A", "high") : i < b ? ("B", "normal") : ("C", "normal");
+            var r = ordered[i];
+            result.Add(new CustomerSegmentDto(r.Id, r.Code, r.Name, r.City, segment, r.Orders, r.LastOrderAt, r.Priority, suggested));
+        }
+        result.AddRange(rows.Where(r => r.Orders == 0).OrderBy(r => r.Code, StringComparer.Ordinal)
+            .Select(r => new CustomerSegmentDto(r.Id, r.Code, r.Name, r.City, "none", 0, r.LastOrderAt, r.Priority, r.Old ? "low" : "normal")));
+        return result;
+    }
+}
+
 public interface ICustomerInsightsStore
 {
+    Task<IReadOnlyList<CustomerSegmentRow>> ListSegmentRowsAsync(TenantId tenantId, AccessScope scope, CancellationToken cancellationToken);
     Task<IReadOnlyList<LapsedCustomerDto>> ListLapsedAsync(TenantId tenantId, AccessScope scope, int days, int limit, CancellationToken cancellationToken);
     Task<SuggestedOrderDto> GetSuggestedOrderAsync(TenantId tenantId, Guid customerId, CancellationToken cancellationToken);
 }
@@ -37,6 +63,15 @@ public sealed class CustomerInsights(ICustomerStore customers, ICustomerInsights
         var take = limit ?? DefaultLimit;
         if (d is < 1 or > MaxDays || take is < 1 or > MaxLimit) return (InsightResult.InvalidData, empty);
         return (InsightResult.Success, await store.ListLapsedAsync(tenantId, scope, d, take, cancellationToken));
+    }
+
+    public async Task<(InsightResult Result, IReadOnlyList<CustomerSegmentDto> Items)> ListSegmentsAsync(TenantId tenantId, UserId actorId, CancellationToken cancellationToken)
+    {
+        var empty = Array.Empty<CustomerSegmentDto>();
+        if (tenantId.IsEmpty || actorId.IsEmpty) return (InsightResult.Forbidden, empty);
+        var scope = await permissions.GetAccessScopeAsync(tenantId, actorId, PermissionKeys.CustomersRead, cancellationToken);
+        if (scope is null || await permissions.GetAccessScopeAsync(tenantId, actorId, PermissionKeys.OrdersRead, cancellationToken) is null) return (InsightResult.Forbidden, empty);
+        return (InsightResult.Success, CustomerSegments.Assign(await store.ListSegmentRowsAsync(tenantId, scope, cancellationToken)));
     }
 
     public async Task<(InsightResult Result, SuggestedOrderDto? Suggestion)> GetSuggestedOrderAsync(TenantId tenantId, UserId actorId, Guid customerId, CancellationToken cancellationToken)
