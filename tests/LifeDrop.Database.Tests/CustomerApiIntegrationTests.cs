@@ -188,7 +188,8 @@ public class CustomerApiIntegrationTests
                 var m86 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0086_city_targets.sql"));
                 var m87 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0087_provinces.sql"));
                 var m88 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0088_stock_shortages.sql"));
-                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88;
+                var m89 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0089_central_warehouse.sql"));
+                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89;
             }
 
             await using (var cmd = new NpgsqlCommand(migrations, migrationConnection))
@@ -2061,18 +2062,18 @@ public class CustomerApiIntegrationTests
         const string rolesSql = "SELECT name || ':' || data_scope || ':' || requires_device_binding FROM roles WHERE tenant_id = @t1 ORDER BY name";
         Assert.Equal(new[]
         {
-            "CompanyManager:tenant:false", "Driver:own:true", "FinanceManager:tenant:false", "SalesManager:tenant:false",
+            "CentralWarehouse:own:false", "CompanyManager:tenant:false", "Driver:own:true", "FinanceManager:tenant:false", "SalesManager:tenant:false",
             "SalesRep:region:true", "ScientificRep:own:true", "Supervisor:region:false", "TvDisplay:tenant:false", "WarehouseManager:own:false", "WholesalerOfficer:own:true"
         }, await RowsAsync(rolesSql));
         Assert.Equal(new[] { "catalog.prices.restricted", "catalog.read", "customers.location.write", "customers.read", "customers.write", "followups.create", "marketing.use", "orders.create", "orders.read", "payments.record", "returns.create", "samples.record", "visits.create_unplanned", "visits.fail", "visits.plan" }, await RowsAsync(
             "SELECT rp.permission_key FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE r.tenant_id = @t1 AND r.name = 'SalesRep' ORDER BY 1"));
         var grantsBefore = await RowsAsync("SELECT count(*)::text FROM role_permissions WHERE tenant_id = @t1");
-        Assert.Equal(new[] { "139" }, grantsBefore);   // returns.create/read/approve: SalesRep 1, SalesManager 3, Supervisor 2, CompanyManager 1, FinanceManager 1 (5.54) + feedback.manage for CompanyManager, SalesManager and Supervisor (5.30) + 41 + visits.plan for the two reps (1.23) + places.manage for SalesManager and Supervisor (1.23-b) + catalog.read/manage, 7 grants (2.1) + orders and warehouses, 11 grants (2.2) + warehouse.work (2.3) + delivery.work (2.4) + payments (2.5) + samples (2.6) + followups (2.8) + alerts (2.9) + reports (2.12) + forms.manage for CompanyManager and SalesManager (3.2) + samples.record for SalesManager (4.13) + notifications.send for SalesManager and Supervisor (4.16) + customers.doctors.read for five roles (4.35) + customers.write / location.write / doctors.only for ScientificRep (4.36) + catalog.prices.restricted for the two field roles (4.42) + targets.manage/read for SalesManager and Supervisor, targets.read for CompanyManager and FinanceManager (5.5) + wholesaler.work for the new WholesalerOfficer (5.6) + marketing.use for four roles and marketing.manage for SalesManager (5.7) + client_errors.read for CompanyManager and SalesManager (5.10) + tracking.read for TvDisplay (5.11) + orders.anywarehouse for SalesManager (5.67)
+        Assert.Equal(new[] { "144" }, grantsBefore);   // returns.create/read/approve: SalesRep 1, SalesManager 3, Supervisor 2, CompanyManager 1, FinanceManager 1 (5.54) + CentralWarehouse 5 (5.102) + feedback.manage for CompanyManager, SalesManager and Supervisor (5.30) + 41 + visits.plan for the two reps (1.23) + places.manage for SalesManager and Supervisor (1.23-b) + catalog.read/manage, 7 grants (2.1) + orders and warehouses, 11 grants (2.2) + warehouse.work (2.3) + delivery.work (2.4) + payments (2.5) + samples (2.6) + followups (2.8) + alerts (2.9) + reports (2.12) + forms.manage for CompanyManager and SalesManager (3.2) + samples.record for SalesManager (4.13) + notifications.send for SalesManager and Supervisor (4.16) + customers.doctors.read for five roles (4.35) + customers.write / location.write / doctors.only for ScientificRep (4.36) + catalog.prices.restricted for the two field roles (4.42) + targets.manage/read for SalesManager and Supervisor, targets.read for CompanyManager and FinanceManager (5.5) + wholesaler.work for the new WholesalerOfficer (5.6) + marketing.use for four roles and marketing.manage for SalesManager (5.7) + client_errors.read for CompanyManager and SalesManager (5.10) + tracking.read for TvDisplay (5.11) + orders.anywarehouse for SalesManager (5.67)
 
         // Re-running adds nothing and keeps a tenant's own change to a default role
         await ExecAsync("UPDATE roles SET data_scope = 'region' WHERE tenant_id = @t1 AND name = 'Supervisor'; SELECT seed_default_roles(@t1); SELECT seed_default_roles(@t1);");
         Assert.Equal(grantsBefore, await RowsAsync("SELECT count(*)::text FROM role_permissions WHERE tenant_id = @t1"));
-        Assert.Equal(10, (await RowsAsync(rolesSql)).Length);
+        Assert.Equal(11, (await RowsAsync(rolesSql)).Length);
 
         // The seeded roles work through the API: the sales manager manages regions, a rep cannot
         // and sees only own customers.
@@ -7185,6 +7186,74 @@ public class CustomerApiIntegrationTests
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"/reports/visit-impact?from={today.AddDays(-5):yyyy-MM-dd}&to={today:yyyy-MM-dd}")).StatusCode);
     }
 
+    // Plan step 5.102: the central warehouse officer works in EVERY company warehouse (orders, stock, hand-over), the keeper of a city only in his own; wholesaler orders stay out of the warehouse flow;
+    // the list of drivers says which warehouses each one is staff of.
+    [SkippableFact]
+    public async Task Warehouse_TheCentralOfficerWorksInEveryCompanyWarehouseAndAKeeperOnlyInHisOwn()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), central = Guid.NewGuid(), keeper = Guid.NewGuid(), driverA = Guid.NewGuid(), driverB = Guid.NewGuid(), rep = Guid.NewGuid();
+        Guid wa = Guid.NewGuid(), wb = Guid.NewGuid(), ww = Guid.NewGuid(), cust = Guid.NewGuid(), prod = Guid.NewGuid(), o1 = Guid.NewGuid(), o2 = Guid.NewGuid(), o3 = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id, email) VALUES (@c, @t1, 'central@t1'), (@k, @t1, 'keeper@t1'), (@da, @t1, 'driverA@t1'), (@db, @t1, 'driverB@t1'), (@r, @t1, 'rep@t1');
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @c, id FROM roles WHERE tenant_id = @t1 AND name = 'CentralWarehouse'
+                UNION ALL SELECT @t1, @k, id FROM roles WHERE tenant_id = @t1 AND name = 'WarehouseManager'
+                UNION ALL SELECT @t1, @da, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver'
+                UNION ALL SELECT @t1, @db, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver'
+                UNION ALL SELECT @t1, @r, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO warehouses (id, tenant_id, code, name, kind) VALUES (@wa, @t1, 'WA', 'Erbil store', 'company'), (@wb, @t1, 'WB', 'Basra store', 'company'), (@ww, @t1, 'WW', 'A wholesaler', 'wholesaler');
+                INSERT INTO warehouse_staff (tenant_id, warehouse_id, user_id) VALUES (@t1, @wa, @k), (@t1, @wa, @da), (@t1, @wb, @db);
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p, @t1, 'P1', 'Product', 'box', 'IQD', 1000);
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, approval_status) VALUES (@cu, @t1, 'Pharmacy', 'C1', 'Pharmacy', 'no_location', @r, 'approved');
+                INSERT INTO orders (id, tenant_id, number, customer_id, warehouse_id, created_by, status, currency, total, client_ref) VALUES
+                    (@o1, @t1, 1, @cu, @wa, @r, 'placed', 'IQD', 5000, gen_random_uuid()), (@o2, @t1, 2, @cu, @wb, @r, 'placed', 'IQD', 5000, gen_random_uuid()), (@o3, @t1, 3, @cu, @ww, @r, 'placed', 'IQD', 5000, gen_random_uuid());
+                INSERT INTO order_items (tenant_id, order_id, line_no, product_id, product_code, product_name, unit, quantity, list_price, unit_price, line_total) VALUES
+                    (@t1, @o1, 1, @p, 'P1', 'Product', 'box', 5, 1000, 1000, 5000), (@t1, @o2, 1, @p, 'P1', 'Product', 'box', 5, 1000, 1000, 5000), (@t1, @o3, 1, @p, 'P1', 'Product', 'box', 5, 1000, 1000, 5000);", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("c", central), ("k", keeper), ("da", driverA), ("db", driverB), ("r", rep), ("wa", wa), ("wb", wb), ("ww", ww), ("cu", cust), ("p", prod), ("o1", o1), ("o2", o2), ("o3", o3) })
+                cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        async Task<string[]> Numbers() => (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.OrderDto>>("/warehouse/orders"))!.Select(o => o.Number).OrderBy(x => x).ToArray();
+        async Task<string[]> StockOf() => (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.WarehouseStockDto>>("/warehouses/stock"))!.Select(r => r.WarehouseCode).Distinct().OrderBy(x => x).ToArray();
+
+        // The keeper sees only the orders of the warehouse he is staff of; the central officer sees every company warehouse (never the wholesaler's)
+        As(keeper);
+        Assert.Single(await Numbers());
+        Assert.Equal(new[] { "WA" }, await StockOf());
+        As(central);
+        Assert.Equal(2, (await Numbers()).Length);
+        Assert.Equal(new[] { "WA", "WB" }, await StockOf());
+        // He works in the warehouse of another city: start, say what was prepared, hand over to a driver; the keeper of another warehouse cannot touch it
+        As(keeper);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync($"/warehouse/orders/{o2}/start", null)).StatusCode);
+        As(central);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync($"/warehouse/orders/{o2}/start", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"/warehouse/orders/{o2}/ready", new { Lines = new[] { new { LineNo = 1, Quantity = 5m } } })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync($"/warehouse/orders/{o3}/start", null)).StatusCode);   // a wholesaler's order is not in the warehouse flow
+        // The drivers carry the warehouses they are staff of, so the list for an order can show the drivers of its city first
+        var drivers = (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.DriverDto>>("/warehouse/drivers"))!.OrderBy(d => d.Email).ToList();
+        Assert.Equal(new[] { "driverA@t1:1:True", "driverB@t1:1:False" }, drivers.Select(d => $"{d.Email}:{d.WarehouseIds!.Count}:{d.WarehouseIds.Contains(wa)}").ToArray());
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"/warehouse/orders/{o2}/handover", new { DriverId = driverB })).StatusCode);
+        Assert.Equal("handed_over", (await client.GetFromJsonAsync<LifeDrop.Application.Orders.OrderDto>($"/warehouse/orders/{o2}"))!.Status);
+        // Someone without either permission is refused
+        As(rep);
+        await AssertProblemAsync(await client.GetAsync("/warehouse/orders"), HttpStatusCode.Forbidden, "FORBIDDEN");
+    }
+
     [SkippableFact]
     public async Task Provinces_GroupCitiesWithoutChangingThePlacesTreeAndTheSalesReportGroupsByProvince()
     {
@@ -9629,7 +9698,7 @@ public class CustomerApiIntegrationTests
             cmd.Parameters.AddWithValue("t", acme.Id); cmd.Parameters.AddWithValue("u", acme.ManagerId);
             await using var reader = await cmd.ExecuteReaderAsync();
             Assert.True(await reader.ReadAsync());
-            Assert.Equal(10L, reader.GetInt64(0));   // the default roles, including TvDisplay (5.11)
+            Assert.Equal(11L, reader.GetInt64(0));   // the default roles, including TvDisplay (5.11) and CentralWarehouse (5.102)
             Assert.Equal("CompanyManager,SalesManager", reader.GetString(1));   // the first account can set the company up (live map, devices, users, roles)
             Assert.StartsWith("pbkdf2-sha256$", reader.GetString(2));   // the password is stored hashed
         }
