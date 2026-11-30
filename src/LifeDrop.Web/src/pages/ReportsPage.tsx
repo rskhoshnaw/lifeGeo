@@ -8,6 +8,7 @@ import { t, type TextKey } from '../i18n.ts'
 import { SalesByPlace } from '../components/SalesByPlace.tsx'
 import { NewCustomersReportView } from '../components/NewCustomersReport.tsx'
 import { VisitImpactReport } from '../components/VisitImpactReport.tsx'
+import { TeamScoreboard } from '../components/TeamScoreboard.tsx'
 
 const customerTypes = ['Pharmacy', 'Doctor', 'Wholesaler']
 const percent = (value: number | null) => (value === null ? t('web.reports.noValue') : `${value}%`)
@@ -179,6 +180,7 @@ export function ReportsPage({ admin }: { admin: AdminApi }) {
             </tbody>
           </table>
           <SalesByPlace admin={admin} filter={{ from, to, regionId: region, teamId: team, customerType: type }} />
+          <TeamScoreboard users={report.users} />
           <VisitImpactReport admin={admin} filter={{ from, to, regionId: region, teamId: team, customerType: type }} />
           <NewCustomersReportView admin={admin} users={report.users.map((r) => ({ id: r.userId, email: r.email }))} filter={{ regionId: region, teamId: team }} />
           {report.alerts.length > 0 && (
