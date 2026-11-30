@@ -326,6 +326,18 @@ public static class OrderEndpoints
             .WithName("GetOrder").WithTags("Orders").Produces<OrderDto>(200)
             .ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(429).ProducesProblem(503);
 
+        // Plan step 5.103: check the order and fix the bonus of each line and the percentage discount (orders.finalize), while the order is placed or preparing.
+        app.MapPost("/orders/{orderId:guid}/finalize", async (Guid orderId, FinalizeOrderRequest request, HttpContext context, OrderService service, DatabaseSecurityState securityState,
+            CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole) return Unavailable();
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var result = await service.FinalizeAsync(tenantId, actorId, orderId, request, cancellationToken);
+            return result == OrderResult.Success ? Results.NoContent() : ToError(result);
+        }).RequireAuthorization()
+            .WithName("FinalizeOrder").WithTags("Orders").Produces(204)
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(429).ProducesProblem(503);
+
         app.MapPost("/orders/{orderId:guid}/cancel", async (Guid orderId, CancelOrderRequest request, HttpContext context, OrderService service,
             DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
         {

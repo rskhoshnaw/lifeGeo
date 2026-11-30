@@ -13348,5 +13348,65 @@
   "ckb": "عومدەفرۆشێک هەڵبژێرە",
   "ar": "اختر تاجر جملة",
   "fa": "عمده‌فروش را انتخاب کنید"
+ },
+ "web.finalize.title": {
+  "en": "Check and finalize the order",
+  "ckb": "داواکاری بپشکنە و جێگیری بکە",
+  "ar": "فحص الطلب وتثبيته",
+  "fa": "بررسی و تثبیت سفارش"
+ },
+ "web.finalize.request": {
+  "en": "The visitor's request",
+  "ckb": "داواکاری ڤیزیتەر",
+  "ar": "طلب الزائر",
+  "fa": "درخواست ویزیتور"
+ },
+ "web.finalize.bonus": {
+  "en": "Bonus (free)",
+  "ckb": "بۆنس (بێبەرامبەر)",
+  "ar": "بونص (مجاني)",
+  "fa": "بونص (رایگان)"
+ },
+ "web.finalize.bonusFor": {
+  "en": "Bonus of {code}",
+  "ckb": "بۆنسی {code}",
+  "ar": "بونص {code}",
+  "fa": "بونص {code}"
+ },
+ "web.finalize.percent": {
+  "en": "Discount on the whole order (%)",
+  "ckb": "داشکان بۆ هەموو داواکارییەکە (%)",
+  "ar": "خصم على الطلب كله (%)",
+  "fa": "تخفیف روی کل سفارش (٪)"
+ },
+ "web.finalize.help": {
+  "en": "The bonus is given to the customer in addition and taken off the stock of the warehouse when the order is handed to the driver (only where that stock was counted). It can be changed until the order is ready.",
+  "ckb": "بۆنس بە کڕیار دەدرێت لەسەرووی ئەوەی داواکراوە و کاتێک داواکارییەکە دەدرێتە شوفێر لە کۆگا کەم دەکرێتەوە (تەنها ئەگەر کۆگاکە ژمێردرابێت). تا ئامادەبوون دەتوانرێت بگۆڕدرێت.",
+  "ar": "يُعطى البونص للعميل إضافة إلى المطلوب ويُخصم من مخزون المستودع عند تسليم الطلب للسائق (فقط إن كان المخزون مُحصى). يمكن تغييره حتى يصبح الطلب جاهزاً.",
+  "fa": "بونص علاوه بر سفارش به مشتری داده می‌شود و هنگام تحویل به راننده از موجودی انبار کم می‌شود (فقط اگر موجودی آن شمرده شده باشد). تا آماده‌شدن سفارش قابل تغییر است."
+ },
+ "web.finalize.save": {
+  "en": "Finalize",
+  "ckb": "جێگیری بکە",
+  "ar": "تثبيت",
+  "fa": "تثبیت"
+ },
+ "web.finalize.by": {
+  "en": "Finalized by {email} at {at}",
+  "ckb": "جێگیرکرا لەلایەن {email} لە {at}",
+  "ar": "ثبّته {email} في {at}",
+  "fa": "تثبیت‌شده توسط {email} در {at}"
+ },
+ "web.finalize.discountShown": {
+  "en": "{percent}% off {gross}",
+  "ckb": "{percent}% داشکان لە {gross}",
+  "ar": "خصم {percent}% من {gross}",
+  "fa": "{percent}٪ تخفیف از {gross}"
+ },
+ "app.delivery.bonus": {
+  "en": "+ {quantity} {unit} free (bonus)",
+  "ckb": "+ {quantity} {unit} بێبەرامبەر (بۆنس)",
+  "ar": "+ {quantity} {unit} مجاناً (بونص)",
+  "fa": "+ {quantity} {unit} رایگان (بونص)"
  }
 }

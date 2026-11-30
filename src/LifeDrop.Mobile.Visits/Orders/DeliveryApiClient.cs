@@ -1,7 +1,8 @@
 namespace LifeDrop.Mobile.Visits;
 
 public sealed record DeliverySummary(Guid Id, string Number, string CustomerName, string Status, DateTimeOffset CreatedAt);
-public sealed record DeliveryLine(int LineNo, string Code, string Name, string Unit, decimal Prepared, decimal? Delivered, string? Reason);
+// Bonus (plan step 5.103): free units that go to the customer in addition to Prepared; the driver hands them over too.
+public sealed record DeliveryLine(int LineNo, string Code, string Name, string Unit, decimal Prepared, decimal? Delivered, string? Reason, decimal Bonus = 0);
 public sealed record DeliveryDetail(Guid Id, string Number, string Status, string CustomerName, string? Phone, string? Address, double? Latitude, double? Longitude,
     string? Note, string? ReceiverName, string? FailureReason, IReadOnlyList<DeliveryLine> Lines);
 public sealed record DeliveredLineInput(int LineNo, decimal Quantity, string? Reason);
@@ -49,7 +50,7 @@ public sealed class DeliveryApiClient : IDeliveryApiClient
             return (VisitActionResult.ServerError, null);
         var d = o.Delivery;
         return (result, new DeliveryDetail(o.Id, o.Number!, o.Status!, o.CustomerName ?? "", d?.Phone, d?.Address, d?.Latitude, d?.Longitude, o.Note, d?.ReceiverName, d?.FailureReason,
-            o.Items.Select(l => new DeliveryLine(l.LineNo, l.ProductCode ?? "", l.ProductName ?? "", l.Unit ?? "", l.PreparedQuantity ?? l.Quantity, l.DeliveredQuantity, l.DeliveryReason)).ToList()));
+            o.Items.Select(l => new DeliveryLine(l.LineNo, l.ProductCode ?? "", l.ProductName ?? "", l.Unit ?? "", l.PreparedQuantity ?? l.Quantity, l.DeliveredQuantity, l.DeliveryReason, l.Bonus)).ToList()));
     }
 
     private static object? Body(PhoneLocation? location) => location is null ? null : new { location = new { latitude = location.Latitude, longitude = location.Longitude, accuracyMeters = location.AccuracyMeters, isMocked = location.IsMocked } };
@@ -76,7 +77,7 @@ public sealed class DeliveryApiClient : IDeliveryApiClient
             location = location is null ? null : new { latitude = location.Latitude, longitude = location.Longitude, accuracyMeters = location.AccuracyMeters, isMocked = location.IsMocked }
         }, cancellationToken)).Result;
 
-    private sealed record LineDto(int LineNo, string? ProductCode, string? ProductName, string? Unit, decimal Quantity, decimal? PreparedQuantity, decimal? DeliveredQuantity, string? DeliveryReason);
+    private sealed record LineDto(int LineNo, string? ProductCode, string? ProductName, string? Unit, decimal Quantity, decimal? PreparedQuantity, decimal? DeliveredQuantity, string? DeliveryReason, decimal Bonus = 0);
     private sealed record InfoDto(string? Phone, string? Address, double? Latitude, double? Longitude, string? ReceiverName, string? DeliveryNote, string? FailureReason);
     private sealed record OrderDto(Guid Id, string? Number, string? CustomerName, string? Status, string? Note, DateTimeOffset CreatedAt, List<LineDto>? Items, InfoDto? Delivery);
 }

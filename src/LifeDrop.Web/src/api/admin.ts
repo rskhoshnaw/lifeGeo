@@ -566,6 +566,7 @@ export interface OrderLine {
   shortageReason?: string | null
   deliveredQuantity?: number | null
   deliveryReason?: string | null
+  bonus?: number   // step 5.103: free units given with the line
 }
 export interface OrderStep {
   status: string
@@ -1122,6 +1123,11 @@ export interface Order {
   driverEmail?: string | null
   history?: OrderStep[] | null
   delivery?: DeliveryInfo | null
+  // Step 5.103: a percentage off the whole order (total is the net amount, grossTotal the amount before it) and who finalized the order.
+  discountPercent?: number
+  grossTotal?: number | null
+  finalizedAt?: string | null
+  finalizedByEmail?: string | null
 }
 export interface CreatedOrder {
   id: string
@@ -1413,6 +1419,7 @@ export const Permissions = {
   manageWarehouses: ['warehouses.manage'],
   anyWarehouse: ['orders.anywarehouse'],
   warehouseWork: ['warehouse.work'],
+  finalizeOrders: ['orders.finalize'],
   wholesalerWork: ['wholesaler.work'],
   marketing: ['marketing.use', 'marketing.manage'],
   useMarketing: ['marketing.use'],
@@ -1675,6 +1682,8 @@ export class AdminApi {
   startPreparing = (id: string) => this.post(`/warehouse/orders/${id}/start`)
   markReady = (id: string, lines: { lineNo: number; quantity: number; reason?: string | null }[]) => this.post(`/warehouse/orders/${id}/ready`, { lines })
   handOver = (id: string, driverId: string) => this.post(`/warehouse/orders/${id}/handover`, { driverId })
+  // Step 5.103: check an order and fix the bonus of each line and the percentage discount (orders.finalize), while it is placed or preparing.
+  finalizeOrder = (id: string, discountPercent: number, lines: { lineNo: number; bonus: number }[]) => this.post(`/orders/${id}/finalize`, { discountPercent, lines })
   drivers = () => this.get<Driver[]>('/warehouse/drivers')
   // Marketing messages (step 5.7): nothing is sent by the server; the user opens each WhatsApp chat and presses "sent".
   marketingTemplates = (includeInactive = false) => this.get<MarketingTemplate[]>(`/marketing/templates${includeInactive ? '?includeInactive=true' : ''}`)

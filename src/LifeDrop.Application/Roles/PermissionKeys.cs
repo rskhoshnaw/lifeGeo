@@ -45,6 +45,8 @@ public static class PermissionKeys
     // Orders and warehouses (plan step 2.2).
     public const string OrdersCreate = "orders.create";
     public const string OrdersRead = "orders.read";
+    // Plan step 5.103: checks an order before it is prepared and finalizes it: bonus (free units) per line and a percentage discount on the whole order (sales manager, accounts manager, central warehouse officer).
+    public const string OrdersFinalize = "orders.finalize";
     public const string OrdersCancel = "orders.cancel";
     // Plan step 5.67: may send an order to another company warehouse than the one of the customer's city.
     public const string OrdersAnyWarehouse = "orders.anywarehouse";
