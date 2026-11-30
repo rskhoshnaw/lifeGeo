@@ -4,6 +4,7 @@ import { t, type TextKey } from '../i18n.ts'
 import { useAction, useLoad } from '../components/useLoad.ts'
 import { WarehouseStock } from '../components/WarehouseStock.tsx'
 import { StockShortages } from '../components/StockShortages.tsx'
+import { FinalizeOrder } from '../components/FinalizeOrder.tsx'
 import { unitLabel } from './productView.ts'
 
 const money = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 3 })
@@ -139,6 +140,7 @@ function OrderDetails({ admin, me, orderId, onChanged }: { admin: AdminApi; me: 
               <tr className="border-b">
                 <th className="py-1">{t('web.orders.product')}</th>
                 <th>{t('web.orders.quantity')}</th>
+                <th>{t('web.finalize.bonus')}</th>
                 <th>{t('web.orders.unitPrice')}</th>
                 <th>{t('web.orders.discounts')}</th>
                 <th>{t('web.orders.lineTotal')}</th>
@@ -155,6 +157,7 @@ function OrderDetails({ admin, me, orderId, onChanged }: { admin: AdminApi; me: 
                   <td>
                     {money(l.quantity)} {unitLabel(l.unit)}
                   </td>
+                  <td>{(l.bonus ?? 0) > 0 ? `+${money(l.bonus!)}` : ''}</td>
                   <td>{money(l.unitPrice)}</td>
                   <td>{l.discounts.map(discountText).join(' ')}</td>
                   <td>{money(l.lineTotal)}</td>
@@ -166,7 +169,9 @@ function OrderDetails({ admin, me, orderId, onChanged }: { admin: AdminApi; me: 
           </table>
           <p className="font-semibold">
             {t('web.orders.total')}: {money(o.total)} {o.currency}
+            {(o.discountPercent ?? 0) > 0 && <span className="font-normal text-slate-600"> ({t('web.finalize.discountShown', { percent: o.discountPercent ?? 0, gross: money(o.grossTotal ?? o.total) })})</span>}
           </p>
+          {can(me, ...Permissions.finalizeOrders) && (o.status === 'placed' || o.status === 'preparing') && <FinalizeOrder key={`${o.id}-${o.finalizedAt ?? ''}`} admin={admin} order={o} onDone={() => { order.reload(); onChanged() }} />}
           {o.driverEmail && <p>{t('web.orders.driver')}: {o.driverEmail}</p>}
           {o.delivery?.receiverName && <p>{t('web.orders.receiver')}: {o.delivery.receiverName}{o.delivery.deliveryNote ? ` · ${o.delivery.deliveryNote}` : ''}</p>}
           {o.delivery?.failureReason && <p className="text-red-700">{t('web.orders.failure', { reason: o.delivery.failureReason })}</p>}

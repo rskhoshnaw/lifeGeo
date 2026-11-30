@@ -47,12 +47,19 @@ public sealed record OrderLineRequest(Guid? ProductId, decimal? Quantity);
 public sealed record CreateOrderRequest(Guid? CustomerId, Guid? WarehouseId, Guid? VisitId, Guid? ClientRef, IReadOnlyList<OrderLineRequest>? Items, string? Note = null, bool? DetachVisitIfInvalid = null);
 public sealed record CancelOrderRequest(string? Reason);
 
+// Plan step 5.103: checking and finalizing an order. DiscountPercent 0-100 (two decimals) off the whole order; Lines: the bonus (free units, 0 up to a million, three decimals) of each line,
+// every line of the order exactly once. Allowed while the order is placed or preparing.
+public sealed record FinalizeLineRequest(int? LineNo, decimal? Bonus);
+public sealed record FinalizeOrderRequest(decimal? DiscountPercent, IReadOnlyList<FinalizeLineRequest>? Lines);
+
 public sealed record OrderLineDto(int LineNo, Guid ProductId, string ProductCode, string ProductName, string Unit, decimal Quantity,
     decimal ListPrice, decimal UnitPrice, decimal LineTotal, IReadOnlyList<AppliedDiscountDto> Discounts,
     // Warehouse work (plan step 2.3): what the warehouse really prepared (null until it says so) and why it was less.
     decimal? PreparedQuantity = null, string? ShortageReason = null,
     // Delivery (plan step 2.4): what the driver really handed over and why it was less than prepared.
-    decimal? DeliveredQuantity = null, string? DeliveryReason = null);
+    decimal? DeliveredQuantity = null, string? DeliveryReason = null,
+    // Plan step 5.103: free units given with the line (the bonus); they go to the customer in addition to Quantity.
+    decimal Bonus = 0);
 
 // One step of an order: the status it moved to, who did it (email) and when. Note: the cancel reason.
 public sealed record OrderHistoryDto(string Status, string? ActorEmail, string? Note, DateTimeOffset At,
@@ -69,7 +76,9 @@ public sealed record OrderDto(Guid Id, string Number, Guid CustomerId, string Cu
     // Plan step 2.3: the driver who took the order, and its steps (when one order is read).
     Guid? DriverId = null, string? DriverEmail = null, IReadOnlyList<OrderHistoryDto>? History = null, DeliveryInfo? Delivery = null,
     // Plan step 4.42: the prices are hidden from this reader (every amount is 0).
-    bool PricesHidden = false);
+    bool PricesHidden = false,
+    // Plan step 5.103: a percentage off the whole order (Total is the net amount then, GrossTotal the amount before it, null until the order is finalized) and who finalized it.
+    decimal DiscountPercent = 0, decimal? GrossTotal = null, DateTimeOffset? FinalizedAt = null, string? FinalizedByEmail = null);
 
 // Replayed: the same ClientRef was sent before and the order that exists is returned.
 // VisitDetached: an order saved without internet whose visit was cancelled or failed by the time it arrived is placed without the visit (plan step 2.13).
@@ -156,6 +165,8 @@ public interface IOrderStore
     // placed -> preparing; preparing -> ready with the prepared quantity of every line; ready -> handed_over to a driver (a user with the Driver role).
     // Conflict: the order is in another status. InvalidData: the lines do not match, a quantity is out of range or a reason is missing, or the driver is not a driver.
     Task<OrderResult> StartPreparingAsync(TenantId tenantId, UserId actorId, Guid orderId, CancellationToken cancellationToken);
+    // Plan step 5.103. NotFound: no such order; Conflict: not placed or preparing any more; InvalidData: the lines are not exactly the lines of the order.
+    Task<OrderResult> FinalizeAsync(TenantId tenantId, UserId actorId, Guid orderId, decimal discountPercent, IReadOnlyList<FinalizeLineRequest> lines, CancellationToken cancellationToken) => throw new NotSupportedException();
     Task<OrderResult> MarkReadyAsync(TenantId tenantId, UserId actorId, Guid orderId, IReadOnlyList<PreparedLineRequest> lines, CancellationToken cancellationToken);
     Task<OrderResult> HandOverAsync(TenantId tenantId, UserId actorId, Guid orderId, Guid driverId, CancellationToken cancellationToken);
 
@@ -468,6 +479,18 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
         if (await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseWork, cancellationToken) is null) return (OrderResult.Forbidden, null);
         var order = orderId == Guid.Empty ? null : await store.GetForWarehouseAsync(tenantId, actorId, orderId, cancellationToken);
         return order is null ? (OrderResult.NotFound, null) : (OrderResult.Success, order);
+    }
+
+    // Plan step 5.103: the sales manager, the accounts manager or the central warehouse officer checks the order and fixes the bonus of each line and the percentage discount (permission orders.finalize).
+    public async Task<OrderResult> FinalizeAsync(TenantId tenantId, UserId actorId, Guid orderId, FinalizeOrderRequest? request, CancellationToken cancellationToken)
+    {
+        if (tenantId.IsEmpty || actorId.IsEmpty || await ScopeAsync(tenantId, actorId, PermissionKeys.OrdersFinalize, cancellationToken) is null) return OrderResult.Forbidden;
+        var lines = request?.Lines;
+        if (orderId == Guid.Empty || request?.DiscountPercent is not { } percent || percent < 0 || percent > 100 || decimal.Round(percent, 2) != percent ||
+            lines is null || lines.Count is 0 or > MaxLines || lines.Any(l => l.LineNo is null or < 1 || l.Bonus is null or < 0 or > MaxQuantity || decimal.Round(l.Bonus.Value, 3) != l.Bonus) ||
+            lines.Select(l => l.LineNo).Distinct().Count() != lines.Count)
+            return OrderResult.InvalidData;
+        return await store.FinalizeAsync(tenantId, actorId, orderId, percent, lines, cancellationToken);
     }
 
     public async Task<OrderResult> StartPreparingAsync(TenantId tenantId, UserId actorId, Guid orderId, CancellationToken cancellationToken)

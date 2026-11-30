@@ -189,7 +189,8 @@ public class CustomerApiIntegrationTests
                 var m87 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0087_provinces.sql"));
                 var m88 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0088_stock_shortages.sql"));
                 var m89 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0089_central_warehouse.sql"));
-                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89;
+                var m90 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0090_order_finalize.sql"));
+                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90;
             }
 
             await using (var cmd = new NpgsqlCommand(migrations, migrationConnection))
@@ -2068,7 +2069,7 @@ public class CustomerApiIntegrationTests
         Assert.Equal(new[] { "catalog.prices.restricted", "catalog.read", "customers.location.write", "customers.read", "customers.write", "followups.create", "marketing.use", "orders.create", "orders.read", "payments.record", "returns.create", "samples.record", "visits.create_unplanned", "visits.fail", "visits.plan" }, await RowsAsync(
             "SELECT rp.permission_key FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE r.tenant_id = @t1 AND r.name = 'SalesRep' ORDER BY 1"));
         var grantsBefore = await RowsAsync("SELECT count(*)::text FROM role_permissions WHERE tenant_id = @t1");
-        Assert.Equal(new[] { "144" }, grantsBefore);   // returns.create/read/approve: SalesRep 1, SalesManager 3, Supervisor 2, CompanyManager 1, FinanceManager 1 (5.54) + CentralWarehouse 5 (5.102) + feedback.manage for CompanyManager, SalesManager and Supervisor (5.30) + 41 + visits.plan for the two reps (1.23) + places.manage for SalesManager and Supervisor (1.23-b) + catalog.read/manage, 7 grants (2.1) + orders and warehouses, 11 grants (2.2) + warehouse.work (2.3) + delivery.work (2.4) + payments (2.5) + samples (2.6) + followups (2.8) + alerts (2.9) + reports (2.12) + forms.manage for CompanyManager and SalesManager (3.2) + samples.record for SalesManager (4.13) + notifications.send for SalesManager and Supervisor (4.16) + customers.doctors.read for five roles (4.35) + customers.write / location.write / doctors.only for ScientificRep (4.36) + catalog.prices.restricted for the two field roles (4.42) + targets.manage/read for SalesManager and Supervisor, targets.read for CompanyManager and FinanceManager (5.5) + wholesaler.work for the new WholesalerOfficer (5.6) + marketing.use for four roles and marketing.manage for SalesManager (5.7) + client_errors.read for CompanyManager and SalesManager (5.10) + tracking.read for TvDisplay (5.11) + orders.anywarehouse for SalesManager (5.67)
+        Assert.Equal(new[] { "147" }, grantsBefore);   // returns.create/read/approve: SalesRep 1, SalesManager 3, Supervisor 2, CompanyManager 1, FinanceManager 1 (5.54) + CentralWarehouse 5 (5.102) + orders.finalize 3 (5.103) + feedback.manage for CompanyManager, SalesManager and Supervisor (5.30) + 41 + visits.plan for the two reps (1.23) + places.manage for SalesManager and Supervisor (1.23-b) + catalog.read/manage, 7 grants (2.1) + orders and warehouses, 11 grants (2.2) + warehouse.work (2.3) + delivery.work (2.4) + payments (2.5) + samples (2.6) + followups (2.8) + alerts (2.9) + reports (2.12) + forms.manage for CompanyManager and SalesManager (3.2) + samples.record for SalesManager (4.13) + notifications.send for SalesManager and Supervisor (4.16) + customers.doctors.read for five roles (4.35) + customers.write / location.write / doctors.only for ScientificRep (4.36) + catalog.prices.restricted for the two field roles (4.42) + targets.manage/read for SalesManager and Supervisor, targets.read for CompanyManager and FinanceManager (5.5) + wholesaler.work for the new WholesalerOfficer (5.6) + marketing.use for four roles and marketing.manage for SalesManager (5.7) + client_errors.read for CompanyManager and SalesManager (5.10) + tracking.read for TvDisplay (5.11) + orders.anywarehouse for SalesManager (5.67)
 
         // Re-running adds nothing and keeps a tenant's own change to a default role
         await ExecAsync("UPDATE roles SET data_scope = 'region' WHERE tenant_id = @t1 AND name = 'Supervisor'; SELECT seed_default_roles(@t1); SELECT seed_default_roles(@t1);");
@@ -7252,6 +7253,113 @@ public class CustomerApiIntegrationTests
         // Someone without either permission is refused
         As(rep);
         await AssertProblemAsync(await client.GetAsync("/warehouse/orders"), HttpStatusCode.Forbidden, "FORBIDDEN");
+    }
+
+    // Plan step 5.103: the sales manager, the accounts manager or the central officer finalizes an order before it is prepared: bonus per line and a percentage off the whole order. The bonus goes to the customer in
+    // addition and comes off the stock at the hand-over (only where the stock was counted); a failed delivery brings it back.
+    [SkippableFact]
+    public async Task Orders_AreFinalizedWithBonusAndPercentDiscountAndTheBonusLeavesTheStock()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), manager = Guid.NewGuid(), finance = Guid.NewGuid(), central = Guid.NewGuid(), rep = Guid.NewGuid(), driver = Guid.NewGuid();
+        Guid wa = Guid.NewGuid(), cu = Guid.NewGuid(), p1 = Guid.NewGuid(), p2 = Guid.NewGuid(), o1 = Guid.NewGuid(), o2 = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id, email) VALUES (@m, @t1, 'manager@t1'), (@f, @t1, 'finance@t1'), (@c, @t1, 'central@t1'), (@r, @t1, 'rep@t1'), (@d, @t1, 'driver@t1');
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @f, id FROM roles WHERE tenant_id = @t1 AND name = 'FinanceManager'
+                UNION ALL SELECT @t1, @c, id FROM roles WHERE tenant_id = @t1 AND name = 'CentralWarehouse'
+                UNION ALL SELECT @t1, @r, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @d, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO warehouses (id, tenant_id, code, name, kind) VALUES (@wa, @t1, 'WA', 'Erbil store', 'company');
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p1, @t1, 'P1', 'Counted', 'box', 'IQD', 10000), (@p2, @t1, 'P2', 'Not counted', 'box', 'IQD', 1000);
+                INSERT INTO warehouse_stock (tenant_id, warehouse_id, product_id, quantity) VALUES (@t1, @wa, @p1, 100);
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, approval_status) VALUES (@cu, @t1, 'Pharmacy', 'C1', 'Pharmacy', 'no_location', @r, 'approved');
+                INSERT INTO orders (id, tenant_id, number, customer_id, warehouse_id, created_by, status, currency, total, client_ref, note) VALUES
+                    (@o1, @t1, 1, @cu, @wa, @r, 'placed', 'IQD', 105000, gen_random_uuid(), 'please 10% and 5 free of P1'),
+                    (@o2, @t1, 2, @cu, @wa, @r, 'placed', 'IQD', 10000, gen_random_uuid(), NULL);
+                INSERT INTO order_items (tenant_id, order_id, line_no, product_id, product_code, product_name, unit, quantity, list_price, unit_price, line_total) VALUES
+                    (@t1, @o1, 1, @p1, 'P1', 'Counted', 'box', 10, 10000, 10000, 100000), (@t1, @o1, 2, @p2, 'P2', 'Not counted', 'box', 5, 1000, 1000, 5000),
+                    (@t1, @o2, 1, @p1, 'P1', 'Counted', 'box', 1, 10000, 10000, 10000);
+                INSERT INTO warehouse_staff (tenant_id, warehouse_id, user_id) VALUES (@t1, @wa, @d);", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("f", finance), ("c", central), ("r", rep), ("d", driver), ("wa", wa), ("cu", cu), ("p1", p1), ("p2", p2), ("o1", o1), ("o2", o2) }) cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        Task<HttpResponseMessage> Finalize(Guid order, decimal? percent, params (int Line, decimal Bonus)[] lines) =>
+            client.PostAsJsonAsync($"/orders/{order}/finalize", new { DiscountPercent = percent, Lines = lines.Select(l => new { LineNo = l.Line, Bonus = l.Bonus }).ToArray() });
+        async Task<string> StockOfP1() => await ScalarAsync($"SELECT quantity::text FROM warehouse_stock WHERE warehouse_id = '{wa}' AND product_id = '{p1}'");
+        async Task<string> ScalarAsync(string sql)
+        {
+            await using var conn = new NpgsqlConnection(schemaBlock.ConnectionString);
+            await conn.OpenAsync();
+            await using (var set = new NpgsqlCommand($"SELECT set_config('app.current_tenant', '{t1}', false)", conn)) await set.ExecuteNonQueryAsync();
+            await using var command = new NpgsqlCommand(sql, conn);
+            return Convert.ToString(await command.ExecuteScalarAsync()) ?? "";
+        }
+
+        // Who may: the visitor and the driver may not; the three who check orders may
+        As(rep);
+        await AssertProblemAsync(await Finalize(o1, 10m, (1, 5m), (2, 0m)), HttpStatusCode.Forbidden, "FORBIDDEN");
+        As(driver);
+        await AssertProblemAsync(await Finalize(o1, 10m, (1, 5m), (2, 0m)), HttpStatusCode.Forbidden, "FORBIDDEN");
+        As(manager);
+        // Bad data: every line exactly once, a bonus 0 up to a million with three decimals, a percentage 0-100 with two decimals
+        await AssertProblemAsync(await Finalize(o1, 10m, (1, 5m)), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await Finalize(o1, 10m, (1, 5m), (3, 0m)), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await Finalize(o1, 10m, (1, 5m), (1, 5m)), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await Finalize(o1, 10m, (1, -1m), (2, 0m)), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await Finalize(o1, 10m, (1, 1.2345m), (2, 0m)), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await Finalize(o1, 100.5m, (1, 5m), (2, 0m)), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await Finalize(o1, 10.123m, (1, 5m), (2, 0m)), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await Finalize(o1, null, (1, 5m), (2, 0m)), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await Finalize(Guid.NewGuid(), 10m, (1, 5m)), HttpStatusCode.NotFound, "NOT_FOUND");
+
+        // The manager fixes 5 free of P1 and 10%: the total is the net amount, the amount before the discount is kept, the bonus is on the line
+        Assert.Equal(HttpStatusCode.NoContent, (await Finalize(o1, 10m, (1, 5m), (2, 0m))).StatusCode);
+        var order = (await client.GetFromJsonAsync<LifeDrop.Application.Orders.OrderDto>($"/orders/{o1}"))!;
+        Assert.Equal((94500m, 105000m, 10m, "manager@t1"), (order.Total, order.GrossTotal, order.DiscountPercent, order.FinalizedByEmail));
+        Assert.Equal(new[] { 5m, 0m }, order.Items.Select(l => l.Bonus).ToArray());
+        Assert.NotNull(order.FinalizedAt);
+        // It can be changed again (the amount before the discount is not discounted twice): the accounts manager makes it 5%
+        As(finance);
+        Assert.Equal(HttpStatusCode.NoContent, (await Finalize(o1, 5m, (1, 6m), (2, 1m))).StatusCode);
+        order = (await client.GetFromJsonAsync<LifeDrop.Application.Orders.OrderDto>($"/orders/{o1}"))!;
+        Assert.Equal((99750m, 105000m, 5m), (order.Total, order.GrossTotal, order.DiscountPercent));
+        Assert.Equal(new[] { 6m, 1m }, order.Items.Select(l => l.Bonus).ToArray());
+
+        // The central officer prepares it (the bonus is not a prepared quantity) and hands it over: the counted stock loses 10 + 6; the product nobody counted gives no error
+        As(central);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync($"/warehouse/orders/{o1}/start", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Finalize(o1, 5m, (1, 6m), (2, 1m))).StatusCode);                 // still allowed while it is preparing
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"/warehouse/orders/{o1}/ready", new { Lines = new[] { new { LineNo = 1, Quantity = 10m }, new { LineNo = 2, Quantity = 5m } } })).StatusCode);
+        await AssertProblemAsync(await Finalize(o1, 0m, (1, 0m), (2, 0m)), HttpStatusCode.Conflict, "CONFLICT");        // from "ready" on it is fixed
+        Assert.Equal("100.000", await StockOfP1());                                                                      // nothing leaves before the hand-over
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"/warehouse/orders/{o1}/handover", new { DriverId = driver })).StatusCode);
+        Assert.Equal("84.000", await StockOfP1());                                                                       // 100 - 10 ordered - 6 bonus
+        Assert.Equal("0", await ScalarAsync($"SELECT count(*) FROM warehouse_stock WHERE product_id = '{p2}'"));         // P2 was never counted: still not (no error, no negative row)
+
+        // A failed delivery brings the ordered goods AND the bonus back
+        As(driver);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"/deliveries/{o1}/fail", new { Reason = "closed" })).StatusCode);
+        Assert.Equal("100.000", await StockOfP1());
+        // The reservation of open orders counts the bonus too (order 2: 1 ordered + 2 free = 3 reserved of 100)
+        As(manager);
+        Assert.Equal(HttpStatusCode.NoContent, (await Finalize(o2, 0m, (1, 2m))).StatusCode);
+        Assert.Equal(10000m, (await client.GetFromJsonAsync<LifeDrop.Application.Orders.OrderDto>($"/orders/{o2}"))!.Total);   // 0% changes nothing
+        Assert.Equal("3.000", await ScalarAsync($"SELECT coalesce(sum(oi.quantity + oi.bonus_quantity), 0)::text FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.id = '{o2}'"));
     }
 
     [SkippableFact]

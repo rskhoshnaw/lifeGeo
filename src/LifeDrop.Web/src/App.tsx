@@ -187,7 +187,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       {me && !fileOf && tab === 'reports' && <ReportsPage admin={admin} />}
       {me && !fileOf && tab === 'feedback' && <FeedbackPage admin={admin} />}
       {me && !fileOf && tab === 'targets' && <TargetsPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'warehouse' && <WarehousePage admin={admin} />}
+      {me && !fileOf && tab === 'warehouse' && <WarehousePage admin={admin} me={me} />}
       {me && !fileOf && tab === 'wholesaler' && <WholesalerPage admin={admin} />}
       {me && !fileOf && tab === 'marketing' && <MarketingPage admin={admin} me={me} />}
       {me && !fileOf && tab === 'regions' && <RegionsPage admin={admin} me={me} />}
