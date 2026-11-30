@@ -11,7 +11,7 @@ namespace LifeDrop.Application.Visits;
 
 // Plan from places (plan step 1.24): a planner picks a field user, a day and where the customers are (a place of the tree and
 // everything below it, and/or a region), optionally how many ("all" when empty) and in which order, sees the list first and then
-// creates the visits in one step. A priority a manager gave a customer (plan step 1.26) always comes first: high, normal, low. Order: least_recent (never visited first, then the oldest last visit; default) | name | code.
+// creates the visits in one step. A priority a manager gave a customer (plan step 1.26) always comes first: high, normal, low. Order: least_recent (never visited first, then the oldest last visit; default) | name | code | route (plan step 5.90: inside each priority, one customer after the nearest next one, starting with the one visited longest ago; those without a position at the end).
 // RespectWindows (default true): customers whose accepted visit days (plan step 1.23) do not include that weekday are left out.
 // VisitType / Priority: for every visit (default: by customer type / normal). CustomerIds: only these customers (as chosen in the
 // preview); Count is ignored then. Query (plan step 1.25): only customers whose code or name contains the text (max 60 characters). A field
@@ -33,7 +33,8 @@ public sealed record PlanPreviewDto(int Matching, int Included, IReadOnlyList<Pl
 
 public sealed record PlanGeneratedDto(int Created, int Skipped, IReadOnlyList<Guid> VisitIds);
 
-public sealed record PlanCandidateRow(Guid CustomerId, string Code, string Name, string Type, string? Place, DateOnly? LastVisitDate, string WindowStatus, string CustomerPriority = "normal");
+public sealed record PlanCandidateRow(Guid CustomerId, string Code, string Name, string Type, string? Place, DateOnly? LastVisitDate, string WindowStatus, string CustomerPriority = "normal",
+    double? Latitude = null, double? Longitude = null);
 
 public sealed record PlanVisitToCreate(Guid CustomerId, string VisitType);
 
@@ -55,7 +56,7 @@ public sealed class PlanGenerator(IPlanGenerationStore store, IPermissionStore p
 {
     public const int MaxMatching = 2000;
     public const int MaxCount = 200;
-    public static readonly string[] Orders = ["least_recent", "name", "code"];
+    public static readonly string[] Orders = ["least_recent", "name", "code", "route"];
 
     public async Task<(PlanGenerationResult Result, PlanPreviewDto? Preview)> PreviewAsync(TenantId tenantId, UserId actorId, GeneratePlanRequest request, CancellationToken cancellationToken)
     {
@@ -137,6 +138,7 @@ public sealed class PlanGenerator(IPlanGenerationStore store, IPermissionStore p
         }
 
         var rows = await store.FindCandidatesAsync(tenantId, scope, request.PlaceId, request.RegionId, request.ScheduleDate, order, request.Query?.Trim(), request.Area, cancellationToken, request.CustomerIds);
+        if (order == "route") rows = RouteOrder.Arrange(rows);
         var respect = request.RespectWindows ?? true;
         var wanted = request.CustomerIds?.ToHashSet();
         var remaining = request.Count ?? int.MaxValue;
@@ -151,5 +153,46 @@ public sealed class PlanGenerator(IPlanGenerationStore store, IPermissionStore p
             candidates.Add(new PlanCandidateDto(row.CustomerId, row.Code, row.Name, row.Type, row.Place, row.LastVisitDate, row.WindowStatus, reason is null, reason, row.CustomerPriority));
         }
         return (null, new PlanPreviewDto(rows.Count, candidates.Count(c => c.Included), candidates));
+    }
+}
+
+// Plan step 5.90: a day's visits in the order of a short walk: inside each priority (high, normal, low stay in that order) the first customer is the one the sorted list starts with (visited
+// longest ago), then always the nearest one that is left; customers without a position come last in their priority, in the order they came.
+public static class RouteOrder
+{
+    public static IReadOnlyList<PlanCandidateRow> Arrange(IReadOnlyList<PlanCandidateRow> rows)
+    {
+        var result = new List<PlanCandidateRow>(rows.Count);
+        foreach (var group in rows.GroupBy(r => r.CustomerPriority switch { "high" => 0, "normal" => 1, _ => 2 }).OrderBy(g => g.Key))
+        {
+            var left = group.Where(r => r.Latitude is not null && r.Longitude is not null).ToList();
+            var without = group.Where(r => r.Latitude is null || r.Longitude is null).ToList();
+            if (left.Count > 0)
+            {
+                var current = left[0];
+                left.RemoveAt(0);
+                result.Add(current);
+                while (left.Count > 0)
+                {
+                    var next = left.MinBy(r => Distance(current, r))!;
+                    left.Remove(next);
+                    result.Add(next);
+                    current = next;
+                }
+            }
+            result.AddRange(without);
+        }
+        return result;
+    }
+
+    // Metres between two positions (haversine).
+    public static double Distance(PlanCandidateRow a, PlanCandidateRow b)
+    {
+        const double R = 6371000;
+        double Rad(double d) => d * Math.PI / 180;
+        var dLat = Rad(b.Latitude!.Value - a.Latitude!.Value);
+        var dLon = Rad(b.Longitude!.Value - a.Longitude!.Value);
+        var h = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) + Math.Cos(Rad(a.Latitude.Value)) * Math.Cos(Rad(b.Latitude.Value)) * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+        return 2 * R * Math.Asin(Math.Min(1, Math.Sqrt(h)));
     }
 }

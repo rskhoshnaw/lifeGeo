@@ -4638,6 +4638,8 @@ public class CustomerApiIntegrationTests
         var all = await PreviewOk(new { AssignedUserId = repA, ScheduleDate = "2026-10-06", PlaceId = n1 });
         Assert.Equal(new[] { "C1", "C4", "C5", "C2", "C3" }, Codes(all.Candidates));
         Assert.Equal(5, all.Matching);
+        var byRoute = await PreviewOk(new { AssignedUserId = repA, ScheduleDate = "2026-10-06", PlaceId = n1, Order = "route" });   // step 5.90: the customers here have no position, so the usual order stays
+        Assert.Equal(Codes(all.Candidates), Codes(byRoute.Candidates));
         Assert.Equal(4, all.Included);
         Assert.Equal("outside_hours", all.Candidates[0].SkipReason);
         Assert.Equal("Erbil › N1", all.Candidates[1].Place);
@@ -6882,11 +6884,18 @@ public class CustomerApiIntegrationTests
         // A visitor sees only the customers he owns
         As(t1, rep);
         Assert.Equal(new[] { "C:50", "G:45", "A:40" }, await Lapsed());
+        // Step 5.91: A / B / C by the orders of the last 180 days (the cancelled one does not count), among the customers the reader sees; nobody ordered = none
+        async Task<string[]> Segments() => (await client.GetFromJsonAsync<List<LifeDrop.Application.Customers.CustomerSegmentDto>>("/customers/segments"))!.Select(x => $"{x.Code}={x.Segment}/{x.SuggestedPriority}").ToArray();
+        Assert.Equal(new[] { "A=A/high", "B=B/normal", "G=C/normal", "C=none/normal", "D=none/normal" }, await Segments());
+        As(t1, manager);
+        Assert.Equal(new[] { "A=A/high", "B=B/normal", "G=C/normal", "E=C/normal", "C=none/normal", "D=none/normal" }, await Segments());
+        As(t1, rep);
         // The input is checked; who may not read customers or orders is refused; another company has none of these
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/customers/lapsed?days=0")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/customers/lapsed?limit=100000")).StatusCode);
         As(t1, driver);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/customers/lapsed")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/customers/segments")).StatusCode);
         As(t2, other);
         Assert.Empty(await Lapsed());
 

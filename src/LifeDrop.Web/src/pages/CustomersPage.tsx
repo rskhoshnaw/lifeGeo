@@ -11,6 +11,7 @@ import { CustomerProfileEditor } from '../components/CustomerProfileEditor.tsx'
 import { CustomerPriorityBar } from '../components/CustomerPriorityBar.tsx'
 import { CustomerFilterBar } from '../components/CustomerFilterBar.tsx'
 import { LapsedCustomers } from '../components/LapsedCustomers.tsx'
+import { CustomerSegments } from '../components/CustomerSegments.tsx'
 import { CustomerOwnerBar } from '../components/CustomerOwnerBar.tsx'
 import { CustomerDetailsEditor } from '../components/CustomerDetailsEditor.tsx'
 import { CustomerHistoryPanel } from '../components/CustomerHistoryPanel.tsx'
@@ -26,6 +27,7 @@ export function CustomersPage({ admin, me }: { admin: AdminApi; me: Me }) {
       {can(me, ...Permissions.approveCustomers) && <PendingCustomers admin={admin} />}
       {can(me, ...Permissions.editCustomers) && <DoctorImport admin={admin} onImported={() => setReload((n) => n + 1)} />}
       {can(me, ...Permissions.customers) && can(me, 'orders.read') && <LapsedCustomers admin={admin} />}
+      {can(me, ...Permissions.customers) && can(me, 'orders.read') && <CustomerSegments admin={admin} canPrioritise={can(me, ...Permissions.planVisits)} />}
       {can(me, ...Permissions.customers) && <CustomerList key={reload} admin={admin} canEdit={can(me, ...Permissions.editCustomers)} canMove={can(me, ...Permissions.moveCustomers)} canArchive={can(me, ...Permissions.approveCustomers)} canPrioritise={can(me, ...Permissions.planVisits)} canAssign={can(me, ...Permissions.approveCustomers)} />}
     </section>
   )

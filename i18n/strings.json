@@ -12832,5 +12832,101 @@
   "ckb": "ئەوەی زۆر داوای دەکات زیاد بکە",
   "ar": "أضف ما يطلبه كثيراً",
   "fa": "محصولاتی را که زیاد سفارش می‌دهد اضافه کن"
+ },
+ "web.planGen.order.route": {
+  "en": "By short route (nearest next)",
+  "ckb": "بەپێی کورتترین ڕێگا (نزیکترین دواتر)",
+  "ar": "حسب أقصر مسار (الأقرب تالياً)",
+  "fa": "بر اساس کوتاه‌ترین مسیر (نزدیک‌ترین بعدی)"
+ },
+ "web.segments.title": {
+  "en": "Customer classes by orders (A / B / C)",
+  "ckb": "پۆلی کڕیارەکان بەپێی داواکاری (A / B / C)",
+  "ar": "فئات العملاء حسب الطلبات (A / B / C)",
+  "fa": "رده‌بندی مشتریان بر اساس سفارش (A / B / C)"
+ },
+ "web.segments.A": {
+  "en": "A",
+  "ckb": "A",
+  "ar": "A",
+  "fa": "A"
+ },
+ "web.segments.B": {
+  "en": "B",
+  "ckb": "B",
+  "ar": "B",
+  "fa": "B"
+ },
+ "web.segments.C": {
+  "en": "C",
+  "ckb": "C",
+  "ar": "C",
+  "fa": "C"
+ },
+ "web.segments.none": {
+  "en": "No orders",
+  "ckb": "بێ داواکاری",
+  "ar": "بلا طلبات",
+  "fa": "بدون سفارش"
+ },
+ "web.segments.show": {
+  "en": "Show the list",
+  "ckb": "لیستەکە پیشان بدە",
+  "ar": "اعرض القائمة",
+  "fa": "نمایش فهرست"
+ },
+ "web.segments.hide": {
+  "en": "Hide the list",
+  "ckb": "لیستەکە بشارەوە",
+  "ar": "أخفِ القائمة",
+  "fa": "پنهان‌کردن فهرست"
+ },
+ "web.segments.segment": {
+  "en": "Class",
+  "ckb": "پۆل",
+  "ar": "الفئة",
+  "fa": "رده"
+ },
+ "web.segments.orders": {
+  "en": "Orders (180 days)",
+  "ckb": "داواکاری (١٨٠ ڕۆژ)",
+  "ar": "الطلبات (180 يوماً)",
+  "fa": "سفارش (۱۸۰ روز)"
+ },
+ "web.segments.priority": {
+  "en": "Priority now",
+  "ckb": "گرنگی ئێستا",
+  "ar": "الأولوية الحالية",
+  "fa": "اولویت فعلی"
+ },
+ "web.segments.suggested": {
+  "en": "Suggested priority",
+  "ckb": "گرنگیی پێشنیارکراو",
+  "ar": "الأولوية المقترحة",
+  "fa": "اولویت پیشنهادی"
+ },
+ "web.segments.apply": {
+  "en": "Set the suggested priority ({count})",
+  "ckb": "گرنگیی پێشنیارکراو دابنێ ({count})",
+  "ar": "تطبيق الأولوية المقترحة ({count})",
+  "fa": "اعمال اولویت پیشنهادی ({count})"
+ },
+ "web.segments.confirm": {
+  "en": "Change the priority of {count} customers to the suggested one? Their manual priority is replaced.",
+  "ckb": "گرنگیی {count} کڕیار بگۆڕدرێت بۆ پێشنیارکراو؟ گرنگیی دەستی جێگۆڕکێ دەکرێت.",
+  "ar": "تغيير أولوية {count} عميلاً إلى المقترحة؟ تُستبدل الأولوية اليدوية.",
+  "fa": "اولویت {count} مشتری به پیشنهادی تغییر کند؟ اولویت دستی جایگزین می‌شود."
+ },
+ "web.segments.applied": {
+  "en": "Priority changed for {count} customers.",
+  "ckb": "گرنگی بۆ {count} کڕیار گۆڕدرا.",
+  "ar": "تم تغيير الأولوية لـ {count} عميلاً.",
+  "fa": "اولویت برای {count} مشتری تغییر کرد."
+ },
+ "web.segments.failed": {
+  "en": "The classes could not be loaded now.",
+  "ckb": "پۆلەکان ئێستا بار نەکران.",
+  "ar": "تعذّر تحميل الفئات الآن.",
+  "fa": "رده‌ها اکنون بارگذاری نشد."
  }
 }

@@ -271,7 +271,7 @@ export interface PriorityRequest {
   customerIds?: string[]
   placeId?: string
 }
-export type PlanOrder = 'least_recent' | 'name' | 'code'
+export type PlanOrder = 'least_recent' | 'name' | 'code' | 'route'
 export interface PlanRequest {
   assignedUserId: string
   scheduleDate: string
@@ -814,6 +814,18 @@ export interface LapsedCustomer {
   ownerEmail: string | null
   lastOrderAt: string | null
   daysSince: number
+}
+// A / B / C by how often a customer ordered in the last 180 days (step 5.91), with the priority he has and the one that would fit.
+export interface CustomerSegment {
+  id: string
+  code: string
+  name: string
+  city: string | null
+  segment: 'A' | 'B' | 'C' | 'none'
+  orders: number
+  lastOrderAt: string | null
+  priority: VisitPriority
+  suggestedPriority: VisitPriority
 }
 // What to offer when an order is taken (step 5.89): the products of his last order and the ones he orders often, with the quantity of the latest time.
 export interface SuggestedProduct {
@@ -1636,6 +1648,7 @@ export class AdminApi {
       `/places?limit=2000${parentId ? `&parentId=${parentId}` : '&kind=city'}${search ? `&q=${encodeURIComponent(search)}` : ''}${includeInactive ? '&includeInactive=true' : ''}`,
     )
   lapsedCustomers = (days: number) => this.get<LapsedCustomer[]>(`/customers/lapsed?days=${days}`)
+  customerSegments = () => this.get<CustomerSegment[]>('/customers/segments')
   suggestedOrder = (customerId: string) => this.get<SuggestedOrder>(`/customers/${customerId}/suggested-order`)
   // Step 5.78: provinces (read with customers.read, written with places.manage) and the province of a city (null takes the city out of it).
   provinces = () => this.get<Province[]>('/provinces')
