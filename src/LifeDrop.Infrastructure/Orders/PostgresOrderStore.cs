@@ -704,14 +704,14 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         await using var transaction = await BeginAsync(connection, tenantId, actorId, cancellationToken);
         if (!await ExistsAsync(connection, transaction, "SELECT 1 FROM warehouses WHERE tenant_id = @tenant AND id = @id", tenantId, warehouseId, cancellationToken)) return OrderResult.NotFound;
         if (!await ExistsAsync(connection, transaction, "SELECT 1 FROM users WHERE tenant_id = @tenant AND id = @id", tenantId, userId, cancellationToken)) return OrderResult.NotFound;
-        // Only a user whose roles give warehouse.work can be put to work in a warehouse, and wholesaler.work in a wholesaler (plan step 5.6).
+        // Only a user whose roles give warehouse.work (or delivery.work: a driver of the city, 2026-12-01) can be put to work in a warehouse, and wholesaler.work in a wholesaler (plan step 5.6).
         var wholesaler = await ExistsAsync(connection, transaction, "SELECT 1 FROM warehouses WHERE tenant_id = @tenant AND id = @id AND kind = 'wholesaler'", tenantId, warehouseId, cancellationToken);
         if (!await ExistsAsync(connection, transaction, wholesaler ? """
             SELECT 1 FROM user_roles ur JOIN role_permissions rp ON rp.tenant_id = ur.tenant_id AND rp.role_id = ur.role_id
             WHERE ur.tenant_id = @tenant AND ur.user_id = @id AND rp.permission_key = 'wholesaler.work'
             """ : """
             SELECT 1 FROM user_roles ur JOIN role_permissions rp ON rp.tenant_id = ur.tenant_id AND rp.role_id = ur.role_id
-            WHERE ur.tenant_id = @tenant AND ur.user_id = @id AND rp.permission_key = 'warehouse.work'
+            WHERE ur.tenant_id = @tenant AND ur.user_id = @id AND rp.permission_key IN ('warehouse.work', 'delivery.work')
             """, tenantId, userId, cancellationToken)) return OrderResult.InvalidData;
         await using (var insert = new NpgsqlCommand("INSERT INTO warehouse_staff (tenant_id, warehouse_id, user_id) VALUES (@tenant, @warehouse, @user) ON CONFLICT DO NOTHING", connection, transaction))
         {

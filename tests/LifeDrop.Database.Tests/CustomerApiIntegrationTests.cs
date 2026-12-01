@@ -9725,6 +9725,68 @@ public class CustomerApiIntegrationTests
         await AssertProblemAsync(await client.GetAsync("/orders/export"), HttpStatusCode.Forbidden, "FORBIDDEN");
     }
 
+    // Owner report 2026-12-01: the central warehouse officer saw no orders in the order list, and a driver could not be added to a warehouse.
+    [SkippableFact]
+    public async Task CentralOfficerSeesAllOrders_AndADriverCanBeAddedToAWarehouse()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+
+        var t1 = Guid.NewGuid();
+        Guid manager = Guid.NewGuid(), central = Guid.NewGuid(), driver = Guid.NewGuid(), rep = Guid.NewGuid();
+        Guid w1 = Guid.NewGuid(), c1 = Guid.NewGuid(), p1 = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1), (@c, @t1), (@d, @t1), (@rep, @t1);
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @c, id FROM roles WHERE tenant_id = @t1 AND name = 'CentralWarehouse'
+                UNION ALL SELECT @t1, @d, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver'
+                UNION ALL SELECT @t1, @rep, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO warehouses (id, tenant_id, code, name) VALUES (@w1, @t1, 'W1', 'Erbil warehouse');
+                INSERT INTO customers (id, tenant_id, type, code, name, geom, status) VALUES (@c1, @t1, 'Pharmacy', 'C1', 'Customer 1', ST_SetSRID(ST_MakePoint(44.0092, 36.1911), 4326)::geography, 'located');
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p1, @t1, 'P1', 'Product 1', 'box', 'IQD', 1000);", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("c", central), ("d", driver), ("rep", rep), ("w1", w1), ("c1", c1), ("p1", p1) })
+                cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+
+        As(manager);
+        var response = await client.PostAsJsonAsync("/orders", new { CustomerId = c1, WarehouseId = w1, ClientRef = Guid.NewGuid(), Items = new[] { new { ProductId = p1, Quantity = 3m } } });
+        var orderId = (await response.Content.ReadFromJsonAsync<LifeDrop.Application.Orders.CreatedOrderDto>())!.Id;
+
+        // The central officer reads everybody's orders in the order list and the detail; a seller still only their own
+        As(central);
+        Assert.Equal(new[] { orderId }, (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.OrderDto>>("/orders"))!.Select(o => o.Id).ToArray());
+        Assert.Equal(orderId, (await client.GetFromJsonAsync<LifeDrop.Application.Orders.OrderDto>($"/orders/{orderId}"))!.Id);
+        As(rep);
+        Assert.Empty((await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.OrderDto>>("/orders"))!);
+
+        // A driver can be a member of a city warehouse (the drivers list then shows it); a user without a work role still cannot
+        As(manager);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"/warehouses/{w1}/staff", new { UserId = driver })).StatusCode);
+        await AssertProblemAsync(await client.PostAsJsonAsync($"/warehouses/{w1}/staff", new { UserId = rep }), HttpStatusCode.BadRequest, "INVALID_DATA");
+        As(central);
+        var drivers = (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.DriverDto>>("/warehouse/drivers"))!;
+        Assert.Equal(new[] { w1 }, drivers.Single(d => d.Id == driver).WarehouseIds!.ToArray());
+        // ... and being in the staff does not give the driver the warehouse's orders
+        As(driver);
+        await AssertProblemAsync(await client.GetAsync("/warehouse/orders"), HttpStatusCode.Forbidden, "FORBIDDEN");
+    }
+
     // Phase 2 exit test (plan step 2.15, PRD §14): one order from the seller to the delivery, the payment and the finance numbers,
     // with the role, region and company limits checked along the way.
     [SkippableFact]
