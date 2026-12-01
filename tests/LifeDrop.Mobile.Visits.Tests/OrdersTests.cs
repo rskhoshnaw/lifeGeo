@@ -243,7 +243,14 @@ public class OrdersTests
 
         var onlyWholesalers = new OrderDraft(Customer);
         onlyWholesalers.Load(new[] { P("A") }, new[] { w1, w2 });
-        Assert.False(onlyWholesalers.OffersBothKinds);                                      // nothing to ask first
+        Assert.False(onlyWholesalers.OffersBothKinds);
+        Assert.True(onlyWholesalers.OffersKindChoice);                                      // the choice is still shown, and starts on "wholesaler"
+        Assert.True(onlyWholesalers.StartsAsWholesaler);
+        Assert.False(draft.StartsAsWholesaler);
+        Assert.Empty(onlyWholesalers.ChooseKind(false));                                    // nothing of the other kind: an empty list, not an error
+        var none = new OrderDraft(Customer);
+        none.Load(new[] { P("A") }, Array.Empty<OrderWarehouse>());
+        Assert.False(none.OffersKindChoice);
         var offline = new OrderDraft(Customer) { WarehouseAutomatic = true };
         offline.Load(new[] { P("A") }, new[] { city, w1 });
         offline.ChooseKind(false);

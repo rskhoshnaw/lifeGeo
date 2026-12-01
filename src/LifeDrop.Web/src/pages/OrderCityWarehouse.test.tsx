@@ -49,7 +49,7 @@ describe('the order form offers the warehouse of the customer\'s city (step 5.67
     expect(wholesaler).toHaveValue('ww2')
   })
 
-  it('has no first choice when there is only one kind', async () => {
+  it('still shows the first choice when there is only one kind, starting on the one that exists', async () => {
     const customers = vi.fn().mockResolvedValue([{ id: 'c1', code: 'C1', name: 'Shifa', approvalStatus: 'approved' }] as Customer[])
     const only = { id: 'ww1', code: 'WW1', name: 'Only wholesaler', status: 'active', kind: 'wholesaler' } as Warehouse
     const admin = { customers, warehousesForOrder: async () => [only], customerPrices: async () => [] } as unknown as AdminApi
@@ -57,6 +57,8 @@ describe('the order form offers the warehouse of the customer\'s city (step 5.67
     render(<NewOrderForm admin={admin} onPlaced={() => {}} />)
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Customer' }), 'c1')
     expect(await screen.findByRole('combobox', { name: 'Wholesaler' })).toBeInTheDocument()
-    expect(screen.queryByRole('combobox', { name: 'Send the order to' })).not.toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Send the order to' })).toHaveValue('wholesaler')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Send the order to' }), 'company')   // nothing of that kind: a hint, not a crash
+    expect(await screen.findByText(/Nothing of this kind is available/)).toBeInTheDocument()
   })
 })

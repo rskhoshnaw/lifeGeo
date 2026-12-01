@@ -46,6 +46,10 @@ public sealed class OrderDraft(Guid customerId, Guid? visitId = null)
 
     // Plan step 5.101: the visitor first chooses where the order goes (the warehouse of the city or a wholesaler) and then which one. The first choice is only offered when both kinds exist.
     public bool OffersBothKinds => Warehouses.Any(w => w.IsWholesaler) && Warehouses.Any(w => !w.IsWholesaler);
+    // The choice is always shown when there is anything to send to (owner, 2026-12-01: it must not disappear when only one kind is offered).
+    public bool OffersKindChoice => Warehouses.Count > 0;
+    // With no company warehouse but wholesalers, the choice starts on "wholesaler".
+    public bool StartsAsWholesaler => Warehouses.Any(w => w.IsWholesaler) && Warehouses.All(w => w.IsWholesaler);
     public IReadOnlyList<OrderWarehouse> OfKind(bool wholesaler) => Warehouses.Where(w => w.IsWholesaler == wholesaler).ToList();
 
     // Chooses the kind: what was chosen before stays only when it is of that kind; else the warehouse of the customer's city (or the only one of the kind) is chosen, and nothing for several wholesalers.
