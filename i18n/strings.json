@@ -13594,5 +13594,11 @@
   "ckb": "شوفێر",
   "ar": "سائق",
   "fa": "راننده"
+ },
+ "web.users.supervisorNoTeam": {
+  "en": "{name} is a supervisor but is not in any team, so they see only themselves. Add them to a team in the Regions & teams tab.",
+  "ckb": "{name} سەرپەرشتیارە بەڵام لە هیچ تیمێکدا نییە، بۆیە تەنها خۆی دەبینێت. لە بەشی ناوچەکان بیخەرە ناو تیمێک.",
+  "ar": "{name} مشرف لكنه ليس في أي فريق، لذلك يرى نفسه فقط. أضفه إلى فريق من تبويب المناطق.",
+  "fa": "{name} سوپروایزر است اما عضو هیچ تیمی نیست و فقط خودش را می‌بیند. او را در تب مناطق به یک تیم اضافه کنید."
  }
 }
