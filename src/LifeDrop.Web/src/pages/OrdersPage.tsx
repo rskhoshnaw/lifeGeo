@@ -216,8 +216,8 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
   const allTargets = warehouses.data ?? []
   const hasCompany = allTargets.some((w) => w.kind !== 'wholesaler')
   const hasWholesaler = allTargets.some((w) => w.kind === 'wholesaler')
-  const [kindChoice, setKindChoice] = useState<'company' | 'wholesaler'>('company')
-  const kind: 'company' | 'wholesaler' = hasCompany && hasWholesaler ? kindChoice : hasWholesaler ? 'wholesaler' : 'company'
+  const [kindChoice, setKindChoice] = useState<'company' | 'wholesaler' | null>(null)
+  const kind: 'company' | 'wholesaler' = kindChoice ?? (hasWholesaler && !hasCompany ? 'wholesaler' : 'company')
   const offered = allTargets.filter((w) => (w.kind === 'wholesaler') === (kind === 'wholesaler'))
   const warehouse = offered.some((w) => w.id === picked) ? picked : (offered.find((w) => w.isDefault)?.id ?? (offered.length === 1 ? offered[0]!.id : ''))
   const [lines, setLines] = useState<Line[]>([])
@@ -281,7 +281,7 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
             </option>
           ))}
         </select>
-        {hasCompany && hasWholesaler && (
+        {allTargets.length > 0 && (
           <select aria-label={t('web.orders.sendTo')} className="rounded border px-2 py-1" value={kind} onChange={(e) => { setKindChoice(e.target.value as 'company' | 'wholesaler'); setWarehouse('') }}>
             <option value="company">{t('web.orders.toWarehouse')}</option>
             <option value="wholesaler">{t('web.orders.toWholesaler')}</option>
@@ -295,6 +295,7 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
             </option>
           ))}
         </select>
+        {customer && allTargets.length > 0 && offered.length === 0 && <span role="status" className="text-sm text-amber-700">{t('web.orders.noOfKind')}</span>}
       </div>
       {customer && (
         <form onSubmit={addLine} className="flex flex-wrap items-center gap-2">

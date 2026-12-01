@@ -182,8 +182,8 @@ public sealed class OrderPage : ContentPage
             SetBusy(false);
         }
         // Plan step 5.101: with both a warehouse and wholesalers to choose from, the visitor first says where the order goes.
-        _wholesale = _draft.WarehouseId is { } chosen && _draft.Warehouses.FirstOrDefault(w => w.Id == chosen)?.IsWholesaler == true;
-        _kind.IsVisible = _draft.OffersBothKinds;
+        _wholesale = _draft.StartsAsWholesaler || (_draft.WarehouseId is { } chosen && _draft.Warehouses.FirstOrDefault(w => w.Id == chosen)?.IsWholesaler == true);
+        _kind.IsVisible = _draft.OffersKindChoice;
         if (_kind.IsVisible) _kind.SelectedIndex = _wholesale ? 1 : 0;
         ShowTargets();
         ShowProducts();
@@ -228,10 +228,11 @@ public sealed class OrderPage : ContentPage
     // The list of the chosen kind goes into the picker; what was chosen before stays when it is of that kind.
     private void ShowTargets()
     {
-        _shown = _draft.OffersBothKinds ? _draft.ChooseKind(_wholesale) : _draft.Warehouses;
-        _warehouse.Title = Texts.Get(_wholesale && _draft.OffersBothKinds ? "app.order.chooseWholesaler" : "app.order.chooseWarehouse");
+        _shown = _draft.OffersKindChoice ? _draft.ChooseKind(_wholesale) : _draft.Warehouses;
+        _warehouse.Title = Texts.Get(_wholesale && _draft.OffersKindChoice ? "app.order.chooseWholesaler" : "app.order.chooseWarehouse");
         _warehouse.ItemsSource = _shown.Select(w => w.IsWholesaler ? $"{w.Code} · {w.Name} ({Texts.Get("app.order.wholesaler")})" : $"{w.Code} · {w.Name}").ToList();
         _warehouse.SelectedIndex = _draft.WarehouseId is { } id ? _shown.ToList().FindIndex(w => w.Id == id) : -1;
+        if (_loaded && _shown.Count == 0 && _draft.Warehouses.Count > 0) Show(Texts.Get("app.order.noOfKind"));
         Refresh();
     }
 
