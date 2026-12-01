@@ -408,7 +408,7 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
 
     public async Task<(OrderResult Result, OrderDto? Order)> GetAsync(TenantId tenantId, UserId actorId, Guid orderId, CancellationToken cancellationToken)
     {
-        var scope = await ScopeAsync(tenantId, actorId, PermissionKeys.OrdersRead, cancellationToken);
+        var scope = await OrdersReadScopeAsync(tenantId, actorId, cancellationToken);
         if (scope is null) return (OrderResult.Forbidden, null);
         var order = orderId == Guid.Empty ? null : await store.GetAsync(tenantId, orderId, scope, cancellationToken);
         if (order is null) return (OrderResult.NotFound, null);
@@ -419,7 +419,7 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
     public async Task<(OrderResult Result, IReadOnlyList<OrderDto> Items)> ListAsync(TenantId tenantId, UserId actorId, Guid? customerId, string? status, int? limit,
         DateTimeOffset? before, Guid? beforeId, CancellationToken cancellationToken)
     {
-        var scope = await ScopeAsync(tenantId, actorId, PermissionKeys.OrdersRead, cancellationToken);
+        var scope = await OrdersReadScopeAsync(tenantId, actorId, cancellationToken);
         if (scope is null) return (OrderResult.Forbidden, Array.Empty<OrderDto>());
         var take = limit ?? 50;
         if (take is < 1 or > 100 || (before is null) != (beforeId is null) || customerId == Guid.Empty || status is not (null or "placed" or "preparing" or "ready" or "handed_over" or "dispatched" or "cancelled"))
@@ -486,7 +486,7 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
     // Plan step 5.105: the managers' export (orders.read, within their scope). Result Conflict = more than MaxRows rows (narrow the filters).
     public async Task<(OrderResult Result, string? Csv)> ExportAsync(TenantId tenantId, UserId actorId, OrderExportFilter filter, CancellationToken cancellationToken)
     {
-        var scope = await ScopeAsync(tenantId, actorId, PermissionKeys.OrdersRead, cancellationToken);
+        var scope = await OrdersReadScopeAsync(tenantId, actorId, cancellationToken);
         if (scope is null) return (OrderResult.Forbidden, null);
         if (filter.Layout is not ("order" or "line") || (filter.Status is not null && !OrderExport.Statuses.Contains(filter.Status))
             || (filter.From is not null && filter.To is not null && filter.From > filter.To)
@@ -628,6 +628,14 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
             return null;
         }
         return location;
+    }
+
+    // Reading orders: the central warehouse officer (warehouse.central) sees the orders of everybody, whatever the data scope of the role (owner, 2026-12-01).
+    private async Task<AccessScope?> OrdersReadScopeAsync(TenantId tenantId, UserId actorId, CancellationToken cancellationToken)
+    {
+        var scope = await ScopeAsync(tenantId, actorId, PermissionKeys.OrdersRead, cancellationToken);
+        if (scope is null || scope.Scope == DataScope.Tenant) return scope;
+        return await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseCentral, cancellationToken) is null ? scope : scope with { Scope = DataScope.Tenant, RegionId = null };
     }
 
     private Task<AccessScope?> ScopeAsync(TenantId tenantId, UserId actorId, string permission, CancellationToken cancellationToken) =>

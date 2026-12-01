@@ -538,7 +538,7 @@ function WarehouseStaff({ admin, warehouse }: { admin: AdminApi; warehouse: Ware
   const action = useAction(staff.reload)
   const [user, setUser] = useState('')
   const inside = new Set((staff.data ?? []).map((s) => s.userId))
-  const candidates = (users.data ?? []).filter((u) => u.roles.includes(warehouse.kind === 'wholesaler' ? 'WholesalerOfficer' : 'WarehouseManager') && !inside.has(u.id))
+  const candidates = (users.data ?? []).filter((u) => (warehouse.kind === 'wholesaler' ? u.roles.includes('WholesalerOfficer') : u.roles.includes('WarehouseManager') || u.roles.includes('Driver')) && !inside.has(u.id))
 
   return (
     <div className="space-y-2 rounded border bg-slate-50 p-2">
@@ -558,7 +558,7 @@ function WarehouseStaff({ admin, warehouse }: { admin: AdminApi; warehouse: Ware
           <option value="">{t('web.orders.chooseStaff')}</option>
           {candidates.map((u) => (
             <option key={u.id} value={u.id}>
-              {u.email ?? u.id}
+              {u.email ?? u.id}{u.roles.includes('Driver') && !u.roles.includes('WarehouseManager') ? ` (${t('web.orders.driverRole')})` : ''}
             </option>
           ))}
         </select>

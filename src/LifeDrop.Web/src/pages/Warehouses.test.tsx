@@ -21,6 +21,27 @@ describe('warehouses and wholesalers (step 5.59)', () => {
     expect(createWarehouse).toHaveBeenCalledWith('WA', 'Azad Pharma', 'wholesaler', expect.objectContaining({ customerId: 'c2' }))
   })
 
+  it('offers drivers as staff of a company warehouse (owner request 2026-12-01)', async () => {
+    const warehouses = vi.fn().mockResolvedValue([{ id: 'w1', code: 'W1', name: 'North warehouse', status: 'active', kind: 'company' }] as Warehouse[])
+    const users = vi.fn().mockResolvedValue([
+      { id: 'k1', email: 'keeper@t1', roles: ['WarehouseManager'] },
+      { id: 'd1', email: 'driver@t1', roles: ['Driver'] },
+      { id: 'r1', email: 'rep@t1', roles: ['SalesRep'] },
+    ])
+    const addWarehouseStaff = vi.fn().mockResolvedValue(undefined)
+    const admin = { warehouses, users, addWarehouseStaff, warehouseStaff: async () => [], customers: async () => [], places: async () => [], cityWarehouses: async () => [] } as unknown as AdminApi
+    const user = userEvent.setup()
+    render(<Warehouses admin={admin} />)
+    await user.click(await screen.findByRole('button', { name: 'Staff of North warehouse' }))
+    const pick = await screen.findByRole('combobox', { name: 'Choose a warehouse worker…' })
+    expect(screen.getByRole('option', { name: 'keeper@t1' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'driver@t1 (driver)' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'rep@t1' })).toBeNull()
+    await user.selectOptions(pick, 'd1')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    expect(addWarehouseStaff).toHaveBeenCalledWith('w1', 'd1')
+  })
+
   it('links an old wholesaler warehouse to its customer', async () => {
     const warehouses = vi.fn().mockResolvedValue([{ id: 'w9', code: 'OLD', name: 'Old wholesaler', status: 'active', kind: 'wholesaler', cityId: 'c1' }] as Warehouse[])
     const customers = vi.fn().mockResolvedValue([{ id: 'c2', code: 'W2', name: 'Azad Pharma', type: 'Wholesaler' }] as Customer[])
