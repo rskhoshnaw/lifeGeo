@@ -5,6 +5,10 @@ updates:
     directory: /
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
+    # The app and CI are on .NET 10: MAUI 11 needs the .NET 11 workload and fails the Android build (PR 274). Moving to .NET 11 is a planned step of its own.
+    ignore:
+      - dependency-name: "Microsoft.Maui.*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /src/LifeDrop.Web
     schedule: { interval: weekly }
