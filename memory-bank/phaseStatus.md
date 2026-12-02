@@ -273,3 +273,5 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 - 2026-12-01 5.109: Users page warns about an active Supervisor who is in no team (region scope comes from team membership); panel only, no server change.
 - 2026-12-02 iOS workflow: the upload step no longer waits for Apple's processing (it failed with 'Timed out waiting for build 5341' after a good upload); the TestFlight group step waits up to 30 min and only warns.
 - 2026-12-02 5.110: order form wording: wholesaler = مذخر (ckb and ar; other ckb texts still say مەزەخە); city warehouse = کۆگای کۆمپانیا (ckb). Texts only. Open question to owner: wholesaler list page + product list / orders as PDF and Excel sent by WhatsApp to wholesalers.
+
+- 2026-12-02 5.111: wholesaler warehouses made by the database from Wholesaler customers (migration 0091); customer's city decides which wholesalers the order form offers; wholesaler page: medicine list, print/PDF, Excel (CSV), WhatsApp link (wa.me, free); no prices. DB tests 145.

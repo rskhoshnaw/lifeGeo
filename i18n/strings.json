@@ -13600,5 +13600,83 @@
   "ckb": "{name} سەرپەرشتیارە بەڵام لە هیچ تیمێکدا نییە، بۆیە تەنها خۆی دەبینێت. لە بەشی ناوچەکان بیخەرە ناو تیمێک.",
   "ar": "{name} مشرف لكنه ليس في أي فريق، لذلك يرى نفسه فقط. أضفه إلى فريق من تبويب المناطق.",
   "fa": "{name} سوپروایزر است اما عضو هیچ تیمی نیست و فقط خودش را می‌بیند. او را در تب مناطق به یک تیم اضافه کنید."
+ },
+ "web.wholesaler.productList": {
+  "en": "Medicine list",
+  "ckb": "لیستی دەرمانەکان",
+  "ar": "قائمة الأدوية",
+  "fa": "لیست داروها"
+ },
+ "web.wholesaler.showOrders": {
+  "en": "Show orders",
+  "ckb": "پیشاندانی داواکارییەکان",
+  "ar": "عرض الطلبات",
+  "fa": "نمایش سفارش‌ها"
+ },
+ "web.wholesaler.excel": {
+  "en": "Excel file",
+  "ckb": "فایلی ئێکسڵ",
+  "ar": "ملف إكسل",
+  "fa": "فایل اکسل"
+ },
+ "web.wholesaler.whatsapp": {
+  "en": "Send by WhatsApp",
+  "ckb": "ناردن بە واتسئاپ",
+  "ar": "إرسال عبر واتساب",
+  "fa": "ارسال با واتساپ"
+ },
+ "web.wholesaler.noPhone": {
+  "en": "This wholesaler has no phone number: add it to the customer.",
+  "ckb": "ئەم مذخرە ژمارەی تەلەفۆنی نییە: لە کڕیارەکەدا زیادی بکە.",
+  "ar": "لا يوجد رقم هاتف لهذا المذخر: أضفه في بيانات الزبون.",
+  "fa": "این مذخر شمارهٔ تلفن ندارد: آن را در مشتری اضافه کنید."
+ },
+ "web.wholesaler.chooseForWhatsapp": {
+  "en": "Choose one wholesaler to send by WhatsApp.",
+  "ckb": "بۆ ناردن بە واتسئاپ مذخرێک هەڵبژێرە.",
+  "ar": "اختر مذخراً واحداً للإرسال عبر واتساب.",
+  "fa": "برای ارسال با واتساپ یک مذخر را انتخاب کنید."
+ },
+ "web.wholesaler.messageOrders": {
+  "en": "Orders for {name}",
+  "ckb": "داواکارییەکانی {name}",
+  "ar": "طلبات {name}",
+  "fa": "سفارش‌های {name}"
+ },
+ "web.wholesaler.messageProducts": {
+  "en": "Medicine list for {name}",
+  "ckb": "لیستی دەرمان بۆ {name}",
+  "ar": "قائمة الأدوية لـ {name}",
+  "fa": "لیست داروها برای {name}"
+ },
+ "web.wholesaler.fileAttached": {
+  "en": "The file is attached.",
+  "ckb": "فایلەکە هاوپێچ کراوە.",
+  "ar": "الملف مرفق.",
+  "fa": "فایل پیوست است."
+ },
+ "web.wholesaler.productsTitle": {
+  "en": "Medicine list {name}",
+  "ckb": "لیستی دەرمان {name}",
+  "ar": "قائمة الأدوية {name}",
+  "fa": "لیست داروها {name}"
+ },
+ "web.wholesaler.code": {
+  "en": "Code",
+  "ckb": "کۆد",
+  "ar": "الرمز",
+  "fa": "کد"
+ },
+ "web.wholesaler.unit": {
+  "en": "Unit",
+  "ckb": "یەکە",
+  "ar": "الوحدة",
+  "fa": "واحد"
+ },
+ "web.wholesaler.manufacturer": {
+  "en": "Manufacturer",
+  "ckb": "کۆمپانیای بەرهەمهێنەر",
+  "ar": "الشركة المصنعة",
+  "fa": "شرکت سازنده"
  }
 }

@@ -106,6 +106,7 @@
     <None Include="../../db/migrations/0088_stock_shortages.sql" Link="0088_stock_shortages.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/migrations/0089_central_warehouse.sql" Link="0089_central_warehouse.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/migrations/0090_order_finalize.sql" Link="0090_order_finalize.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0091_wholesaler_warehouses_follow_customers.sql" Link="0091_wholesaler_warehouses_follow_customers.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/grants/lifedrop_app_grants.sql" Link="lifedrop_app_grants.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
