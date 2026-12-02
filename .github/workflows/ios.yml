@@ -156,7 +156,9 @@ jobs:
         issuer-id: ${{ secrets.APPLE_ASC_ISSUER_ID }}
         api-key-id: ${{ secrets.APPLE_ASC_KEY_ID }}
         api-private-key: ${{ secrets.APPLE_ASC_PRIVATE_KEY }}
-        wait-for-processing: 'true'
+        # Not waiting here: Apple sometimes needs longer than this action waits, and the run then failed although the upload was fine (build 5341).
+        # The next step waits for the build to be processed (30 minutes) and only warns if Apple is slower.
+        wait-for-processing: 'false'
 
     # Plan step 5.65: external testers only get a build that was added to their group, and Apple wants Beta App Review for it. After the upload this step gives the build to every external group
     # (or only to the groups named in the repository variable TESTFLIGHT_EXTERNAL_GROUPS, comma separated) and sends it to Beta App Review (TESTFLIGHT_SUBMIT_REVIEW=false turns the review off).

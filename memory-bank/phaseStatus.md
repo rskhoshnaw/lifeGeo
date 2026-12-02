@@ -271,3 +271,4 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 
 - 2026-12-01 dependabot: Microsoft.Maui.* major updates are ignored (MAUI 11 needs the .NET 11 workload; PR 274 failed with MA003). Lift the rule when the app moves to .NET 11.
 - 2026-12-01 5.109: Users page warns about an active Supervisor who is in no team (region scope comes from team membership); panel only, no server change.
+- 2026-12-02 iOS workflow: the upload step no longer waits for Apple's processing (it failed with 'Timed out waiting for build 5341' after a good upload); the TestFlight group step waits up to 30 min and only warns.
