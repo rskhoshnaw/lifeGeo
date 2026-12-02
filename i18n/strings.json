@@ -13303,26 +13303,26 @@
  },
  "web.orders.toWarehouse": {
   "en": "The warehouse of the city",
-  "ckb": "کۆگای شار",
+  "ckb": "کۆگای کۆمپانیا",
   "ar": "مستودع المدينة",
   "fa": "انبار شهر"
  },
  "web.orders.toWholesaler": {
   "en": "A wholesaler",
-  "ckb": "عومدەفرۆش",
-  "ar": "تاجر جملة",
+  "ckb": "مذخر",
+  "ar": "مذخر",
   "fa": "عمده‌فروش"
  },
  "web.orders.wholesaler": {
   "en": "Wholesaler",
-  "ckb": "عومدەفرۆش",
-  "ar": "تاجر جملة",
+  "ckb": "مذخر",
+  "ar": "مذخر",
   "fa": "عمده‌فروش"
  },
  "web.orders.chooseWholesaler": {
   "en": "Choose a wholesaler…",
-  "ckb": "عومدەفرۆشێک هەڵبژێرە…",
-  "ar": "اختر تاجر جملة…",
+  "ckb": "مذخرێک هەڵبژێرە…",
+  "ar": "اختر مذخر…",
   "fa": "عمده‌فروش را انتخاب کنید…"
  },
  "app.order.sendTo": {
@@ -13333,20 +13333,20 @@
  },
  "app.order.toWarehouse": {
   "en": "The warehouse of the city",
-  "ckb": "کۆگای شار",
+  "ckb": "کۆگای کۆمپانیا",
   "ar": "مستودع المدينة",
   "fa": "انبار شهر"
  },
  "app.order.toWholesaler": {
   "en": "A wholesaler",
-  "ckb": "عومدەفرۆش",
-  "ar": "تاجر جملة",
+  "ckb": "مذخر",
+  "ar": "مذخر",
   "fa": "عمده‌فروش"
  },
  "app.order.chooseWholesaler": {
   "en": "Choose a wholesaler",
-  "ckb": "عومدەفرۆشێک هەڵبژێرە",
-  "ar": "اختر تاجر جملة",
+  "ckb": "مذخرێک هەڵبژێرە",
+  "ar": "اختر مذخر",
   "fa": "عمده‌فروش را انتخاب کنید"
  },
  "web.finalize.title": {
