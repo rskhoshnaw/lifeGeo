@@ -13309,19 +13309,19 @@
  },
  "web.orders.toWholesaler": {
   "en": "A wholesaler",
-  "ckb": "مەزەخە",
+  "ckb": "مذخر",
   "ar": "مذخر",
   "fa": "عمده‌فروش"
  },
  "web.orders.wholesaler": {
   "en": "Wholesaler",
-  "ckb": "مەزەخە",
+  "ckb": "مذخر",
   "ar": "مذخر",
   "fa": "عمده‌فروش"
  },
  "web.orders.chooseWholesaler": {
   "en": "Choose a wholesaler…",
-  "ckb": "مەزەخەیەک هەڵبژێرە…",
+  "ckb": "مذخرێک هەڵبژێرە…",
   "ar": "اختر مذخر…",
   "fa": "عمده‌فروش را انتخاب کنید…"
  },
@@ -13339,13 +13339,13 @@
  },
  "app.order.toWholesaler": {
   "en": "A wholesaler",
-  "ckb": "مەزەخە",
+  "ckb": "مذخر",
   "ar": "مذخر",
   "fa": "عمده‌فروش"
  },
  "app.order.chooseWholesaler": {
   "en": "Choose a wholesaler",
-  "ckb": "مەزەخەیەک هەڵبژێرە",
+  "ckb": "مذخرێک هەڵبژێرە",
   "ar": "اختر مذخر",
   "fa": "عمده‌فروش را انتخاب کنید"
  },
