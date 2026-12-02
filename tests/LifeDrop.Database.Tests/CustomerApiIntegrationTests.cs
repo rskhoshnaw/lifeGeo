@@ -190,7 +190,8 @@ public class CustomerApiIntegrationTests
                 var m88 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0088_stock_shortages.sql"));
                 var m89 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0089_central_warehouse.sql"));
                 var m90 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0090_order_finalize.sql"));
-                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90;
+                var m91 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0091_wholesaler_warehouses_follow_customers.sql"));
+                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91;
             }
 
             await using (var cmd = new NpgsqlCommand(migrations, migrationConnection))
@@ -5603,6 +5604,10 @@ public class CustomerApiIntegrationTests
                     (@ph, @t1, 'Pharmacy', 'C1', 'Pharmacy 1', @r, 'approved', @rep),
                     (@we, @t1, 'Wholesaler', 'W1', 'Wholesaler Erbil', @r, 'approved', @m),
                     (@wb, @t1, 'Wholesaler', 'W2', 'Wholesaler Basra', @r, 'approved', @m);
+                UPDATE customers SET place_id = @erbil WHERE id = @we;
+                UPDATE customers SET place_id = @basra WHERE id = @wb;
+                UPDATE warehouses SET code = 'WE' WHERE customer_id = @we;   -- made by the database (5.111); the short codes keep the test readable
+                UPDATE warehouses SET code = 'WB' WHERE customer_id = @wb;
                 INSERT INTO warehouses (id, tenant_id, code, name, kind, city_id) VALUES (@wc, @t1, 'WC', 'No city', 'company', NULL);
                 INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p, @t1, 'P1', 'Product 1', 'box', 'IQD', 1000);", conn);
             foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("rep", rep), ("r", region), ("erbil", erbil), ("basra", basra), ("ph", pharmacy), ("we", wholesalerErbil), ("wb", wholesalerBasra), ("wc", whNoCity), ("p", product) })
@@ -5615,8 +5620,7 @@ public class CustomerApiIntegrationTests
         // The manager makes the wholesaler warehouses from the wholesaler customers and a company warehouse of Basra; a customer of another type, a second link and a company warehouse with a customer are refused
         As(manager);
         async Task<HttpResponseMessage> Post(object body) => await client.PostAsJsonAsync("/warehouses", body);
-        Assert.Equal(HttpStatusCode.Created, (await Post(new { Code = "WE", Name = "Wholesaler Erbil", Kind = "wholesaler", CityId = erbil, CustomerId = wholesalerErbil })).StatusCode);
-        Assert.Equal(HttpStatusCode.Created, (await Post(new { Code = "WB", Name = "Wholesaler Basra", Kind = "wholesaler", CityId = basra, CustomerId = wholesalerBasra })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await Post(new { Code = "WE2", Name = "Wholesaler Erbil", Kind = "wholesaler", CityId = erbil, CustomerId = wholesalerErbil })).StatusCode);   // the database made it already (5.111)
         Assert.Equal(HttpStatusCode.Created, (await Post(new { Code = "CB", Name = "Company Basra", CityId = basra })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await Post(new { Code = "X1", Name = "x", Kind = "wholesaler", CustomerId = pharmacy })).StatusCode);          // a pharmacy is not a wholesaler
         Assert.Equal(HttpStatusCode.Conflict, (await Post(new { Code = "X2", Name = "x", Kind = "wholesaler", CustomerId = wholesalerErbil })).StatusCode);       // already a warehouse
@@ -5686,6 +5690,7 @@ public class CustomerApiIntegrationTests
                     (@cc, @t1, 'Pharmacy', 'CC', 'In C', @r, 'approved', @rep, @c),
                     (@cnone, @t1, 'Pharmacy', 'CX', 'No place', @r, 'approved', @rep, NULL),
                     (@w, @t1, 'Wholesaler', 'WH', 'Wholesaler', @r, 'approved', @m, NULL);
+                UPDATE warehouses SET code = 'WW' WHERE customer_id = @w;   -- made by the database (5.111)
                 INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p, @t1, 'P1', 'Product 1', 'box', 'IQD', 1000);", conn);
             foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("rep", rep), ("r", region), ("a", cityA), ("b", cityB), ("c", cityC), ("n", hoodN), ("ca", cA), ("cn", cN), ("cc", cC), ("cnone", cNone), ("w", wholesaler), ("p", product) })
                 cmd.Parameters.AddWithValue(name, value);
@@ -5716,7 +5721,7 @@ public class CustomerApiIntegrationTests
         As(manager);
         var w1 = await Warehouse("W1");
         var w2 = await Warehouse("W2");
-        var wholesalerWarehouse = await Warehouse("WW", "wholesaler", wholesaler);
+        var wholesalerWarehouse = (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.WarehouseDto>>("/warehouses"))!.Single(w => w.Code == "WW").Id;
         Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/warehouses/{w1}/cities", new { CityIds = new[] { cityA, cityB } })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/warehouses/{w2}/cities", new { CityIds = new[] { cityC } })).StatusCode);
         Assert.Equal(new[] { ("City A", w1), ("City B", w1), ("City C", w2) }, (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.CityWarehouseDto>>("/city-warehouses"))!.Select(x => (x.CityName, x.WarehouseId)).ToArray());
@@ -5729,9 +5734,10 @@ public class CustomerApiIntegrationTests
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/city-warehouses")).StatusCode);
 
         // The rep is offered only the warehouse of the customer's city (a customer in a neighbourhood belongs to the city above it), marked as the default; the wholesaler stays offered
-        Assert.Equal(new[] { ("W1", true), ("WW", false) }, (await ForOrder(cN)).Select(w => (w.Code, w.IsDefault)).ToArray());
-        Assert.Equal(new[] { ("W1", true), ("WW", false) }, (await ForOrder(cA)).Select(w => (w.Code, w.IsDefault)).ToArray());
-        Assert.Equal(new[] { ("W2", true), ("WW", false) }, (await ForOrder(cC)).Select(w => (w.Code, w.IsDefault)).ToArray());
+        // (a wholesaler of another city, or without a city, is not offered to a customer who has a city: 5.111)
+        Assert.Equal(new[] { ("W1", true) }, (await ForOrder(cN)).Select(w => (w.Code, w.IsDefault)).ToArray());
+        Assert.Equal(new[] { ("W1", true) }, (await ForOrder(cA)).Select(w => (w.Code, w.IsDefault)).ToArray());
+        Assert.Equal(new[] { ("W2", true) }, (await ForOrder(cC)).Select(w => (w.Code, w.IsDefault)).ToArray());
         // A customer without a city keeps the old rule: every company warehouse is offered, none is the default
         Assert.Equal(new[] { "W1", "W2", "WW" }, (await ForOrder(cNone)).Select(w => w.Code).OrderBy(x => x).ToArray());
 
@@ -5756,7 +5762,92 @@ public class CustomerApiIntegrationTests
         As(manager);
         Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/warehouses/{w1}/cities", new { CityIds = Array.Empty<Guid>() })).StatusCode);
         As(rep);
-        Assert.Equal(new[] { "W1", "W2", "WW" }, (await ForOrder(cA)).Select(w => w.Code).OrderBy(x => x).ToArray());
+        Assert.Equal(new[] { "W1", "W2" }, (await ForOrder(cA)).Select(w => w.Code).OrderBy(x => x).ToArray());
+    }
+
+    [SkippableFact]
+    public async Task Orders_WholesalersFollowTheCustomerListAndEachCustomerSeesTheWholesalersOfHisCity()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+
+        var t1 = Guid.NewGuid();
+        Guid manager = Guid.NewGuid(), rep = Guid.NewGuid(), officer = Guid.NewGuid(), region = Guid.NewGuid(), erbil = Guid.NewGuid(), basra = Guid.NewGuid(), hood = Guid.NewGuid();
+        Guid pharmacy = Guid.NewGuid(), wholesalerErbil = Guid.NewGuid(), wholesalerBasra = Guid.NewGuid(), product = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id, email) VALUES (@m, @t1, 'm@t1'), (@rep, @t1, 'rep@t1'), (@o, @t1, 'o@t1');
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @rep, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @o, id FROM roles WHERE tenant_id = @t1 AND name = 'WholesalerOfficer';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO regions (id, tenant_id, name) VALUES (@r, @t1, 'All');
+                INSERT INTO places (id, tenant_id, kind, name) VALUES (@erbil, @t1, 'city', 'Erbil'), (@basra, @t1, 'city', 'Basra');
+                INSERT INTO places (id, tenant_id, parent_id, kind, name) VALUES (@hood, @t1, @erbil, 'neighbourhood', 'Ankawa');
+                INSERT INTO customers (id, tenant_id, type, code, name, region_id, approval_status, owner_user_id, place_id, phone, address) VALUES
+                    (@ph, @t1, 'Pharmacy', 'C1', 'Pharmacy 1', @r, 'approved', @rep, @hood, NULL, NULL),
+                    (@we, @t1, 'Wholesaler', 'W1', 'Wholesaler Erbil', @r, 'approved', @m, @hood, '0750 111 2233', 'Main street'),
+                    (@wb, @t1, 'Wholesaler', 'W2', 'Wholesaler Basra', @r, 'approved', @m, @basra, NULL, NULL);
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p, @t1, 'P1', 'Product 1', 'box', 'IQD', 1000);", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("rep", rep), ("o", officer), ("r", region), ("erbil", erbil), ("basra", basra), ("hood", hood), ("ph", pharmacy), ("we", wholesalerErbil), ("wb", wholesalerBasra), ("p", product) })
+                cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+
+        // Nobody made a warehouse: the database made one for each wholesaler customer, with his city (the city above his neighbourhood), phone and address
+        As(manager);
+        var all = (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.WarehouseDto>>("/warehouses"))!;
+        var erbilWarehouse = all.Single(w => w.Code == "MZ-W1");
+        var basraWarehouse = all.Single(w => w.Code == "MZ-W2");
+        Assert.Equal(("wholesaler", erbil, "Wholesaler Erbil", "0750 111 2233", "Main street"), (erbilWarehouse.Kind, erbilWarehouse.CityId, erbilWarehouse.Name, erbilWarehouse.Phone, erbilWarehouse.Address));
+        Assert.Equal(basra, basraWarehouse.CityId);
+
+        // The customer of Erbil is offered the wholesaler of Erbil only
+        As(rep);
+        Assert.Equal(new[] { "MZ-W1" }, (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.WarehouseDto>>($"/warehouses/for-order?customerId={pharmacy}"))!.Where(w => w.Kind == "wholesaler").Select(w => w.Code).ToArray());
+        Task<HttpResponseMessage> Order(Guid warehouse) => client.PostAsJsonAsync("/orders", new { CustomerId = pharmacy, WarehouseId = warehouse, ClientRef = Guid.NewGuid(), Items = new[] { new { ProductId = product, Quantity = 2m } } });
+        Assert.Equal(HttpStatusCode.Created, (await Order(erbilWarehouse.Id)).StatusCode);
+        // (a rep without a city list is not limited on the server: the list above is what the form offers)
+
+        // The officer has no staff list and still sees the wholesalers, with phone and address, and the list of medicines; a rep may not
+        As(officer);
+        var mine = (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.WholesalerDto>>("/wholesaler/warehouses"))!;
+        Assert.Equal(new[] { "MZ-W1", "MZ-W2" }, mine.Select(w => w.Code).OrderBy(x => x).ToArray());
+        Assert.Equal("0750 111 2233", mine.Single(w => w.Code == "MZ-W1").Phone);
+        Assert.Equal(1, mine.Single(w => w.Code == "MZ-W1").OpenOrders);
+        Assert.Equal("P1", (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.WholesalerProductDto>>("/wholesaler/products"))!.Single().Code);
+        As(rep);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/wholesaler/products")).StatusCode);
+
+        // The warehouse follows the customer: a new name, and an archived customer is not offered any more
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                UPDATE customers SET name = 'Erbil Pharma Wholesale' WHERE id = @we;
+                UPDATE customers SET archived_at = now() WHERE id = @wb;", conn);
+            cmd.Parameters.AddWithValue("t1", t1);
+            cmd.Parameters.AddWithValue("we", wholesalerErbil);
+            cmd.Parameters.AddWithValue("wb", wholesalerBasra);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        As(manager);
+        all = (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.WarehouseDto>>("/warehouses?includeInactive=true"))!;
+        Assert.Equal("Erbil Pharma Wholesale", all.Single(w => w.Code == "MZ-W1").Name);
+        Assert.Equal("inactive", all.Single(w => w.Code == "MZ-W2").Status);
     }
 
     [SkippableFact]

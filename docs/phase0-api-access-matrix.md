@@ -483,11 +483,12 @@ A warehouse worker sees and handles **only the orders of the warehouses they are
 | `POST /warehouse/orders/{id}/handover` | same | `driverId` of a user with the `Driver` role (else 400). `ready` → `handed_over`; 409 in another status | `order.handed_over` |
 | `GET /warehouse/drivers` | `warehouse.work` | Users with the Driver role | — |
 
-Wholesaler orders (step 5.6, migration 0059): a warehouse has a `kind` (`company` default, or `wholesaler`; set on `POST /warehouses`, never changed afterwards). Orders of a `wholesaler` warehouse have no preparation and no driver: `placed` → `dispatched`. The company warehouse flow ignores wholesaler warehouses. New role `WholesalerOfficer` (مسئول مذخر, scope `own`, no phone binding) with permission `wholesaler.work`; `POST /warehouses/{id}/staff` accepts a user with `wholesaler.work` for wholesaler warehouses (and `warehouse.work` for company ones).
+Wholesaler warehouses follow the customer list (step 5.111, migration 0091): a customer of type Wholesaler gets/keeps a `wholesaler` warehouse by trigger (code `MZ-<customer code>`, city from his place); `GET /warehouses/for-order?customerId=` offers a customer who has a city only the wholesalers of that city. Wholesaler orders (step 5.6, migration 0059): a warehouse has a `kind` (`company` default, or `wholesaler`; set on `POST /warehouses`, never changed afterwards). Orders of a `wholesaler` warehouse have no preparation and no driver: `placed` → `dispatched`. The company warehouse flow ignores wholesaler warehouses. New role `WholesalerOfficer` (مسئول مذخر, scope `own`, no phone binding) with permission `wholesaler.work`; `POST /warehouses/{id}/staff` accepts a user with `wholesaler.work` for wholesaler warehouses (and `warehouse.work` for company ones).
 
 | Endpoint | Permission / scope | Notes | Audit |
 |---|---|---|---|
-| `GET /wholesaler/warehouses` | `wholesaler.work`; own wholesalers | `[{id, code, name, openOrders}]` | — |
+| `GET /wholesaler/warehouses` | `wholesaler.work`; own wholesalers (step 5.111: also wholesalers that have no staff list yet) | `[{id, code, name, openOrders, phone, address}]` | — |
+| `GET /wholesaler/products` | `wholesaler.work` (step 5.111) | Active medicines without prices: `[{code, name, unit, scientificName, manufacturer}]`, for the list the officer sends to a wholesaler | — |
 | `GET /wholesaler/orders?warehouseId=&status=&limit=` | same | Newest first; without `status` the open ones (`placed`); `status=dispatched` for the sent ones; lines with product, quantity, price, plus customer name, address, phone | — |
 | `POST /wholesaler/orders/{orderId}/dispatch` | same | Body `{note?}`; `placed` → `dispatched`; 409 in another status; 404 for an order of another wholesaler | `order.dispatched` |
 

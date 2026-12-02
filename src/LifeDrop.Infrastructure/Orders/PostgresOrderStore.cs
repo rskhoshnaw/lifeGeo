@@ -141,7 +141,43 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         return OrderResult.Success;
     }
 
-    public async Task<bool> WarehouseAllowedForOrderAsync(TenantId tenantId, Guid userId, Guid warehouseId, Guid? cityWarehouse, bool anyWarehouse, CancellationToken cancellationToken)
+    // The place of kind city at or above the customer's place (null when he has none).
+    private const string CustomerCity = """
+        (WITH RECURSIVE up AS (
+            SELECT p.id, p.parent_id, p.kind FROM customers cc JOIN places p ON p.tenant_id = cc.tenant_id AND p.id = cc.place_id WHERE cc.tenant_id = @tenant AND cc.id = @customer
+            UNION ALL
+            SELECT p.id, p.parent_id, p.kind FROM places p JOIN up ON p.tenant_id = @tenant AND p.id = up.parent_id)
+         SELECT id FROM up WHERE kind = 'city' LIMIT 1)
+        """;
+
+    public async Task<IReadOnlyList<WarehouseDto>?> ListWholesalersOfCustomerCityAsync(TenantId tenantId, Guid customerId, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginAsync(connection, tenantId, null, cancellationToken);
+        await using var command = new NpgsqlCommand($"""
+            SELECT {CustomerCity}, w.id, w.code, w.name, w.status, w.kind, w.city_id, pl.name, w.address, w.phone, w.customer_id, c.name
+            FROM (SELECT 1) one
+            LEFT JOIN warehouses w ON w.tenant_id = @tenant AND w.status = 'active' AND w.kind = 'wholesaler' AND w.city_id = {CustomerCity}
+            LEFT JOIN places pl ON pl.tenant_id = w.tenant_id AND pl.id = w.city_id
+            LEFT JOIN customers c ON c.tenant_id = w.tenant_id AND c.id = w.customer_id
+            ORDER BY w.code COLLATE "C"
+            """, connection, transaction);
+        command.Parameters.AddWithValue("tenant", tenantId.Value);
+        command.Parameters.AddWithValue("customer", customerId);
+        var items = new List<WarehouseDto>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            if (reader.IsDBNull(0)) return null;
+            if (reader.IsDBNull(1)) continue;
+            items.Add(new WarehouseDto(reader.GetGuid(1), reader.GetString(2), reader.GetString(3), reader.GetString(4), reader.GetString(5),
+                reader.IsDBNull(6) ? null : reader.GetGuid(6), reader.IsDBNull(7) ? null : reader.GetString(7), reader.IsDBNull(8) ? null : reader.GetString(8), reader.IsDBNull(9) ? null : reader.GetString(9),
+                reader.IsDBNull(10) ? null : reader.GetGuid(10), reader.IsDBNull(11) ? null : reader.GetString(11)));
+        }
+        return items;
+    }
+
+    public async Task<bool> WarehouseAllowedForOrderAsync(TenantId tenantId, Guid userId, Guid warehouseId, Guid? cityWarehouse, bool anyWarehouse, Guid? customerId, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await BeginAsync(connection, tenantId, null, cancellationToken);
@@ -150,12 +186,13 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
             SELECT NOT EXISTS (SELECT 1 FROM warehouses w WHERE w.tenant_id = @tenant AND w.id = @warehouse)
                 OR EXISTS (SELECT 1 FROM warehouses w WHERE w.tenant_id = @tenant AND w.id = @warehouse AND (
                     (w.kind = 'company' AND (@any OR w.id = @cityWarehouse OR (@cityWarehouse IS NULL AND {AllowedCities})))
-                    OR (w.kind <> 'company' AND {AllowedCities})))
+                    OR (w.kind <> 'company' AND ({AllowedCities} OR (@customer::uuid IS NOT NULL AND w.status = 'active' AND w.city_id IS NOT NULL AND w.city_id = {CustomerCity})))))
             """, connection, transaction);
         command.Parameters.AddWithValue("tenant", tenantId.Value);
         command.Parameters.AddWithValue("user", userId);
         command.Parameters.AddWithValue("warehouse", warehouseId);
         command.Parameters.AddWithValue("any", anyWarehouse);
+        command.Parameters.Add(new NpgsqlParameter("customer", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)customerId ?? DBNull.Value });
         command.Parameters.Add(new NpgsqlParameter("cityWarehouse", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)cityWarehouse ?? DBNull.Value });
         return (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
     }

@@ -469,6 +469,16 @@ export interface Wholesaler {
   code: string
   name: string
   openOrders: number
+  phone?: string | null
+  address?: string | null
+}
+// A medicine in the list the wholesaler officer sends to a wholesaler (no prices).
+export interface WholesalerProduct {
+  code: string
+  name: string
+  unit: string
+  scientificName: string | null
+  manufacturer: string | null
 }
 export interface WholesalerOrder {
   id: string
@@ -1713,6 +1723,7 @@ export class AdminApi {
   wholesalers = () => this.get<Wholesaler[]>('/wholesaler/warehouses')
   wholesalerOrders = (warehouseId: string, status: string) =>
     this.get<WholesalerOrder[]>(`/wholesaler/orders?limit=200${warehouseId ? `&warehouseId=${warehouseId}` : ''}${status ? `&status=${status}` : ''}`)
+  wholesalerProducts = () => this.get<WholesalerProduct[]>('/wholesaler/products')
   dispatchOrder = (id: string, note: string | null = null) => this.post(`/wholesaler/orders/${id}/dispatch`, { note })
   createVisit = (visit: NewVisit) => this.post('/visits', visit)
   reassignVisit = (id: string, assignedUserId: string) => this.send('PUT', `/visits/${id}/assignee`, { assignedUserId })

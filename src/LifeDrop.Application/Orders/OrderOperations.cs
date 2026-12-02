@@ -131,7 +131,9 @@ public interface IOrderStore
     Task<OrderResult> ReplaceWarehouseCitiesAsync(TenantId tenantId, UserId actorId, Guid warehouseId, IReadOnlyList<Guid> cityIds, CancellationToken cancellationToken) => throw new NotSupportedException();
     // A warehouse that does not exist is answered later (NotFound). A wholesaler: the cities of the person (5.59). A company warehouse: any with anyWarehouse; else only the one of the customer's city
     // (cityWarehouse), and when the city has none the cities of the person as before.
-    Task<bool> WarehouseAllowedForOrderAsync(TenantId tenantId, Guid userId, Guid warehouseId, Guid? cityWarehouse, bool anyWarehouse, CancellationToken cancellationToken) => Task.FromResult(true);
+    Task<bool> WarehouseAllowedForOrderAsync(TenantId tenantId, Guid userId, Guid warehouseId, Guid? cityWarehouse, bool anyWarehouse, Guid? customerId, CancellationToken cancellationToken) => Task.FromResult(true);
+    // Plan step 5.111: the active wholesalers in the city of the customer; null when the customer has no city (then the caller's cities decide as before).
+    Task<IReadOnlyList<WarehouseDto>?> ListWholesalersOfCustomerCityAsync(TenantId tenantId, Guid customerId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<WarehouseDto>?>(null);
     Task<OrderResult> CheckWholesalerCustomerAsync(TenantId tenantId, Guid customerId, Guid? exceptWarehouse, CancellationToken cancellationToken) => Task.FromResult(OrderResult.Success);
     // The stock of all active company warehouses (onlyStaffOf empty), or of the warehouses that user works in, for every active product. Ordered by warehouse code, then product code.
     Task<IReadOnlyList<WarehouseStockDto>> ListStockAsync(TenantId tenantId, Guid? onlyStaffOf, CancellationToken cancellationToken);
@@ -213,7 +215,9 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
         if (any) company = (await store.ListWarehousesAsync(tenantId, false, cancellationToken)).Where(w => w.Kind == "company");
         else if (cityWarehouse is { } only) company = (await store.ListWarehousesAsync(tenantId, false, cancellationToken)).Where(w => w.Kind == "company" && w.Id == only);
         var list = company.Select(w => w with { IsDefault = w.Id == cityWarehouse }).OrderByDescending(w => w.IsDefault).ToList();
-        list.AddRange(ofUser.Where(w => w.Kind != "company"));
+        // Plan step 5.111: a customer orders from the wholesalers of his own city; without a city the wholesalers of the caller's cities are offered as before.
+        var ofCity = customerId is { } cid && cid != Guid.Empty ? await store.ListWholesalersOfCustomerCityAsync(tenantId, cid, cancellationToken) : null;
+        list.AddRange(ofCity ?? ofUser.Where(w => w.Kind != "company").ToList());
         return (OrderResult.Success, list);
     }
 
@@ -362,7 +366,7 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
         // No warehouse in the request and none serves the customer's city (or he has no city): a clear answer, not "bad data" - a phone that kept the order without internet shows it and the order can be sent again once the city has one.
         if (warehouseId is null) return (OrderResult.NoCityWarehouse, null);
         var anyWarehouse = await permissions.HasPermissionAsync(tenantId, actorId, PermissionKeys.OrdersAnyWarehouse, cancellationToken);
-        if (!await store.WarehouseAllowedForOrderAsync(tenantId, actorId.Value, warehouseId.Value, cityWarehouse, anyWarehouse, cancellationToken)) return (OrderResult.WarehouseNotAllowed, null);
+        if (!await store.WarehouseAllowedForOrderAsync(tenantId, actorId.Value, warehouseId.Value, cityWarehouse, anyWarehouse, customer.Id, cancellationToken)) return (OrderResult.WarehouseNotAllowed, null);
 
         // A visit is linked only when it is of this customer and of the caller (or a manager's scope), and it is not cancelled or failed.
         var visitIdToUse = request.VisitId;

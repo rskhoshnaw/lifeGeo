@@ -6,7 +6,7 @@ namespace LifeDrop.Application.Orders;
 // Orders sent from a wholesaler ("mudhakhar", plan step 5.6, owner request 2026-10-26). We give the medicine to the wholesaler and it takes it to the pharmacy with its own car, so the
 // order has no preparation and no driver. The wholesaler officer (a member of our staff, permission wholesaler.work) sees the orders of the wholesalers they work with
 // (warehouse_staff, as for the warehouse), tells the wholesaler to send one and marks it "dispatched", and prints the list as a PDF.
-public sealed record WholesalerDto(Guid Id, string Code, string Name, int OpenOrders);
+public sealed record WholesalerDto(Guid Id, string Code, string Name, int OpenOrders, string? Phone = null, string? Address = null);
 
 public sealed record WholesalerLineDto(string ProductCode, string ProductName, string Unit, decimal Quantity, decimal UnitPrice, decimal LineTotal);
 
@@ -17,6 +17,9 @@ public sealed record WholesalerOrderDto(Guid Id, string Number, DateTimeOffset C
 
 public sealed record DispatchRequest(string? Note);
 
+// Plan step 5.111: the list of medicines the wholesaler officer sends to a wholesaler: no prices, the wholesalers have their own.
+public sealed record WholesalerProductDto(string Code, string Name, string Unit, string? ScientificName, string? Manufacturer);
+
 public interface IWholesalerStore
 {
     // The active wholesaler warehouses the actor works in, with the number of their orders that wait ("placed").
@@ -25,6 +28,8 @@ public interface IWholesalerStore
     Task<IReadOnlyList<WholesalerOrderDto>> ListOrdersAsync(TenantId tenantId, UserId actorId, Guid? warehouseId, string status, int limit, CancellationToken cancellationToken);
     // placed -> dispatched. NotFound: not an order of a wholesaler the actor works in. Conflict: not "placed" any more. One history row and one audit row (order.dispatched).
     Task<OrderResult> DispatchAsync(TenantId tenantId, UserId actorId, Guid orderId, string? note, CancellationToken cancellationToken);
+    // The active products (by manufacturer, then name), without prices.
+    Task<IReadOnlyList<WholesalerProductDto>> ListProductsAsync(TenantId tenantId, UserId actorId, CancellationToken cancellationToken) => throw new NotSupportedException();
 }
 
 public sealed class WholesalerOrders(IWholesalerStore store, IPermissionStore permissions)
@@ -50,6 +55,11 @@ public sealed class WholesalerOrders(IWholesalerStore store, IPermissionStore pe
         if (take is < 1 or > MaxLimit || warehouseId == Guid.Empty || wanted is not ("placed" or "dispatched" or "cancelled")) return (OrderResult.InvalidData, Array.Empty<WholesalerOrderDto>());
         return (OrderResult.Success, await store.ListOrdersAsync(tenantId, actorId, warehouseId, wanted, take, cancellationToken));
     }
+
+    public async Task<(OrderResult Result, IReadOnlyList<WholesalerProductDto> Items)> ListProductsAsync(TenantId tenantId, UserId actorId, CancellationToken cancellationToken) =>
+        await AllowedAsync(tenantId, actorId, cancellationToken)
+            ? (OrderResult.Success, await store.ListProductsAsync(tenantId, actorId, cancellationToken))
+            : (OrderResult.Forbidden, Array.Empty<WholesalerProductDto>());
 
     public async Task<OrderResult> DispatchAsync(TenantId tenantId, UserId actorId, Guid orderId, DispatchRequest? request, CancellationToken cancellationToken)
     {
