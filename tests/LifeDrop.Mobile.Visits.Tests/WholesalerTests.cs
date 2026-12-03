@@ -76,4 +76,24 @@ public class WholesalerTests
         Assert.Equal($"/wholesaler/orders/{oid}/dispatch", step.Last!.RequestUri!.AbsolutePath);
         Assert.Equal(HttpMethod.Post, step.Last.Method);
     }
+
+    // Step 5.111: the sheets for a wholesaler carry no prices.
+    [Fact]
+    public void TheSheetsHaveNoPricesAndTheLinkUsesTheIraqiNumber()
+    {
+        var orders = new[] { Order("Shifa, Erbil") };
+        var csv = WholesalerSheet.OrdersCsv(orders);
+        Assert.Contains("Paracetamol", csv);
+        Assert.Contains("\"Shifa, Erbil\"", csv);
+        Assert.DoesNotContain("15000", csv);
+        Assert.DoesNotContain("15000", WholesalerSheet.OrdersText("T", orders));
+        Assert.DoesNotContain("15000", WholesalerReport.BuildHtml(orders, H, false, includePrice: false));
+        Assert.DoesNotContain("<th>Price</th>", WholesalerReport.BuildHtml(orders, H, false, includePrice: false));
+        Assert.Contains("P1", WholesalerSheet.ProductsCsv([new WholesalerProductItem("P1", "Para", "box", null, "Acme")]));
+        Assert.Equal(("https://wa.me/9647501112233?text=hello", false), WholesalerSheet.WhatsAppUrl("0750 111 2233", "hello", "T", "file")!.Value);
+        var big = WholesalerSheet.WhatsAppUrl("0750 111 2233", new string('x', WholesalerSheet.MaxLinkText + 1), "T", "file")!.Value;
+        Assert.True(big.Short);
+        Assert.Equal("https://wa.me/9647501112233?text=T%0Afile", big.Url);
+        Assert.Null(WholesalerSheet.WhatsAppUrl(null, "hello", "T", "file"));
+    }
 }
