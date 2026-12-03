@@ -101,8 +101,8 @@ public sealed class WholesalerOrdersPage : ContentPage
         Render();
     }
 
-    private string Title => Texts.Get(_showProducts ? "app.wholesaler.messageProducts" : "app.wholesaler.messageOrders", ("name", Chosen?.Name ?? ""));
-    private string FileText => _showProducts ? WholesalerSheet.ProductsText(Title, _products) : WholesalerSheet.OrdersText(Title, _orders);
+    private string MessageTitle => Texts.Get(_showProducts ? "app.wholesaler.messageProducts" : "app.wholesaler.messageOrders", ("name", Chosen?.Name ?? ""));
+    private string FileText => _showProducts ? WholesalerSheet.ProductsText(MessageTitle, _products) : WholesalerSheet.OrdersText(MessageTitle, _orders);
     private string Csv => _showProducts ? WholesalerSheet.ProductsCsv(_products) : WholesalerSheet.OrdersCsv(_orders);
 
     // The Excel file (CSV) goes to the phone's share sheet: WhatsApp, e-mail, Drive...
@@ -112,7 +112,7 @@ public sealed class WholesalerOrdersPage : ContentPage
         {
             var path = Path.Combine(FileSystem.CacheDirectory, (_showProducts ? "medicines-" : "orders-") + DateTime.Now.ToString("yyyyMMdd-HHmm") + ".csv");
             await File.WriteAllTextAsync(path, Csv, new System.Text.UTF8Encoding(false));
-            await Share.Default.RequestAsync(new ShareFileRequest { Title = Title, File = new ShareFile(path, "text/csv") });
+            await Share.Default.RequestAsync(new ShareFileRequest { Title = MessageTitle, File = new ShareFile(path, "text/csv") });
         }
         catch (Exception) { Show(VisitLifecycle.Describe(VisitActionResult.ServerError)); }
     }
@@ -121,7 +121,7 @@ public sealed class WholesalerOrdersPage : ContentPage
     private async Task SendWhatsAppAsync()
     {
         if (Chosen is not { } wholesaler) return;
-        if (WholesalerSheet.WhatsAppUrl(wholesaler.Phone, FileText, Title, Texts.Get("app.wholesaler.fileAttached")) is not { } link)
+        if (WholesalerSheet.WhatsAppUrl(wholesaler.Phone, FileText, MessageTitle, Texts.Get("app.wholesaler.fileAttached")) is not { } link)
         {
             Show(Texts.Get("app.wholesaler.noPhone"));
             return;
@@ -174,7 +174,7 @@ public sealed class WholesalerOrdersPage : ContentPage
     private string ProductsHtml()
     {
         var rows = string.Concat(_products.Select(p => $"<tr><td>{System.Net.WebUtility.HtmlEncode(p.Code)}</td><td>{System.Net.WebUtility.HtmlEncode(p.Name)}</td><td>{System.Net.WebUtility.HtmlEncode(UnitText.Label(p.Unit))}</td><td>{System.Net.WebUtility.HtmlEncode(p.Manufacturer ?? "")}</td></tr>"));
-        return $"<!DOCTYPE html><html dir=\"{(AppLanguage.Direction == FlowDirection.RightToLeft ? "rtl" : "ltr")}\"><head><meta charset=\"utf-8\"><style>body{{font-family:sans-serif;font-size:12px}}table{{width:100%;border-collapse:collapse}}th,td{{border:1px solid #888;padding:4px;text-align:start}}</style></head><body><h2>{System.Net.WebUtility.HtmlEncode(Title)}</h2><table>{rows}</table></body></html>";
+        return $"<!DOCTYPE html><html dir=\"{(AppLanguage.Direction == FlowDirection.RightToLeft ? "rtl" : "ltr")}\"><head><meta charset=\"utf-8\"><style>body{{font-family:sans-serif;font-size:12px}}table{{width:100%;border-collapse:collapse}}th,td{{border:1px solid #888;padding:4px;text-align:start}}</style></head><body><h2>{System.Net.WebUtility.HtmlEncode(MessageTitle)}</h2><table>{rows}</table></body></html>";
     }
 
     private async Task<(VisitActionResult Result, T Data)> CallAsync<T>(Func<CancellationToken, Task<(VisitActionResult, T)>> call, T empty)
