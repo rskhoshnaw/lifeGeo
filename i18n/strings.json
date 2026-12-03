@@ -9217,7 +9217,7 @@
  },
  "web.tab.wholesaler": {
   "en": "Wholesaler orders",
-  "ckb": "داواکاری مەزەخەکان",
+  "ckb": "داواکاری مذخرەکان",
   "ar": "طلبات المذاخر",
   "fa": "سفارش‌های مذخر"
  },
@@ -9241,25 +9241,25 @@
  },
  "web.orders.kind.wholesaler": {
   "en": "Wholesaler",
-  "ckb": "مەزەخە (کۆگای دەرمان)",
+  "ckb": "مذخر (کۆگای دەرمان)",
   "ar": "مذخر",
   "fa": "مذخر"
  },
  "web.wholesaler.title": {
   "en": "Wholesaler orders",
-  "ckb": "داواکاری مەزەخەکان",
+  "ckb": "داواکاری مذخرەکان",
   "ar": "طلبات المذاخر",
   "fa": "سفارش‌های مذخر"
  },
  "web.wholesaler.choose": {
   "en": "Choose the wholesaler",
-  "ckb": "مەزەخە هەڵبژێرە",
+  "ckb": "مذخر هەڵبژێرە",
   "ar": "اختر المذخر",
   "fa": "مذخر را انتخاب کنید"
  },
  "web.wholesaler.all": {
   "en": "All my wholesalers",
-  "ckb": "هەموو مەزەخەکانم",
+  "ckb": "هەموو مذخرەکانم",
   "ar": "كل مذاخري",
   "fa": "همهٔ مذخرهای من"
  },
@@ -9277,7 +9277,7 @@
  },
  "web.wholesaler.none": {
   "en": "No orders for your wholesalers.",
-  "ckb": "هیچ داواکارییەک بۆ مەزەخەکانت نییە.",
+  "ckb": "هیچ داواکارییەک بۆ مذخرەکانت نییە.",
   "ar": "لا توجد طلبات لمذاخرك.",
   "fa": "سفارشی برای مذخرهای شما نیست."
  },
@@ -9313,31 +9313,31 @@
  },
  "app.history.order.dispatched": {
   "en": "Sent by the wholesaler",
-  "ckb": "لە مەزەخەوە نێردرا",
+  "ckb": "لە مذخرەوە نێردرا",
   "ar": "أُرسل من المذخر",
   "fa": "از مذخر ارسال شد"
  },
  "app.home.wholesaler": {
   "en": "Wholesaler orders",
-  "ckb": "داواکاری مەزەخەکان",
+  "ckb": "داواکاری مذخرەکان",
   "ar": "طلبات المذاخر",
   "fa": "سفارش‌های مذخر"
  },
  "app.wholesaler.title": {
   "en": "Wholesaler orders",
-  "ckb": "داواکاری مەزەخەکان",
+  "ckb": "داواکاری مذخرەکان",
   "ar": "طلبات المذاخر",
   "fa": "سفارش‌های مذخر"
  },
  "app.wholesaler.all": {
   "en": "All my wholesalers",
-  "ckb": "هەموو مەزەخەکانم",
+  "ckb": "هەموو مذخرەکانم",
   "ar": "كل مذاخري",
   "fa": "همهٔ مذخرهای من"
  },
  "app.wholesaler.none": {
   "en": "No open orders for your wholesalers.",
-  "ckb": "هیچ داواکارییەکی کراوە بۆ مەزەخەکانت نییە.",
+  "ckb": "هیچ داواکارییەکی کراوە بۆ مذخرەکانت نییە.",
   "ar": "لا توجد طلبات مفتوحة لمذاخرك.",
   "fa": "سفارش بازی برای مذخرهای شما نیست."
  },
@@ -11917,7 +11917,7 @@
  },
  "web.orders.wholesalerCustomer": {
   "en": "Wholesaler (customer)",
-  "ckb": "مەزەخە (کڕیار)",
+  "ckb": "مذخر (کڕیار)",
   "ar": "مذخر (العميل)",
   "fa": "مذخر (مشتری)"
  },
@@ -11941,13 +11941,13 @@
  },
  "app.order.wholesaler": {
   "en": "wholesaler",
-  "ckb": "مەزەخە",
+  "ckb": "مذخر",
   "ar": "مذخر",
   "fa": "مذخر"
  },
  "web.orders.linkCustomer": {
   "en": "Link {name} to a wholesaler customer",
-  "ckb": "بەستنەوەی {name} بە کڕیاری مەزەخە",
+  "ckb": "بەستنەوەی {name} بە کڕیاری مذخر",
   "ar": "ربط {name} بعميل مذخر",
   "fa": "اتصال {name} به مشتری مذخر"
  },
