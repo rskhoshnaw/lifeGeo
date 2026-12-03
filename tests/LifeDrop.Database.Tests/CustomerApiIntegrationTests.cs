@@ -191,7 +191,8 @@ public class CustomerApiIntegrationTests
                 var m89 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0089_central_warehouse.sql"));
                 var m90 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0090_order_finalize.sql"));
                 var m91 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0091_wholesaler_warehouses_follow_customers.sql"));
-                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91;
+                var m92 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0092_visit_form_note.sql"));
+                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92;
             }
 
             await using (var cmd = new NpgsqlCommand(migrations, migrationConnection))
@@ -7278,6 +7279,61 @@ public class CustomerApiIntegrationTests
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"/reports/visit-impact?from={today.AddDays(-5):yyyy-MM-dd}&to={today:yyyy-MM-dd}")).StatusCode);
     }
 
+    // Plan step 5.114: how many times each customer was visited, for the readers and filters of the KPI report.
+    [SkippableFact]
+    public async Task Reports_VisitCountsPerCustomerWithTheLastVisit()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), manager = Guid.NewGuid(), repA = Guid.NewGuid(), repB = Guid.NewGuid(), driver = Guid.NewGuid();
+        var c = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).ToArray();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id, email) VALUES (@m, @t1, 'manager@t1'), (@a, @t1, 'a@t1'), (@b, @t1, 'b@t1'), (@dr, @t1, 'driver@t1');
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @a, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @b, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @dr, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, approval_status) VALUES
+                    (@c0, @t1, 'Pharmacy', 'C0', 'visited three times', 'no_location', @a, 'approved'),
+                    (@c1, @t1, 'Doctor', 'C1', 'visited once, failed once', 'no_location', @a, 'approved'),
+                    (@c2, @t1, 'Pharmacy', 'C2', 'never visited in the range', 'no_location', @a, 'approved');
+                INSERT INTO visits (id, tenant_id, user_id, customer_id, status, schedule_date) VALUES
+                    (gen_random_uuid(), @t1, @a, @c0, 'Completed', '2026-09-10'), (gen_random_uuid(), @t1, @a, @c0, 'Completed', '2026-09-20'),
+                    (gen_random_uuid(), @t1, @b, @c0, 'Completed', '2026-09-25'), (gen_random_uuid(), @t1, @a, @c0, 'Cancelled', '2026-09-26'),
+                    (gen_random_uuid(), @t1, @a, @c1, 'Completed', '2026-09-12'), (gen_random_uuid(), @t1, @a, @c1, 'Failed', '2026-09-30'),
+                    (gen_random_uuid(), @t1, @a, @c2, 'Completed', '2026-07-01');", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("a", repA), ("b", repB), ("dr", driver) }) cmd.Parameters.AddWithValue(name, value);
+            for (var i = 0; i < 3; i++) cmd.Parameters.AddWithValue("c" + i, c[i]);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        async Task<LifeDrop.Application.Reports.VisitCountsDto> Get(string extra = "") => (await client.GetFromJsonAsync<LifeDrop.Application.Reports.VisitCountsDto>($"/reports/visit-counts?from=2026-09-01&to=2026-09-30{extra}"))!;
+        static string Line(LifeDrop.Application.Reports.VisitCountRow r) => $"{r.Code}:{r.Completed}/{r.Failed}/{r.Visitors}/{r.LastVisit:yyyy-MM-dd}";
+
+        As(manager);
+        var all = await Get();
+        // Most visited first; cancelled visits do not count; C2 was visited before the range
+        Assert.Equal(new[] { "C0:3/0/2/2026-09-25", "C1:1/1/1/2026-09-12" }, all.Rows.Select(Line).ToArray());
+        Assert.Equal((2, 4, 1, false), (all.Customers, all.Completed, all.Failed, all.Truncated));
+        Assert.Equal(new[] { "C0" }, (await Get("&customerType=Pharmacy")).Rows.Select(r => r.Code).ToArray());
+        // The range is checked, and who may not read reports is refused
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/reports/visit-counts?from=2026-09-30&to=2026-09-01")).StatusCode);
+        As(driver);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/reports/visit-counts?from=2026-09-01&to=2026-09-30")).StatusCode);
+    }
+
     // Plan step 5.102: the central warehouse officer works in EVERY company warehouse (orders, stock, hand-over), the keeper of a city only in his own; wholesaler orders stay out of the warehouse flow;
     // the list of drivers says which warehouses each one is staff of.
     [SkippableFact]
@@ -9114,17 +9170,19 @@ public class CustomerApiIntegrationTests
         await AssertProblemAsync(await client.GetAsync($"/visits/{vDoctor}/report/details"), HttpStatusCode.NotFound, "NOT_FOUND");   // nothing saved yet
         Assert.Equal(HttpStatusCode.NoContent, (await Put(vDoctor, new
         {
-            Purpose = "product_intro", PersonMet = " Dr. Karwan ", PersonRole = "Cardiologist", Needs = "  samples of P1 ", ProductIds = new[] { p2, p1 }, Specialty = "Cardiology", DailyPatients = 40
+            Purpose = "product_intro", PersonMet = " Dr. Karwan ", PersonRole = "Cardiologist", Needs = "  samples of P1 ", ProductIds = new[] { p2, p1 }, Specialty = "Cardiology", DailyPatients = 40, Note = "  call again next week "
         })).StatusCode);
         var saved = (await Get(vDoctor))!;
         Assert.Equal(("doctor", "product_intro", "Dr. Karwan", "samples of P1", "Cardiology", 40), (saved.VisitType, saved.Purpose, saved.PersonMet, saved.Needs, saved.Specialty, saved.DailyPatients));
         Assert.Equal(new[] { "P1", "P2" }, saved.Products.Select(p => p.Code).ToArray());
         Assert.Null(saved.MonthlySales);
+        Assert.Equal("call again next week", saved.Note);   // the free note of step 5.114, trimmed
 
         // A second save replaces everything
         Assert.Equal(HttpStatusCode.NoContent, (await Put(vDoctor, new { Purpose = "complaint" })).StatusCode);
         var replaced = (await Get(vDoctor))!;
         Assert.Equal(("complaint", null, null, 0), (replaced.Purpose, replaced.PersonMet, replaced.Specialty, replaced.Products.Count));
+        Assert.Null(replaced.Note);
 
         // Pharmacy and wholesaler forms, with the currency that goes with the amount
         Assert.Equal(HttpStatusCode.NoContent, (await Put(vPharmacy, new { Purpose = "order_follow_up", MonthlySales = 1500000m, Currency = "IQD", Competitors = "Pharma X, Pharma Y" })).StatusCode);
@@ -9154,7 +9212,8 @@ public class CustomerApiIntegrationTests
             (vDoctor, new { Purpose = "product_intro", ProductIds = new[] { p1, p1 } }),
             (vDoctor, new { Purpose = "product_intro", ProductIds = new[] { Guid.NewGuid() } }),
             (vDoctor, new { Purpose = "product_intro", Needs = new string('x', 1001) }),
-            (vDoctor, new { Purpose = "product_intro", PersonMet = new string('x', 101) })
+            (vDoctor, new { Purpose = "product_intro", PersonMet = new string('x', 101) }),
+            (vDoctor, new { Purpose = "product_intro", Note = new string('x', 1001) })
         })
             await AssertProblemAsync(await Put(visit, bad), HttpStatusCode.BadRequest, "INVALID_DATA");
         Assert.Equal("complaint", (await Get(vDoctor))!.Purpose);   // nothing refused changed it

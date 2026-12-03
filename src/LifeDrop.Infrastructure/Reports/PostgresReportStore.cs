@@ -61,6 +61,30 @@ public sealed class PostgresReportStore(NpgsqlDataSource dataSource) : IReportSt
         return result;
     }
 
+    public async Task<IReadOnlyList<VisitCountRow>> VisitCountsAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, KpiFilter filter, int limit, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginAsync(connection, tenantId, cancellationToken);
+        await using var command = new NpgsqlCommand("""
+            SELECT c.id, c.code, c.name, c.type, count(*) FILTER (WHERE v.status = 'Completed')::int, count(*) FILTER (WHERE v.status = 'Failed')::int,
+                   count(DISTINCT v.user_id)::int, max(v.schedule_date) FILTER (WHERE v.status = 'Completed')
+            FROM visits v JOIN customers c ON c.tenant_id = v.tenant_id AND c.id = v.customer_id
+            WHERE v.tenant_id = @tenant AND v.user_id = ANY(@users) AND v.status IN ('Completed', 'Failed') AND v.schedule_date BETWEEN @from AND @to
+              AND (@ctype::text IS NULL OR c.type = @ctype)
+            GROUP BY c.id, c.code, c.name, c.type
+            ORDER BY 5 DESC, 6 DESC, c.name COLLATE "C", c.id
+            LIMIT @limit
+            """, connection, transaction);
+        AddFilter(command, tenantId, filter, userIds.ToArray());
+        command.Parameters.AddWithValue("limit", limit);
+        var rows = new List<VisitCountRow>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            rows.Add(new VisitCountRow(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetInt32(4), reader.GetInt32(5), reader.GetInt32(6),
+                reader.IsDBNull(7) ? null : DateOnly.FromDateTime(reader.GetDateTime(7))));
+        return rows;
+    }
+
     public async Task<IReadOnlyList<NewCustomerCell>> NewCustomersAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, DateOnly fromMonth, DateOnly toMonth, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);

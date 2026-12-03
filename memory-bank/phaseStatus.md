@@ -278,3 +278,4 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 - 2026-12-03 texts: every remaining ckb 'مەزەخە' is now 'مذخر' (owner's term). Texts only.
 - 2026-12-03 5.113: wholesaler tools in the app (medicine list, print without prices, Excel via share sheet, WhatsApp wa.me). Needs new iOS/Android builds. Mobile.Visits tests 558.
 - 2026-12-03 iOS TestFlight group step: the API token is renewed every 10 minutes (it expired during the 30-minute wait: HTTP 401). Build 5441 still showed NOT_FOUND_YET for the whole wait: Apple processing was slow or the build is not yet visible; check App Store Connect.
+- 2026-12-03 5.114: report GET /reports/visit-counts (visits per customer) in the panel reports page + Excel; free Note on the visit form (migration 0092, app + panel). DB tests 146. Needs update.sh and new app builds.

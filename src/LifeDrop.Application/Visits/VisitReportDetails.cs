@@ -12,12 +12,12 @@ namespace LifeDrop.Application.Visits;
 // visit's type only (doctor: specialty, daily patients; pharmacy: monthly sales, competitors; wholesaler: monthly volume, payment terms).
 // Purpose: product_intro | order_follow_up | collection | complaint | other. Currency (IQD | USD) goes with monthly sales or volume.
 public sealed record SaveVisitDetailsRequest(string? Purpose, string? PersonMet, string? PersonRole, string? Needs, IReadOnlyList<Guid>? ProductIds, string? Specialty, int? DailyPatients,
-    decimal? MonthlySales, string? Competitors, decimal? MonthlyVolume, string? PaymentTerms, string? Currency);
+    decimal? MonthlySales, string? Competitors, decimal? MonthlyVolume, string? PaymentTerms, string? Currency, string? Note = null);
 
 public sealed record DetailsProductDto(Guid Id, string Code, string Name);
 public sealed record VisitDetailsDto(Guid VisitId, string VisitType, string Purpose, string? PersonMet, string? PersonRole, string? Needs, IReadOnlyList<DetailsProductDto> Products,
     string? Specialty, int? DailyPatients, decimal? MonthlySales, string? Competitors, decimal? MonthlyVolume, string? PaymentTerms, string? Currency, DateTimeOffset SubmittedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt, string? Note = null);
 
 public interface IVisitDetailsStore
 {
@@ -71,7 +71,8 @@ public sealed class VisitReportDetails(IVisitStore visits, IVisitDetailsStore st
         var specialty = Text(r.Specialty, 100, out var l4);
         var competitors = Text(r.Competitors, 500, out var l5);
         var terms = Text(r.PaymentTerms, 500, out var l6);
-        if (l1 || l2 || l3 || l4 || l5 || l6) return null;
+        var note = Text(r.Note, 1000, out var l7);
+        if (l1 || l2 || l3 || l4 || l5 || l6 || l7) return null;
         var products = (r.ProductIds ?? Array.Empty<Guid>()).ToList();
         if (products.Count > 50 || products.Any(p => p == Guid.Empty) || products.Distinct().Count() != products.Count) return null;
 
@@ -85,6 +86,6 @@ public sealed class VisitReportDetails(IVisitStore visits, IVisitDetailsStore st
         var hasAmount = r.MonthlySales is not null || r.MonthlyVolume is not null;
         if (hasAmount != (r.Currency is not null) || (r.Currency is not null && r.Currency is not ("IQD" or "USD"))) return null;
 
-        return r with { PersonMet = person, PersonRole = role, Needs = needs, Specialty = specialty, Competitors = competitors, PaymentTerms = terms, ProductIds = products };
+        return r with { PersonMet = person, PersonRole = role, Needs = needs, Specialty = specialty, Competitors = competitors, PaymentTerms = terms, ProductIds = products, Note = note };
     }
 }

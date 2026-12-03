@@ -725,6 +725,7 @@ export interface VisitDetails {
   competitors: string | null
   monthlyVolume: number | null
   paymentTerms: string | null
+  note?: string | null
   currency: string | null
   updatedAt: string
 }
@@ -869,6 +870,26 @@ export interface VisitImpact {
   days: number
   total: VisitImpactRow
   rows: VisitImpactRow[]
+}
+// How many times each customer was visited (step 5.114). lastVisit = date of the last completed visit.
+export interface VisitCountRow {
+  customerId: string
+  code: string
+  name: string
+  type: string
+  completed: number
+  failed: number
+  visitors: number
+  lastVisit: string | null
+}
+export interface VisitCounts {
+  from: string
+  to: string
+  customers: number
+  completed: number
+  failed: number
+  truncated: boolean
+  rows: VisitCountRow[]
 }
 // The customers each visitor added in a month (step 5.95). userId = 00000000-... is the total of that month. Month = the first day, "2026-10-01".
 export interface NewCustomerRow {
@@ -1743,6 +1764,8 @@ export class AdminApi {
   lapsedCustomers = (days: number) => this.get<LapsedCustomer[]>(`/customers/lapsed?days=${days}`)
   visitImpact = (from: string, to: string, days: number, regionId: string, teamId: string, customerType: string) =>
     this.get<VisitImpact>(`/reports/visit-impact?from=${from}&to=${to}&days=${days}${regionId ? `&regionId=${regionId}` : ''}${teamId ? `&teamId=${teamId}` : ''}${customerType ? `&customerType=${encodeURIComponent(customerType)}` : ''}`)
+  visitCounts = (from: string, to: string, regionId: string, teamId: string, customerType: string) =>
+    this.get<VisitCounts>(`/reports/visit-counts?from=${from}&to=${to}${regionId ? `&regionId=${regionId}` : ''}${teamId ? `&teamId=${teamId}` : ''}${customerType ? `&customerType=${encodeURIComponent(customerType)}` : ''}`)
   newCustomersReport = (from: string, to: string, userId: string, regionId: string, teamId: string) =>
     this.get<NewCustomersReport>(`/reports/new-customers?from=${from}-01&to=${to}-01${userId ? `&userId=${userId}` : ''}${regionId ? `&regionId=${regionId}` : ''}${teamId ? `&teamId=${teamId}` : ''}`)
   shortages = (days: number) => this.get<ShortageSummary>(`/shortages?days=${days}`)
