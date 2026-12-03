@@ -90,6 +90,31 @@ class DistributeTests(unittest.TestCase):
         header, payload, signature = token.split(".")
         self.assertEqual(len(signature), 86)   # 64 raw bytes (r || s) in base64url
 
+    def test_a_long_wait_gets_a_fresh_token(self):
+        # Apple refuses a token older than 20 minutes; the wait for processing can take 30 (the 401 of 2026-12-03).
+        from unittest import mock
+        tokens = iter(["t1", "t2", "t3"])
+        now = [1000.0]
+        api = d.Api(lambda: next(tokens), clock=lambda: now[0])
+        seen = []
+
+        class Response:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self): return b"{}"
+
+        def fake_urlopen(req, timeout=0):
+            seen.append(req.get_header("Authorization"))
+            return Response()
+
+        with mock.patch("urllib.request.urlopen", fake_urlopen):
+            api.request("GET", "/x")
+            now[0] += 500
+            api.request("GET", "/x")
+            now[0] += 200   # 700 s after the first token
+            api.request("GET", "/x")
+        self.assertEqual(seen, ["Bearer t1", "Bearer t1", "Bearer t2"])
+
 
 if __name__ == "__main__":
     unittest.main()
