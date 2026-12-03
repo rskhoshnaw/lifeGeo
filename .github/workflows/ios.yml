@@ -175,6 +175,7 @@ jobs:
         SUBMIT_REVIEW: ${{ vars.TESTFLIGHT_SUBMIT_REVIEW }}
       run: |
         export BUILD=$((1000 + ${{ github.run_number }} * 10 + ${{ github.run_attempt }}))
-        python3 -m pip install --quiet cryptography
-        python3 -m unittest scripts/ci/ios/test_distribute_testflight.py
-        python3 scripts/ci/ios/distribute_testflight.py
+        python3 -m venv "$RUNNER_TEMP/tfenv"   # the macOS python refuses a plain pip install (externally-managed-environment)
+        "$RUNNER_TEMP/tfenv/bin/pip" install --quiet cryptography
+        "$RUNNER_TEMP/tfenv/bin/python" -m unittest scripts/ci/ios/test_distribute_testflight.py
+        "$RUNNER_TEMP/tfenv/bin/python" scripts/ci/ios/distribute_testflight.py
