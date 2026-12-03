@@ -9,6 +9,10 @@ updates:
     ignore:
       - dependency-name: "Microsoft.Maui.*"
         update-types: ["version-update:semver-major"]
+      # 2026-12-03: the iOS builds stopped appearing in TestFlight after these three were bumped (the only package changes between the last build that did and the first that did not).
+      - dependency-name: "Microsoft.Extensions.Http"
+      - dependency-name: "Microsoft.Extensions.Logging.Debug"
+      - dependency-name: "ZXing.Net.MAUI.Controls"
   - package-ecosystem: npm
     directory: /src/LifeDrop.Web
     schedule: { interval: weekly }

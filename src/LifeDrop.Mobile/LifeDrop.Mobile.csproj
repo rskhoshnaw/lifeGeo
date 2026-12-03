@@ -9,7 +9,7 @@
 
 		<!-- MAUI package version. The default is what the Android build and local work use. The iOS CI job passes -p:LifeDropMauiVersion=10.0.20 because the only workload set that
 		     builds with the runners' Xcode 26.6 (10.0.401, iOS 26.5) carries MAUI 10.0.20, and the build tools and XAML generator come from the workload, not from NuGet. -->
-		<LifeDropMauiVersion Condition="'$(LifeDropMauiVersion)' == ''">10.0.130</LifeDropMauiVersion>
+		<LifeDropMauiVersion Condition="'$(LifeDropMauiVersion)' == ''">10.0.110</LifeDropMauiVersion>
 
 		<!-- Release builds trim the app; with trimming on, the SDK switches off reflection-based System.Text.Json, which every API client here uses. Keep it on. -->
 		<JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
@@ -75,10 +75,10 @@
 
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(LifeDropMauiVersion)" />
-		<PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
-		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="11.0.0" />
+		<PackageReference Include="Microsoft.Extensions.Http" Version="10.0.0" />
+		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
 		<!-- QR code scanning in the sign-in screen (plan step 4.7). NuGet resolves 0.5.0 (0.4.0.196 is not on the feed). -->
-		<PackageReference Include="ZXing.Net.MAUI.Controls" Version="0.10.4" />
+		<PackageReference Include="ZXing.Net.MAUI.Controls" Version="0.5.0" />
 	</ItemGroup>
 
 	<!-- Android-only packages (see the note): on iOS they cannot be restored (NU1202), so they belong to the android target only (plan step 3.8). -->
