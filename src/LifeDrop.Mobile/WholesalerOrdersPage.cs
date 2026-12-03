@@ -10,10 +10,15 @@ public sealed class WholesalerOrdersPage : ContentPage
     private readonly ChoiceField _wholesaler = new(Texts.Get("app.wholesaler.title"));
     private readonly VerticalStackLayout _list = new() { Spacing = 8 };
     private readonly Button _print = new() { IsEnabled = false };
+    private readonly Button _productList = new();
+    private readonly Button _excel = new() { IsEnabled = false };
+    private readonly Button _whatsapp = new() { IsEnabled = false };
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
     private readonly Label _message = new() { IsVisible = false };
     private IReadOnlyList<WholesalerItem> _wholesalers = [];
     private IReadOnlyList<WholesalerOrderItem> _orders = [];
+    private IReadOnlyList<WholesalerProductItem> _products = [];
+    private bool _showProducts;
     private bool _busy;
 
     public WholesalerOrdersPage()
@@ -22,8 +27,14 @@ public sealed class WholesalerOrdersPage : ContentPage
         Title = Texts.Get("app.wholesaler.title");
         _print.Text = Texts.Get("app.wholesaler.print");
         _print.Clicked += (_, _) => PrintList();
+        _productList.Text = Texts.Get("app.wholesaler.productList");
+        _excel.Text = Texts.Get("app.wholesaler.excel");
+        _whatsapp.Text = Texts.Get("app.wholesaler.whatsapp");
+        _productList.Clicked += async (_, _) => await ToggleProductsAsync();
+        _excel.Clicked += async (_, _) => await ShareFileAsync();
+        _whatsapp.Clicked += async (_, _) => await SendWhatsAppAsync();
         _wholesaler.SelectedIndexChanged += async (_, _) => await LoadOrdersAsync();
-        Content = new ScrollView { Content = new VerticalStackLayout { Padding = 12, Spacing = 8, Children = { _wholesaler, _print, _spinner, _message, _list } } };
+        Content = new ScrollView { Content = new VerticalStackLayout { Padding = 12, Spacing = 8, Children = { _wholesaler, _productList, _print, _excel, _whatsapp, _spinner, _message, _list } } };
     }
 
     protected override async void OnAppearing()
@@ -56,10 +67,71 @@ public sealed class WholesalerOrdersPage : ContentPage
         var (result, orders) = await CallAsync(c => api.GetOrdersAsync(ChosenId, c), Array.Empty<WholesalerOrderItem>());
         if (result != VisitActionResult.Success) return;
         _orders = orders.Where(o => o.Status == "placed").ToList();
-        _print.IsEnabled = _orders.Count > 0;
+        Render();
+    }
+
+    private bool HasData => _showProducts ? _products.Count > 0 : _orders.Count > 0;
+
+    private WholesalerItem? Chosen => ChosenId is { } id ? _wholesalers.FirstOrDefault(w => w.Id == id) : null;
+
+    private void Render()
+    {
+        _print.IsEnabled = _excel.IsEnabled = HasData;
+        _whatsapp.IsEnabled = HasData && Chosen is not null;
+        _productList.Text = Texts.Get(_showProducts ? "app.wholesaler.showOrders" : "app.wholesaler.productList");
         _list.Children.Clear();
-        foreach (var order in _orders) _list.Children.Add(Card(order));
-        Show(_orders.Count == 0 ? Texts.Get("app.wholesaler.none") : null);
+        if (_showProducts)
+            foreach (var p in _products)
+                _list.Children.Add(new Label { Text = $"{p.Name} ({p.Code}) · {UnitText.Label(p.Unit)}{(string.IsNullOrWhiteSpace(p.Manufacturer) ? "" : " · " + p.Manufacturer)}", FontSize = 13 });
+        else
+            foreach (var order in _orders) _list.Children.Add(Card(order));
+        Show(!HasData ? Texts.Get("app.wholesaler.none") : null);
+    }
+
+    private async Task ToggleProductsAsync()
+    {
+        if (!_showProducts)
+        {
+            if (TrackingHost.WholesalerApi is not { } api) return;
+            var (result, products) = await CallAsync(c => api.GetProductsAsync(c), Array.Empty<WholesalerProductItem>());
+            if (result != VisitActionResult.Success) return;
+            _products = products;
+        }
+        _showProducts = !_showProducts;
+        Render();
+    }
+
+    private string Title => Texts.Get(_showProducts ? "app.wholesaler.messageProducts" : "app.wholesaler.messageOrders", ("name", Chosen?.Name ?? ""));
+    private string FileText => _showProducts ? WholesalerSheet.ProductsText(Title, _products) : WholesalerSheet.OrdersText(Title, _orders);
+    private string Csv => _showProducts ? WholesalerSheet.ProductsCsv(_products) : WholesalerSheet.OrdersCsv(_orders);
+
+    // The Excel file (CSV) goes to the phone's share sheet: WhatsApp, e-mail, Drive...
+    private async Task ShareFileAsync()
+    {
+        try
+        {
+            var path = Path.Combine(FileSystem.CacheDirectory, (_showProducts ? "medicines-" : "orders-") + DateTime.Now.ToString("yyyyMMdd-HHmm") + ".csv");
+            await File.WriteAllTextAsync(path, Csv, new System.Text.UTF8Encoding(false));
+            await Share.Default.RequestAsync(new ShareFileRequest { Title = Title, File = new ShareFile(path, "text/csv") });
+        }
+        catch (Exception) { Show(VisitLifecycle.Describe(VisitActionResult.ServerError)); }
+    }
+
+    // WhatsApp opens on the wholesaler's own number with the text ready; a long text goes as a file through the share sheet instead.
+    private async Task SendWhatsAppAsync()
+    {
+        if (Chosen is not { } wholesaler) return;
+        if (WholesalerSheet.WhatsAppUrl(wholesaler.Phone, FileText, Title, Texts.Get("app.wholesaler.fileAttached")) is not { } link)
+        {
+            Show(Texts.Get("app.wholesaler.noPhone"));
+            return;
+        }
+        if (link.Short) await ShareFileAsync();
+        else
+        {
+            try { await Launcher.Default.OpenAsync(new Uri(link.Url)); }
+            catch (Exception) { Show(VisitLifecycle.Describe(VisitActionResult.ServerError)); }
+        }
     }
 
     private View Card(WholesalerOrderItem order)
@@ -93,8 +165,16 @@ public sealed class WholesalerOrdersPage : ContentPage
         var headings = new WholesalerReport.Headings(Texts.Get("app.wholesaler.title"), Texts.Get("app.wholesaler.report.customer"), Texts.Get("app.wholesaler.report.address"),
             Texts.Get("app.wholesaler.report.product"), Texts.Get("app.wholesaler.report.quantity"), Texts.Get("app.wholesaler.report.date"), Texts.Get("app.wholesaler.report.price"),
             Texts.Get("app.wholesaler.report.phone"));
-        var html = WholesalerReport.BuildHtml(_orders, headings, AppLanguage.Direction == FlowDirection.RightToLeft);
+        var html = _showProducts
+            ? ProductsHtml()
+            : WholesalerReport.BuildHtml(_orders, headings, AppLanguage.Direction == FlowDirection.RightToLeft, includePrice: false);
         if (!HtmlPrinter.Print($"{Texts.Get("app.wholesaler.title")} {DateTime.Now:yyyy-MM-dd}", html)) Show(VisitLifecycle.Describe(VisitActionResult.ServerError));
+    }
+
+    private string ProductsHtml()
+    {
+        var rows = string.Concat(_products.Select(p => $"<tr><td>{System.Net.WebUtility.HtmlEncode(p.Code)}</td><td>{System.Net.WebUtility.HtmlEncode(p.Name)}</td><td>{System.Net.WebUtility.HtmlEncode(UnitText.Label(p.Unit))}</td><td>{System.Net.WebUtility.HtmlEncode(p.Manufacturer ?? "")}</td></tr>"));
+        return $"<!DOCTYPE html><html dir=\"{(AppLanguage.Direction == FlowDirection.RightToLeft ? "rtl" : "ltr")}\"><head><meta charset=\"utf-8\"><style>body{{font-family:sans-serif;font-size:12px}}table{{width:100%;border-collapse:collapse}}th,td{{border:1px solid #888;padding:4px;text-align:start}}</style></head><body><h2>{System.Net.WebUtility.HtmlEncode(Title)}</h2><table>{rows}</table></body></html>";
     }
 
     private async Task<(VisitActionResult Result, T Data)> CallAsync<T>(Func<CancellationToken, Task<(VisitActionResult, T)>> call, T empty)
