@@ -27,6 +27,7 @@ public sealed class VisitDetailsDraft(string visitType)
     public string? Competitors { get; set; }
     public string? MonthlyVolumeText { get; set; }
     public string? PaymentTerms { get; set; }
+    public string? Note { get; set; }
     public string Currency { get; set; } = "IQD";
 
     public bool IsDoctor => VisitType == "doctor";
@@ -58,7 +59,7 @@ public sealed class VisitDetailsDraft(string visitType)
 
     public bool CanSave => Purpose is not null && Purposes.Contains(Purpose) && NumbersOk && ProductIds.Count <= 50 && (PersonMet?.Trim().Length ?? 0) <= 100 &&
         (PersonRole?.Trim().Length ?? 0) <= 100 && (Needs?.Trim().Length ?? 0) <= 1000 && (Specialty?.Trim().Length ?? 0) <= 100 &&
-        (Competitors?.Trim().Length ?? 0) <= 500 && (PaymentTerms?.Trim().Length ?? 0) <= 500;
+        (Competitors?.Trim().Length ?? 0) <= 500 && (PaymentTerms?.Trim().Length ?? 0) <= 500 && (Note?.Trim().Length ?? 0) <= 1000;
 }
 
 public sealed class VisitDetailsApiClient : IVisitDetailsApiClient
@@ -88,7 +89,8 @@ public sealed class VisitDetailsApiClient : IVisitDetailsApiClient
             competitors = draft.IsPharmacy ? Clean(draft.Competitors) : null,
             monthlyVolume = volume,
             paymentTerms = draft.IsWholesaler ? Clean(draft.PaymentTerms) : null,
-            currency = sales is not null || volume is not null ? draft.Currency : null
+            currency = sales is not null || volume is not null ? draft.Currency : null,
+            note = Clean(draft.Note)
         };
         return (await _http.CallAsync<object>(HttpMethod.Put, $"/visits/{visitId}/report/details", body, cancellationToken)).Result;
     }

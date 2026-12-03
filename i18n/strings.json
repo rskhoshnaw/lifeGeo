@@ -13726,5 +13726,89 @@
   "ckb": "فایلەکە هاوپێچ کراوە.",
   "ar": "الملف مرفق.",
   "fa": "فایل پیوست است."
+ },
+ "app.form.note": {
+  "en": "Note",
+  "ckb": "تێبینی",
+  "ar": "ملاحظات",
+  "fa": "توضیحات"
+ },
+ "web.visits.form.note": {
+  "en": "Note",
+  "ckb": "تێبینی",
+  "ar": "ملاحظات",
+  "fa": "توضیحات"
+ },
+ "web.visitCounts.title": {
+  "en": "How many times each customer was visited",
+  "ckb": "چەند جار هەر کڕیارێک سەردان کراوە",
+  "ar": "عدد زيارات كل زبون",
+  "fa": "تعداد ویزیت هر مشتری"
+ },
+ "web.visitCounts.note": {
+  "en": "Completed and failed visits of the dates and filters above, most visited first.",
+  "ckb": "سەردانە تەواوبوو و شکستخواردووەکانی بەروار و فلتەرەکانی سەرەوە، زۆرترین سەردانکراو لە پێشەوە.",
+  "ar": "الزيارات المكتملة والفاشلة ضمن التواريخ والفلاتر أعلاه، الأكثر زيارة أولاً.",
+  "fa": "ویزیت‌های انجام‌شده و ناموفق در تاریخ‌ها و فیلترهای بالا، پر‌ویزیت‌ترین اول."
+ },
+ "web.visitCounts.failed": {
+  "en": "The visit counts could not be loaded.",
+  "ckb": "ژمارەی سەردانەکان بارنەکرا.",
+  "ar": "تعذّر تحميل عدد الزيارات.",
+  "fa": "تعداد ویزیت‌ها بارگذاری نشد."
+ },
+ "web.visitCounts.none": {
+  "en": "No visits in these dates.",
+  "ckb": "لەم بەروارانەدا سەردان نییە.",
+  "ar": "لا توجد زيارات في هذه التواريخ.",
+  "fa": "در این تاریخ‌ها ویزیتی نیست."
+ },
+ "web.visitCounts.summary": {
+  "en": "{customers} customers · {completed} completed visits · {failed} failed",
+  "ckb": "{customers} کڕیار · {completed} سەردانی تەواوبوو · {failed} شکستخواردوو",
+  "ar": "{customers} زبون · {completed} زيارة مكتملة · {failed} فاشلة",
+  "fa": "{customers} مشتری · {completed} ویزیت انجام‌شده · {failed} ناموفق"
+ },
+ "web.visitCounts.truncated": {
+  "en": "Only the most visited customers are shown. Narrow the dates or filters.",
+  "ckb": "تەنها زۆرترین سەردانکراوەکان پیشان دراون. بەروار یان فلتەر کورت بکەرەوە.",
+  "ar": "تُعرض الأكثر زيارة فقط. ضيّق التواريخ أو الفلاتر.",
+  "fa": "فقط پر‌ویزیت‌ترین‌ها نشان داده شده‌اند. تاریخ یا فیلتر را محدودتر کنید."
+ },
+ "web.visitCounts.customer": {
+  "en": "Customer",
+  "ckb": "کڕیار",
+  "ar": "الزبون",
+  "fa": "مشتری"
+ },
+ "web.visitCounts.completed": {
+  "en": "Completed",
+  "ckb": "تەواوبوو",
+  "ar": "مكتملة",
+  "fa": "انجام‌شده"
+ },
+ "web.visitCounts.failedVisits": {
+  "en": "Failed",
+  "ckb": "شکستخواردوو",
+  "ar": "فاشلة",
+  "fa": "ناموفق"
+ },
+ "web.visitCounts.visitors": {
+  "en": "Visitors",
+  "ckb": "سەردانکەران",
+  "ar": "الزائرون",
+  "fa": "ویزیتورها"
+ },
+ "web.visitCounts.last": {
+  "en": "Last visit",
+  "ckb": "دوایین سەردان",
+  "ar": "آخر زيارة",
+  "fa": "آخرین ویزیت"
+ },
+ "web.visitCounts.excel": {
+  "en": "Excel file",
+  "ckb": "فایلی ئێکسڵ",
+  "ar": "ملف إكسل",
+  "fa": "فایل اکسل"
  }
 }

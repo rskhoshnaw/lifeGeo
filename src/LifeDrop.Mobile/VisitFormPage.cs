@@ -94,6 +94,7 @@ public sealed class VisitFormPage : ContentPage
             layout.Children.Add(Field("app.form.monthlyVolume", v => _draft.MonthlyVolumeText = v, Keyboard.Numeric));
             layout.Children.Add(Field("app.form.paymentTerms", v => _draft.PaymentTerms = v, max: 500));
         }
+        layout.Children.Add(Field("app.form.note", v => _draft.Note = v, max: 1000));
         layout.Children.Add(_save);
         layout.Children.Add(_spinner);
         layout.Children.Add(_message);
@@ -154,7 +155,7 @@ public sealed class VisitFormPage : ContentPage
         {
             queue.Enqueue(WorkKind.VisitForm, $"{Texts.Get("app.form.title")}: {_customerName}",
                 new VisitFormPayload(_visitId, _visitType, _draft.Purpose, _draft.PersonMet, _draft.PersonRole, _draft.Needs, _draft.ProductIds.ToList(), _draft.Specialty, _draft.DailyPatientsText,
-                    _draft.MonthlySalesText, _draft.Competitors, _draft.MonthlyVolumeText, _draft.PaymentTerms, _draft.Currency), _visitId);
+                    _draft.MonthlySalesText, _draft.Competitors, _draft.MonthlyVolumeText, _draft.PaymentTerms, _draft.Currency, _draft.Note), _visitId);
             Show(Texts.Get("app.offline.saved"));
             Refresh();
             return;

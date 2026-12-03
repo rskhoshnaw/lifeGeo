@@ -250,6 +250,7 @@ function VisitFormView({ admin, visit }: { admin: AdminApi; visit: PlannedVisit 
           {row('web.visits.form.competitors', d.competitors)}
           {row('web.visits.form.monthlyVolume', d.monthlyVolume === null ? null : `${d.monthlyVolume} ${d.currency ?? ''}`)}
           {row('web.visits.form.paymentTerms', d.paymentTerms)}
+          {row('web.visits.form.note', d.note)}
         </ul>
       )}
     </div>

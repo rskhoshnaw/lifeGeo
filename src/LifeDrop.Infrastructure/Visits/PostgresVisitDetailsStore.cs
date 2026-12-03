@@ -38,13 +38,13 @@ public sealed class PostgresVisitDetailsStore(NpgsqlDataSource dataSource) : IVi
         }
         await using (var upsert = new NpgsqlCommand("""
             INSERT INTO visit_report_details (visit_id, tenant_id, purpose, person_met, person_role, needs, product_ids, specialty, daily_patients, monthly_sales, competitors,
-                monthly_volume, payment_terms, currency, submitted_by)
-            SELECT v.id, v.tenant_id, @purpose, @person, @role, @needs, @ids, @specialty, @patients, @sales, @competitors, @volume, @terms, @currency, @actor
+                monthly_volume, payment_terms, currency, submitted_by, note)
+            SELECT v.id, v.tenant_id, @purpose, @person, @role, @needs, @ids, @specialty, @patients, @sales, @competitors, @volume, @terms, @currency, @actor, @note
             FROM visits v WHERE v.tenant_id = @tenant AND v.id = @id AND v.user_id = @actor AND v.status = 'InVisit'
             ON CONFLICT (visit_id) DO UPDATE
                 SET purpose = EXCLUDED.purpose, person_met = EXCLUDED.person_met, person_role = EXCLUDED.person_role, needs = EXCLUDED.needs, product_ids = EXCLUDED.product_ids,
                     specialty = EXCLUDED.specialty, daily_patients = EXCLUDED.daily_patients, monthly_sales = EXCLUDED.monthly_sales, competitors = EXCLUDED.competitors,
-                    monthly_volume = EXCLUDED.monthly_volume, payment_terms = EXCLUDED.payment_terms, currency = EXCLUDED.currency, submitted_by = EXCLUDED.submitted_by, updated_at = now()
+                    monthly_volume = EXCLUDED.monthly_volume, payment_terms = EXCLUDED.payment_terms, currency = EXCLUDED.currency, submitted_by = EXCLUDED.submitted_by, note = EXCLUDED.note, updated_at = now()
             """, connection, transaction))
         {
             upsert.Parameters.AddWithValue("tenant", tenantId.Value);
@@ -62,6 +62,7 @@ public sealed class PostgresVisitDetailsStore(NpgsqlDataSource dataSource) : IVi
             upsert.Parameters.Add(P("volume", NpgsqlDbType.Numeric, d.MonthlyVolume));
             upsert.Parameters.Add(P("terms", NpgsqlDbType.Text, d.PaymentTerms));
             upsert.Parameters.Add(P("currency", NpgsqlDbType.Text, d.Currency));
+            upsert.Parameters.Add(P("note", NpgsqlDbType.Text, d.Note));
             if (await upsert.ExecuteNonQueryAsync(cancellationToken) == 0) return ManageVisitResult.Conflict;
         }
         await using (var audit = new NpgsqlCommand("""
@@ -102,7 +103,7 @@ public sealed class PostgresVisitDetailsStore(NpgsqlDataSource dataSource) : IVi
         VisitDetailsDto? dto;
         await using (var command = new NpgsqlCommand("""
             SELECT d.visit_id, v.visit_type, d.purpose, d.person_met, d.person_role, d.needs, d.product_ids, d.specialty, d.daily_patients, d.monthly_sales, d.competitors,
-                   d.monthly_volume, d.payment_terms, d.currency, d.submitted_at, d.updated_at
+                   d.monthly_volume, d.payment_terms, d.currency, d.submitted_at, d.updated_at, d.note
             FROM visit_report_details d JOIN visits v ON v.tenant_id = d.tenant_id AND v.id = d.visit_id
             WHERE d.tenant_id = @tenant AND d.visit_id = @id
             """, connection, transaction))
@@ -115,7 +116,7 @@ public sealed class PostgresVisitDetailsStore(NpgsqlDataSource dataSource) : IVi
             dto = new VisitDetailsDto(r.GetGuid(0), r.GetString(1), r.GetString(2), r.IsDBNull(3) ? null : r.GetString(3), r.IsDBNull(4) ? null : r.GetString(4), r.IsDBNull(5) ? null : r.GetString(5),
                 Array.Empty<DetailsProductDto>(), r.IsDBNull(7) ? null : r.GetString(7), r.IsDBNull(8) ? null : r.GetInt32(8), r.IsDBNull(9) ? null : r.GetDecimal(9),
                 r.IsDBNull(10) ? null : r.GetString(10), r.IsDBNull(11) ? null : r.GetDecimal(11), r.IsDBNull(12) ? null : r.GetString(12), r.IsDBNull(13) ? null : r.GetString(13),
-                r.GetFieldValue<DateTimeOffset>(14), r.GetFieldValue<DateTimeOffset>(15));
+                r.GetFieldValue<DateTimeOffset>(14), r.GetFieldValue<DateTimeOffset>(15), r.IsDBNull(16) ? null : r.GetString(16));
         }
         var products = new List<DetailsProductDto>();
         if (ids.Length > 0)

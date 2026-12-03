@@ -59,6 +59,23 @@ public static class ReportEndpoints
             .WithName("GetNewCustomersReport").WithTags("Reports").Produces<NewCustomersReportDto>(200)
             .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
 
+        // Plan step 5.114: how many times each customer was visited in the range, for the same readers and filters as the KPI report.
+        app.MapGet("/reports/visit-counts", async (DateOnly from, DateOnly to, Guid? regionId, Guid? teamId, string? customerType, HttpContext context, KpiReport report,
+            DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole) return ApiErrors.Problem(StatusCodes.Status503ServiceUnavailable, ApiErrors.ServiceUnavailable);
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var (result, dto) = await report.VisitCountsAsync(tenantId, actorId, new KpiFilter(from, to, regionId, teamId, customerType), cancellationToken);
+            return result switch
+            {
+                ReportResult.Success => Results.Ok(dto),
+                ReportResult.InvalidData => ApiErrors.Problem(StatusCodes.Status400BadRequest, ApiErrors.InvalidData),
+                _ => Results.Forbid()
+            };
+        }).RequireAuthorization()
+            .WithName("GetVisitCountsReport").WithTags("Reports").Produces<VisitCountsDto>(200)
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
+
         // Plan step 5.98: do visits lead to orders? Per visitor: completed visits, the ones whose window of `days` days is over, and the share after which the customer ordered.
         app.MapGet("/reports/visit-impact", async (DateOnly from, DateOnly to, int? days, Guid? regionId, Guid? teamId, string? customerType, HttpContext context, KpiReport report,
             DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
