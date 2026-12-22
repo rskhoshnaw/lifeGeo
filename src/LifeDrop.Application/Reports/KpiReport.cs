@@ -49,6 +49,11 @@ public sealed record VisitImpactRow(Guid UserId, string? Email, string? TeamName
 // Plan step 5.114: how many times each customer was visited in the range (by the users the reader may see). LastVisit = date of the last completed one.
 public sealed record VisitCountRow(Guid CustomerId, string Code, string Name, string Type, int Completed, int Failed, int Visitors, DateOnly? LastVisit);
 public sealed record VisitCountsDto(DateOnly From, DateOnly To, int Customers, int Completed, int Failed, bool Truncated, IReadOnlyList<VisitCountRow> Rows);
+// Plan step 5.119: every visit of the range with what was written about it. Outcome empty = the "visited" button or a visit without a report.
+public sealed record VisitListFilter(Guid? UserId = null, Guid? CityId = null, Guid? ProvinceId = null, string? Status = null, string? Outcome = null);
+public sealed record VisitListRow(Guid VisitId, DateOnly Date, DateTimeOffset? ArrivedAt, Guid UserId, string? Email, string? TeamName, Guid CustomerId, string Code, string Name,
+    string Type, string? City, string Status, bool Unplanned, string? Outcome, string? Note);
+public sealed record VisitListDto(DateOnly From, DateOnly To, bool Truncated, IReadOnlyList<VisitListRow> Rows);
 public sealed record VisitImpactDto(DateOnly From, DateOnly To, int Days, VisitImpactRow Total, IReadOnlyList<VisitImpactRow> Rows);
 
 // Plan step 5.95: the customers each visitor added in a month (Iraq time): all, those already approved, how many cooperate (the customer's "cooperates" mark) and how many do not (not marked),
@@ -72,6 +77,8 @@ public interface IReportStore
     Task<IReadOnlyDictionary<Guid, VisitImpactCounts>> VisitImpactAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, KpiFilter filter, int days, DateOnly today, CancellationToken cancellationToken) => throw new NotSupportedException();
     // One row per customer visited by these users in the range (Completed or Failed visits), the most visited first; at most `limit` rows.
     Task<IReadOnlyList<VisitCountRow>> VisitCountsAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, KpiFilter filter, int limit, CancellationToken cancellationToken) => throw new NotSupportedException();
+    // Completed and failed visits of these users in the range, newest first; at most `limit` rows.
+    Task<IReadOnlyList<VisitListRow>> VisitListAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, KpiFilter filter, VisitListFilter list, int limit, CancellationToken cancellationToken) => throw new NotSupportedException();
     Task<IReadOnlyList<AlertKpi>> AlertsAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, IReadOnlyList<string> categories, KpiFilter filter, CancellationToken cancellationToken);
 }
 
@@ -136,6 +143,26 @@ public sealed class KpiReport(IReportStore store, IPermissionStore permissions, 
         var truncated = all.Count > MaxCountRows;
         var rows = all.Take(MaxCountRows).ToList();
         return (ReportResult.Success, new VisitCountsDto(filter.From, filter.To, rows.Count, rows.Sum(r => r.Completed), rows.Sum(r => r.Failed), truncated, rows));
+    }
+
+    public const int MaxListRows = 2000;
+    private static readonly string[] ListStatuses = ["Completed", "Failed"];
+
+    // Plan step 5.119: the same readers, users and filters as the KPI report; "none" asks for visits without a written report.
+    public async Task<(ReportResult Result, VisitListDto? Report)> VisitListAsync(TenantId tenantId, UserId actorId, KpiFilter filter, VisitListFilter list, CancellationToken cancellationToken)
+    {
+        var scope = tenantId.IsEmpty || actorId.IsEmpty ? null : await permissions.GetAccessScopeAsync(tenantId, actorId, PermissionKeys.ReportsRead, cancellationToken);
+        if (scope is null) return (ReportResult.Forbidden, null);
+        var customerType = string.IsNullOrWhiteSpace(filter.CustomerType) ? null : filter.CustomerType.Trim();
+        if (filter.To < filter.From || filter.To.DayNumber - filter.From.DayNumber >= MaxDays || filter.RegionId == Guid.Empty || filter.TeamId == Guid.Empty || customerType?.Length > 50 ||
+            (list.Status is not null && !ListStatuses.Contains(list.Status)) ||
+            (list.Outcome is not null && list.Outcome != "none" && !LifeDrop.Domain.Visits.VisitReport.TryParseOutcome(list.Outcome, out _)))
+            return (ReportResult.InvalidData, null);
+        filter = filter with { CustomerType = customerType };
+        // A user outside the reader's scope is simply not in this list, so asking for one gives no rows.
+        var users = (await store.ListUsersAsync(tenantId, scope, filter, cancellationToken)).Select(u => u.UserId).Where(id => list.UserId is null || id == list.UserId).Distinct().ToList();
+        var all = users.Count == 0 ? new List<VisitListRow>() : (await store.VisitListAsync(tenantId, users, filter, list, MaxListRows + 1, cancellationToken)).ToList();
+        return (ReportResult.Success, new VisitListDto(filter.From, filter.To, all.Count > MaxListRows, all.Take(MaxListRows).ToList()));
     }
 
     public const int MaxImpactDays = 30;

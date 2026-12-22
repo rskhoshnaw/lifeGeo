@@ -301,6 +301,10 @@
 
 @media print {
   nav, aside, header { display: none !important; }
+  /* Printing (or saving as PDF) the visit report alone (plan step 5.119). */
+  body.print-visits main section > :not(.print-area) { display: none !important; }
+  body.print-visits .no-print { display: none !important; }
+  body.print-visits main table { display: table; overflow: visible; font-size: 10px; }
 }
 
 /* Zoom buttons of the TV map: large enough for a remote or a touch screen. */

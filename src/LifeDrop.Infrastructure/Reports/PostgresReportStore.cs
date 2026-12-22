@@ -85,6 +85,45 @@ public sealed class PostgresReportStore(NpgsqlDataSource dataSource) : IReportSt
         return rows;
     }
 
+    public async Task<IReadOnlyList<VisitListRow>> VisitListAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, KpiFilter filter, VisitListFilter list, int limit, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginAsync(connection, tenantId, cancellationToken);
+        await using var command = new NpgsqlCommand(CityOfCustomer + """
+
+            SELECT v.id, v.schedule_date, e.captured_at, v.user_id, u.email,
+                   (SELECT t.name FROM team_members m JOIN teams t ON t.id = m.team_id WHERE m.user_id = v.user_id ORDER BY t.name LIMIT 1),
+                   c.id, c.code, c.name, c.type, city.name, v.status, v.is_unplanned, r.outcome, coalesce(r.note, v.exception_reason)
+            FROM visits v
+            JOIN customers c ON c.tenant_id = v.tenant_id AND c.id = v.customer_id
+            JOIN users u ON u.tenant_id = v.tenant_id AND u.id = v.user_id
+            LEFT JOIN city ON city.customer_id = c.id
+            LEFT JOIN visit_reports r ON r.visit_id = v.id AND r.tenant_id = v.tenant_id
+            LEFT JOIN visit_location_events e ON e.visit_id = v.id AND e.tenant_id = v.tenant_id AND e.kind = 'check_in' AND e.accepted
+            WHERE v.tenant_id = @tenant AND v.user_id = ANY(@users) AND v.status IN ('Completed', 'Failed') AND v.schedule_date BETWEEN @from AND @to
+              AND (@ctype::text IS NULL OR c.type = @ctype)
+              AND (@city::uuid IS NULL OR city.city_id = @city)
+              AND (@province::uuid IS NULL OR city.province_id = @province)
+              AND (@status::text IS NULL OR v.status = @status)
+              AND (@outcome::text IS NULL OR (@outcome = 'none' AND r.visit_id IS NULL) OR r.outcome = @outcome)
+            ORDER BY v.schedule_date DESC, e.captured_at DESC NULLS LAST, c.name COLLATE "C", v.id
+            LIMIT @limit
+            """, connection, transaction);
+        AddFilter(command, tenantId, filter, userIds.ToArray());
+        command.Parameters.Add(P("city", NpgsqlDbType.Uuid, list.CityId));
+        command.Parameters.Add(P("province", NpgsqlDbType.Uuid, list.ProvinceId));
+        command.Parameters.Add(P("status", NpgsqlDbType.Text, list.Status));
+        command.Parameters.Add(P("outcome", NpgsqlDbType.Text, list.Outcome));
+        command.Parameters.AddWithValue("limit", limit);
+        var rows = new List<VisitListRow>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            rows.Add(new VisitListRow(reader.GetGuid(0), DateOnly.FromDateTime(reader.GetDateTime(1)), reader.IsDBNull(2) ? null : reader.GetFieldValue<DateTimeOffset>(2), reader.GetGuid(3),
+                reader.IsDBNull(4) ? null : reader.GetString(4), reader.IsDBNull(5) ? null : reader.GetString(5), reader.GetGuid(6), reader.GetString(7), reader.GetString(8), reader.GetString(9),
+                reader.IsDBNull(10) ? null : reader.GetString(10), reader.GetString(11), reader.GetBoolean(12), reader.IsDBNull(13) ? null : reader.GetString(13), reader.IsDBNull(14) ? null : reader.GetString(14)));
+        return rows;
+    }
+
     public async Task<IReadOnlyList<NewCustomerCell>> NewCustomersAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, DateOnly fromMonth, DateOnly toMonth, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);

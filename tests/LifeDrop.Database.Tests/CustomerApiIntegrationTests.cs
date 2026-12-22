@@ -7449,6 +7449,67 @@ public class CustomerApiIntegrationTests
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/reports/visit-counts?from=2026-09-01&to=2026-09-30")).StatusCode);
     }
 
+    // Plan step 5.119: the visit report lists the visits with their notes; filters narrow it and a field user sees only their own.
+    [SkippableFact]
+    public async Task Reports_VisitListShowsNotesAndFiltersWithinScope()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), manager = Guid.NewGuid(), repA = Guid.NewGuid(), repB = Guid.NewGuid(), province = Guid.NewGuid(), city = Guid.NewGuid(), street = Guid.NewGuid();
+        Guid c0 = Guid.NewGuid(), c1 = Guid.NewGuid(), v0 = Guid.NewGuid(), v1 = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id, email) VALUES (@m, @t1, 'manager@t1'), (@a, @t1, 'a@t1'), (@b, @t1, 'b@t1');
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @a, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO provinces (id, tenant_id, name) VALUES (@pv, @t1, 'Kurdistan');
+                INSERT INTO places (id, tenant_id, kind, name, province_id) VALUES (@city, @t1, 'city', 'Koya', @pv);
+                INSERT INTO places (id, tenant_id, kind, name, parent_id) VALUES (@street, @t1, 'neighbourhood', 'Hood', @city);
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, approval_status, place_id) VALUES
+                    (@c0, @t1, 'Pharmacy', 'C0', 'in Koya', 'no_location', @a, 'approved', @street),
+                    (@c1, @t1, 'Doctor', 'C1', 'no place', 'no_location', @a, 'approved', NULL);
+                INSERT INTO visits (id, tenant_id, user_id, customer_id, status, schedule_date, exception_reason) VALUES
+                    (@v0, @t1, @a, @c0, 'Completed', '2026-09-20', NULL), (@v1, @t1, @b, @c1, 'Failed', '2026-09-21', 'closed'),
+                    (gen_random_uuid(), @t1, @a, @c1, 'Planned', '2026-09-22', NULL);
+                INSERT INTO visit_reports (visit_id, tenant_id, outcome, note, submitted_by) VALUES (@v0, @t1, 'order_intent', 'wants a price list', @a);", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("a", repA), ("b", repB), ("pv", province), ("city", city), ("street", street), ("c0", c0), ("c1", c1), ("v0", v0), ("v1", v1) })
+                cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        async Task<List<LifeDrop.Application.Reports.VisitListRow>> Get(string extra = "") =>
+            (await client.GetFromJsonAsync<LifeDrop.Application.Reports.VisitListDto>($"/reports/visits?from=2026-09-01&to=2026-09-30{extra}"))!.Rows.ToList();
+        async Task<Guid[]> Ids(string extra) => (await Get(extra)).Select(r => r.VisitId).ToArray();
+
+        As(manager);
+        var all = await Get();
+        Assert.Equal(new[] { v1, v0 }, all.Select(r => r.VisitId).ToArray());   // newest first, a planned visit is not listed
+        Assert.Equal(("Failed", "closed", (string?)null, (string?)null), (all[0].Status, all[0].Note, all[0].Outcome, all[0].City));
+        Assert.Equal(("Koya", "order_intent", "wants a price list", "a@t1"), (all[1].City, all[1].Outcome, all[1].Note, all[1].Email));
+        Assert.Equal(new[] { v0 }, await Ids($"&cityId={city}"));
+        Assert.Equal(new[] { v0 }, await Ids($"&provinceId={province}"));
+        Assert.Equal(new[] { v1 }, await Ids($"&userId={repB}"));
+        Assert.Equal(new[] { v1 }, await Ids("&status=Failed"));
+        Assert.Equal(new[] { v0 }, await Ids("&outcome=order_intent"));
+        Assert.Equal(new[] { v1 }, await Ids("&outcome=none"));
+        Assert.Equal(new[] { v1 }, await Ids("&customerType=Doctor"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/reports/visits?from=2026-09-01&to=2026-09-30&status=Planned")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/reports/visits?from=2026-09-01&to=2026-09-30&outcome=nonsense")).StatusCode);
+        As(repA);   // no reports permission
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/reports/visits?from=2026-09-01&to=2026-09-30")).StatusCode);
+    }
+
     // Plan step 5.102: the central warehouse officer works in EVERY company warehouse (orders, stock, hand-over), the keeper of a city only in his own; wholesaler orders stay out of the warehouse flow;
     // the list of drivers says which warehouses each one is staff of.
     [SkippableFact]

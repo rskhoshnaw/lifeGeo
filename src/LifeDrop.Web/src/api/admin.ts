@@ -882,6 +882,31 @@ export interface VisitCountRow {
   visitors: number
   lastVisit: string | null
 }
+export interface VisitListRow {
+  visitId: string
+  date: string
+  arrivedAt: string | null
+  userId: string
+  email: string | null
+  teamName: string | null
+  customerId: string
+  code: string
+  name: string
+  type: string
+  city: string | null
+  status: string
+  unplanned: boolean
+  outcome: string | null
+  note: string | null
+}
+
+export interface VisitList {
+  from: string
+  to: string
+  truncated: boolean
+  rows: VisitListRow[]
+}
+
 export interface VisitCounts {
   from: string
   to: string
@@ -1764,6 +1789,8 @@ export class AdminApi {
   lapsedCustomers = (days: number) => this.get<LapsedCustomer[]>(`/customers/lapsed?days=${days}`)
   visitImpact = (from: string, to: string, days: number, regionId: string, teamId: string, customerType: string) =>
     this.get<VisitImpact>(`/reports/visit-impact?from=${from}&to=${to}&days=${days}${regionId ? `&regionId=${regionId}` : ''}${teamId ? `&teamId=${teamId}` : ''}${customerType ? `&customerType=${encodeURIComponent(customerType)}` : ''}`)
+  visitList = (query: Record<string, string>) =>
+    this.get<VisitList>(`/reports/visits?${new URLSearchParams(Object.entries(query).filter(([, value]) => value !== ''))}`)
   visitCounts = (from: string, to: string, regionId: string, teamId: string, customerType: string) =>
     this.get<VisitCounts>(`/reports/visit-counts?from=${from}&to=${to}${regionId ? `&regionId=${regionId}` : ''}${teamId ? `&teamId=${teamId}` : ''}${customerType ? `&customerType=${encodeURIComponent(customerType)}` : ''}`)
   newCustomersReport = (from: string, to: string, userId: string, regionId: string, teamId: string) =>
