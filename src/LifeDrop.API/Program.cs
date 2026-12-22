@@ -367,6 +367,7 @@ public partial class Program
             LoginIdentity? identity;
             try { identity = await login.ExecuteAsync(request, cancellationToken); }
             catch (ArgumentException) { return Results.BadRequest(); }
+            catch (CompanySuspendedException) { return ApiErrors.Problem(StatusCodes.Status403Forbidden, ApiErrors.CompanySuspended); }
             if (identity is null) return Results.Unauthorized();
             Guid? deviceId = null;
             if (identity.RequiresDeviceBinding || request.DeviceId.HasValue)
@@ -396,13 +397,15 @@ public partial class Program
         {
             if (!app.Environment.IsDevelopment() && !context.Request.IsHttps)
                 return Results.BadRequest();
-            var rotated = await sessions.RotateAsync(request, cancellationToken);
+            SessionTokens? rotated;
+            try { rotated = await sessions.RotateAsync(request, cancellationToken); }
+            catch (CompanySuspendedException) { return ApiErrors.Problem(StatusCodes.Status403Forbidden, ApiErrors.CompanySuspended); }
             if (rotated is null) return Results.Unauthorized();
             var (accessToken, expiresAt) = CreateAccessToken(rotated.Identity);
             return Results.Ok(new TokenResponse(accessToken, rotated.RefreshToken, "Bearer",
                 expiresAt, rotated.RefreshExpiresAt));
         }).RequireRateLimiting("login")
-            .WithName("RefreshSession").WithTags("Auth").Produces<TokenResponse>(200).ProducesProblem(400).ProducesProblem(401).ProducesProblem(429);
+            .WithName("RefreshSession").WithTags("Auth").Produces<TokenResponse>(200).ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(429);
 
         app.MapPost("/auth/logout", async (HttpContext context, ISessionStore sessions,
             CancellationToken cancellationToken) =>
@@ -432,6 +435,7 @@ public partial class Program
                     request.Email, request.Password), cancellationToken);
             }
             catch (ArgumentException) { return Results.BadRequest(); }
+            catch (CompanySuspendedException) { return ApiErrors.Problem(StatusCodes.Status403Forbidden, ApiErrors.CompanySuspended); }
             if (identity is null) return Results.Unauthorized();
             var device = await devices.RegisterAsync(identity.TenantId, identity.UserId,
                 request, cancellationToken);

@@ -6,6 +6,10 @@ public sealed record LoginRequest(string TenantCode, string Email, string Passwo
     Guid? DeviceId = null, string? DeviceSecret = null);
 public sealed record LoginIdentity(TenantId TenantId, UserId UserId, bool RequiresDeviceBinding);
 
+// Access of the whole company is stopped (plan step 5.121): the platform switched the company off. Thrown only after the caller proved who they are (right
+// password, or a good refresh token), so a stranger learns nothing; nothing is revoked, so turning the company on again lets everybody continue.
+public sealed class CompanySuspendedException : Exception;
+
 public interface ILoginStore
 {
     Task<LoginIdentity?> AuthenticateAsync(LoginRequest request, CancellationToken cancellationToken);

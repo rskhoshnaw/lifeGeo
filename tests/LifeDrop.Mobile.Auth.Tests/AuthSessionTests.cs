@@ -95,6 +95,31 @@ public class AuthSessionTests
         public Task ClearAllAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
+    // Plan step 5.121: a stopped company keeps the session and the unsent work, and the app is told once per try.
+    [Fact]
+    public async Task GetAccessTokenAsync_CompanySuspended_KeepsTheSessionAndSaysSo()
+    {
+        var store = new FakeCredentialStore();
+        var api = new FakeAuthApiClient();
+        var time = new FakeTimeProvider { CurrentTime = new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.Zero) };
+        var tokens = new AuthTokens("old_access", "old_refresh", "Bearer", time.CurrentTime.UtcDateTime.AddSeconds(10), time.CurrentTime.UtcDateTime.AddDays(7));
+        store.Session = new StoredSession(tokens, "TENANT", "user@domain.com", false, null);
+        api.RefreshAsyncHandler = (req, ct) => Task.FromResult(new AuthResult<AuthTokens>(AuthStatus.NetworkOrServerError, ErrorCode: CompanyAccess.SuspendedCode, HttpStatusCode: 403));
+        var told = 0;
+        void Count() => told++;
+        CompanyAccess.Suspended += Count;
+        try
+        {
+            var result = await new AuthSession(store, api, time).GetAccessTokenAsync();
+            Assert.Equal((AuthStatus.NetworkOrServerError, CompanyAccess.SuspendedCode, 1), (result.Status, result.ErrorCode, told));
+            Assert.Equal((0, "old_refresh"), (store.ClearCallCount, store.Session!.Tokens.RefreshToken));
+        }
+        finally
+        {
+            CompanyAccess.Suspended -= Count;
+        }
+    }
+
     private sealed class FakeAuthApiClient : IAuthApiClient
     {
         public Func<RefreshRequest, CancellationToken, Task<AuthResult<AuthTokens>>>? RefreshAsyncHandler { get; set; }

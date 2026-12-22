@@ -77,6 +77,9 @@ public sealed class PostgresSessionStore(NpgsqlDataSource dataSource, TimeSpan? 
             }
             return null;
         }
+        // A stopped company (plan step 5.121): say so instead of "signed out", and leave the token as it is so the same sign-in works again later.
+        if (expires > DateTime.UtcNow && await IsSuspendedAsync(connection, transaction, tenantId, userId, cancellationToken))
+            throw new CompanySuspendedException();
         if (expires <= DateTime.UtcNow ||
             !await IsEligibleAsync(connection, transaction, tenantId, userId, deviceId,
                 cancellationToken) ||
@@ -169,6 +172,17 @@ public sealed class PostgresSessionStore(NpgsqlDataSource dataSource, TimeSpan? 
         await audit.ExecuteNonQueryAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return revoked;
+    }
+
+    private static async Task<bool> IsSuspendedAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid tenant, Guid user,
+        CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(
+            "SELECT EXISTS (SELECT 1 FROM users u JOIN tenants t ON t.id=u.tenant_id WHERE u.tenant_id=@tenant AND u.id=@user AND u.is_active AND NOT t.is_active)",
+            connection, transaction);
+        command.Parameters.AddWithValue("tenant", tenant);
+        command.Parameters.AddWithValue("user", user);
+        return (bool)(await command.ExecuteScalarAsync(cancellationToken) ?? false);
     }
 
     private static async Task<bool> IsEligibleAsync(NpgsqlConnection connection,
