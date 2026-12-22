@@ -17,7 +17,7 @@ public sealed record SamplePayload(Guid CustomerId, Guid? VisitId, Guid ClientRe
 public sealed record FollowUpPayload(Guid CustomerId, Guid ClientRef, string? Subject, DateOnly? DueDate);
 public sealed record FollowUpStepPayload(Guid FollowUpId, string? Text);
 public sealed record VisitFormPayload(Guid VisitId, string VisitType, string? Purpose, string? PersonMet, string? PersonRole, string? Needs, IReadOnlyList<Guid> ProductIds, string? Specialty,
-    string? DailyPatientsText, string? MonthlySalesText, string? Competitors, string? MonthlyVolumeText, string? PaymentTerms, string Currency);
+    string? DailyPatientsText, string? MonthlySalesText, string? Competitors, string? MonthlyVolumeText, string? PaymentTerms, string Currency, string? Note = null);
 
 public interface IWorkExecutor
 {
@@ -229,7 +229,7 @@ public sealed class WorkExecutor(IOrdersApiClient orders, IPaymentsApiClient pay
                 {
                     var p = WorkQueue.Deserialize<VisitFormPayload>(item.PayloadJson)!;
                     var draft = new VisitDetailsDraft(p.VisitType) { Purpose = p.Purpose, PersonMet = p.PersonMet, PersonRole = p.PersonRole, Needs = p.Needs, Specialty = p.Specialty,
-                        DailyPatientsText = p.DailyPatientsText, MonthlySalesText = p.MonthlySalesText, Competitors = p.Competitors, MonthlyVolumeText = p.MonthlyVolumeText, PaymentTerms = p.PaymentTerms, Currency = p.Currency };
+                        DailyPatientsText = p.DailyPatientsText, MonthlySalesText = p.MonthlySalesText, Competitors = p.Competitors, MonthlyVolumeText = p.MonthlyVolumeText, PaymentTerms = p.PaymentTerms, Currency = p.Currency, Note = p.Note };
                     foreach (var product in p.ProductIds) draft.ProductIds.Add(product);
                     return await visitDetails.SaveAsync(p.VisitId, draft, cancellationToken);
                 }

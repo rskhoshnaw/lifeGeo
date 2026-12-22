@@ -1,8 +1,12 @@
+import { DeliveryIssues } from '../components/DeliveryIssues.tsx'
+import { OrdersExport } from '../components/OrdersExport.tsx'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { AdminApi, can, errorMessage, iraqToday, Permissions, type Customer, type EffectivePrice, type Me, type Order, type Place, type Warehouse } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
 import { useAction, useLoad } from '../components/useLoad.ts'
 import { WarehouseStock } from '../components/WarehouseStock.tsx'
+import { StockShortages } from '../components/StockShortages.tsx'
+import { FinalizeOrder } from '../components/FinalizeOrder.tsx'
 import { unitLabel } from './productView.ts'
 
 const money = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 3 })
@@ -83,6 +87,8 @@ export function OrdersPage({ admin, me }: { admin: AdminApi; me: Me }) {
         </button>
       )}
       {open && <OrderDetails key={open} admin={admin} me={me} orderId={open} onChanged={refresh} />}
+      <OrdersExport admin={admin} />
+      <DeliveryIssues admin={admin} />
       {can(me, ...Permissions.createOrders) && (
         <NewOrderForm
           admin={admin}
@@ -103,6 +109,7 @@ export function WarehousesPage({ admin, me }: { admin: AdminApi; me: Me }) {
     <section className="space-y-6 p-6">
       <h2 className="text-xl font-semibold">{t('web.orders.warehouses')}</h2>
       {can(me, ...Permissions.manageWarehouses) && <Warehouses admin={admin} />}
+      {can(me, ...Permissions.manageWarehouses) && <StockShortages admin={admin} />}
       {can(me, ...Permissions.manageWarehouses, ...Permissions.reports) && <WarehouseStock admin={admin} canEdit={can(me, ...Permissions.manageWarehouses)} />}
     </section>
   )
@@ -137,6 +144,7 @@ function OrderDetails({ admin, me, orderId, onChanged }: { admin: AdminApi; me: 
               <tr className="border-b">
                 <th className="py-1">{t('web.orders.product')}</th>
                 <th>{t('web.orders.quantity')}</th>
+                <th>{t('web.finalize.bonus')}</th>
                 <th>{t('web.orders.unitPrice')}</th>
                 <th>{t('web.orders.discounts')}</th>
                 <th>{t('web.orders.lineTotal')}</th>
@@ -153,6 +161,7 @@ function OrderDetails({ admin, me, orderId, onChanged }: { admin: AdminApi; me: 
                   <td>
                     {money(l.quantity)} {unitLabel(l.unit)}
                   </td>
+                  <td>{(l.bonus ?? 0) > 0 ? `+${money(l.bonus!)}` : ''}</td>
                   <td>{money(l.unitPrice)}</td>
                   <td>{l.discounts.map(discountText).join(' ')}</td>
                   <td>{money(l.lineTotal)}</td>
@@ -164,7 +173,9 @@ function OrderDetails({ admin, me, orderId, onChanged }: { admin: AdminApi; me: 
           </table>
           <p className="font-semibold">
             {t('web.orders.total')}: {money(o.total)} {o.currency}
+            {(o.discountPercent ?? 0) > 0 && <span className="font-normal text-slate-600"> ({t('web.finalize.discountShown', { percent: o.discountPercent ?? 0, gross: money(o.grossTotal ?? o.total) })})</span>}
           </p>
+          {can(me, ...Permissions.finalizeOrders) && (o.status === 'placed' || o.status === 'preparing') && <FinalizeOrder key={`${o.id}-${o.finalizedAt ?? ''}`} admin={admin} order={o} onDone={() => { order.reload(); onChanged() }} />}
           {o.driverEmail && <p>{t('web.orders.driver')}: {o.driverEmail}</p>}
           {o.delivery?.receiverName && <p>{t('web.orders.receiver')}: {o.delivery.receiverName}{o.delivery.deliveryNote ? ` · ${o.delivery.deliveryNote}` : ''}</p>}
           {o.delivery?.failureReason && <p className="text-red-700">{t('web.orders.failure', { reason: o.delivery.failureReason })}</p>}
@@ -201,7 +212,13 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
   // The warehouses of this customer (step 5.67): the one of his city is chosen already; the sales manager may choose another.
   const warehouses = useLoad(useCallback(() => admin.warehousesForOrder(customer || undefined), [admin, customer]))
   const [picked, setWarehouse] = useState('')
-  const offered = warehouses.data ?? []
+  // Step 5.101: the visitor first chooses WHERE the order goes (the warehouse of his city or a wholesaler) and then which one; the first choice only appears when both exist.
+  const allTargets = warehouses.data ?? []
+  const hasCompany = allTargets.some((w) => w.kind !== 'wholesaler')
+  const hasWholesaler = allTargets.some((w) => w.kind === 'wholesaler')
+  const [kindChoice, setKindChoice] = useState<'company' | 'wholesaler' | null>(null)
+  const kind: 'company' | 'wholesaler' = kindChoice ?? (hasWholesaler && !hasCompany ? 'wholesaler' : 'company')
+  const offered = allTargets.filter((w) => (w.kind === 'wholesaler') === (kind === 'wholesaler'))
   const warehouse = offered.some((w) => w.id === picked) ? picked : (offered.find((w) => w.isDefault)?.id ?? (offered.length === 1 ? offered[0]!.id : ''))
   const [lines, setLines] = useState<Line[]>([])
   const [productId, setProductId] = useState('')
@@ -210,6 +227,7 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
   // One reference per order form: a retry of a lost answer returns the same order instead of making a second one.
   const [clientRef, setClientRef] = useState(() => crypto.randomUUID())
   const prices = useLoad(useCallback(() => (customer ? admin.customerPrices(customer, iraqToday()) : Promise.resolve(null)), [admin, customer]))
+  const suggestion = useLoad(useCallback(async () => { try { return customer ? await admin.suggestedOrder(customer) : null } catch { return null } }, [admin, customer]))   // step 5.89
   const action = useAction()
   const priceOf = (id: string): EffectivePrice | undefined => prices.data?.find((p) => p.productId === id)
   const approved = (customers.data ?? []).filter((c) => c.approvalStatus === 'approved')
@@ -227,6 +245,12 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
     setLines([...lines, { productId, quantity }])
     setProductId('')
     setQuantity('')
+  }
+
+  // The products of his last order, or the ones he orders often, with the quantity of the latest time; what is already in the order or cannot be priced now is left out.
+  function addSuggested(items: { productId: string; quantity: number }[]) {
+    const fresh = items.filter((i) => priceOf(i.productId) && priceOf(i.productId)?.available !== false && !lines.some((l) => l.productId === i.productId))
+    if (fresh.length > 0) setLines([...lines, ...fresh.map((i) => ({ productId: i.productId, quantity: String(i.quantity) }))])
   }
 
   async function place() {
@@ -257,14 +281,21 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
             </option>
           ))}
         </select>
-        <select aria-label={t('web.orders.warehouse')} className="rounded border px-2 py-1" value={warehouse} onChange={(e) => setWarehouse(e.target.value)}>
-          <option value="">{t('web.orders.chooseWarehouse')}</option>
-          {(warehouses.data ?? []).map((w) => (
+        {allTargets.length > 0 && (
+          <select aria-label={t('web.orders.sendTo')} className="rounded border px-2 py-1" value={kind} onChange={(e) => { setKindChoice(e.target.value as 'company' | 'wholesaler'); setWarehouse('') }}>
+            <option value="company">{t('web.orders.toWarehouse')}</option>
+            <option value="wholesaler">{t('web.orders.toWholesaler')}</option>
+          </select>
+        )}
+        <select aria-label={t(kind === 'wholesaler' ? 'web.orders.wholesaler' : 'web.orders.warehouse')} className="rounded border px-2 py-1" value={warehouse} onChange={(e) => setWarehouse(e.target.value)}>
+          <option value="">{t(kind === 'wholesaler' ? 'web.orders.chooseWholesaler' : 'web.orders.chooseWarehouse')}</option>
+          {offered.map((w) => (
             <option key={w.id} value={w.id}>
               {w.code} · {w.name}
             </option>
           ))}
         </select>
+        {customer && allTargets.length > 0 && offered.length === 0 && <span role="status" className="text-sm text-amber-700">{t('web.orders.noOfKind')}</span>}
       </div>
       {customer && (
         <form onSubmit={addLine} className="flex flex-wrap items-center gap-2">
@@ -281,6 +312,20 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
             {t('web.orders.addLine')}
           </button>
         </form>
+      )}
+      {customer && ((suggestion.data?.lastOrder.length ?? 0) > 0 || (suggestion.data?.frequent.length ?? 0) > 0) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {(suggestion.data?.lastOrder.length ?? 0) > 0 && (
+            <button type="button" className="rounded border px-3 py-1" disabled={!prices.data} onClick={() => addSuggested(suggestion.data!.lastOrder)}>
+              {t('web.orders.addLast')}
+            </button>
+          )}
+          {(suggestion.data?.frequent.length ?? 0) > 0 && (
+            <button type="button" className="rounded border px-3 py-1" disabled={!prices.data} onClick={() => addSuggested(suggestion.data!.frequent)}>
+              {t('web.orders.addFrequent')}
+            </button>
+          )}
+        </div>
       )}
       {prices.error && <p role="alert" className="text-red-700">{prices.error}</p>}
       {rows.length > 0 && (
@@ -439,6 +484,7 @@ function WarehouseCities({ admin, warehouse, onSaved }: { admin: AdminApi; wareh
     onSaved()
     served.reload()
   })
+  const provinces = useLoad(useCallback(() => admin.provinces(), [admin]))
   const [chosen, setChosen] = useState<Set<string> | null>(null)
   const ofOthers = new Map((served.data ?? []).filter((c) => c.warehouseId !== warehouse.id).map((c) => [c.cityId, c.warehouseName]))
   const current = chosen ?? new Set((served.data ?? []).filter((c) => c.warehouseId === warehouse.id).map((c) => c.cityId))
@@ -455,6 +501,20 @@ function WarehouseCities({ admin, warehouse, onSaved }: { admin: AdminApi; wareh
       <h4 className="font-semibold">{t('web.orders.citiesOf', { name: warehouse.name })}</h4>
       <p className="text-slate-600">{t('web.orders.citiesHint')}</p>
       {(cities.error ?? served.error ?? action.error) && <p role="alert" className="text-red-700">{cities.error ?? served.error ?? action.error}</p>}
+      {(provinces.data ?? []).length > 0 && (
+        <label className="flex items-center gap-2">
+          {t('web.orders.tickProvince')}
+          <select aria-label={t('web.orders.tickProvince')} className="rounded border px-2 py-1" value="" onChange={(e) => {
+            const wanted = (cities.data ?? []).filter((c) => c.provinceId === e.target.value).map((c) => c.id)
+            if (wanted.length > 0) setChosen(new Set([...current, ...wanted]))
+          }}>
+            <option value="">—</option>
+            {(provinces.data ?? []).map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+        </label>
+      )}
       <div className="flex flex-wrap gap-3">
         {(cities.data ?? []).map((c) => (
           <label key={c.id} className="flex items-center gap-1">
@@ -478,7 +538,7 @@ function WarehouseStaff({ admin, warehouse }: { admin: AdminApi; warehouse: Ware
   const action = useAction(staff.reload)
   const [user, setUser] = useState('')
   const inside = new Set((staff.data ?? []).map((s) => s.userId))
-  const candidates = (users.data ?? []).filter((u) => u.roles.includes(warehouse.kind === 'wholesaler' ? 'WholesalerOfficer' : 'WarehouseManager') && !inside.has(u.id))
+  const candidates = (users.data ?? []).filter((u) => (warehouse.kind === 'wholesaler' ? u.roles.includes('WholesalerOfficer') : u.roles.includes('WarehouseManager') || u.roles.includes('Driver')) && !inside.has(u.id))
 
   return (
     <div className="space-y-2 rounded border bg-slate-50 p-2">
@@ -498,7 +558,7 @@ function WarehouseStaff({ admin, warehouse }: { admin: AdminApi; warehouse: Ware
           <option value="">{t('web.orders.chooseStaff')}</option>
           {candidates.map((u) => (
             <option key={u.id} value={u.id}>
-              {u.email ?? u.id}
+              {u.email ?? u.id}{u.roles.includes('Driver') && !u.roles.includes('WarehouseManager') ? ` (${t('web.orders.driverRole')})` : ''}
             </option>
           ))}
         </select>

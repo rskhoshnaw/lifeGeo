@@ -44,12 +44,18 @@ class ApiError(Exception):
 
 
 class Api:
-    def __init__(self, token):
-        self.token = token
+    # The token lives 15 minutes but the wait for Apple's processing can take 30: a new token is made every 10 minutes (make_token gives a fresh one).
+    def __init__(self, make_token, clock=time.time):
+        self.make_token = make_token if callable(make_token) else (lambda: make_token)
+        self.clock = clock
+        self.token = self.make_token()
+        self.issued = clock()
 
     def request(self, method, path, body=None):
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(API + path, data=data, method=method)
+        if self.clock() - self.issued > 600:
+            self.token, self.issued = self.make_token(), self.clock()
         req.add_header("Authorization", "Bearer " + self.token)
         if data is not None:
             req.add_header("Content-Type", "application/json")
@@ -134,7 +140,7 @@ def main():
     names = [n.strip() for n in env.get("GROUPS", "").split(",") if n.strip()]
     submit = env.get("SUBMIT_REVIEW", "true").strip().lower() != "false"
     try:
-        api = Api(build_jwt(env["ISSUER"], env["KEYID"], env["PRIVKEY"]))
+        api = Api(lambda: build_jwt(env["ISSUER"], env["KEYID"], env["PRIVKEY"]))
         result = run(api, env["BUNDLE_ID"], env["BUILD"], names, submit)
     except (ApiError, RuntimeError, KeyError) as error:
         print(f"::error::TestFlight distribution failed: {error}")

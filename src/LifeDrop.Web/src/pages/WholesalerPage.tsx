@@ -2,6 +2,8 @@ import { useCallback, useState } from 'react'
 import { AdminApi } from '../api/admin.ts'
 import { t } from '../i18n.ts'
 import { useAction, useLoad } from '../components/useLoad.ts'
+import { downloadText } from '../components/download.ts'
+import { ordersCsv, ordersText, productsCsv, productsText, whatsappLink } from '../components/wholesalerSheet.ts'
 import { unitLabel } from './productView.ts'
 
 const money = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 3 })
@@ -11,8 +13,14 @@ const money = (value: number) => value.toLocaleString('en-US', { maximumFraction
 export function WholesalerPage({ admin }: { admin: AdminApi }) {
   const [warehouseId, setWarehouseId] = useState('')
   const [sent, setSent] = useState(false)
+  const [view, setView] = useState<'orders' | 'products'>('orders')
   const wholesalers = useLoad(useCallback(() => admin.wholesalers(), [admin]))
   const orders = useLoad(useCallback(() => admin.wholesalerOrders(warehouseId, sent ? 'dispatched' : ''), [admin, warehouseId, sent]))
+  const products = useLoad(useCallback(() => (view === 'products' ? admin.wholesalerProducts() : Promise.resolve([])), [admin, view]))
+  const chosen = (wholesalers.data ?? []).find((w) => w.id === warehouseId)
+  const list = view === 'products' ? (products.data ?? []) : (orders.data ?? [])
+  const text = view === 'products' ? productsText(t('web.wholesaler.messageProducts', { name: chosen?.name ?? '' }), products.data ?? []) : ordersText(t('web.wholesaler.messageOrders', { name: chosen?.name ?? '' }), orders.data ?? [])
+  const whatsapp = chosen && list.length ? whatsappLink(chosen.phone, text, t(view === 'products' ? 'web.wholesaler.messageProducts' : 'web.wholesaler.messageOrders', { name: chosen.name }), t('web.wholesaler.fileAttached')) : null
   const action = useAction(() => {
     orders.reload()
     wholesalers.reload()
@@ -34,13 +42,49 @@ export function WholesalerPage({ admin }: { admin: AdminApi }) {
           <input type="checkbox" checked={sent} onChange={(e) => setSent(e.target.checked)} />
           {t('web.wholesaler.showSent')}
         </label>
-        <button className="rounded border px-3 py-1 text-sm" disabled={!orders.data?.length} onClick={() => window.print()}>
+        <button className="rounded border px-3 py-1 text-sm" aria-pressed={view === 'products'} onClick={() => setView(view === 'products' ? 'orders' : 'products')}>
+          {view === 'products' ? t('web.wholesaler.showOrders') : t('web.wholesaler.productList')}
+        </button>
+        <button className="rounded border px-3 py-1 text-sm" disabled={!list.length} onClick={() => window.print()}>
           {t('web.wholesaler.print')}
         </button>
+        <button className="rounded border px-3 py-1 text-sm" disabled={!list.length} onClick={() => downloadText(view === 'products' ? 'medicines.csv' : 'orders.csv', view === 'products' ? productsCsv(products.data ?? []) : ordersCsv(orders.data ?? []), 'text/csv;charset=utf-8')}>
+          {t('web.wholesaler.excel')}
+        </button>
+        {whatsapp ? (
+          <a className="rounded border px-3 py-1 text-sm" href={whatsapp.href} target="_blank" rel="noreferrer" onClick={() => { if (whatsapp.short) downloadText(view === 'products' ? 'medicines.csv' : 'orders.csv', view === 'products' ? productsCsv(products.data ?? []) : ordersCsv(orders.data ?? []), 'text/csv;charset=utf-8') }}>
+            {t('web.wholesaler.whatsapp')}
+          </a>
+        ) : (
+          <span className="text-xs text-slate-500">{chosen ? t('web.wholesaler.noPhone') : t('web.wholesaler.chooseForWhatsapp')}</span>
+        )}
       </div>
-      {(orders.error ?? wholesalers.error ?? action.error) && <p role="alert" className="text-sm text-red-700">{orders.error ?? wholesalers.error ?? action.error}</p>}
-      {orders.data?.length === 0 && <p className="text-slate-600">{t('web.wholesaler.none')}</p>}
-      {orders.data && orders.data.length > 0 && (
+      {(orders.error ?? wholesalers.error ?? action.error ?? products.error) && <p role="alert" className="text-sm text-red-700">{orders.error ?? wholesalers.error ?? action.error ?? products.error}</p>}
+      {view === 'products' && products.data && (
+        <table className="w-full text-start text-sm">
+          <caption className="pb-2 text-start font-semibold">{t('web.wholesaler.productsTitle', { name: chosen?.name ?? '' })}</caption>
+          <thead>
+            <tr className="border-b">
+              <th className="py-2">{t('web.wholesaler.code')}</th>
+              <th>{t('web.orders.product')}</th>
+              <th>{t('web.wholesaler.unit')}</th>
+              <th>{t('web.wholesaler.manufacturer')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {products.data.map((p) => (
+              <tr key={p.code} className="border-b">
+                <td className="py-1">{p.code}</td>
+                <td>{p.name}{p.scientificName ? <span className="text-slate-500"> · {p.scientificName}</span> : null}</td>
+                <td>{unitLabel(p.unit)}</td>
+                <td>{p.manufacturer ?? ''}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {view === 'orders' && orders.data?.length === 0 && <p className="text-slate-600">{t('web.wholesaler.none')}</p>}
+      {view === 'orders' && orders.data && orders.data.length > 0 && (
         <table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
@@ -49,7 +93,7 @@ export function WholesalerPage({ admin }: { admin: AdminApi }) {
               <th>{t('web.orders.product')}</th>
               <th>{t('web.orders.quantity')}</th>
               <th>{t('web.orders.date')}</th>
-              <th>{t('web.wholesaler.price')}</th>
+              <th className="print:hidden">{t('web.wholesaler.price')}</th>
               <th>{t('web.wholesaler.phone')}</th>
               <th className="print:hidden" />
             </tr>
@@ -76,7 +120,7 @@ export function WholesalerPage({ admin }: { admin: AdminApi }) {
                   ))}
                 </td>
                 <td>{o.createdAt.slice(0, 10)}</td>
-                <td>
+                <td className="print:hidden">
                   {money(o.total)} {o.currency}
                 </td>
                 <td>{[o.phone, o.phone2].filter(Boolean).join(' / ')}</td>

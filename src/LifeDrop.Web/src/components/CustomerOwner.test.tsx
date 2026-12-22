@@ -15,12 +15,14 @@ describe('customer filters and hand-over (plan step 5.28)', () => {
 
   it('the filter bar reports each change with the others kept, and clears them all', async () => {
     const onChange = vi.fn()
-    const admin = { places: vi.fn().mockResolvedValue([]) } as unknown as AdminApi
+    const admin = { places: vi.fn().mockResolvedValue([]), provinces: vi.fn().mockResolvedValue([{ id: 'pv', name: 'Kurdistan' }]) } as unknown as AdminApi
     render(<CustomerFilterBar admin={admin} users={users} filters={{ type: 'Doctor' }} onChange={onChange} />)
     await userEvent.selectOptions(screen.getByLabelText('All owners'), 'u2')
     expect(onChange).toHaveBeenLastCalledWith({ type: 'Doctor', ownerId: 'u2' })
     await userEvent.selectOptions(screen.getByLabelText('Location: any'), 'no')
     expect(onChange).toHaveBeenLastCalledWith({ type: 'Doctor', hasLocation: 'no' })
+    await userEvent.selectOptions(await screen.findByLabelText('All provinces'), 'pv')   // step 5.83
+    expect(onChange).toHaveBeenLastCalledWith({ type: 'Doctor', provinceId: 'pv' })
     await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(onChange).toHaveBeenLastCalledWith({})
   })

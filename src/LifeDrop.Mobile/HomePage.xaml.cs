@@ -32,6 +32,7 @@ public partial class HomePage : ContentPage
         OrderBtn.Text = Texts.Get("app.home.order");
         MapBtn.Text = Texts.Get("app.home.map");
         ReturnsBtn.Text = Texts.Get("app.home.returns");
+        LapsedBtn.Text = Texts.Get("app.home.lapsed");
         AccountBtn.Text = Texts.Get("app.home.account");
         WarehouseBtn.Text = Texts.Get("app.home.warehouse");
         StockBtn.Text = Texts.Get("app.home.stock");
@@ -72,6 +73,7 @@ public partial class HomePage : ContentPage
         ShowButton(ReturnsBtn, CompanyModules.Shows(hidden, "orders") && MyPermissions.Has("returns.create"));   // customer returns (step 5.54)
         ShowButton(MapBtn, MyPermissions.Has("customers.read"));   // the user's customers on a map (step 5.52)
         ShowButton(OrderBtn, CompanyModules.Shows(hidden, "orders") && MyPermissions.Has("orders.create"));   // taking a customer order (separate from the product gallery)
+        ShowButton(LapsedBtn, CompanyModules.Shows(hidden, "orders") && MyPermissions.Has("customers.read") && MyPermissions.Has("orders.read"));   // customers who have not ordered lately (step 5.88)
         ShowButton(TargetsBtn, MyPermissions.Has("visits.plan"));   // the visitors (they plan their own visits)
         ShowButton(KpiBtn, MyPermissions.Has("visits.plan"));       // their own KPIs (plan step 5.29)
         Reflow();
@@ -398,6 +400,7 @@ public partial class HomePage : ContentPage
     private async void OnProductsClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new ProductsPage());
 
     private async void OnReturnsClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new MyReturnsPage());
+    private async void OnLapsedClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new LapsedCustomersPage());
 
     private async void OnMapClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new CustomersMapPage());
 

@@ -46,14 +46,14 @@ public class PlaceExportTests
     {
         var csv = PlaceExport.ToCsv(new[]
         {
-            new PlaceExportRow(CityId, null, "city", "Erbil", null, null, "Erbil, \"old\" city", null, "أربيل", null, "active"),
+            new PlaceExportRow(CityId, null, "city", "Erbil", null, null, "Erbil, \"old\" city", null, "أربيل", null, "active", "Kurdistan, north"),
             new PlaceExportRow(StreetId, HoodId, "street", "Erbil", "Ankawa", null, "=1+1", null, null, null, "inactive")
         });
 
         var lines = csv.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
         Assert.Equal(PlaceExport.CsvHeader, lines[0]);
-        Assert.Equal($"{CityId},,city,Erbil,,,\"Erbil, \"\"old\"\" city\",,أربيل,,active", lines[1]);
-        Assert.Equal($"{StreetId},{HoodId},street,Erbil,Ankawa,,'=1+1,,,,inactive", lines[2]);
+        Assert.Equal($"{CityId},,city,Erbil,,,\"Erbil, \"\"old\"\" city\",,أربيل,,active,\"Kurdistan, north\"", lines[1]);
+        Assert.Equal($"{StreetId},{HoodId},street,Erbil,Ankawa,,'=1+1,,,,inactive,", lines[2]);
     }
 
     [Theory]

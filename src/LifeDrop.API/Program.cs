@@ -158,6 +158,10 @@ public partial class Program
         builder.Services.AddScoped<LifeDrop.Application.Targets.SalesTargets>();
         builder.Services.AddScoped<LifeDrop.Application.Customers.ICustomerHistoryStore, LifeDrop.Infrastructure.Customers.PostgresCustomerHistoryStore>();
         builder.Services.AddScoped<LifeDrop.Application.Customers.CustomerHistory>();
+        builder.Services.AddScoped<LifeDrop.Application.Customers.ICustomerInsightsStore, LifeDrop.Infrastructure.Customers.PostgresCustomerInsightsStore>();   // step 5.88/5.89
+        builder.Services.AddScoped<LifeDrop.Application.Customers.CustomerInsights>();
+        builder.Services.AddScoped<LifeDrop.Application.Customers.IStockShortageStore, LifeDrop.Infrastructure.Customers.PostgresStockShortageStore>();   // step 5.94
+        builder.Services.AddScoped<LifeDrop.Application.Customers.StockShortages>();
         builder.Services.AddScoped<LifeDrop.Application.Visits.VisitPlanBoard>();
         builder.Services.AddScoped<LifeDrop.Application.Visits.VisitReports>();
         builder.Services.AddScoped<LifeDrop.Application.Visits.IVisitDetailsStore, LifeDrop.Infrastructure.Visits.PostgresVisitDetailsStore>();
@@ -725,6 +729,7 @@ public partial class Program
             string? customerClass,
             bool? hasLocation,
             bool? dealer,
+            Guid? provinceId,
             HttpContext context, 
             LifeDrop.Application.Customers.ListCustomers listCustomers,
             LifeDrop.Application.Roles.IPermissionStore permissionStore,
@@ -747,7 +752,7 @@ public partial class Program
             if (archived == true && await permissionStore.GetAccessScopeAsync(new LifeDrop.Domain.Common.TenantId(tenantId), new LifeDrop.Domain.Common.UserId(actorId), "customers.approve", cancellationToken) is null)
                 return Results.Forbid();
 
-            var filter = new LifeDrop.Application.Customers.CustomerFilter(type, placeId, cooperates, ownerId, createdBy, createdFrom, createdTo, specialty, customerClass, hasLocation, dealer);
+            var filter = new LifeDrop.Application.Customers.CustomerFilter(type, placeId, cooperates, ownerId, createdBy, createdFrom, createdTo, specialty, customerClass, hasLocation, dealer, provinceId);
             var result = archived != true && !filter.IsEmpty
                 ? await listCustomers.FilterAsync(new LifeDrop.Domain.Common.TenantId(tenantId), readScope, limit, cursorCreatedAt, cursorId, q, filter, cancellationToken)
                 : archived != true && !string.IsNullOrWhiteSpace(q)

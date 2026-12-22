@@ -90,6 +90,7 @@ public sealed class DeliveryPage(Guid orderId) : ContentPage
             var box = new VerticalStackLayout { Spacing = 4 };
             box.Children.Add(new Label { Text = $"{line.Code} · {line.Name}", FontAttributes = FontAttributes.Bold });
             box.Children.Add(new Label { Text = Texts.Get("app.delivery.prepared", ("quantity", Format(line.Prepared)), ("unit", UnitText.Label(line.Unit))) });
+            if (line.Bonus > 0) box.Children.Add(new Label { Text = Texts.Get("app.delivery.bonus", ("quantity", Format(line.Bonus)), ("unit", UnitText.Label(line.Unit))), TextColor = Colors.SeaGreen });   // step 5.103: the free units go with it
             if (delivering)
             {
                 var quantity = new Entry { Keyboard = Keyboard.Numeric, Placeholder = Format(line.Prepared), WidthRequest = 120, HorizontalOptions = LayoutOptions.Start };

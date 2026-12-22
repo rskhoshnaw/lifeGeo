@@ -169,6 +169,94 @@ public class OrdersTests
         Assert.Single(draft.Find("", "en", max: 1));
     }
 
+    // Plan step 5.89: the suggestion adds quantities for products that are on the list now, never over what was typed, never more than once.
+    [Fact]
+    public void ASuggestionAddsOnlyWhatCanBeOrderedAndKeepsWhatWasTyped()
+    {
+        var draft = Draft(out var a, out var b, out _);
+        draft.SetQuantity(b.ProductId, "7");                                        // typed by hand already
+        var gone = Guid.NewGuid();                                                  // no longer on the list (no price, or unavailable)
+        var lines = new[] { new SuggestedLine(a.ProductId, "A", "Name A", "box", 2.5m, 1), new SuggestedLine(b.ProductId, "B", "Name B", "box", 9m, 1), new SuggestedLine(gone, "X", "Gone", "box", 1m, 1) };
+        Assert.Equal(1, draft.AddSuggested(lines));
+        Assert.Equal(2.5m, draft.QuantityOf(a.ProductId));
+        Assert.Equal(7m, draft.QuantityOf(b.ProductId));
+        Assert.Equal(0m, draft.QuantityOf(gone));
+        Assert.Equal(0, draft.AddSuggested(lines));                                 // again: nothing new
+        Assert.Equal(2, draft.Lines.Count);
+    }
+
+    [Fact]
+    public async Task TheSuggestedOrderIsReadWithoutPricesAndBadLinesAreDropped()
+    {
+        var good = Guid.NewGuid();
+        var body = "{\"lastOrderAt\":\"2026-11-01T08:00:00Z\",\"lastOrder\":[{\"productId\":\"" + good + "\",\"code\":\"A\",\"name\":\"Name A\",\"unit\":\"box\",\"quantity\":5,\"orders\":1},"
+            + "{\"productId\":\"00000000-0000-0000-0000-000000000000\",\"code\":\"B\",\"name\":\"x\",\"unit\":\"box\",\"quantity\":1,\"orders\":1}],\"frequent\":[]}";
+        var handler = new Handler(_ => Json(HttpStatusCode.OK, body));
+        var customer = Guid.NewGuid();
+        var (result, suggestion) = await Client(handler).GetSuggestedOrderAsync(customer);
+        Assert.Equal(VisitActionResult.Success, result);
+        Assert.Equal($"/customers/{customer}/suggested-order", handler.Last!.RequestUri!.AbsolutePath);
+        Assert.Equal(new[] { (good, 5m) }, suggestion!.LastOrder.Select(l => (l.ProductId, l.Quantity)).ToArray());
+        Assert.False(suggestion.IsEmpty);
+        var (denied, none) = await Client(new Handler(_ => Json(HttpStatusCode.Forbidden, "{\"code\":\"FORBIDDEN\"}"))).GetSuggestedOrderAsync(customer);
+        Assert.Equal(VisitActionResult.Forbidden, denied);
+        Assert.Null(none);
+        Assert.True(new SuggestedOrder(null, [], []).IsEmpty);
+    }
+
+    // Plan step 5.97: "out of stock here" from the order page: a note to the stock people, sent online only.
+    [Fact]
+    public async Task AShortageIsReportedForTheCustomerAndTheProductAndTheAnswersAreMapped()
+    {
+        var (customer, product, visit) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var handler = new Handler(_ => new HttpResponseMessage(HttpStatusCode.NoContent));
+        Assert.Equal(VisitActionResult.Success, await Client(handler).ReportShortageAsync(customer, product, "  shelf empty ", visit));
+        Assert.Equal(($"/customers/{customer}/shortages", HttpMethod.Post), (handler.Last!.RequestUri!.AbsolutePath, handler.Last.Method));
+        Assert.Contains($"\"productId\":\"{product}\"", handler.Body);
+        Assert.Contains("\"note\":\"shelf empty\"", handler.Body);                       // trimmed
+        Assert.Contains($"\"visitId\":\"{visit}\"", handler.Body);
+        Assert.Equal(VisitActionResult.Success, await Client(handler).ReportShortageAsync(customer, product, "   ", null));
+        Assert.Contains("\"note\":null", handler.Body);                                  // an empty note is no note
+        Assert.Equal(VisitActionResult.Forbidden, await Client(new Handler(_ => Json(HttpStatusCode.Forbidden, "{\"code\":\"FORBIDDEN\"}"))).ReportShortageAsync(customer, product, null, null));
+        Assert.Equal(VisitActionResult.NotFound, await Client(new Handler(_ => Json(HttpStatusCode.NotFound, "{\"code\":\"NOT_FOUND\"}"))).ReportShortageAsync(customer, product, null, null));
+        Assert.Equal(VisitActionResult.SessionExpired, await Client(new Handler(_ => Json(HttpStatusCode.Unauthorized, "{}"))).ReportShortageAsync(customer, product, null, null));
+    }
+
+    // Plan step 5.101: where the order goes: the warehouse of the city or a wholesaler, then which one.
+    [Fact]
+    public void TheVisitorChoosesTheKindFirstAndThenTheWarehouseOrTheWholesaler()
+    {
+        var city = W("W1") with { IsDefault = true };
+        var w1 = W("WW1") with { Kind = "wholesaler" };
+        var w2 = W("WW2") with { Kind = "wholesaler" };
+        var draft = new OrderDraft(Customer);
+        draft.Load(new[] { P("A") }, new[] { city, w1, w2 });
+        Assert.True(draft.OffersBothKinds);
+        Assert.Equal(city.Id, draft.WarehouseId);                                           // the city's warehouse is chosen from the start
+        Assert.Equal(new[] { "WW1", "WW2" }, draft.ChooseKind(true).Select(w => w.Code).ToArray());
+        Assert.Null(draft.WarehouseId);                                                     // several wholesalers: the visitor chooses
+        draft.WarehouseId = w2.Id;
+        Assert.Equal(new[] { "WW1", "WW2" }, draft.ChooseKind(true).Select(w => w.Code).ToArray());
+        Assert.Equal(w2.Id, draft.WarehouseId);                                             // the choice of the same kind stays
+        Assert.Equal(new[] { "W1" }, draft.ChooseKind(false).Select(w => w.Code).ToArray());
+        Assert.Equal(city.Id, draft.WarehouseId);                                           // back to the warehouse: the city's one again
+
+        var onlyWholesalers = new OrderDraft(Customer);
+        onlyWholesalers.Load(new[] { P("A") }, new[] { w1, w2 });
+        Assert.False(onlyWholesalers.OffersBothKinds);
+        Assert.True(onlyWholesalers.OffersKindChoice);                                      // the choice is still shown, and starts on "wholesaler"
+        Assert.True(onlyWholesalers.StartsAsWholesaler);
+        Assert.False(draft.StartsAsWholesaler);
+        Assert.Empty(onlyWholesalers.ChooseKind(false));                                    // nothing of the other kind: an empty list, not an error
+        var none = new OrderDraft(Customer);
+        none.Load(new[] { P("A") }, Array.Empty<OrderWarehouse>());
+        Assert.False(none.OffersKindChoice);
+        var offline = new OrderDraft(Customer) { WarehouseAutomatic = true };
+        offline.Load(new[] { P("A") }, new[] { city, w1 });
+        offline.ChooseKind(false);
+        Assert.Null(offline.WarehouseId);                                                   // without internet the server finds the warehouse
+    }
+
     private sealed class Handler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
     {
         public string Body = "";

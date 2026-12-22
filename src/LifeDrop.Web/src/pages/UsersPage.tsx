@@ -94,6 +94,10 @@ export function UsersPage({ admin, me }: { admin: AdminApi; me: Me }) {
         </label>
       )}
       {users.data?.length === 0 && <p className="text-slate-600">{t('web.users.none')}</p>}
+      {/* A supervisor sees the customers, visits and live map of the teams of his region; without a team he has no region and sees only himself. */}
+      {users.data?.filter((u) => u.isActive && u.roles.includes('Supervisor') && !u.teamId).map((u) => (
+        <p key={u.id} role="status" className="text-sm text-amber-700">{t('web.users.supervisorNoTeam', { name: u.email ?? u.id })}</p>
+      ))}
       {users.data && users.data.length > 0 && (
         <table className="w-full text-start text-sm">
           <thead>

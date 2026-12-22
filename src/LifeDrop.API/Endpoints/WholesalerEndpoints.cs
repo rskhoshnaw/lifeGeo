@@ -30,6 +30,17 @@ public static class WholesalerEndpoints
             .WithName("ListWholesalerOrders").WithTags("Wholesaler").Produces<List<WholesalerOrderDto>>(200)
             .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
 
+        // Plan step 5.111: the medicines to send to a wholesaler (no prices).
+        app.MapGet("/wholesaler/products", async (HttpContext context, WholesalerOrders service, DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole) return Unavailable();
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var (result, items) = await service.ListProductsAsync(tenantId, actorId, cancellationToken);
+            return result == OrderResult.Success ? Results.Ok(items) : ToError(result);
+        }).RequireAuthorization()
+            .WithName("ListWholesalerProducts").WithTags("Wholesaler").Produces<List<WholesalerProductDto>>(200)
+            .ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
+
         app.MapPost("/wholesaler/orders/{orderId:guid}/dispatch", async (Guid orderId, DispatchRequest request, HttpContext context, WholesalerOrders service,
             DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
         {

@@ -22,8 +22,8 @@ export function CustomerProfileEditor({ admin, customer, canEdit, onClose }: { a
   // The contact details have their own route, so it is only called when one of them changed.
   async function save() {
     await admin.setCustomerProfile(customer.id, { phone: phone.trim() || null, address: address.trim() || null, placeId })
-    const contact = { contactName: contactName.trim() || null, phone2: null, notes: notes.trim() || null }
-    if (contact.contactName !== (customer.contactName ?? null) || customer.phone2 != null || contact.notes !== (customer.notes ?? null)) {
+    const contact = { contactName: contactName.trim() || null, phone2: customer.phone2 ?? null, notes: notes.trim() || null }   // the second phone is kept (step 5.106: it was cleared here before)
+    if (contact.contactName !== (customer.contactName ?? null) || contact.notes !== (customer.notes ?? null)) {
       await admin.setCustomerContact(customer.id, contact)
     }
   }

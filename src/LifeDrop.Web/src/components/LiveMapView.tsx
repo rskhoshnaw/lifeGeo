@@ -5,6 +5,7 @@ import { circlePolygon } from '../api/geo.ts'
 import { t } from '../i18n.ts'
 
 import { loadMapLibre, mapStyle } from './mapStyle.ts'
+import { customerDotColor, customerProperties } from './customerColors.ts'
 
 type MapLibre = typeof import('maplibre-gl')
 const updateTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Baghdad', hour: '2-digit', minute: '2-digit' })
@@ -77,7 +78,7 @@ export function LiveMapView({ entries, customers = [], large = false, focus = nu
     const { map } = loaded
     const points = {
       type: 'FeatureCollection' as const,
-      features: customers.map((c) => ({ type: 'Feature' as const, properties: { name: `${c.code} · ${c.name}` }, geometry: { type: 'Point' as const, coordinates: [c.longitude, c.latitude] } })),
+      features: customers.map((c) => ({ type: 'Feature' as const, properties: customerProperties(c), geometry: { type: 'Point' as const, coordinates: [c.longitude, c.latitude] } })),
     }
     const circles = {
       type: 'FeatureCollection' as const,
@@ -98,7 +99,7 @@ export function LiveMapView({ entries, customers = [], large = false, focus = nu
         id: 'customer-clusters', type: 'circle', source: 'customers', filter: ['has', 'point_count'],
         paint: { 'circle-color': '#0f766e', 'circle-opacity': 0.8, 'circle-radius': ['step', ['get', 'point_count'], 14, 10, 20, 50, 28] },
       })
-      map.addLayer({ id: 'customer-points', type: 'circle', source: 'customers', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': '#2563eb', 'circle-radius': 5, 'circle-stroke-width': 1, 'circle-stroke-color': '#fff' } })
+      map.addLayer({ id: 'customer-points', type: 'circle', source: 'customers', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': [...customerDotColor] as never, 'circle-radius': 5, 'circle-stroke-width': 1, 'circle-stroke-color': '#fff' } })
       map.on('click', 'customer-clusters', (e) => {
         const feature = e.features?.[0]
         if (feature && feature.geometry.type === 'Point') map.easeTo({ center: feature.geometry.coordinates as [number, number], zoom: map.getZoom() + 2 })

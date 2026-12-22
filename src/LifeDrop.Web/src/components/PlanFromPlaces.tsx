@@ -4,7 +4,7 @@ import { t, type TextKey } from '../i18n.ts'
 import { PlaceCascade } from './PlaceCascade.tsx'
 import { useAction, useLoad } from './useLoad.ts'
 
-const orders: PlanOrder[] = ['least_recent', 'name', 'code']
+const orders: PlanOrder[] = ['least_recent', 'name', 'code', 'route']
 const visitTypes: VisitType[] = ['pharmacy', 'doctor', 'wholesaler', 'other']
 const priorities: VisitPriority[] = ['high', 'normal', 'low']
 

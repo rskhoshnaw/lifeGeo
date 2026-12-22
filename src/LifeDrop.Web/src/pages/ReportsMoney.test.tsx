@@ -15,6 +15,6 @@ describe('the report shows samples, money received and approved returns (step 5.
     expect(screen.getAllByText('700 IQD')).toHaveLength(3)                      // money received: the card, the row of the user and the total row
     expect(screen.getAllByText(/waiting for the finance manager: 300 IQD/).length).toBeGreaterThan(0)
     expect(screen.getAllByText('5 USD')).toHaveLength(3)                        // value of the approved returns: the same three places
-    expect(screen.getByText('old@t1')).toBeInTheDocument()                      // a user whose result lacks the new counts is shown, with zeros
+    expect(screen.getAllByText('old@t1').length).toBeGreaterThan(0)                      // a user whose result lacks the new counts is shown, with zeros
   })
 })

@@ -47,7 +47,7 @@ public sealed class PostgresPlanGenerationStore(NpgsqlDataSource dataSource) : I
                     WHEN EXISTS (SELECT 1 FROM customer_visit_windows w WHERE w.tenant_id = c.tenant_id AND w.customer_id = c.id
                                  AND w.weekday = EXTRACT(DOW FROM @day::date)::int) THEN 'within'
                     ELSE 'outside' END AS window_status,
-                c.priority
+                c.priority, ST_Y(c.geom::geometry), ST_X(c.geom::geometry)
             FROM customers c
             WHERE c.tenant_id = @tenant AND c.approval_status = 'approved' AND c.archived_at IS NULL AND {scopeFilter}
               AND (@place::uuid IS NULL OR c.place_id IN (SELECT id FROM sub))
@@ -91,7 +91,8 @@ public sealed class PostgresPlanGenerationStore(NpgsqlDataSource dataSource) : I
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
             rows.Add(new PlanCandidateRow(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3),
-                reader.IsDBNull(4) ? null : reader.GetString(4), reader.IsDBNull(5) ? null : reader.GetFieldValue<DateOnly>(5), reader.GetString(6), reader.GetString(7)));
+                reader.IsDBNull(4) ? null : reader.GetString(4), reader.IsDBNull(5) ? null : reader.GetFieldValue<DateOnly>(5), reader.GetString(6), reader.GetString(7),
+                reader.IsDBNull(8) ? null : reader.GetDouble(8), reader.IsDBNull(9) ? null : reader.GetDouble(9)));
         return rows;
     }
 

@@ -64,7 +64,7 @@ public class VisitDetailsTests
         var visit = Guid.NewGuid();
         // A pharmacy visit: the doctor and wholesaler boxes may hold text, but they are not sent
         var pharmacy = new VisitDetailsDraft("pharmacy") { Purpose = "order_follow_up", PersonMet = " Dr. A ", Specialty = "Cardiology", DailyPatientsText = "40", MonthlySalesText = "1500000", Competitors = "Pharma X",
-            MonthlyVolumeText = "99", PaymentTerms = "30 days", Currency = "USD" };
+            MonthlyVolumeText = "99", PaymentTerms = "30 days", Currency = "USD", Note = " call again " };
         pharmacy.ProductIds.Add(product);
         var handler = new Handler(_ => new HttpResponseMessage(HttpStatusCode.NoContent));
         Assert.Equal(VisitActionResult.Success, await Client(handler).SaveAsync(visit, pharmacy));
@@ -76,6 +76,8 @@ public class VisitDetailsTests
         foreach (var name in new[] { "specialty", "dailyPatients", "monthlyVolume", "paymentTerms" })
             Assert.Equal(System.Text.Json.JsonValueKind.Null, root.GetProperty(name).ValueKind);
         Assert.Equal(product, root.GetProperty("productIds")[0].GetGuid());
+        Assert.Equal("call again", root.GetProperty("note").GetString());   // the free note goes with every visit type (step 5.114)
+        Assert.False(new VisitDetailsDraft("other") { Purpose = "other", Note = new string('x', 1001) }.CanSave);
 
         // A visit of type "other": no amount, so no currency either
         var other = new Handler(_ => new HttpResponseMessage(HttpStatusCode.NoContent));

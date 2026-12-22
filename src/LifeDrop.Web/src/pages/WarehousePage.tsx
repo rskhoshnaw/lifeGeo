@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react'
-import { AdminApi, type Order } from '../api/admin.ts'
+import { AdminApi, can, Permissions, type Driver, type Me, type Order } from '../api/admin.ts'
+import { DeliveryIssues } from '../components/DeliveryIssues.tsx'
+import { FinalizeOrder } from '../components/FinalizeOrder.tsx'
 import { t, type TextKey } from '../i18n.ts'
 import { useAction, useLoad } from '../components/useLoad.ts'
 import { WarehouseStock } from '../components/WarehouseStock.tsx'
@@ -10,7 +12,13 @@ const filters = ['', 'placed', 'preparing', 'ready', 'handed_over', 'cancelled']
 
 // Warehouse work (plan step 2.3): the orders of the warehouses the user works in. Start preparing, say what was really prepared (less than
 // ordered needs a reason), hand the order to a driver. The server checks every step again and allows only the orders of the user's warehouses.
-export function WarehousePage({ admin }: { admin: AdminApi }) {
+// Step 5.102: the drivers of the order's warehouse (the ones that are staff of it); when none is, every driver, so an order is never stuck.
+export function driversOf(all: Driver[], warehouseId: string): Driver[] {
+  const own = all.filter((d) => d.warehouseIds?.includes(warehouseId))
+  return own.length > 0 ? own : all
+}
+
+export function WarehousePage({ admin, me }: { admin: AdminApi; me?: Me }) {
   const [status, setStatus] = useState('')
   const [open, setOpen] = useState<string | null>(null)
   const orders = useLoad(useCallback(() => admin.warehouseOrders(status), [admin, status]))
@@ -61,13 +69,14 @@ export function WarehousePage({ admin }: { admin: AdminApi }) {
           </tbody>
         </table>
       )}
-      {open && <WorkOrder key={open} admin={admin} orderId={open} onChanged={orders.reload} />}
+      {open && <WorkOrder key={open} admin={admin} me={me} orderId={open} onChanged={orders.reload} />}
+      <DeliveryIssues admin={admin} />
       <WarehouseStock admin={admin} canEdit />
     </section>
   )
 }
 
-function WorkOrder({ admin, orderId, onChanged }: { admin: AdminApi; orderId: string; onChanged: () => void }) {
+function WorkOrder({ admin, me, orderId, onChanged }: { admin: AdminApi; me?: Me; orderId: string; onChanged: () => void }) {
   const order = useLoad(useCallback(() => admin.warehouseOrder(orderId), [admin, orderId]))
   const drivers = useLoad(useCallback(() => admin.drivers(), [admin]))
   const action = useAction(() => {
@@ -116,6 +125,7 @@ function WorkOrder({ admin, orderId, onChanged }: { admin: AdminApi; orderId: st
                   </td>
                   <td>
                     {money(l.quantity)} {unitLabel(l.unit)}
+                    {(l.bonus ?? 0) > 0 && <span className="text-emerald-700"> +{money(l.bonus!)} {t('web.finalize.bonus')}</span>}
                   </td>
                   <td>
                     {o.status === 'preparing' ? (
@@ -135,6 +145,9 @@ function WorkOrder({ admin, orderId, onChanged }: { admin: AdminApi; orderId: st
               ))}
             </tbody>
           </table>
+          {me && can(me, ...Permissions.finalizeOrders) && (o.status === 'placed' || o.status === 'preparing') && (
+            <FinalizeOrder key={`${o.id}-${o.finalizedAt ?? ''}`} admin={admin} order={o} onDone={() => { order.reload(); onChanged() }} />
+          )}
           {o.status === 'placed' && (
             <button className="rounded border px-3 py-1" disabled={action.busy} onClick={() => void action.run(() => admin.startPreparing(orderId))}>
               {t('web.warehouse.start')}
@@ -152,7 +165,7 @@ function WorkOrder({ admin, orderId, onChanged }: { admin: AdminApi; orderId: st
             <div className="flex flex-wrap items-center gap-2">
               <select aria-label={t('web.orders.driver')} className="rounded border px-2 py-1" value={driver} onChange={(e) => setDriver(e.target.value)}>
                 <option value="">{t('web.warehouse.chooseDriver')}</option>
-                {(drivers.data ?? []).map((d) => (
+                {driversOf(drivers.data ?? [], o.warehouseId).map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.email ?? d.id}
                   </option>

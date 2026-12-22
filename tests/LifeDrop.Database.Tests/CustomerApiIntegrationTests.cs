@@ -186,7 +186,13 @@ public class CustomerApiIntegrationTests
                 var m84 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0084_transfer_notifications.sql"));
                 var m85 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0085_city_warehouses.sql"));
                 var m86 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0086_city_targets.sql"));
-                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86;
+                var m87 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0087_provinces.sql"));
+                var m88 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0088_stock_shortages.sql"));
+                var m89 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0089_central_warehouse.sql"));
+                var m90 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0090_order_finalize.sql"));
+                var m91 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0091_wholesaler_warehouses_follow_customers.sql"));
+                var m92 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0092_visit_form_note.sql"));
+                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92;
             }
 
             await using (var cmd = new NpgsqlCommand(migrations, migrationConnection))
@@ -2059,18 +2065,18 @@ public class CustomerApiIntegrationTests
         const string rolesSql = "SELECT name || ':' || data_scope || ':' || requires_device_binding FROM roles WHERE tenant_id = @t1 ORDER BY name";
         Assert.Equal(new[]
         {
-            "CompanyManager:tenant:false", "Driver:own:true", "FinanceManager:tenant:false", "SalesManager:tenant:false",
+            "CentralWarehouse:own:false", "CompanyManager:tenant:false", "Driver:own:true", "FinanceManager:tenant:false", "SalesManager:tenant:false",
             "SalesRep:region:true", "ScientificRep:own:true", "Supervisor:region:false", "TvDisplay:tenant:false", "WarehouseManager:own:false", "WholesalerOfficer:own:true"
         }, await RowsAsync(rolesSql));
         Assert.Equal(new[] { "catalog.prices.restricted", "catalog.read", "customers.location.write", "customers.read", "customers.write", "followups.create", "marketing.use", "orders.create", "orders.read", "payments.record", "returns.create", "samples.record", "visits.create_unplanned", "visits.fail", "visits.plan" }, await RowsAsync(
             "SELECT rp.permission_key FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE r.tenant_id = @t1 AND r.name = 'SalesRep' ORDER BY 1"));
         var grantsBefore = await RowsAsync("SELECT count(*)::text FROM role_permissions WHERE tenant_id = @t1");
-        Assert.Equal(new[] { "139" }, grantsBefore);   // returns.create/read/approve: SalesRep 1, SalesManager 3, Supervisor 2, CompanyManager 1, FinanceManager 1 (5.54) + feedback.manage for CompanyManager, SalesManager and Supervisor (5.30) + 41 + visits.plan for the two reps (1.23) + places.manage for SalesManager and Supervisor (1.23-b) + catalog.read/manage, 7 grants (2.1) + orders and warehouses, 11 grants (2.2) + warehouse.work (2.3) + delivery.work (2.4) + payments (2.5) + samples (2.6) + followups (2.8) + alerts (2.9) + reports (2.12) + forms.manage for CompanyManager and SalesManager (3.2) + samples.record for SalesManager (4.13) + notifications.send for SalesManager and Supervisor (4.16) + customers.doctors.read for five roles (4.35) + customers.write / location.write / doctors.only for ScientificRep (4.36) + catalog.prices.restricted for the two field roles (4.42) + targets.manage/read for SalesManager and Supervisor, targets.read for CompanyManager and FinanceManager (5.5) + wholesaler.work for the new WholesalerOfficer (5.6) + marketing.use for four roles and marketing.manage for SalesManager (5.7) + client_errors.read for CompanyManager and SalesManager (5.10) + tracking.read for TvDisplay (5.11) + orders.anywarehouse for SalesManager (5.67)
+        Assert.Equal(new[] { "147" }, grantsBefore);   // returns.create/read/approve: SalesRep 1, SalesManager 3, Supervisor 2, CompanyManager 1, FinanceManager 1 (5.54) + CentralWarehouse 5 (5.102) + orders.finalize 3 (5.103) + feedback.manage for CompanyManager, SalesManager and Supervisor (5.30) + 41 + visits.plan for the two reps (1.23) + places.manage for SalesManager and Supervisor (1.23-b) + catalog.read/manage, 7 grants (2.1) + orders and warehouses, 11 grants (2.2) + warehouse.work (2.3) + delivery.work (2.4) + payments (2.5) + samples (2.6) + followups (2.8) + alerts (2.9) + reports (2.12) + forms.manage for CompanyManager and SalesManager (3.2) + samples.record for SalesManager (4.13) + notifications.send for SalesManager and Supervisor (4.16) + customers.doctors.read for five roles (4.35) + customers.write / location.write / doctors.only for ScientificRep (4.36) + catalog.prices.restricted for the two field roles (4.42) + targets.manage/read for SalesManager and Supervisor, targets.read for CompanyManager and FinanceManager (5.5) + wholesaler.work for the new WholesalerOfficer (5.6) + marketing.use for four roles and marketing.manage for SalesManager (5.7) + client_errors.read for CompanyManager and SalesManager (5.10) + tracking.read for TvDisplay (5.11) + orders.anywarehouse for SalesManager (5.67)
 
         // Re-running adds nothing and keeps a tenant's own change to a default role
         await ExecAsync("UPDATE roles SET data_scope = 'region' WHERE tenant_id = @t1 AND name = 'Supervisor'; SELECT seed_default_roles(@t1); SELECT seed_default_roles(@t1);");
         Assert.Equal(grantsBefore, await RowsAsync("SELECT count(*)::text FROM role_permissions WHERE tenant_id = @t1"));
-        Assert.Equal(10, (await RowsAsync(rolesSql)).Length);
+        Assert.Equal(11, (await RowsAsync(rolesSql)).Length);
 
         // The seeded roles work through the API: the sales manager manages regions, a rep cannot
         // and sees only own customers.
@@ -4637,6 +4643,8 @@ public class CustomerApiIntegrationTests
         var all = await PreviewOk(new { AssignedUserId = repA, ScheduleDate = "2026-10-06", PlaceId = n1 });
         Assert.Equal(new[] { "C1", "C4", "C5", "C2", "C3" }, Codes(all.Candidates));
         Assert.Equal(5, all.Matching);
+        var byRoute = await PreviewOk(new { AssignedUserId = repA, ScheduleDate = "2026-10-06", PlaceId = n1, Order = "route" });   // step 5.90: the customers here have no position, so the usual order stays
+        Assert.Equal(Codes(all.Candidates), Codes(byRoute.Candidates));
         Assert.Equal(4, all.Included);
         Assert.Equal("outside_hours", all.Candidates[0].SkipReason);
         Assert.Equal("Erbil › N1", all.Candidates[1].Place);
@@ -5020,10 +5028,23 @@ public class CustomerApiIntegrationTests
         Assert.Equal("پاراسیتامۆل", (await Products("?q=par")).Single().NameCkb);
         Assert.Empty(await Products("?q=%25"));   // a % is a plain character
 
-        // Edit: the code never changes; an inactive product leaves the lists and the prices (managers can still list it)
-        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/products/{p2}", Product(code: "IGNORED", name: "Amoxicillin 250 mg", currency: "USD", price: 4m, status: "inactive"))).StatusCode);
+        // Edit: an inactive product leaves the lists and the prices (managers can still list it); the code may stay the same
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/products/{p2}", Product(code: "AMX-250", name: "Amoxicillin 250 mg", currency: "USD", price: 4m, status: "inactive"))).StatusCode);
         await AssertProblemAsync(await client.PutAsJsonAsync($"/products/{Guid.NewGuid()}", Product()), HttpStatusCode.NotFound, "NOT_FOUND");
         await AssertProblemAsync(await client.PutAsJsonAsync($"/products/{p1}", Product(price: -5m)), HttpStatusCode.BadRequest, "INVALID_DATA");
+
+        // Plan step 5.100: the code can be changed (a wrong or old code). The new code must be free (also not held by a switched-off product) and well formed; leaving the code out keeps it.
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/products/{p3}", Product(code: " ZZZ-11 ", name: "Zinc 10", currency: "USD", price: 10m))).StatusCode);   // trimmed
+        Assert.Contains("ZZZ-11", (await Products()).Select(p => p.Code));
+        Assert.DoesNotContain("ZZZ-10", (await Products()).Select(p => p.Code));
+        await AssertProblemAsync(await client.PutAsJsonAsync($"/products/{p3}", Product(code: "PAR-500", name: "Zinc 10", currency: "USD", price: 10m)), HttpStatusCode.Conflict, "DUPLICATE_CODE");
+        await AssertProblemAsync(await client.PutAsJsonAsync($"/products/{p3}", Product(code: "GONE-1", name: "Zinc 10", currency: "USD", price: 10m)), HttpStatusCode.Conflict, "DUPLICATE_CODE_INACTIVE");
+        await AssertProblemAsync(await client.PutAsJsonAsync($"/products/{p3}", Product(code: "has space", name: "Zinc 10", currency: "USD", price: 10m)), HttpStatusCode.BadRequest, "INVALID_DATA");
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/products/{p3}", new { Name = "Zinc 10 mg", Unit = "box", Currency = "USD", BasePrice = 10m })).StatusCode);   // an older client sends no code: it stays
+        Assert.Contains("ZZZ-11", (await Products()).Select(p => p.Code));
+        Assert.Contains("PAR-500", (await Products()).Select(p => p.Code));                                                              // the failed tries changed nothing
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/products/{p3}", Product(code: "ZZZ-10", name: "Zinc 10", currency: "USD", price: 10m))).StatusCode);   // and back, so the rest of this test is as before
         Assert.Equal(new[] { "PAR-500", "ZZZ-10" }, (await Products()).Select(p => p.Code).ToArray());
         var all = await Products("?includeInactive=true");
         Assert.Equal(("AMX-250", "Amoxicillin 250 mg", 4m, "inactive"), (all[0].Code, all[0].Name, all[0].BasePrice, all[0].Status));
@@ -5198,7 +5219,7 @@ public class CustomerApiIntegrationTests
             await using var reader = await cmd.ExecuteReaderAsync();
             await reader.NextResultAsync();
             await reader.ReadAsync();
-            Assert.Equal("city_price.created=5,city_price.ended=1,discount.created=4,discount.ended=1,product.created=4,product.details_changed=2,product.photo_changed=3,product.photo_removed=1,product.updated=3", reader.GetString(0));
+            Assert.Equal("city_price.created=5,city_price.ended=1,discount.created=4,discount.ended=1,product.code_changed=2,product.created=4,product.details_changed=2,product.photo_changed=3,product.photo_removed=1,product.updated=6", reader.GetString(0));
         }
     }
 
@@ -5584,6 +5605,10 @@ public class CustomerApiIntegrationTests
                     (@ph, @t1, 'Pharmacy', 'C1', 'Pharmacy 1', @r, 'approved', @rep),
                     (@we, @t1, 'Wholesaler', 'W1', 'Wholesaler Erbil', @r, 'approved', @m),
                     (@wb, @t1, 'Wholesaler', 'W2', 'Wholesaler Basra', @r, 'approved', @m);
+                UPDATE customers SET place_id = @erbil WHERE id = @we;
+                UPDATE customers SET place_id = @basra WHERE id = @wb;
+                UPDATE warehouses SET code = 'WE' WHERE customer_id = @we;   -- made by the database (5.111); the short codes keep the test readable
+                UPDATE warehouses SET code = 'WB' WHERE customer_id = @wb;
                 INSERT INTO warehouses (id, tenant_id, code, name, kind, city_id) VALUES (@wc, @t1, 'WC', 'No city', 'company', NULL);
                 INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p, @t1, 'P1', 'Product 1', 'box', 'IQD', 1000);", conn);
             foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("rep", rep), ("r", region), ("erbil", erbil), ("basra", basra), ("ph", pharmacy), ("we", wholesalerErbil), ("wb", wholesalerBasra), ("wc", whNoCity), ("p", product) })
@@ -5596,8 +5621,7 @@ public class CustomerApiIntegrationTests
         // The manager makes the wholesaler warehouses from the wholesaler customers and a company warehouse of Basra; a customer of another type, a second link and a company warehouse with a customer are refused
         As(manager);
         async Task<HttpResponseMessage> Post(object body) => await client.PostAsJsonAsync("/warehouses", body);
-        Assert.Equal(HttpStatusCode.Created, (await Post(new { Code = "WE", Name = "Wholesaler Erbil", Kind = "wholesaler", CityId = erbil, CustomerId = wholesalerErbil })).StatusCode);
-        Assert.Equal(HttpStatusCode.Created, (await Post(new { Code = "WB", Name = "Wholesaler Basra", Kind = "wholesaler", CityId = basra, CustomerId = wholesalerBasra })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await Post(new { Code = "WE2", Name = "Wholesaler Erbil", Kind = "wholesaler", CityId = erbil, CustomerId = wholesalerErbil })).StatusCode);   // the database made it already (5.111)
         Assert.Equal(HttpStatusCode.Created, (await Post(new { Code = "CB", Name = "Company Basra", CityId = basra })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await Post(new { Code = "X1", Name = "x", Kind = "wholesaler", CustomerId = pharmacy })).StatusCode);          // a pharmacy is not a wholesaler
         Assert.Equal(HttpStatusCode.Conflict, (await Post(new { Code = "X2", Name = "x", Kind = "wholesaler", CustomerId = wholesalerErbil })).StatusCode);       // already a warehouse
@@ -5667,6 +5691,7 @@ public class CustomerApiIntegrationTests
                     (@cc, @t1, 'Pharmacy', 'CC', 'In C', @r, 'approved', @rep, @c),
                     (@cnone, @t1, 'Pharmacy', 'CX', 'No place', @r, 'approved', @rep, NULL),
                     (@w, @t1, 'Wholesaler', 'WH', 'Wholesaler', @r, 'approved', @m, NULL);
+                UPDATE warehouses SET code = 'WW' WHERE customer_id = @w;   -- made by the database (5.111)
                 INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p, @t1, 'P1', 'Product 1', 'box', 'IQD', 1000);", conn);
             foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("rep", rep), ("r", region), ("a", cityA), ("b", cityB), ("c", cityC), ("n", hoodN), ("ca", cA), ("cn", cN), ("cc", cC), ("cnone", cNone), ("w", wholesaler), ("p", product) })
                 cmd.Parameters.AddWithValue(name, value);
@@ -5697,7 +5722,7 @@ public class CustomerApiIntegrationTests
         As(manager);
         var w1 = await Warehouse("W1");
         var w2 = await Warehouse("W2");
-        var wholesalerWarehouse = await Warehouse("WW", "wholesaler", wholesaler);
+        var wholesalerWarehouse = (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.WarehouseDto>>("/warehouses"))!.Single(w => w.Code == "WW").Id;
         Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/warehouses/{w1}/cities", new { CityIds = new[] { cityA, cityB } })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/warehouses/{w2}/cities", new { CityIds = new[] { cityC } })).StatusCode);
         Assert.Equal(new[] { ("City A", w1), ("City B", w1), ("City C", w2) }, (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.CityWarehouseDto>>("/city-warehouses"))!.Select(x => (x.CityName, x.WarehouseId)).ToArray());
@@ -5710,9 +5735,10 @@ public class CustomerApiIntegrationTests
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/city-warehouses")).StatusCode);
 
         // The rep is offered only the warehouse of the customer's city (a customer in a neighbourhood belongs to the city above it), marked as the default; the wholesaler stays offered
-        Assert.Equal(new[] { ("W1", true), ("WW", false) }, (await ForOrder(cN)).Select(w => (w.Code, w.IsDefault)).ToArray());
-        Assert.Equal(new[] { ("W1", true), ("WW", false) }, (await ForOrder(cA)).Select(w => (w.Code, w.IsDefault)).ToArray());
-        Assert.Equal(new[] { ("W2", true), ("WW", false) }, (await ForOrder(cC)).Select(w => (w.Code, w.IsDefault)).ToArray());
+        // (a wholesaler of another city, or without a city, is not offered to a customer who has a city: 5.111)
+        Assert.Equal(new[] { ("W1", true) }, (await ForOrder(cN)).Select(w => (w.Code, w.IsDefault)).ToArray());
+        Assert.Equal(new[] { ("W1", true) }, (await ForOrder(cA)).Select(w => (w.Code, w.IsDefault)).ToArray());
+        Assert.Equal(new[] { ("W2", true) }, (await ForOrder(cC)).Select(w => (w.Code, w.IsDefault)).ToArray());
         // A customer without a city keeps the old rule: every company warehouse is offered, none is the default
         Assert.Equal(new[] { "W1", "W2", "WW" }, (await ForOrder(cNone)).Select(w => w.Code).OrderBy(x => x).ToArray());
 
@@ -5737,7 +5763,92 @@ public class CustomerApiIntegrationTests
         As(manager);
         Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/warehouses/{w1}/cities", new { CityIds = Array.Empty<Guid>() })).StatusCode);
         As(rep);
-        Assert.Equal(new[] { "W1", "W2", "WW" }, (await ForOrder(cA)).Select(w => w.Code).OrderBy(x => x).ToArray());
+        Assert.Equal(new[] { "W1", "W2" }, (await ForOrder(cA)).Select(w => w.Code).OrderBy(x => x).ToArray());
+    }
+
+    [SkippableFact]
+    public async Task Orders_WholesalersFollowTheCustomerListAndEachCustomerSeesTheWholesalersOfHisCity()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+
+        var t1 = Guid.NewGuid();
+        Guid manager = Guid.NewGuid(), rep = Guid.NewGuid(), officer = Guid.NewGuid(), region = Guid.NewGuid(), erbil = Guid.NewGuid(), basra = Guid.NewGuid(), hood = Guid.NewGuid();
+        Guid pharmacy = Guid.NewGuid(), wholesalerErbil = Guid.NewGuid(), wholesalerBasra = Guid.NewGuid(), product = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id, email) VALUES (@m, @t1, 'm@t1'), (@rep, @t1, 'rep@t1'), (@o, @t1, 'o@t1');
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @rep, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @o, id FROM roles WHERE tenant_id = @t1 AND name = 'WholesalerOfficer';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO regions (id, tenant_id, name) VALUES (@r, @t1, 'All');
+                INSERT INTO places (id, tenant_id, kind, name) VALUES (@erbil, @t1, 'city', 'Erbil'), (@basra, @t1, 'city', 'Basra');
+                INSERT INTO places (id, tenant_id, parent_id, kind, name) VALUES (@hood, @t1, @erbil, 'neighbourhood', 'Ankawa');
+                INSERT INTO customers (id, tenant_id, type, code, name, region_id, approval_status, owner_user_id, place_id, phone, address) VALUES
+                    (@ph, @t1, 'Pharmacy', 'C1', 'Pharmacy 1', @r, 'approved', @rep, @hood, NULL, NULL),
+                    (@we, @t1, 'Wholesaler', 'W1', 'Wholesaler Erbil', @r, 'approved', @m, @hood, '0750 111 2233', 'Main street'),
+                    (@wb, @t1, 'Wholesaler', 'W2', 'Wholesaler Basra', @r, 'approved', @m, @basra, NULL, NULL);
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p, @t1, 'P1', 'Product 1', 'box', 'IQD', 1000);", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("rep", rep), ("o", officer), ("r", region), ("erbil", erbil), ("basra", basra), ("hood", hood), ("ph", pharmacy), ("we", wholesalerErbil), ("wb", wholesalerBasra), ("p", product) })
+                cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+
+        // Nobody made a warehouse: the database made one for each wholesaler customer, with his city (the city above his neighbourhood), phone and address
+        As(manager);
+        var all = (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.WarehouseDto>>("/warehouses"))!;
+        var erbilWarehouse = all.Single(w => w.Code == "MZ-W1");
+        var basraWarehouse = all.Single(w => w.Code == "MZ-W2");
+        Assert.Equal(("wholesaler", erbil, "Wholesaler Erbil", "0750 111 2233", "Main street"), (erbilWarehouse.Kind, erbilWarehouse.CityId, erbilWarehouse.Name, erbilWarehouse.Phone, erbilWarehouse.Address));
+        Assert.Equal(basra, basraWarehouse.CityId);
+
+        // The customer of Erbil is offered the wholesaler of Erbil only
+        As(rep);
+        Assert.Equal(new[] { "MZ-W1" }, (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.WarehouseDto>>($"/warehouses/for-order?customerId={pharmacy}"))!.Where(w => w.Kind == "wholesaler").Select(w => w.Code).ToArray());
+        Task<HttpResponseMessage> Order(Guid warehouse) => client.PostAsJsonAsync("/orders", new { CustomerId = pharmacy, WarehouseId = warehouse, ClientRef = Guid.NewGuid(), Items = new[] { new { ProductId = product, Quantity = 2m } } });
+        Assert.Equal(HttpStatusCode.Created, (await Order(erbilWarehouse.Id)).StatusCode);
+        // (a rep without a city list is not limited on the server: the list above is what the form offers)
+
+        // The officer has no staff list and still sees the wholesalers, with phone and address, and the list of medicines; a rep may not
+        As(officer);
+        var mine = (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.WholesalerDto>>("/wholesaler/warehouses"))!;
+        Assert.Equal(new[] { "MZ-W1", "MZ-W2" }, mine.Select(w => w.Code).OrderBy(x => x).ToArray());
+        Assert.Equal("0750 111 2233", mine.Single(w => w.Code == "MZ-W1").Phone);
+        Assert.Equal(1, mine.Single(w => w.Code == "MZ-W1").OpenOrders);
+        Assert.Equal("P1", (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.WholesalerProductDto>>("/wholesaler/products"))!.Single().Code);
+        As(rep);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/wholesaler/products")).StatusCode);
+
+        // The warehouse follows the customer: a new name, and an archived customer is not offered any more
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                UPDATE customers SET name = 'Erbil Pharma Wholesale' WHERE id = @we;
+                UPDATE customers SET archived_at = now() WHERE id = @wb;", conn);
+            cmd.Parameters.AddWithValue("t1", t1);
+            cmd.Parameters.AddWithValue("we", wholesalerErbil);
+            cmd.Parameters.AddWithValue("wb", wholesalerBasra);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        As(manager);
+        all = (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.WarehouseDto>>("/warehouses?includeInactive=true"))!;
+        Assert.Equal("Erbil Pharma Wholesale", all.Single(w => w.Code == "MZ-W1").Name);
+        Assert.Equal("inactive", all.Single(w => w.Code == "MZ-W2").Status);
     }
 
     [SkippableFact]
@@ -6470,6 +6581,1044 @@ public class CustomerApiIntegrationTests
     }
 
     // Plan step 5.74: sales per warehouse and per city of the customer, with the approved returns and the net sales, for the same readers and filters as the KPI report.
+    // Plan step 5.78: provinces group cities without touching the places tree: created and renamed by places.manage, read with customers.read, assigned to cities, deleted only when empty, kept apart
+    // per company, and the sales report can group by province.
+    // Plan step 5.79: merging a city hands over what is set for the city itself (its warehouse, prices, targets, visitor cities, province, the location of warehouses) so the customers that move
+    // are not left without them; where both cities have their own and they do not fit, the merge is refused with the reason and nothing changes.
+    [SkippableFact]
+    public async Task Places_MergingACityHandsOverItsSettingsOrIsRefusedWithTheReasonAndNothingChanges()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+
+        var t1 = Guid.NewGuid();
+        Guid manager = Guid.NewGuid(), rep = Guid.NewGuid(), p1 = Guid.NewGuid(), wa = Guid.NewGuid(), wb = Guid.NewGuid(), prov1 = Guid.NewGuid(), prov2 = Guid.NewGuid();
+        Guid src = Guid.NewGuid(), hood = Guid.NewGuid(), dst = Guid.NewGuid(), keep = Guid.NewGuid();             // src is merged into dst (dst has nothing set); keep has its own settings
+        Guid sWarehouse = Guid.NewGuid(), sPrices = Guid.NewGuid(), sTargets = Guid.NewGuid(), sHide = Guid.NewGuid(), sProvince = Guid.NewGuid(), sSame = Guid.NewGuid();
+        Guid cSrc = Guid.NewGuid(), cWarehouse = Guid.NewGuid(), cSame = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1), (@rep, @t1);
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager' UNION ALL SELECT @t1, @rep, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO provinces (id, tenant_id, name) VALUES (@prov1, @t1, 'Province One'), (@prov2, @t1, 'Province Two');
+                INSERT INTO places (id, tenant_id, kind, name, province_id) VALUES
+                    (@src, @t1, 'city', 'Source', @prov1), (@dst, @t1, 'city', 'Target without settings', NULL), (@keep, @t1, 'city', 'Kept with settings', @prov2),
+                    (@sw, @t1, 'city', 'Other warehouse', NULL), (@sp, @t1, 'city', 'Overlapping prices', NULL), (@st, @t1, 'city', 'Same target', NULL), (@sh, @t1, 'city', 'Hides prices', NULL),
+                    (@spr, @t1, 'city', 'Other province', @prov1), (@ss, @t1, 'city', 'Same warehouse', NULL);
+                UPDATE places SET hide_prices = true WHERE id = @sh;
+                INSERT INTO places (id, tenant_id, parent_id, kind, name) VALUES (@hood, @t1, @src, 'neighbourhood', 'Hood');
+                INSERT INTO warehouses (id, tenant_id, code, name, city_id) VALUES (@wa, @t1, 'WA', 'Warehouse A', @src), (@wb, @t1, 'WB', 'Warehouse B', NULL);
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p1, @t1, 'P1', 'Product', 'box', 'IQD', 1000);
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, approval_status, place_id) VALUES
+                    (@c, @t1, 'Pharmacy', 'C1', 'In the source', 'no_location', @rep, 'approved', @src),
+                    (@cw, @t1, 'Pharmacy', 'C2', 'In the other warehouse city', 'no_location', @rep, 'approved', @sw),
+                    (@cs, @t1, 'Pharmacy', 'C3', 'In the same warehouse city', 'no_location', @rep, 'approved', @ss);
+                INSERT INTO city_warehouses (tenant_id, city_id, warehouse_id) VALUES (@t1, @src, @wa), (@t1, @sw, @wa), (@t1, @keep, @wb), (@t1, @ss, @wb);
+                INSERT INTO city_prices (tenant_id, product_id, city_id, price, valid_from, valid_to) VALUES
+                    (@t1, @p1, @src, 1800, '2026-01-01', NULL), (@t1, @p1, @keep, 1700, '2026-06-01', NULL), (@t1, @p1, @sp, 1600, '2026-09-01', NULL);
+                INSERT INTO city_targets (tenant_id, city_id, product_id, month, quantity, set_by) VALUES (@t1, @src, @p1, '2026-10-01', 100, @m), (@t1, @keep, @p1, '2026-10-01', 50, @m), (@t1, @st, @p1, '2026-10-01', 70, @m);
+                INSERT INTO user_cities (tenant_id, user_id, city_id) VALUES (@t1, @rep, @src);", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("rep", rep), ("p1", p1), ("wa", wa), ("wb", wb), ("prov1", prov1), ("prov2", prov2), ("src", src), ("dst", dst), ("keep", keep), ("hood", hood),
+                ("sw", sWarehouse), ("sp", sPrices), ("st", sTargets), ("sh", sHide), ("spr", sProvince), ("ss", sSame), ("c", cSrc), ("cw", cWarehouse), ("cs", cSame) })
+                cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        async Task<string> Sql(string sql)
+        {
+            await using var conn = new NpgsqlConnection(schemaBlock.ConnectionString);
+            await conn.OpenAsync();
+            await using (var set = new NpgsqlCommand($"SELECT set_config('app.current_tenant', '{t1}', false)", conn)) await set.ExecuteNonQueryAsync();
+            await using var command = new NpgsqlCommand(sql, conn);
+            return Convert.ToString(await command.ExecuteScalarAsync()) ?? "";
+        }
+        void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        Task<HttpResponseMessage> Merge(Guid from, Guid into) => client.PostAsJsonAsync($"/places/{from}/merge", new { IntoPlaceId = into });
+
+        As(manager);
+        // 1. The kept city has nothing set: the customers, the places below AND everything set for the source city go to it
+        Assert.Equal(HttpStatusCode.NoContent, (await Merge(src, dst)).StatusCode);
+        Assert.Equal(dst.ToString(), await Sql($"SELECT place_id FROM customers WHERE id = '{cSrc}'"));
+        Assert.Equal(dst.ToString(), await Sql($"SELECT parent_id FROM places WHERE id = '{hood}'"));
+        Assert.Equal(wa.ToString(), await Sql($"SELECT warehouse_id FROM city_warehouses WHERE city_id = '{dst}'"));            // the orders of its customers still go to warehouse A
+        Assert.Equal("0", await Sql($"SELECT count(*) FROM city_warehouses WHERE city_id = '{src}'"));
+        Assert.Equal("1800.000", await Sql($"SELECT price FROM city_prices WHERE city_id = '{dst}'"));
+        Assert.Equal("100.000", await Sql($"SELECT quantity FROM city_targets WHERE city_id = '{dst}'"));
+        Assert.Equal(rep.ToString(), await Sql($"SELECT user_id FROM user_cities WHERE city_id = '{dst}'"));
+        Assert.Equal(prov1.ToString(), await Sql($"SELECT province_id FROM places WHERE id = '{dst}'"));                         // the kept city had no province: it gets the source's
+        Assert.Equal(dst.ToString(), await Sql($"SELECT city_id FROM warehouses WHERE id = '{wa}'"));                           // the location of the warehouse follows
+        Assert.Equal(dst.ToString(), await Sql($"SELECT merged_into FROM places WHERE id = '{src}'"));
+        Assert.Equal("0", await Sql($"SELECT (SELECT count(*) FROM city_prices WHERE city_id = '{src}') + (SELECT count(*) FROM city_targets WHERE city_id = '{src}') + (SELECT count(*) FROM user_cities WHERE city_id = '{src}')"));
+
+        // 2. Both cities have their own and they do not fit: refused with the reason, and nothing is changed (the customer stays, the settings stay, the place stays active)
+        async Task Refused(Guid from, string code, Guid? customer = null)
+        {
+            await AssertProblemAsync(await Merge(from, keep), HttpStatusCode.Conflict, code);
+            Assert.Equal("", await Sql($"SELECT merged_into FROM places WHERE id = '{from}'"));
+            if (customer is not null) Assert.Equal(from.ToString(), await Sql($"SELECT place_id FROM customers WHERE id = '{customer}'"));
+        }
+        await Refused(sWarehouse, "PLACE_MERGE_BLOCKED_WAREHOUSE", cWarehouse);                      // warehouse A against the warehouse B of the kept city
+        Assert.Equal(wa.ToString(), await Sql($"SELECT warehouse_id FROM city_warehouses WHERE city_id = '{sWarehouse}'"));
+        await Refused(sPrices, "PLACE_MERGE_BLOCKED_PRICES");   // a price that overlaps the price of the kept city
+        await Refused(sTargets, "PLACE_MERGE_BLOCKED_TARGETS");                                 // a target for the same product and month
+        await Refused(sHide, "PLACE_MERGE_BLOCKED_PRICE_VISIBILITY");                           // one hides the prices of its customers, the other does not
+        await Refused(sProvince, "PLACE_MERGE_BLOCKED_PROVINCE");                               // Province One against Province Two
+        Assert.Equal("1", await Sql($"SELECT count(*) FROM city_prices WHERE city_id = '{sPrices}'"));
+        Assert.Equal("1", await Sql($"SELECT count(*) FROM city_targets WHERE city_id = '{sTargets}'"));
+
+        // 3. The same warehouse on both is no conflict: the kept city keeps its one row
+        Assert.Equal(HttpStatusCode.NoContent, (await Merge(sSame, keep)).StatusCode);
+        Assert.Equal(("1", wb.ToString()), (await Sql($"SELECT count(*) FROM city_warehouses WHERE city_id = '{keep}'"), await Sql($"SELECT warehouse_id FROM city_warehouses WHERE city_id = '{keep}'")));
+        Assert.Equal(keep.ToString(), await Sql($"SELECT place_id FROM customers WHERE id = '{cSame}'"));
+    }
+
+    // Plan step 5.80: a city can be created with its province at once; nothing else can carry one and the province must exist in the company.
+    [SkippableFact]
+    public async Task Places_ACityIsCreatedWithItsProvinceAndNothingElseCanCarryOne()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), t2 = Guid.NewGuid(), manager = Guid.NewGuid(), otherProvince = Guid.NewGuid(), city = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1'), (@t2, 'T2', 'T2');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1);
+                INSERT INTO user_roles (tenant_id, user_id, role_id) SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager';
+                SELECT set_config('app.current_tenant', @t2::text, false);
+                INSERT INTO provinces (id, tenant_id, name) VALUES (@op, @t2, 'Other company province');
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO places (id, tenant_id, kind, name) VALUES (@city, @t1, 'city', 'Existing city');", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("t2", t2), ("m", manager), ("op", otherProvince), ("city", city) }) cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, manager, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        var province = (await (await client.PostAsJsonAsync("/provinces", new { Name = "Kurdistan" })).Content.ReadFromJsonAsync<CreatedResponseDto>())!.Id;
+
+        Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/places", new { ParentId = (Guid?)null, Kind = "city", Name = "Koya", ProvinceId = province })).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/places", new { ParentId = (Guid?)null, Kind = "city", Name = "Without province" })).StatusCode);
+        var cities = (await client.GetFromJsonAsync<List<LifeDrop.Application.Places.PlaceDto>>("/places?kind=city"))!;
+        Assert.Equal("Kurdistan", cities.Single(c => c.Name == "Koya").ProvinceName);
+        Assert.Null(cities.Single(c => c.Name == "Without province").ProvinceId);
+        // not for a neighbourhood, not a province that is missing or belongs to another company; nothing is created then
+        await AssertProblemAsync(await client.PostAsJsonAsync("/places", new { ParentId = city, Kind = "neighbourhood", Name = "Hood", ProvinceId = province }), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await client.PostAsJsonAsync("/places", new { ParentId = (Guid?)null, Kind = "city", Name = "Elsewhere", ProvinceId = otherProvince }), HttpStatusCode.NotFound, "NOT_FOUND");
+        await AssertProblemAsync(await client.PostAsJsonAsync("/places", new { ParentId = (Guid?)null, Kind = "city", Name = "Nowhere", ProvinceId = Guid.NewGuid() }), HttpStatusCode.NotFound, "NOT_FOUND");
+        Assert.Equal(3, (await client.GetFromJsonAsync<List<LifeDrop.Application.Places.PlaceDto>>("/places?kind=city"))!.Count);
+    }
+
+    // Plan step 5.82: the places file has a province column: a NEW city gets its province (created when missing, found again whatever the case and spaces), an existing city is never overwritten, and the export carries it.
+    [SkippableFact]
+    public async Task Places_TheImportFileCarriesTheProvinceOfNewCitiesAndTheExportWritesItBack()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), manager = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1);
+                INSERT INTO user_roles (tenant_id, user_id, role_id) SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager';", conn);
+            cmd.Parameters.AddWithValue("t1", t1);
+            cmd.Parameters.AddWithValue("m", manager);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, manager, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/places/import", new
+        {
+            Rows = new object[]
+            {
+                new { Kind = "city", Name = "Koya", Province = "Kurdistan" },
+                new { Kind = "city", Name = "Soran", Province = "  kurdistan " },       // the same province, found again
+                new { Kind = "city", Name = "Basra", Province = "South" },
+                new { Kind = "city", Name = "Plain" },
+                new { Kind = "neighbourhood", Name = "Hood", City = "Koya", Province = "Ignored" }   // only a city carries one
+            }
+        })).StatusCode);
+        // an existing city is never overwritten
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/places/import", new { Rows = new object[] { new { Kind = "city", Name = "Koya", Province = "South" }, new { Kind = "city", Name = "Plain", Province = "South" } } })).StatusCode);
+
+        var provinces = (await client.GetFromJsonAsync<List<LifeDrop.Application.Places.ProvinceDto>>("/provinces"))!;
+        Assert.Equal(new[] { ("Kurdistan", 2), ("South", 1) }, provinces.OrderBy(p => p.Name).Select(p => (p.Name, p.CityCount)).ToArray());
+        var cities = (await client.GetFromJsonAsync<List<LifeDrop.Application.Places.PlaceDto>>("/places?kind=city"))!;
+        Assert.Equal(new[] { ("Basra", "South"), ("Koya", "Kurdistan"), ("Plain", null), ("Soran", "Kurdistan") }, cities.OrderBy(c => c.Name).Select(c => (c.Name, c.ProvinceName)).ToArray());
+
+        var csv = await client.GetStringAsync("/places/export?format=csv");
+        Assert.Contains("name_en,status,province", csv);
+        Assert.Contains(",Koya,,,,active,Kurdistan", csv);
+        Assert.Contains(",Plain,,,,active,\r\n", csv);
+    }
+
+    // Plan step 5.83: the customer list can be filtered by province: the customers of its cities, at any level below them.
+    [SkippableFact]
+    public async Task Customers_TheListCanBeFilteredByProvince()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), manager = Guid.NewGuid(), pv = Guid.NewGuid(), pv2 = Guid.NewGuid(), a = Guid.NewGuid(), b = Guid.NewGuid(), c = Guid.NewGuid(), hood = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1);
+                INSERT INTO user_roles (tenant_id, user_id, role_id) SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO provinces (id, tenant_id, name) VALUES (@pv, @t1, 'Kurdistan'), (@pv2, @t1, 'South');
+                INSERT INTO places (id, tenant_id, kind, name, province_id) VALUES (@a, @t1, 'city', 'Erbil', @pv), (@b, @t1, 'city', 'Basra', @pv2), (@c, @t1, 'city', 'Plain', NULL);
+                INSERT INTO places (id, tenant_id, parent_id, kind, name) VALUES (@hood, @t1, @a, 'neighbourhood', 'Hood');
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, approval_status, place_id) VALUES
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'C1', 'In a hood of Erbil', 'no_location', @m, 'approved', @hood),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'C2', 'In Erbil', 'no_location', @m, 'approved', @a),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'C3', 'In Basra', 'no_location', @m, 'approved', @b),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'C4', 'In a city without province', 'no_location', @m, 'approved', @c),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'C5', 'No place', 'no_location', @m, 'approved', NULL);", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("pv", pv), ("pv2", pv2), ("a", a), ("b", b), ("c", c), ("hood", hood) }) cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, manager, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        async Task<string[]> Codes(string query) => (await client.GetFromJsonAsync<List<CustomerDto>>($"/customers?limit=100{query}"))!.Select(x => x.Code).OrderBy(x => x).ToArray();
+
+        Assert.Equal(5, (await Codes("")).Length);
+        Assert.Equal(new[] { "C1", "C2" }, await Codes($"&provinceId={pv}"));            // the city itself and everything below it
+        Assert.Equal(new[] { "C3" }, await Codes($"&provinceId={pv2}"));
+        Assert.Equal(new[] { "C2" }, await Codes($"&provinceId={pv}&placeId={a}&q=In%20Erbil"));   // together with the other filters
+        Assert.Empty(await Codes($"&provinceId={Guid.NewGuid()}"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"/customers?provinceId={Guid.Empty}&limit=10")).StatusCode);
+    }
+
+    // Plan step 5.85: a visitor sees the cities, warehouses and dealers of the province(s) of his visitor cities and nothing of the other provinces; products are listed by manufacturer.
+    [SkippableFact]
+    public async Task Places_AVisitorSeesOnlyTheCitiesAndWarehousesOfHisProvinceAndProductsAreListedByManufacturer()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), manager = Guid.NewGuid(), rep = Guid.NewGuid(), plain = Guid.NewGuid(), pv = Guid.NewGuid(), pv2 = Guid.NewGuid();
+        Guid erbil = Guid.NewGuid(), soran = Guid.NewGuid(), basra = Guid.NewGuid(), nowhere = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1), (@rep, @t1), (@plain, @t1);
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @rep, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @plain, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO provinces (id, tenant_id, name) VALUES (@pv, @t1, 'Kurdistan'), (@pv2, @t1, 'South');
+                INSERT INTO places (id, tenant_id, kind, name, province_id) VALUES (@erbil, @t1, 'city', 'Erbil', @pv), (@soran, @t1, 'city', 'Soran', @pv), (@basra, @t1, 'city', 'Basra', @pv2), (@nowhere, @t1, 'city', 'No province', NULL);
+                INSERT INTO warehouses (id, tenant_id, code, name, kind, city_id) VALUES
+                    (gen_random_uuid(), @t1, 'WE', 'Erbil store', 'company', @erbil), (gen_random_uuid(), @t1, 'WS', 'Soran wholesaler', 'wholesaler', @soran),
+                    (gen_random_uuid(), @t1, 'WB', 'Basra store', 'company', @basra), (gen_random_uuid(), @t1, 'WN', 'No city', 'company', NULL);
+                INSERT INTO user_cities (tenant_id, user_id, city_id) VALUES (@t1, @rep, @erbil);
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price, manufacturer) VALUES
+                    (gen_random_uuid(), @t1, 'A1', 'Zed product', 'box', 'IQD', 1, 'Zeta Pharma'), (gen_random_uuid(), @t1, 'A2', 'Alpha product', 'box', 'IQD', 1, 'alpha co'),
+                    (gen_random_uuid(), @t1, 'A3', 'No maker', 'box', 'IQD', 1, NULL), (gen_random_uuid(), @t1, 'A0', 'Second of Zeta', 'box', 'IQD', 1, 'Zeta Pharma');", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("rep", rep), ("plain", plain), ("pv", pv), ("pv2", pv2), ("erbil", erbil), ("soran", soran), ("basra", basra), ("nowhere", nowhere) }) cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        async Task<string[]> Cities() => (await client.GetFromJsonAsync<List<LifeDrop.Application.Places.PlaceDto>>("/places?kind=city"))!.Select(c => c.Name).OrderBy(x => x).ToArray();
+        async Task<string[]> Warehouses() => (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.WarehouseDto>>("/warehouses/for-order"))!.Select(w => w.Code).OrderBy(x => x).ToArray();
+
+        As(manager);
+        Assert.Equal(new[] { "Basra", "Erbil", "No province", "Soran" }, await Cities());                      // whoever manages places sees everything
+        As(rep);
+        Assert.Equal(new[] { "Erbil", "Soran" }, await Cities());                                              // his city and the other city of its province, nothing of the other provinces
+        Assert.Equal(new[] { "WE", "WN", "WS" }, await Warehouses());                                          // the company warehouse and the dealer of the province, one without city; not Basra
+        As(plain);
+        Assert.Equal(4, (await Cities()).Length);                                                              // no visitor city, no limit
+        Assert.Equal(4, (await Warehouses()).Length);
+
+        As(manager);
+        var products = (await client.GetFromJsonAsync<List<LifeDrop.Application.Catalog.ProductDto>>("/products"))!.Select(p => p.Code).ToArray();
+        Assert.Equal(new[] { "A2", "A0", "A1", "A3" }, products);                                              // by manufacturer (any letter case), then code; those without a manufacturer last
+    }
+
+    // Plan step 5.86: someone below the whole company, with visitor cities that have a province, does not see the wholesalers (dealers) of the other provinces.
+    [SkippableFact]
+    public async Task Customers_ADealerOfAnotherProvinceIsHiddenFromThoseWithVisitorCities()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), manager = Guid.NewGuid(), sup = Guid.NewGuid(), plain = Guid.NewGuid(), pv = Guid.NewGuid(), pv2 = Guid.NewGuid(), region = Guid.NewGuid(), team = Guid.NewGuid();
+        Guid erbil = Guid.NewGuid(), soran = Guid.NewGuid(), basra = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1), (@sup, @t1), (@plain, @t1);
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @sup, id FROM roles WHERE tenant_id = @t1 AND name = 'Supervisor'
+                UNION ALL SELECT @t1, @plain, id FROM roles WHERE tenant_id = @t1 AND name = 'Supervisor';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO regions (id, tenant_id, name) VALUES (@r, @t1, 'All');
+                INSERT INTO teams (id, tenant_id, region_id, name) VALUES (@team, @t1, @r, 'Team');
+                INSERT INTO team_members (tenant_id, user_id, team_id) VALUES (@t1, @sup, @team), (@t1, @plain, @team);
+                INSERT INTO provinces (id, tenant_id, name) VALUES (@pv, @t1, 'Kurdistan'), (@pv2, @t1, 'South');
+                INSERT INTO places (id, tenant_id, kind, name, province_id) VALUES (@erbil, @t1, 'city', 'Erbil', @pv), (@soran, @t1, 'city', 'Soran', @pv), (@basra, @t1, 'city', 'Basra', @pv2);
+                INSERT INTO user_cities (tenant_id, user_id, city_id) VALUES (@t1, @sup, @erbil);
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, region_id, approval_status, place_id, is_dealer) VALUES
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'D1', 'Dealer in Soran', 'no_location', @m, @r, 'approved', @soran, true),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'D2', 'Dealer in Basra', 'no_location', @m, @r, 'approved', @basra, true),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'D3', 'Dealer without place', 'no_location', @m, @r, 'approved', NULL, true),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'P1', 'Pharmacy in Basra', 'no_location', @m, @r, 'approved', @basra, false);", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("sup", sup), ("plain", plain), ("pv", pv), ("pv2", pv2), ("r", region), ("team", team), ("erbil", erbil), ("soran", soran), ("basra", basra) }) cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        async Task<string[]> Codes() => (await client.GetFromJsonAsync<List<CustomerDto>>("/customers?limit=100"))!.Select(x => x.Code).OrderBy(x => x).ToArray();
+
+        As(manager);
+        Assert.Equal(new[] { "D1", "D2", "D3", "P1" }, await Codes());                 // the whole company sees everything
+        As(sup);
+        Assert.Equal(new[] { "D1", "D3", "P1" }, await Codes());                       // not the dealer of Basra; the other customers are not touched
+        As(plain);
+        Assert.Equal(new[] { "D1", "D2", "D3", "P1" }, await Codes());                 // no visitor city, no limit
+    }
+
+    // Plan steps 5.88 and 5.89: customers who have not ordered for a while, and what to offer when an order is taken (the last order and what he orders often).
+    [SkippableFact]
+    public async Task Customers_LapsedCustomersAreListedAndAnOrderCanBeSuggestedFromHisHistory()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), t2 = Guid.NewGuid(), manager = Guid.NewGuid(), rep = Guid.NewGuid(), rep2 = Guid.NewGuid(), driver = Guid.NewGuid(), other = Guid.NewGuid(), w = Guid.NewGuid();
+        Guid p1 = Guid.NewGuid(), p2 = Guid.NewGuid(), p3 = Guid.NewGuid(), a = Guid.NewGuid(), b = Guid.NewGuid(), c = Guid.NewGuid(), d = Guid.NewGuid(), e = Guid.NewGuid(), g = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1'), (@t2, 'T2', 'T2');
+                SELECT seed_default_roles(@t1);
+                SELECT seed_default_roles(@t2);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1), (@rep, @t1), (@rep2, @t1), (@dr, @t1), (@o, @t2);
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @rep, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @rep2, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @dr, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver'
+                UNION ALL SELECT @t2, @o, id FROM roles WHERE tenant_id = @t2 AND name = 'SalesManager';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO warehouses (id, tenant_id, code, name) VALUES (@w, @t1, 'W1', 'Warehouse');
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price, status) VALUES
+                    (@p1, @t1, 'P1', 'First', 'box', 'IQD', 1000, 'active'), (@p2, @t1, 'P2', 'Second', 'box', 'IQD', 1000, 'active'), (@p3, @t1, 'P3', 'Gone', 'box', 'IQD', 1000, 'inactive');
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, approval_status, created_at) VALUES
+                    (@a, @t1, 'Pharmacy', 'A', 'Ordered 40 days ago', 'no_location', @rep, 'approved', now() - interval '200 days'),
+                    (@b, @t1, 'Pharmacy', 'B', 'Ordered 5 days ago', 'no_location', @rep, 'approved', now() - interval '200 days'),
+                    (@c, @t1, 'Pharmacy', 'C', 'Never ordered, 50 days old', 'no_location', @rep, 'approved', now() - interval '50 days'),
+                    (@d, @t1, 'Pharmacy', 'D', 'Never ordered, new', 'no_location', @rep, 'approved', now()),
+                    (@e, @t1, 'Pharmacy', 'E', 'Of the other visitor', 'no_location', @rep2, 'approved', now() - interval '200 days'),
+                    (@g, @t1, 'Pharmacy', 'G', 'Only a cancelled order lately', 'no_location', @rep, 'approved', now() - interval '200 days');
+                INSERT INTO orders (id, tenant_id, number, customer_id, warehouse_id, created_by, status, currency, total, client_ref, created_at) VALUES
+                    ('00000000-0000-0000-0000-0000000000a1', @t1, 1, @a, @w, @rep, 'placed', 'IQD', 1000, gen_random_uuid(), now() - interval '100 days'),
+                    ('00000000-0000-0000-0000-0000000000a2', @t1, 2, @a, @w, @rep, 'placed', 'IQD', 1000, gen_random_uuid(), now() - interval '70 days'),
+                    ('00000000-0000-0000-0000-0000000000a3', @t1, 3, @a, @w, @rep, 'placed', 'IQD', 1000, gen_random_uuid(), now() - interval '40 days'),
+                    ('00000000-0000-0000-0000-0000000000b1', @t1, 4, @b, @w, @rep, 'placed', 'IQD', 1000, gen_random_uuid(), now() - interval '5 days'),
+                    ('00000000-0000-0000-0000-0000000000e1', @t1, 5, @e, @w, @rep2, 'placed', 'IQD', 1000, gen_random_uuid(), now() - interval '60 days'),
+                    ('00000000-0000-0000-0000-0000000000f1', @t1, 6, @g, @w, @rep, 'placed', 'IQD', 1000, gen_random_uuid(), now() - interval '45 days');
+                INSERT INTO orders (id, tenant_id, number, customer_id, warehouse_id, created_by, status, currency, total, client_ref, created_at, cancelled_at, cancel_reason) VALUES
+                    ('00000000-0000-0000-0000-0000000000f2', @t1, 7, @g, @w, @rep, 'cancelled', 'IQD', 1000, gen_random_uuid(), now() - interval '3 days', now() - interval '2 days', 'mistake');
+                INSERT INTO order_items (tenant_id, order_id, line_no, product_id, product_code, product_name, unit, quantity, list_price, unit_price, line_total) VALUES
+                    (@t1, '00000000-0000-0000-0000-0000000000a1', 1, @p1, 'P1', 'First', 'box', 4, 1000, 1000, 4000),
+                    (@t1, '00000000-0000-0000-0000-0000000000a2', 1, @p1, 'P1', 'First', 'box', 3, 1000, 1000, 3000),
+                    (@t1, '00000000-0000-0000-0000-0000000000a3', 1, @p1, 'P1', 'First', 'box', 5, 1000, 1000, 5000),
+                    (@t1, '00000000-0000-0000-0000-0000000000a3', 2, @p2, 'P2', 'Second', 'box', 2, 1000, 1000, 2000),
+                    (@t1, '00000000-0000-0000-0000-0000000000a3', 3, @p3, 'P3', 'Gone', 'box', 9, 1000, 1000, 9000);", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("t2", t2), ("m", manager), ("rep", rep), ("rep2", rep2), ("dr", driver), ("o", other), ("w", w), ("p1", p1), ("p2", p2), ("p3", p3),
+                ("a", a), ("b", b), ("c", c), ("d", d), ("e", e), ("g", g) }) cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid tenant, Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(tenant, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        async Task<string[]> Lapsed(string query = "") => (await client.GetFromJsonAsync<List<LifeDrop.Application.Customers.LapsedCustomerDto>>($"/customers/lapsed{query}"))!.Select(x => $"{x.Code}:{x.DaysSince}").ToArray();
+
+        // The manager sees every customer of the company; the longest wait first; a cancelled order does not count as an order; a new customer is not "lapsed"
+        As(t1, manager);
+        Assert.Equal(new[] { "E:60", "C:50", "G:45", "A:40" }, await Lapsed());
+        Assert.Equal(new[] { "E:60", "C:50" }, await Lapsed("?days=46"));
+        Assert.Equal(new[] { "E:60" }, await Lapsed("?days=46&limit=1"));
+        // A visitor sees only the customers he owns
+        As(t1, rep);
+        Assert.Equal(new[] { "C:50", "G:45", "A:40" }, await Lapsed());
+        // Step 5.91: A / B / C by the orders of the last 180 days (the cancelled one does not count), among the customers the reader sees; nobody ordered = none
+        async Task<string[]> Segments() => (await client.GetFromJsonAsync<List<LifeDrop.Application.Customers.CustomerSegmentDto>>("/customers/segments"))!.Select(x => $"{x.Code}={x.Segment}/{x.SuggestedPriority}").ToArray();
+        Assert.Equal(new[] { "A=A/high", "B=B/normal", "G=C/normal", "C=none/normal", "D=none/normal" }, await Segments());
+        As(t1, manager);
+        Assert.Equal(new[] { "A=A/high", "B=B/normal", "G=C/normal", "E=C/normal", "C=none/normal", "D=none/normal" }, await Segments());
+        As(t1, rep);
+        // The input is checked; who may not read customers or orders is refused; another company has none of these
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/customers/lapsed?days=0")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/customers/lapsed?limit=100000")).StatusCode);
+        As(t1, driver);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/customers/lapsed")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/customers/segments")).StatusCode);
+        As(t2, other);
+        Assert.Empty(await Lapsed());
+
+        // The suggestion: the products of the last order (an inactive product is left out) and what he orders often
+        As(t1, rep);
+        var suggestion = (await client.GetFromJsonAsync<LifeDrop.Application.Customers.SuggestedOrderDto>($"/customers/{a}/suggested-order"))!;
+        Assert.Equal(new[] { "P1:5", "P2:2" }, suggestion.LastOrder.Select(x => $"{x.Code}:{x.Quantity:0.###}").ToArray());
+        Assert.Equal(new[] { "P1:5:3" }, suggestion.Frequent.Select(x => $"{x.Code}:{x.Quantity:0.###}:{x.Orders}").ToArray());   // ordered 3 times, the latest quantity
+        Assert.NotNull(suggestion.LastOrderAt);
+        var none = (await client.GetFromJsonAsync<LifeDrop.Application.Customers.SuggestedOrderDto>($"/customers/{d}/suggested-order"))!;   // never ordered: nothing to suggest
+        Assert.Null(none.LastOrderAt);
+        Assert.Empty(none.LastOrder);
+        // Not his customer, or not there at all: not found; whoever may not read orders: forbidden
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/customers/{e}/suggested-order")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/customers/{Guid.NewGuid()}/suggested-order")).StatusCode);
+        As(t1, driver);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"/customers/{a}/suggested-order")).StatusCode);
+    }
+
+    // Plan step 5.94: a visitor notes that a product is out of stock at a customer; the people who handle the warehouses see the products missing most often and mark reports as solved.
+    [SkippableFact]
+    public async Task Shortages_AreReportedByVisitorsSeenByTheStockPeopleAndMarkedAsSolved()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), t2 = Guid.NewGuid(), manager = Guid.NewGuid(), rep = Guid.NewGuid(), rep2 = Guid.NewGuid(), driver = Guid.NewGuid(), other = Guid.NewGuid();
+        Guid p1 = Guid.NewGuid(), p2 = Guid.NewGuid(), p3 = Guid.NewGuid(), a = Guid.NewGuid(), b = Guid.NewGuid(), c = Guid.NewGuid(), foreign = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1'), (@t2, 'T2', 'T2');
+                SELECT seed_default_roles(@t1);
+                SELECT seed_default_roles(@t2);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1), (@rep, @t1), (@rep2, @t1), (@dr, @t1), (@o, @t2);
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @rep, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @rep2, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @dr, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver'
+                UNION ALL SELECT @t2, @o, id FROM roles WHERE tenant_id = @t2 AND name = 'SalesManager';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price, status) VALUES
+                    (@p1, @t1, 'P1', 'First', 'box', 'IQD', 1000, 'active'), (@p2, @t1, 'P2', 'Second', 'box', 'IQD', 1000, 'active'), (@p3, @t1, 'P3', 'Gone', 'box', 'IQD', 1000, 'inactive');
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, approval_status) VALUES
+                    (@a, @t1, 'Pharmacy', 'A', 'Pharmacy A', 'no_location', @rep, 'approved'),
+                    (@b, @t1, 'Pharmacy', 'B', 'Pharmacy B', 'no_location', @rep, 'approved'),
+                    (@c, @t1, 'Pharmacy', 'C', 'Of the other visitor', 'no_location', @rep2, 'approved');", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("t2", t2), ("m", manager), ("rep", rep), ("rep2", rep2), ("dr", driver), ("o", other), ("p1", p1), ("p2", p2), ("p3", p3), ("a", a), ("b", b), ("c", c) })
+                cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid tenant, Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(tenant, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        Task<HttpResponseMessage> Report(Guid customer, Guid product, string? note = null) => client.PostAsJsonAsync($"/customers/{customer}/shortages", new { ProductId = product, Note = note });
+        async Task<LifeDrop.Application.Customers.ShortageSummaryDto> Summary(string query = "") => (await client.GetFromJsonAsync<LifeDrop.Application.Customers.ShortageSummaryDto>($"/shortages{query}"))!;
+
+        // A visitor reports for his own customers; a repeat of the same open report is one report; a customer that is not his, a product that is gone or not there: refused
+        As(t1, rep);
+        Assert.Equal(HttpStatusCode.NoContent, (await Report(a, p1, "  out since Monday ")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Report(a, p1)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Report(b, p1)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Report(b, p2)).StatusCode);
+        await AssertProblemAsync(await Report(c, p1), HttpStatusCode.NotFound, "NOT_FOUND");
+        await AssertProblemAsync(await Report(a, p3), HttpStatusCode.NotFound, "NOT_FOUND");
+        await AssertProblemAsync(await Report(a, Guid.NewGuid()), HttpStatusCode.NotFound, "NOT_FOUND");
+        await AssertProblemAsync(await Report(a, Guid.Empty), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await Report(a, p1, new string('x', 301)), HttpStatusCode.BadRequest, "INVALID_DATA");
+        // The visitor does not read the report; a driver cannot report; a visitor cannot mark as solved
+        await AssertProblemAsync(await client.GetAsync("/shortages"), HttpStatusCode.Forbidden, "FORBIDDEN");
+        As(t1, driver);
+        await AssertProblemAsync(await Report(a, p1), HttpStatusCode.Forbidden, "FORBIDDEN");
+
+        // The manager sees the products missing most often (reports, customers) and the open reports one by one, newest first, with the note kept by the repeat
+        As(t1, manager);
+        var summary = await Summary();
+        Assert.Equal(30, summary.Days);
+        Assert.Equal(new[] { "P1:2:2", "P2:1:1" }, summary.Products.Select(p => $"{p.Code}:{p.Reports}:{p.Customers}").ToArray());
+        Assert.Equal(3, summary.Open.Count);
+        Assert.Equal("out since Monday", summary.Open.Single(o => o.CustomerId == a).Note);
+        await AssertProblemAsync(await client.GetAsync("/shortages?days=0"), HttpStatusCode.BadRequest, "INVALID_DATA");
+
+        // Marked as solved it leaves the open list; the same shortage reported again later is a new report; an unknown or already solved one is not found; a visitor may not
+        var first = summary.Open.First(o => o.CustomerId == b && o.ProductCode == "P2").Id;
+        As(t1, rep);
+        await AssertProblemAsync(await client.PostAsync($"/shortages/{first}/resolve", null), HttpStatusCode.Forbidden, "FORBIDDEN");
+        As(t1, manager);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync($"/shortages/{first}/resolve", null)).StatusCode);
+        await AssertProblemAsync(await client.PostAsync($"/shortages/{first}/resolve", null), HttpStatusCode.NotFound, "NOT_FOUND");
+        await AssertProblemAsync(await client.PostAsync($"/shortages/{Guid.NewGuid()}/resolve", null), HttpStatusCode.NotFound, "NOT_FOUND");
+        Assert.Equal(new[] { "P1:2:2" }, (await Summary()).Products.Select(p => $"{p.Code}:{p.Reports}:{p.Customers}").ToArray());
+        As(t1, rep);
+        Assert.Equal(HttpStatusCode.NoContent, (await Report(b, p2)).StatusCode);
+        As(t1, manager);
+        Assert.Equal(2, (await Summary()).Products.Count);
+
+        // Another company sees nothing of it
+        As(t2, other);
+        Assert.Empty((await Summary()).Open);
+    }
+
+    // Plan step 5.95: how many customers each visitor added in each month (Iraq months), with the approved ones, the ones who cooperate, those with a position and the types; a total per month;
+    // one visitor on request; a supervisor sees only the visitors of his region.
+    [SkippableFact]
+    public async Task Reports_NewCustomersPerVisitorAndMonthWithCooperationPositionAndType()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), manager = Guid.NewGuid(), sup = Guid.NewGuid(), repA = Guid.NewGuid(), repB = Guid.NewGuid(), driver = Guid.NewGuid();
+        Guid erbil = Guid.NewGuid(), baghdad = Guid.NewGuid(), teamA = Guid.NewGuid(), teamB = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id, email) VALUES (@m, @t1, 'manager@t1'), (@sup, @t1, 'sup@t1'), (@a, @t1, 'a@t1'), (@b, @t1, 'b@t1'), (@dr, @t1, 'driver@t1');
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @sup, id FROM roles WHERE tenant_id = @t1 AND name = 'Supervisor'
+                UNION ALL SELECT @t1, @a, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @b, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @dr, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO regions (id, tenant_id, name) VALUES (@erbil, @t1, 'Erbil'), (@baghdad, @t1, 'Baghdad');
+                INSERT INTO teams (id, tenant_id, region_id, name) VALUES (@ta, @t1, @erbil, 'Team A'), (@tb, @t1, @baghdad, 'Team B');
+                INSERT INTO team_members (tenant_id, user_id, team_id) VALUES (@t1, @a, @ta), (@t1, @sup, @ta), (@t1, @b, @tb);
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, created_by, approval_status, cooperates, geom, created_at) VALUES
+                    (gen_random_uuid(), @t1, 'Doctor', 'A1', 'A: doctor, cooperates, with position', 'located', @a, @a, 'approved', true, ST_SetSRID(ST_MakePoint(44.0, 36.1), 4326)::geography, '2026-10-10 08:00:00+00'),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'A2', 'A: pharmacy, not marked, pending', 'no_location', @a, @a, 'pending', NULL, NULL, '2026-10-20 08:00:00+00'),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'A3', 'A: added 01:00 on 1 November in Iraq', 'no_location', @a, @a, 'approved', false, NULL, '2026-10-31 22:00:00+00'),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'A4', 'A: too early', 'no_location', @a, @a, 'approved', false, NULL, '2026-08-01 08:00:00+00'),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'B1', 'B: pharmacy', 'no_location', @b, @b, 'approved', false, NULL, '2026-10-12 08:00:00+00');", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("sup", sup), ("a", repA), ("b", repB), ("dr", driver), ("erbil", erbil), ("baghdad", baghdad), ("ta", teamA), ("tb", teamB) })
+                cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        async Task<LifeDrop.Application.Reports.NewCustomersReportDto> Get(string query) => (await client.GetFromJsonAsync<LifeDrop.Application.Reports.NewCustomersReportDto>($"/reports/new-customers?{query}"))!;
+        static string Line(LifeDrop.Application.Reports.NewCustomerRow r) => $"{r.Email ?? "ALL"}:{r.Month:yyyy-MM}:{r.Total}/{r.Approved}/{r.Cooperates}/{r.NotCooperates}/{r.WithLocation}";
+
+        As(manager);
+        var all = await Get("from=2026-10-15&to=2026-11-02");               // any day of a month stands for the month
+        Assert.Equal(("2026-10", "2026-11"), (all.FromMonth.ToString("yyyy-MM"), all.ToMonth.ToString("yyyy-MM")));
+        Assert.Equal(new[] { "a@t1:2026-10:2/1/1/1/1", "b@t1:2026-10:1/1/0/1/0", "a@t1:2026-11:1/1/0/1/0" }, all.Rows.Select(Line).ToArray());   // the one at 01:00 Iraq time is November's
+        Assert.Equal(new[] { "ALL:2026-10:3/2/1/2/1", "ALL:2026-11:1/1/0/1/0" }, all.Months.Select(Line).ToArray());
+        Assert.Equal(new[] { ("Doctor", 1), ("Pharmacy", 1) }, all.Rows[0].ByType.OrderBy(p => p.Key).Select(p => (p.Key, p.Value)).ToArray());
+        // One visitor
+        var one = await Get($"from=2026-08-01&to=2026-11-30&userId={repA}");
+        Assert.Equal(new[] { "a@t1:2026-08:1/1/0/1/0", "a@t1:2026-10:2/1/1/1/1", "a@t1:2026-11:1/1/0/1/0" }, one.Rows.Select(Line).ToArray());
+        Assert.Empty((await Get($"from=2026-10-01&to=2026-10-31&userId={Guid.NewGuid()}")).Rows);
+        // The supervisor of Erbil sees his region only, even when he asks for the other visitor
+        As(sup);
+        Assert.Equal(new[] { "a@t1:2026-10:2/1/1/1/1", "a@t1:2026-11:1/1/0/1/0" }, (await Get("from=2026-10-01&to=2026-11-30")).Rows.Select(Line).ToArray());
+        Assert.Empty((await Get($"from=2026-10-01&to=2026-11-30&userId={repB}")).Rows);
+        // Input is checked; who may not read reports is refused
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/reports/new-customers?from=2026-11-01&to=2026-10-01")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/reports/new-customers?from=2020-01-01&to=2026-10-01")).StatusCode);
+        As(driver);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/reports/new-customers?from=2026-10-01&to=2026-10-31")).StatusCode);
+    }
+
+    // Plan step 5.96: the customer map says which customers cooperate (green on the maps of the panel and the app); not marked counts as not cooperating.
+    [SkippableFact]
+    public async Task Customers_TheMapSaysWhoCooperates()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), manager = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1);
+                INSERT INTO user_roles (tenant_id, user_id, role_id) SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, approval_status, cooperates, geom) VALUES
+                    (gen_random_uuid(), @t1, 'Doctor', 'YES', 'Cooperates', 'located', @m, 'approved', true, ST_SetSRID(ST_MakePoint(44.0, 36.1), 4326)::geography),
+                    (gen_random_uuid(), @t1, 'Doctor', 'NO', 'Does not', 'located', @m, 'approved', false, ST_SetSRID(ST_MakePoint(44.1, 36.1), 4326)::geography),
+                    (gen_random_uuid(), @t1, 'Pharmacy', 'NONE', 'Not marked', 'located', @m, 'approved', NULL, ST_SetSRID(ST_MakePoint(44.2, 36.1), 4326)::geography);", conn);
+            cmd.Parameters.AddWithValue("t1", t1);
+            cmd.Parameters.AddWithValue("m", manager);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, manager, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        var map = (await client.GetFromJsonAsync<List<LifeDrop.Application.Tracking.MapCustomerDto>>("/customers/map"))!;
+        Assert.Equal(new[] { "NO=False", "NONE=False", "YES=True" }, map.OrderBy(c => c.Code, StringComparer.Ordinal).Select(c => $"{c.Code}={c.Cooperates}").ToArray());
+    }
+
+    // Plan step 5.98: of the completed visits whose window is over, the share after which the customer ordered (cancelled orders do not count, recent visits are left out until their window is over).
+    [SkippableFact]
+    public async Task Reports_VisitImpactCountsOrdersAfterCompletedVisitsWhoseWindowIsOver()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), manager = Guid.NewGuid(), repA = Guid.NewGuid(), repB = Guid.NewGuid(), driver = Guid.NewGuid(), w = Guid.NewGuid();
+        var customers = Enumerable.Range(0, 7).Select(_ => Guid.NewGuid()).ToArray();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id, email) VALUES (@m, @t1, 'manager@t1'), (@a, @t1, 'a@t1'), (@b, @t1, 'b@t1'), (@dr, @t1, 'driver@t1');
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @a, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @b, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @dr, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO warehouses (id, tenant_id, code, name) VALUES (@w, @t1, 'W1', 'Warehouse');
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, approval_status) VALUES
+                    (@c0, @t1, 'Pharmacy', 'C0', 'ordered 2 days after the visit', 'no_location', @a, 'approved'),
+                    (@c1, @t1, 'Pharmacy', 'C1', 'no order', 'no_location', @a, 'approved'),
+                    (@c2, @t1, 'Pharmacy', 'C2', 'ordered 10 days after', 'no_location', @a, 'approved'),
+                    (@c3, @t1, 'Pharmacy', 'C3', 'visit 3 days ago, ordered', 'no_location', @a, 'approved'),
+                    (@c4, @t1, 'Pharmacy', 'C4', 'only a cancelled order', 'no_location', @a, 'approved'),
+                    (@c5, @t1, 'Pharmacy', 'C5', 'failed visit', 'no_location', @a, 'approved'),
+                    (@c6, @t1, 'Pharmacy', 'C6', 'ordered on the day of the visit', 'no_location', @b, 'approved');
+                INSERT INTO visits (id, tenant_id, user_id, customer_id, status, schedule_date) VALUES
+                    (gen_random_uuid(), @t1, @a, @c0, 'Completed', '2026-09-15'), (gen_random_uuid(), @t1, @a, @c1, 'Completed', '2026-09-15'),
+                    (gen_random_uuid(), @t1, @a, @c2, 'Completed', '2026-09-15'), (gen_random_uuid(), @t1, @a, @c3, 'Completed', '2026-10-02'),
+                    (gen_random_uuid(), @t1, @a, @c4, 'Completed', '2026-09-15'), (gen_random_uuid(), @t1, @a, @c5, 'Failed', '2026-09-15'),
+                    (gen_random_uuid(), @t1, @b, @c6, 'Completed', '2026-09-15');
+                INSERT INTO orders (tenant_id, number, customer_id, warehouse_id, created_by, status, currency, total, client_ref, created_at, cancelled_at, cancel_reason) VALUES
+                    (@t1, 1, @c0, @w, @a, 'placed', 'IQD', 1, gen_random_uuid(), '2026-09-17 09:00:00+00', NULL, NULL),
+                    (@t1, 2, @c2, @w, @a, 'placed', 'IQD', 1, gen_random_uuid(), '2026-09-25 09:00:00+00', NULL, NULL),
+                    (@t1, 3, @c3, @w, @a, 'placed', 'IQD', 1, gen_random_uuid(), '2026-10-03 09:00:00+00', NULL, NULL),
+                    (@t1, 4, @c4, @w, @a, 'cancelled', 'IQD', 1, gen_random_uuid(), '2026-09-16 09:00:00+00', '2026-09-17 09:00:00+00', 'mistake'),
+                    (@t1, 5, @c6, @w, @b, 'placed', 'IQD', 1, gen_random_uuid(), '2026-09-15 09:00:00+00', NULL, NULL);", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("a", repA), ("b", repB), ("dr", driver), ("w", w) }) cmd.Parameters.AddWithValue(name, value);
+            for (var i = 0; i < 7; i++) cmd.Parameters.AddWithValue("c" + i, customers[i]);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        var today = new DateOnly(2026, 10, 5);   // the clock of this test host
+        async Task<LifeDrop.Application.Reports.VisitImpactDto> Get(string extra = "") => (await client.GetFromJsonAsync<LifeDrop.Application.Reports.VisitImpactDto>($"/reports/visit-impact?from={today.AddDays(-40):yyyy-MM-dd}&to={today:yyyy-MM-dd}{extra}"))!;
+        static string Line(LifeDrop.Application.Reports.VisitImpactRow r) => $"{r.Email ?? "ALL"}:{r.Completed}/{r.Matured}/{r.WithOrder}/{r.Rate}";
+
+        As(manager);
+        var week = await Get();                                       // 7 days by default
+        Assert.Equal(7, week.Days);
+        Assert.Equal(new[] { "a@t1:5/4/1/25", "b@t1:1/1/1/100" }, week.Rows.Select(Line).ToArray());   // A: the order 2 days after counts, 10 days after not; the 3-day-old visit has no finished window yet
+        Assert.Equal("ALL:6/5/2/40", Line(week.Total));
+        var fortnight = await Get("&days=14");
+        Assert.Equal(new[] { "a@t1:5/4/2/50", "b@t1:1/1/1/100" }, fortnight.Rows.Select(Line).ToArray());   // the order 10 days after counts now
+        Assert.Equal("ALL:6/5/3/60", Line(fortnight.Total));
+        // Input is checked; who may not read reports is refused
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"/reports/visit-impact?from={today.AddDays(-5):yyyy-MM-dd}&to={today:yyyy-MM-dd}&days=0")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"/reports/visit-impact?from={today.AddDays(-5):yyyy-MM-dd}&to={today:yyyy-MM-dd}&days=31")).StatusCode);
+        As(driver);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"/reports/visit-impact?from={today.AddDays(-5):yyyy-MM-dd}&to={today:yyyy-MM-dd}")).StatusCode);
+    }
+
+    // Plan step 5.114: how many times each customer was visited, for the readers and filters of the KPI report.
+    [SkippableFact]
+    public async Task Reports_VisitCountsPerCustomerWithTheLastVisit()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), manager = Guid.NewGuid(), repA = Guid.NewGuid(), repB = Guid.NewGuid(), driver = Guid.NewGuid();
+        var c = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).ToArray();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id, email) VALUES (@m, @t1, 'manager@t1'), (@a, @t1, 'a@t1'), (@b, @t1, 'b@t1'), (@dr, @t1, 'driver@t1');
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @a, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @b, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @dr, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, approval_status) VALUES
+                    (@c0, @t1, 'Pharmacy', 'C0', 'visited three times', 'no_location', @a, 'approved'),
+                    (@c1, @t1, 'Doctor', 'C1', 'visited once, failed once', 'no_location', @a, 'approved'),
+                    (@c2, @t1, 'Pharmacy', 'C2', 'never visited in the range', 'no_location', @a, 'approved');
+                INSERT INTO visits (id, tenant_id, user_id, customer_id, status, schedule_date) VALUES
+                    (gen_random_uuid(), @t1, @a, @c0, 'Completed', '2026-09-10'), (gen_random_uuid(), @t1, @a, @c0, 'Completed', '2026-09-20'),
+                    (gen_random_uuid(), @t1, @b, @c0, 'Completed', '2026-09-25'), (gen_random_uuid(), @t1, @a, @c0, 'Cancelled', '2026-09-26'),
+                    (gen_random_uuid(), @t1, @a, @c1, 'Completed', '2026-09-12'), (gen_random_uuid(), @t1, @a, @c1, 'Failed', '2026-09-30'),
+                    (gen_random_uuid(), @t1, @a, @c2, 'Completed', '2026-07-01');", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("a", repA), ("b", repB), ("dr", driver) }) cmd.Parameters.AddWithValue(name, value);
+            for (var i = 0; i < 3; i++) cmd.Parameters.AddWithValue("c" + i, c[i]);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        async Task<LifeDrop.Application.Reports.VisitCountsDto> Get(string extra = "") => (await client.GetFromJsonAsync<LifeDrop.Application.Reports.VisitCountsDto>($"/reports/visit-counts?from=2026-09-01&to=2026-09-30{extra}"))!;
+        static string Line(LifeDrop.Application.Reports.VisitCountRow r) => $"{r.Code}:{r.Completed}/{r.Failed}/{r.Visitors}/{r.LastVisit:yyyy-MM-dd}";
+
+        As(manager);
+        var all = await Get();
+        // Most visited first; cancelled visits do not count; C2 was visited before the range
+        Assert.Equal(new[] { "C0:3/0/2/2026-09-25", "C1:1/1/1/2026-09-12" }, all.Rows.Select(Line).ToArray());
+        Assert.Equal((2, 4, 1, false), (all.Customers, all.Completed, all.Failed, all.Truncated));
+        Assert.Equal(new[] { "C0" }, (await Get("&customerType=Pharmacy")).Rows.Select(r => r.Code).ToArray());
+        // The range is checked, and who may not read reports is refused
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/reports/visit-counts?from=2026-09-30&to=2026-09-01")).StatusCode);
+        As(driver);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/reports/visit-counts?from=2026-09-01&to=2026-09-30")).StatusCode);
+    }
+
+    // Plan step 5.102: the central warehouse officer works in EVERY company warehouse (orders, stock, hand-over), the keeper of a city only in his own; wholesaler orders stay out of the warehouse flow;
+    // the list of drivers says which warehouses each one is staff of.
+    [SkippableFact]
+    public async Task Warehouse_TheCentralOfficerWorksInEveryCompanyWarehouseAndAKeeperOnlyInHisOwn()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), central = Guid.NewGuid(), keeper = Guid.NewGuid(), driverA = Guid.NewGuid(), driverB = Guid.NewGuid(), rep = Guid.NewGuid();
+        Guid wa = Guid.NewGuid(), wb = Guid.NewGuid(), ww = Guid.NewGuid(), cust = Guid.NewGuid(), prod = Guid.NewGuid(), o1 = Guid.NewGuid(), o2 = Guid.NewGuid(), o3 = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id, email) VALUES (@c, @t1, 'central@t1'), (@k, @t1, 'keeper@t1'), (@da, @t1, 'driverA@t1'), (@db, @t1, 'driverB@t1'), (@r, @t1, 'rep@t1');
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @c, id FROM roles WHERE tenant_id = @t1 AND name = 'CentralWarehouse'
+                UNION ALL SELECT @t1, @k, id FROM roles WHERE tenant_id = @t1 AND name = 'WarehouseManager'
+                UNION ALL SELECT @t1, @da, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver'
+                UNION ALL SELECT @t1, @db, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver'
+                UNION ALL SELECT @t1, @r, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO warehouses (id, tenant_id, code, name, kind) VALUES (@wa, @t1, 'WA', 'Erbil store', 'company'), (@wb, @t1, 'WB', 'Basra store', 'company'), (@ww, @t1, 'WW', 'A wholesaler', 'wholesaler');
+                INSERT INTO warehouse_staff (tenant_id, warehouse_id, user_id) VALUES (@t1, @wa, @k), (@t1, @wa, @da), (@t1, @wb, @db);
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p, @t1, 'P1', 'Product', 'box', 'IQD', 1000);
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, approval_status) VALUES (@cu, @t1, 'Pharmacy', 'C1', 'Pharmacy', 'no_location', @r, 'approved');
+                INSERT INTO orders (id, tenant_id, number, customer_id, warehouse_id, created_by, status, currency, total, client_ref) VALUES
+                    (@o1, @t1, 1, @cu, @wa, @r, 'placed', 'IQD', 5000, gen_random_uuid()), (@o2, @t1, 2, @cu, @wb, @r, 'placed', 'IQD', 5000, gen_random_uuid()), (@o3, @t1, 3, @cu, @ww, @r, 'placed', 'IQD', 5000, gen_random_uuid());
+                INSERT INTO order_items (tenant_id, order_id, line_no, product_id, product_code, product_name, unit, quantity, list_price, unit_price, line_total) VALUES
+                    (@t1, @o1, 1, @p, 'P1', 'Product', 'box', 5, 1000, 1000, 5000), (@t1, @o2, 1, @p, 'P1', 'Product', 'box', 5, 1000, 1000, 5000), (@t1, @o3, 1, @p, 'P1', 'Product', 'box', 5, 1000, 1000, 5000);", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("c", central), ("k", keeper), ("da", driverA), ("db", driverB), ("r", rep), ("wa", wa), ("wb", wb), ("ww", ww), ("cu", cust), ("p", prod), ("o1", o1), ("o2", o2), ("o3", o3) })
+                cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        async Task<string[]> Numbers() => (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.OrderDto>>("/warehouse/orders"))!.Select(o => o.Number).OrderBy(x => x).ToArray();
+        async Task<string[]> StockOf() => (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.WarehouseStockDto>>("/warehouses/stock"))!.Select(r => r.WarehouseCode).Distinct().OrderBy(x => x).ToArray();
+
+        // The keeper sees only the orders of the warehouse he is staff of; the central officer sees every company warehouse (never the wholesaler's)
+        As(keeper);
+        Assert.Single(await Numbers());
+        Assert.Equal(new[] { "WA" }, await StockOf());
+        As(central);
+        Assert.Equal(2, (await Numbers()).Length);
+        Assert.Equal(new[] { "WA", "WB" }, await StockOf());
+        // He works in the warehouse of another city: start, say what was prepared, hand over to a driver; the keeper of another warehouse cannot touch it
+        As(keeper);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync($"/warehouse/orders/{o2}/start", null)).StatusCode);
+        As(central);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync($"/warehouse/orders/{o2}/start", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"/warehouse/orders/{o2}/ready", new { Lines = new[] { new { LineNo = 1, Quantity = 5m } } })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync($"/warehouse/orders/{o3}/start", null)).StatusCode);   // a wholesaler's order is not in the warehouse flow
+        // The drivers carry the warehouses they are staff of, so the list for an order can show the drivers of its city first
+        var drivers = (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.DriverDto>>("/warehouse/drivers"))!.OrderBy(d => d.Email).ToList();
+        Assert.Equal(new[] { "driverA@t1:1:True", "driverB@t1:1:False" }, drivers.Select(d => $"{d.Email}:{d.WarehouseIds!.Count}:{d.WarehouseIds.Contains(wa)}").ToArray());
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"/warehouse/orders/{o2}/handover", new { DriverId = driverB })).StatusCode);
+        Assert.Equal("handed_over", (await client.GetFromJsonAsync<LifeDrop.Application.Orders.OrderDto>($"/warehouse/orders/{o2}"))!.Status);
+        // Someone without either permission is refused
+        As(rep);
+        await AssertProblemAsync(await client.GetAsync("/warehouse/orders"), HttpStatusCode.Forbidden, "FORBIDDEN");
+    }
+
+    // Plan step 5.103: the sales manager, the accounts manager or the central officer finalizes an order before it is prepared: bonus per line and a percentage off the whole order. The bonus goes to the customer in
+    // addition and comes off the stock at the hand-over (only where the stock was counted); a failed delivery brings it back.
+    [SkippableFact]
+    public async Task Orders_AreFinalizedWithBonusAndPercentDiscountAndTheBonusLeavesTheStock()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), manager = Guid.NewGuid(), finance = Guid.NewGuid(), central = Guid.NewGuid(), rep = Guid.NewGuid(), driver = Guid.NewGuid();
+        Guid wa = Guid.NewGuid(), cu = Guid.NewGuid(), p1 = Guid.NewGuid(), p2 = Guid.NewGuid(), o1 = Guid.NewGuid(), o2 = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id, email) VALUES (@m, @t1, 'manager@t1'), (@f, @t1, 'finance@t1'), (@c, @t1, 'central@t1'), (@r, @t1, 'rep@t1'), (@d, @t1, 'driver@t1');
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @f, id FROM roles WHERE tenant_id = @t1 AND name = 'FinanceManager'
+                UNION ALL SELECT @t1, @c, id FROM roles WHERE tenant_id = @t1 AND name = 'CentralWarehouse'
+                UNION ALL SELECT @t1, @r, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @d, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO warehouses (id, tenant_id, code, name, kind) VALUES (@wa, @t1, 'WA', 'Erbil store', 'company');
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p1, @t1, 'P1', 'Counted', 'box', 'IQD', 10000), (@p2, @t1, 'P2', 'Not counted', 'box', 'IQD', 1000);
+                INSERT INTO warehouse_stock (tenant_id, warehouse_id, product_id, quantity) VALUES (@t1, @wa, @p1, 100);
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, approval_status) VALUES (@cu, @t1, 'Pharmacy', 'C1', 'Pharmacy', 'no_location', @r, 'approved');
+                INSERT INTO orders (id, tenant_id, number, customer_id, warehouse_id, created_by, status, currency, total, client_ref, note) VALUES
+                    (@o1, @t1, 1, @cu, @wa, @r, 'placed', 'IQD', 105000, gen_random_uuid(), 'please 10% and 5 free of P1'),
+                    (@o2, @t1, 2, @cu, @wa, @r, 'placed', 'IQD', 10000, gen_random_uuid(), NULL);
+                INSERT INTO order_items (tenant_id, order_id, line_no, product_id, product_code, product_name, unit, quantity, list_price, unit_price, line_total) VALUES
+                    (@t1, @o1, 1, @p1, 'P1', 'Counted', 'box', 10, 10000, 10000, 100000), (@t1, @o1, 2, @p2, 'P2', 'Not counted', 'box', 5, 1000, 1000, 5000),
+                    (@t1, @o2, 1, @p1, 'P1', 'Counted', 'box', 1, 10000, 10000, 10000);
+                INSERT INTO warehouse_staff (tenant_id, warehouse_id, user_id) VALUES (@t1, @wa, @d);", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("f", finance), ("c", central), ("r", rep), ("d", driver), ("wa", wa), ("cu", cu), ("p1", p1), ("p2", p2), ("o1", o1), ("o2", o2) }) cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        Task<HttpResponseMessage> Finalize(Guid order, decimal? percent, params (int Line, decimal Bonus)[] lines) =>
+            client.PostAsJsonAsync($"/orders/{order}/finalize", new { DiscountPercent = percent, Lines = lines.Select(l => new { LineNo = l.Line, Bonus = l.Bonus }).ToArray() });
+        async Task<string> StockOfP1() => await ScalarAsync($"SELECT quantity::text FROM warehouse_stock WHERE warehouse_id = '{wa}' AND product_id = '{p1}'");
+        async Task<string> ScalarAsync(string sql)
+        {
+            await using var conn = new NpgsqlConnection(schemaBlock.ConnectionString);
+            await conn.OpenAsync();
+            await using (var set = new NpgsqlCommand($"SELECT set_config('app.current_tenant', '{t1}', false)", conn)) await set.ExecuteNonQueryAsync();
+            await using var command = new NpgsqlCommand(sql, conn);
+            return Convert.ToString(await command.ExecuteScalarAsync()) ?? "";
+        }
+
+        // Who may: the visitor and the driver may not; the three who check orders may
+        As(rep);
+        await AssertProblemAsync(await Finalize(o1, 10m, (1, 5m), (2, 0m)), HttpStatusCode.Forbidden, "FORBIDDEN");
+        As(driver);
+        await AssertProblemAsync(await Finalize(o1, 10m, (1, 5m), (2, 0m)), HttpStatusCode.Forbidden, "FORBIDDEN");
+        As(manager);
+        // Bad data: every line exactly once, a bonus 0 up to a million with three decimals, a percentage 0-100 with two decimals
+        await AssertProblemAsync(await Finalize(o1, 10m, (1, 5m)), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await Finalize(o1, 10m, (1, 5m), (3, 0m)), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await Finalize(o1, 10m, (1, 5m), (1, 5m)), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await Finalize(o1, 10m, (1, -1m), (2, 0m)), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await Finalize(o1, 10m, (1, 1.2345m), (2, 0m)), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await Finalize(o1, 100.5m, (1, 5m), (2, 0m)), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await Finalize(o1, 10.123m, (1, 5m), (2, 0m)), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await Finalize(o1, null, (1, 5m), (2, 0m)), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await Finalize(Guid.NewGuid(), 10m, (1, 5m)), HttpStatusCode.NotFound, "NOT_FOUND");
+
+        // The manager fixes 5 free of P1 and 10%: the total is the net amount, the amount before the discount is kept, the bonus is on the line
+        Assert.Equal(HttpStatusCode.NoContent, (await Finalize(o1, 10m, (1, 5m), (2, 0m))).StatusCode);
+        var order = (await client.GetFromJsonAsync<LifeDrop.Application.Orders.OrderDto>($"/orders/{o1}"))!;
+        Assert.Equal((94500m, 105000m, 10m, "manager@t1"), (order.Total, order.GrossTotal, order.DiscountPercent, order.FinalizedByEmail));
+        Assert.Equal(new[] { 5m, 0m }, order.Items.Select(l => l.Bonus).ToArray());
+        Assert.NotNull(order.FinalizedAt);
+        // It can be changed again (the amount before the discount is not discounted twice): the accounts manager makes it 5%
+        As(finance);
+        Assert.Equal(HttpStatusCode.NoContent, (await Finalize(o1, 5m, (1, 6m), (2, 1m))).StatusCode);
+        order = (await client.GetFromJsonAsync<LifeDrop.Application.Orders.OrderDto>($"/orders/{o1}"))!;
+        Assert.Equal((99750m, 105000m, 5m), (order.Total, order.GrossTotal, order.DiscountPercent));
+        Assert.Equal(new[] { 6m, 1m }, order.Items.Select(l => l.Bonus).ToArray());
+
+        // The central officer prepares it (the bonus is not a prepared quantity) and hands it over: the counted stock loses 10 + 6; the product nobody counted gives no error
+        As(central);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync($"/warehouse/orders/{o1}/start", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Finalize(o1, 5m, (1, 6m), (2, 1m))).StatusCode);                 // still allowed while it is preparing
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"/warehouse/orders/{o1}/ready", new { Lines = new[] { new { LineNo = 1, Quantity = 10m }, new { LineNo = 2, Quantity = 5m } } })).StatusCode);
+        await AssertProblemAsync(await Finalize(o1, 0m, (1, 0m), (2, 0m)), HttpStatusCode.Conflict, "CONFLICT");        // from "ready" on it is fixed
+        Assert.Equal("100.000", await StockOfP1());                                                                      // nothing leaves before the hand-over
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"/warehouse/orders/{o1}/handover", new { DriverId = driver })).StatusCode);
+        Assert.Equal("84.000", await StockOfP1());                                                                       // 100 - 10 ordered - 6 bonus
+        Assert.Equal("0", await ScalarAsync($"SELECT count(*) FROM warehouse_stock WHERE product_id = '{p2}'"));         // P2 was never counted: still not (no error, no negative row)
+
+        // A failed delivery brings the ordered goods AND the bonus back
+        As(driver);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"/deliveries/{o1}/fail", new { Reason = "closed" })).StatusCode);
+        Assert.Equal("100.000", await StockOfP1());
+        // The reservation of open orders counts the bonus too (order 2: 1 ordered + 2 free = 3 reserved of 100)
+        As(manager);
+        Assert.Equal(HttpStatusCode.NoContent, (await Finalize(o2, 0m, (1, 2m))).StatusCode);
+        Assert.Equal(10000m, (await client.GetFromJsonAsync<LifeDrop.Application.Orders.OrderDto>($"/orders/{o2}"))!.Total);   // 0% changes nothing
+        Assert.Equal("3.000", await ScalarAsync($"SELECT coalesce(sum(oi.quantity + oi.bonus_quantity), 0)::text FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.id = '{o2}'"));
+    }
+
+    [SkippableFact]
+    public async Task Provinces_GroupCitiesWithoutChangingThePlacesTreeAndTheSalesReportGroupsByProvince()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+
+        Guid t1 = Guid.NewGuid(), t2 = Guid.NewGuid(), manager = Guid.NewGuid(), rep = Guid.NewGuid(), driver = Guid.NewGuid(), other = Guid.NewGuid(), region = Guid.NewGuid();
+        Guid erbil = Guid.NewGuid(), suli = Guid.NewGuid(), basra = Guid.NewGuid(), hood = Guid.NewGuid(), c1 = Guid.NewGuid(), c2 = Guid.NewGuid(), c3 = Guid.NewGuid(), c4 = Guid.NewGuid(), w = Guid.NewGuid(), otherCity = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1'), (@t2, 'T2', 'T2');
+                SELECT seed_default_roles(@t1);
+                SELECT seed_default_roles(@t2);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1), (@rep, @t1), (@dr, @t1), (@o, @t2);
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @rep, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep'
+                UNION ALL SELECT @t1, @dr, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver'
+                UNION ALL SELECT @t2, @o, id FROM roles WHERE tenant_id = @t2 AND name = 'SalesManager';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO regions (id, tenant_id, name) VALUES (@r, @t1, 'All');
+                INSERT INTO places (id, tenant_id, kind, name) VALUES (@erbil, @t1, 'city', 'Erbil'), (@suli, @t1, 'city', 'Sulaymaniyah'), (@basra, @t1, 'city', 'Basra');
+                INSERT INTO places (id, tenant_id, parent_id, kind, name) VALUES (@hood, @t1, @erbil, 'neighbourhood', 'Hood');
+                INSERT INTO warehouses (id, tenant_id, code, name) VALUES (@w, @t1, 'W1', 'Warehouse');
+                INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, region_id, approval_status, place_id) VALUES
+                    (@c1, @t1, 'Pharmacy', 'C1', 'In the hood of Erbil', 'no_location', @rep, @r, 'approved', @hood),
+                    (@c2, @t1, 'Pharmacy', 'C2', 'In Sulaymaniyah', 'no_location', @rep, @r, 'approved', @suli),
+                    (@c3, @t1, 'Pharmacy', 'C3', 'In Basra', 'no_location', @rep, @r, 'approved', @basra),
+                    (@c4, @t1, 'Pharmacy', 'C4', 'No place', 'no_location', @rep, @r, 'approved', NULL);
+                INSERT INTO orders (tenant_id, number, customer_id, warehouse_id, created_by, status, currency, total, client_ref, created_at, driver_id, receiver_name, failure_reason, cancelled_at, cancel_reason) VALUES
+                    (@t1, 1, @c1, @w, @rep, 'delivered', 'IQD', 1000, gen_random_uuid(), '2026-10-02 08:00:00+00', @rep, 'Ali', NULL, NULL, NULL),
+                    (@t1, 2, @c2, @w, @rep, 'placed', 'IQD', 500, gen_random_uuid(), '2026-10-03 08:00:00+00', NULL, NULL, NULL, NULL, NULL),
+                    (@t1, 3, @c3, @w, @rep, 'placed', 'USD', 10, gen_random_uuid(), '2026-10-04 08:00:00+00', NULL, NULL, NULL, NULL, NULL),
+                    (@t1, 4, @c4, @w, @rep, 'placed', 'IQD', 2000, gen_random_uuid(), '2026-10-04 09:00:00+00', NULL, NULL, NULL, NULL, NULL);
+                SELECT set_config('app.current_tenant', @t2::text, false);
+                INSERT INTO places (id, tenant_id, kind, name) VALUES (@oc, @t2, 'city', 'Other company city');", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("t2", t2), ("m", manager), ("rep", rep), ("dr", driver), ("o", other), ("r", region), ("erbil", erbil), ("suli", suli), ("basra", basra), ("hood", hood),
+                ("c1", c1), ("c2", c2), ("c3", c3), ("c4", c4), ("w", w), ("oc", otherCity) })
+                cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid tenant, Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            GenerateToken(tenant, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        async Task<List<LifeDrop.Application.Places.ProvinceDto>> Provinces() => (await client.GetFromJsonAsync<List<LifeDrop.Application.Places.ProvinceDto>>("/provinces"))!;
+        async Task<Guid> CreateProvince(string name) => (await (await client.PostAsJsonAsync("/provinces", new { Name = name })).Content.ReadFromJsonAsync<CreatedResponseDto>())!.Id;
+        static string Money(IEnumerable<LifeDrop.Application.Reports.CurrencyTotal> list) => string.Join(",", list.Select(t => $"{t.Currency}{t.Total.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)}"));
+
+        // Who may: places.manage writes, customers.read reads, a driver reads nothing
+        As(t1, rep);
+        await AssertProblemAsync(await client.PostAsJsonAsync("/provinces", new { Name = "Kurdistan" }), HttpStatusCode.Forbidden, "FORBIDDEN");
+        Assert.Empty(await Provinces());
+        As(t1, driver);
+        await AssertProblemAsync(await client.GetAsync("/provinces"), HttpStatusCode.Forbidden, "FORBIDDEN");
+        As(t1, manager);
+        var kurdistan = await CreateProvince("Kurdistan");
+        await AssertProblemAsync(await client.PostAsJsonAsync("/provinces", new { Name = "  kurdistan " }), HttpStatusCode.Conflict, "DUPLICATE_NAME");   // the same name: case and spaces do not make another
+        await AssertProblemAsync(await client.PostAsJsonAsync("/provinces", new { Name = " " }), HttpStatusCode.BadRequest, "INVALID_DATA");
+        var south = await CreateProvince("South");
+
+        // A city gets a province; a neighbourhood or a place that is not there cannot; the places tree itself is unchanged (cities are still its roots)
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/places/{erbil}/province", new { ProvinceId = kurdistan })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/places/{suli}/province", new { ProvinceId = kurdistan })).StatusCode);
+        await AssertProblemAsync(await client.PutAsJsonAsync($"/places/{hood}/province", new { ProvinceId = kurdistan }), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await client.PutAsJsonAsync($"/places/{Guid.NewGuid()}/province", new { ProvinceId = kurdistan }), HttpStatusCode.NotFound, "NOT_FOUND");
+        await AssertProblemAsync(await client.PutAsJsonAsync($"/places/{basra}/province", new { ProvinceId = Guid.NewGuid() }), HttpStatusCode.NotFound, "NOT_FOUND");
+        As(t1, rep);
+        await AssertProblemAsync(await client.PutAsJsonAsync($"/places/{basra}/province", new { ProvinceId = south }), HttpStatusCode.Forbidden, "FORBIDDEN");
+        Assert.Equal(new[] { ("Kurdistan", 2), ("South", 0) }, (await Provinces()).Select(p => (p.Name, p.CityCount)).ToArray());
+        var cities = (await client.GetFromJsonAsync<List<LifeDrop.Application.Places.PlaceDto>>("/places?kind=city"))!;
+        Assert.Equal(new[] { ("Basra", (string?)null), ("Erbil", "Kurdistan"), ("Sulaymaniyah", "Kurdistan") }, cities.OrderBy(c => c.Name, StringComparer.Ordinal).Select(c => (c.Name, c.ProvinceName)).ToArray());
+        Assert.Equal(new Guid?[] { null }, (await client.GetFromJsonAsync<List<LifeDrop.Application.Places.PlaceDto>>($"/places?parentId={erbil}"))!.Select(c => c.ProvinceId).Distinct().ToArray());   // a neighbourhood has none
+
+        // Rename; a name of another province is refused; delete only when no city points to it
+        As(t1, manager);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/provinces/{south}", new { Name = "Southern Iraq", NameEn = "Southern Iraq" })).StatusCode);
+        await AssertProblemAsync(await client.PutAsJsonAsync($"/provinces/{south}", new { Name = "Kurdistan" }), HttpStatusCode.Conflict, "DUPLICATE_NAME");
+        await AssertProblemAsync(await client.PutAsJsonAsync($"/provinces/{Guid.NewGuid()}", new { Name = "Nowhere" }), HttpStatusCode.NotFound, "NOT_FOUND");
+        await AssertProblemAsync(await client.DeleteAsync($"/provinces/{kurdistan}"), HttpStatusCode.Conflict, "PROVINCE_IN_USE");
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/provinces/{south}")).StatusCode);
+        await AssertProblemAsync(await client.DeleteAsync($"/provinces/{south}"), HttpStatusCode.NotFound, "NOT_FOUND");
+
+        // The sales report groups by the province of the city of the customer; Basra and the customer without a city belong to none
+        var report = (await client.GetFromJsonAsync<LifeDrop.Application.Reports.SalesReportDto>("/reports/sales?from=2026-10-01&to=2026-10-05&by=province"))!;
+        Assert.Equal(new[] { "Kurdistan: 2/1 [IQD1500]", "-: 2/0 [IQD2000,USD10]" }, report.Rows.Select(r => $"{r.Name ?? "-"}: {r.Orders}/{r.OrdersDelivered} [{Money(r.OrderTotals)}]").ToArray());
+        Assert.Equal(4, report.Total.Orders);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/places/{suli}/province", new { ProvinceId = (Guid?)null })).StatusCode);   // taken out of the province
+        Assert.Equal(("Kurdistan", 1), ((await Provinces()).Single().Name, (await Provinces()).Single().CityCount));
+        var after = (await client.GetFromJsonAsync<LifeDrop.Application.Reports.SalesReportDto>("/reports/sales?from=2026-10-01&to=2026-10-05&by=province"))!;
+        Assert.Equal(new[] { "Kurdistan: 1/1", "-: 3/0" }, after.Rows.Select(r => $"{r.Name ?? "-"}: {r.Orders}/{r.OrdersDelivered}").ToArray());
+
+        // Companies are kept apart: another company sees none of this and cannot reach the cities of this one
+        As(t2, other);
+        Assert.Empty(await Provinces());
+        await AssertProblemAsync(await client.PutAsJsonAsync($"/places/{erbil}/province", new { ProvinceId = kurdistan }), HttpStatusCode.NotFound, "NOT_FOUND");
+        var foreign = await CreateProvince("Kurdistan");   // the same name in another company is fine
+        Assert.NotEqual(kurdistan, foreign);
+
+        // What existed before is unchanged: a city is still made without a province and the tree still lists its roots with parentId null
+        As(t1, manager);
+        Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/places", new { Kind = "city", Name = "Duhok" })).StatusCode);
+        Assert.Contains("Duhok", (await client.GetFromJsonAsync<List<LifeDrop.Application.Places.PlaceDto>>("/places?kind=city"))!.Select(c => c.Name));
+    }
+
     [SkippableFact]
     public async Task Reports_SalesPerWarehouseAndPerCityWithReturnsAndNetSalesInsideTheReadersArea()
     {
@@ -7599,6 +8748,7 @@ public class CustomerApiIntegrationTests
 /places CompanyManager,SalesManager,Supervisor,FinanceManager,SalesRep,ScientificRep
 /platform/tenants 
 /products CompanyManager,SalesManager,Supervisor,FinanceManager,SalesRep,ScientificRep
+/provinces CompanyManager,SalesManager,Supervisor,FinanceManager,SalesRep,ScientificRep
 /regions CompanyManager,SalesManager,Supervisor
 /reports/kpis?from=2026-10-01&to=2026-10-05 CompanyManager,SalesManager,Supervisor
 /reports/sales?from=2026-10-01&to=2026-10-05&by=warehouse CompanyManager,SalesManager,Supervisor
@@ -7661,7 +8811,7 @@ public class CustomerApiIntegrationTests
 
         var endpoints = new[]
         {
-            "/customers", "/customers/map", "/customer-approvals", "/visits", "/visit-plan", "/offline-reviews", "/regions", "/teams", "/places", "/products", "/orders",
+            "/customers", "/customers/map", "/customer-approvals", "/visits", "/visit-plan", "/offline-reviews", "/regions", "/teams", "/places", "/provinces", "/products", "/orders",
             "/warehouses", "/warehouse/orders", "/warehouse/drivers", "/deliveries", "/payments", "/payments/mine", "/samples", "/followups", "/alerts", "/live-map",
             "/tracking/users", "/reports/kpis?from=2026-10-01&to=2026-10-05", "/reports/sales?from=2026-10-01&to=2026-10-05&by=warehouse", "/notifications", "/saved-reports", "/form-fields", "/audit-logs", "/users", "/roles", "/devices", "/channels", "/settings/shift-alerts",
             "/platform/tenants",
@@ -8020,17 +9170,19 @@ public class CustomerApiIntegrationTests
         await AssertProblemAsync(await client.GetAsync($"/visits/{vDoctor}/report/details"), HttpStatusCode.NotFound, "NOT_FOUND");   // nothing saved yet
         Assert.Equal(HttpStatusCode.NoContent, (await Put(vDoctor, new
         {
-            Purpose = "product_intro", PersonMet = " Dr. Karwan ", PersonRole = "Cardiologist", Needs = "  samples of P1 ", ProductIds = new[] { p2, p1 }, Specialty = "Cardiology", DailyPatients = 40
+            Purpose = "product_intro", PersonMet = " Dr. Karwan ", PersonRole = "Cardiologist", Needs = "  samples of P1 ", ProductIds = new[] { p2, p1 }, Specialty = "Cardiology", DailyPatients = 40, Note = "  call again next week "
         })).StatusCode);
         var saved = (await Get(vDoctor))!;
         Assert.Equal(("doctor", "product_intro", "Dr. Karwan", "samples of P1", "Cardiology", 40), (saved.VisitType, saved.Purpose, saved.PersonMet, saved.Needs, saved.Specialty, saved.DailyPatients));
         Assert.Equal(new[] { "P1", "P2" }, saved.Products.Select(p => p.Code).ToArray());
         Assert.Null(saved.MonthlySales);
+        Assert.Equal("call again next week", saved.Note);   // the free note of step 5.114, trimmed
 
         // A second save replaces everything
         Assert.Equal(HttpStatusCode.NoContent, (await Put(vDoctor, new { Purpose = "complaint" })).StatusCode);
         var replaced = (await Get(vDoctor))!;
         Assert.Equal(("complaint", null, null, 0), (replaced.Purpose, replaced.PersonMet, replaced.Specialty, replaced.Products.Count));
+        Assert.Null(replaced.Note);
 
         // Pharmacy and wholesaler forms, with the currency that goes with the amount
         Assert.Equal(HttpStatusCode.NoContent, (await Put(vPharmacy, new { Purpose = "order_follow_up", MonthlySales = 1500000m, Currency = "IQD", Competitors = "Pharma X, Pharma Y" })).StatusCode);
@@ -8060,7 +9212,8 @@ public class CustomerApiIntegrationTests
             (vDoctor, new { Purpose = "product_intro", ProductIds = new[] { p1, p1 } }),
             (vDoctor, new { Purpose = "product_intro", ProductIds = new[] { Guid.NewGuid() } }),
             (vDoctor, new { Purpose = "product_intro", Needs = new string('x', 1001) }),
-            (vDoctor, new { Purpose = "product_intro", PersonMet = new string('x', 101) })
+            (vDoctor, new { Purpose = "product_intro", PersonMet = new string('x', 101) }),
+            (vDoctor, new { Purpose = "product_intro", Note = new string('x', 1001) })
         })
             await AssertProblemAsync(await Put(visit, bad), HttpStatusCode.BadRequest, "INVALID_DATA");
         Assert.Equal("complaint", (await Get(vDoctor))!.Purpose);   // nothing refused changed it
@@ -8569,6 +9722,221 @@ public class CustomerApiIntegrationTests
         }
     }
 
+    // Plan steps 5.104 (shortages and returns at delivery) and 5.105 (export of the orders to Excel).
+    [SkippableFact]
+    public async Task DeliveryIssuesAndOrderExport_ShowShortagesToWarehouseAndManagersAndExportWithFilters()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+
+        var t1 = Guid.NewGuid();
+        Guid manager = Guid.NewGuid(), worker = Guid.NewGuid(), worker2 = Guid.NewGuid(), driver = Guid.NewGuid(), rep = Guid.NewGuid();
+        Guid w1 = Guid.NewGuid(), city = Guid.NewGuid(), c1 = Guid.NewGuid(), c2 = Guid.NewGuid(), p1 = Guid.NewGuid(), p2 = Guid.NewGuid();
+        string today;
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1), (@w, @t1), (@w2, @t1), (@d, @t1), (@rep, @t1);
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @w, id FROM roles WHERE tenant_id = @t1 AND name = 'WarehouseManager'
+                UNION ALL SELECT @t1, @w2, id FROM roles WHERE tenant_id = @t1 AND name = 'WarehouseManager'
+                UNION ALL SELECT @t1, @d, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver'
+                UNION ALL SELECT @t1, @rep, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO places (id, tenant_id, kind, name) VALUES (@city, @t1, 'city', 'Erbil');
+                INSERT INTO warehouses (id, tenant_id, code, name) VALUES (@w1, @t1, 'W1', 'Erbil warehouse');
+                INSERT INTO warehouse_staff (tenant_id, warehouse_id, user_id) VALUES (@t1, @w1, @w);
+                INSERT INTO customers (id, tenant_id, type, code, name, phone, address, geom, status, place_id)
+                    VALUES (@c1, @t1, 'Pharmacy', 'C1', 'Customer 1', '0750 000 0000', 'Ankawa street 5', ST_SetSRID(ST_MakePoint(44.0092, 36.1911), 4326)::geography, 'located', @city),
+                           (@c2, @t1, 'Hospital', 'C2', 'Customer 2', '0750 000 0001', 'Hospital road', ST_SetSRID(ST_MakePoint(44.0092, 36.1911), 4326)::geography, 'located', NULL);
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES
+                    (@p1, @t1, 'P1', 'Product 1', 'box', 'IQD', 1000), (@p2, @t1, 'P2', 'Product 2', 'box', 'IQD', 2000);
+                ", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("w", worker), ("w2", worker2), ("d", driver), ("rep", rep), ("w1", w1), ("city", city), ("c1", c1), ("c2", c2), ("p1", p1), ("p2", p2) })
+                cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+            await using var dateCmd = new NpgsqlCommand("SELECT to_char((now() AT TIME ZONE 'Asia/Baghdad')::date, 'YYYY-MM-DD')", conn);
+            today = (string)(await dateCmd.ExecuteScalarAsync())!;
+        }
+
+        void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+        Task<HttpResponseMessage> Post(string path, object? body = null) => client.PostAsJsonAsync(path, body ?? new { });
+        var near = new { Latitude = 36.1912, Longitude = 44.0093, AccuracyMeters = 8.0, IsMocked = false };
+        async Task<Guid> HandedOver(Guid customer, object[] items, object[] prepared)
+        {
+            As(manager);
+            var response = await client.PostAsJsonAsync("/orders", new { CustomerId = customer, WarehouseId = w1, ClientRef = Guid.NewGuid(), Items = items });
+            var id = (await response.Content.ReadFromJsonAsync<LifeDrop.Application.Orders.CreatedOrderDto>())!.Id;
+            As(worker);
+            Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{id}/start")).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{id}/ready", new { Lines = prepared })).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{id}/handover", new { DriverId = driver })).StatusCode);
+            return id;
+        }
+        async Task Deliver(Guid id, object body)
+        {
+            As(driver);
+            Assert.Equal(HttpStatusCode.NoContent, (await Post($"/deliveries/{id}/pickup", new { Location = near })).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await Post($"/deliveries/{id}/depart")).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await Post($"/deliveries/{id}/deliver", body)).StatusCode);
+        }
+
+        // A: delivered short (line 2: 2 of 3 prepared). B: the delivery failed. C: delivered in full for customer 2.
+        var orderA = await HandedOver(c1, [new { ProductId = p1, Quantity = 10m }, new { ProductId = p2, Quantity = 4m }],
+            [new { LineNo = 1, Quantity = 10m }, new { LineNo = 2, Quantity = 3m, Reason = "stock" }]);
+        await Deliver(orderA, new { ReceiverName = "Ali", Lines = new[] { new { LineNo = 1, Quantity = 10m, Reason = (string?)null }, new { LineNo = 2, Quantity = 2m, Reason = "customer refused one box" } } });
+        var orderB = await HandedOver(c1, [new { ProductId = p1, Quantity = 2m }], [new { LineNo = 1, Quantity = 2m }]);
+        As(driver);
+        Assert.Equal(HttpStatusCode.NoContent, (await Post($"/deliveries/{orderB}/fail", new { Reason = "Pharmacy closed" })).StatusCode);
+        var orderC = await HandedOver(c2, [new { ProductId = p1, Quantity = 5m }], [new { LineNo = 1, Quantity = 5m }]);
+        await Deliver(orderC, new { ReceiverName = "Sara", Lines = new[] { new { LineNo = 1, Quantity = 5m, Reason = (string?)null } } });
+
+        async Task<List<LifeDrop.Application.Orders.OrderDto>> Issues(Guid user, string query = "?days=365")
+        {
+            As(user);
+            return (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.OrderDto>>($"/orders/delivery-issues{query}"))!;
+        }
+
+        // 5.104: the warehouse officer and the sales manager see A (the shortage) and B (not delivered), never the full delivery C
+        foreach (var viewer in new[] { manager, worker })
+        {
+            var list = await Issues(viewer);
+            Assert.Equal(new HashSet<Guid> { orderA, orderB }, list.Select(o => o.Id).ToHashSet());
+            var a = list.Single(o => o.Id == orderA);
+            Assert.Equal(new decimal?[] { 3m, 2m }, new[] { a.Items[1].PreparedQuantity, a.Items[1].DeliveredQuantity });
+            Assert.Equal("customer refused one box", a.Items[1].DeliveryReason);
+            Assert.Equal("Pharmacy closed", list.Single(o => o.Id == orderB).Delivery!.FailureReason);
+        }
+        Assert.Empty(await Issues(worker2));   // a warehouse officer of another warehouse sees nothing
+        Assert.Empty(await Issues(rep));       // a seller sees only the orders in their own scope
+        As(driver);
+        await AssertProblemAsync(await client.GetAsync("/orders/delivery-issues"), HttpStatusCode.Forbidden, "FORBIDDEN");
+        As(manager);
+        foreach (var bad in new[] { "?days=0", "?days=366" })
+            await AssertProblemAsync(await client.GetAsync($"/orders/delivery-issues{bad}"), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t::text, false); UPDATE order_status_history SET occurred_at = '2026-01-01T00:00:00Z' WHERE order_id = @o AND status = 'delivery_failed'", conn);
+            cmd.Parameters.AddWithValue("t", t1);
+            cmd.Parameters.AddWithValue("o", orderB);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        Assert.Equal(new[] { orderA }, (await Issues(manager, "?days=30")).Select(o => o.Id).ToArray());   // an old failure falls out of the window
+
+        // 5.105: the export (orders.read, within the scope)
+        async Task<string[][]> Export(Guid user, string query)
+        {
+            As(user);
+            var response = await client.GetAsync($"/orders/export{query}");
+            Assert.True(response.StatusCode == HttpStatusCode.OK, query + " " + await response.Content.ReadAsStringAsync());
+            var bytes = await response.Content.ReadAsByteArrayAsync();
+            Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, bytes[..3]);   // BOM: Excel reads the Kurdish and Arabic names right
+            return System.Text.Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3).Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.Split(',')).ToArray();
+        }
+        var all = await Export(manager, "");
+        Assert.Equal("number", all[0][0]);
+        Assert.Equal(15, all[0].Length);   // order layout: no product columns
+        Assert.Equal(4, all.Length);       // header + 3 orders
+        var headerOrder = all[0].ToList();
+        Assert.Equal(new[] { "Erbil", "" }, all.Skip(1).Select(r => r[headerOrder.IndexOf("city")]).Distinct().OrderByDescending(x => x).ToArray());
+        Assert.Equal(new[] { "delivered", "delivery_failed", "delivered" }, all.Skip(1).Select(r => r[headerOrder.IndexOf("status")]).ToArray());
+        var lines = await Export(manager, "?layout=line");
+        Assert.Equal(1 + 2 + 1 + 1, lines.Length);   // one row per product line
+        var h = lines[0].ToList();
+        var shortRow = lines.Skip(1).Single(r => r[h.IndexOf("delivery_reason")] == "customer refused one box");
+        Assert.Equal(("P2", "4", "3", "2"), (shortRow[h.IndexOf("product_code")], shortRow[h.IndexOf("quantity")], shortRow[h.IndexOf("prepared")], shortRow[h.IndexOf("delivered")]));
+
+        Assert.Equal(2, (await Export(manager, "?status=delivered")).Length - 1);
+        Assert.Equal(2, (await Export(manager, $"?customerId={c1}")).Length - 1);
+        Assert.Equal(2, (await Export(manager, $"?cityId={city}")).Length - 1);
+        Assert.Equal(1, (await Export(manager, "?customerType=hospital")).Length - 1);   // not case sensitive
+        Assert.Equal(3, (await Export(manager, $"?warehouseId={w1}&visitorId={manager}&driverId={driver}")).Length - 1);
+        Assert.Equal(1, (await Export(manager, $"?productId={p2}")).Length - 1);
+        Assert.Equal(1, (await Export(manager, $"?productId={p2}&layout=line")).Length - 1);   // only that product's line
+        Assert.Equal(3, (await Export(manager, $"?from={today}&to={today}")).Length - 1);
+        Assert.Single(await Export(manager, "?from=2999-01-01"));
+        Assert.Single(await Export(manager, $"?visitorId={rep}"));
+        Assert.Single(await Export(rep, ""));   // a seller exports only what they may read
+        foreach (var bad in new[] { "?layout=wide", "?status=bogus", "?from=2026-02-01&to=2026-01-01", $"?customerId={Guid.Empty}", "?customerType=%20" })
+            await AssertProblemAsync(await client.GetAsync($"/orders/export{bad}"), HttpStatusCode.BadRequest, "INVALID_DATA");
+        As(driver);
+        await AssertProblemAsync(await client.GetAsync("/orders/export"), HttpStatusCode.Forbidden, "FORBIDDEN");
+    }
+
+    // Owner report 2026-12-01: the central warehouse officer saw no orders in the order list, and a driver could not be added to a warehouse.
+    [SkippableFact]
+    public async Task CentralOfficerSeesAllOrders_AndADriverCanBeAddedToAWarehouse()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+
+        var t1 = Guid.NewGuid();
+        Guid manager = Guid.NewGuid(), central = Guid.NewGuid(), driver = Guid.NewGuid(), rep = Guid.NewGuid();
+        Guid w1 = Guid.NewGuid(), c1 = Guid.NewGuid(), p1 = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1), (@c, @t1), (@d, @t1), (@rep, @t1);
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesManager'
+                UNION ALL SELECT @t1, @c, id FROM roles WHERE tenant_id = @t1 AND name = 'CentralWarehouse'
+                UNION ALL SELECT @t1, @d, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver'
+                UNION ALL SELECT @t1, @rep, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep';
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO warehouses (id, tenant_id, code, name) VALUES (@w1, @t1, 'W1', 'Erbil warehouse');
+                INSERT INTO customers (id, tenant_id, type, code, name, geom, status) VALUES (@c1, @t1, 'Pharmacy', 'C1', 'Customer 1', ST_SetSRID(ST_MakePoint(44.0092, 36.1911), 4326)::geography, 'located');
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p1, @t1, 'P1', 'Product 1', 'box', 'IQD', 1000);", conn);
+            foreach (var (name, value) in new[] { ("t1", t1), ("m", manager), ("c", central), ("d", driver), ("rep", rep), ("w1", w1), ("c1", c1), ("p1", p1) })
+                cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+
+        As(manager);
+        var response = await client.PostAsJsonAsync("/orders", new { CustomerId = c1, WarehouseId = w1, ClientRef = Guid.NewGuid(), Items = new[] { new { ProductId = p1, Quantity = 3m } } });
+        var orderId = (await response.Content.ReadFromJsonAsync<LifeDrop.Application.Orders.CreatedOrderDto>())!.Id;
+
+        // The central officer reads everybody's orders in the order list and the detail; a seller still only their own
+        As(central);
+        Assert.Equal(new[] { orderId }, (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.OrderDto>>("/orders"))!.Select(o => o.Id).ToArray());
+        Assert.Equal(orderId, (await client.GetFromJsonAsync<LifeDrop.Application.Orders.OrderDto>($"/orders/{orderId}"))!.Id);
+        As(rep);
+        Assert.Empty((await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.OrderDto>>("/orders"))!);
+
+        // A driver can be a member of a city warehouse (the drivers list then shows it); a user without a work role still cannot
+        As(manager);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"/warehouses/{w1}/staff", new { UserId = driver })).StatusCode);
+        await AssertProblemAsync(await client.PostAsJsonAsync($"/warehouses/{w1}/staff", new { UserId = rep }), HttpStatusCode.BadRequest, "INVALID_DATA");
+        As(central);
+        var drivers = (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.DriverDto>>("/warehouse/drivers"))!;
+        Assert.Equal(new[] { w1 }, drivers.Single(d => d.Id == driver).WarehouseIds!.ToArray());
+        // ... and being in the staff does not give the driver the warehouse's orders
+        As(driver);
+        await AssertProblemAsync(await client.GetAsync("/warehouse/orders"), HttpStatusCode.Forbidden, "FORBIDDEN");
+    }
+
     // Phase 2 exit test (plan step 2.15, PRD §14): one order from the seller to the delivery, the payment and the finance numbers,
     // with the role, region and company limits checked along the way.
     [SkippableFact]
@@ -8803,7 +10171,7 @@ public class CustomerApiIntegrationTests
             cmd.Parameters.AddWithValue("t", acme.Id); cmd.Parameters.AddWithValue("u", acme.ManagerId);
             await using var reader = await cmd.ExecuteReaderAsync();
             Assert.True(await reader.ReadAsync());
-            Assert.Equal(10L, reader.GetInt64(0));   // the default roles, including TvDisplay (5.11)
+            Assert.Equal(11L, reader.GetInt64(0));   // the default roles, including TvDisplay (5.11) and CentralWarehouse (5.102)
             Assert.Equal("CompanyManager,SalesManager", reader.GetString(1));   // the first account can set the company up (live map, devices, users, roles)
             Assert.StartsWith("pbkdf2-sha256$", reader.GetString(2));   // the password is stored hashed
         }

@@ -33,7 +33,10 @@ public sealed class OrderPage : ContentPage
 {
     private readonly OrderDraft _draft;
     private readonly string? _customerName;
+    private readonly Picker _kind = new() { IsVisible = false };   // step 5.101: the warehouse of the city or a wholesaler (only when both exist)
     private readonly Picker _warehouse = new();
+    private bool _wholesale;
+    private IReadOnlyList<OrderWarehouse> _shown = Array.Empty<OrderWarehouse>();
     private readonly Entry _search = new();
     private readonly ObservableCollection<OrderRow> _rows = [];
     private readonly Dictionary<Guid, OrderRow> _byProduct = [];
@@ -42,6 +45,9 @@ public sealed class OrderPage : ContentPage
     private readonly Button _place = new() { IsEnabled = false };
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
     private readonly Label _message = new() { IsVisible = false };
+    private readonly Button _addLast = new() { IsVisible = false };
+    private readonly Button _addFrequent = new() { IsVisible = false };
+    private SuggestedOrder? _suggestion;
     private bool _loaded;
     private readonly Guid? _firstProduct;
 
@@ -55,8 +61,16 @@ public sealed class OrderPage : ContentPage
         _warehouse.Title = Texts.Get("app.order.chooseWarehouse");
         _warehouse.SelectedIndexChanged += (_, _) =>
         {
-            _draft.WarehouseId = _warehouse.SelectedIndex >= 0 && _warehouse.SelectedIndex < _draft.Warehouses.Count ? _draft.Warehouses[_warehouse.SelectedIndex].Id : null;
+            _draft.WarehouseId = _warehouse.SelectedIndex >= 0 && _warehouse.SelectedIndex < _shown.Count ? _shown[_warehouse.SelectedIndex].Id : null;
             Refresh();
+        };
+        _kind.Title = Texts.Get("app.order.sendTo");
+        _kind.ItemsSource = new List<string> { Texts.Get("app.order.toWarehouse"), Texts.Get("app.order.toWholesaler") };
+        _kind.SelectedIndexChanged += (_, _) =>
+        {
+            if (_kind.SelectedIndex < 0 || !_loaded) return;
+            _wholesale = _kind.SelectedIndex == 1;
+            ShowTargets();
         };
         _search.Placeholder = Texts.Get("app.order.search");
         _search.TextChanged += (_, _) => ShowProducts();
@@ -66,6 +80,10 @@ public sealed class OrderPage : ContentPage
             _draft.Note = _note.Text;
             Refresh();
         };
+        _addLast.Text = Texts.Get("app.order.addLast");
+        _addLast.Clicked += (_, _) => AddSuggested(_suggestion?.LastOrder);
+        _addFrequent.Text = Texts.Get("app.order.addFrequent");
+        _addFrequent.Clicked += (_, _) => AddSuggested(_suggestion?.Frequent);
         _place.Text = Texts.Get("app.order.place");
         _place.Clicked += async (_, _) => await PlaceAsync();
 
@@ -82,9 +100,12 @@ public sealed class OrderPage : ContentPage
                 var quantity = new Entry { Keyboard = Keyboard.Numeric, WidthRequest = 90, Placeholder = Texts.Get("app.order.quantity"), HorizontalTextAlignment = TextAlignment.Center };
                 quantity.SetBinding(Entry.TextProperty, new Binding(nameof(OrderRow.Quantity), BindingMode.TwoWay));
                 quantity.TextChanged += OnQuantityChanged;
-                var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 8, Padding = new Thickness(0, 4) };
+                var shortage = new Button { Text = "⚠", WidthRequest = 44, Padding = 0, BackgroundColor = Colors.Transparent };   // out of stock at this customer (step 5.97)
+                shortage.Clicked += OnShortageClicked;
+                var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 8, Padding = new Thickness(0, 4) };
                 grid.Add(new VerticalStackLayout { Children = { title, price } }, 0);
                 grid.Add(quantity, 1);
+                grid.Add(shortage, 2);
                 return grid;
             })
         };
@@ -92,7 +113,7 @@ public sealed class OrderPage : ContentPage
         var header = new VerticalStackLayout
         {
             Spacing = 8,
-            Children = { new Label { Text = _customerName ?? "", FontAttributes = FontAttributes.Bold, FontSize = 18 }, _warehouse, _search, _spinner, _message, new Label { Text = Texts.Get("app.order.prices"), FontSize = 12 } }
+            Children = { new Label { Text = _customerName ?? "", FontAttributes = FontAttributes.Bold, FontSize = 18 }, _kind, _warehouse, _search, new HorizontalStackLayout { Spacing = 8, Children = { _addLast, _addFrequent } }, _spinner, _message, new Label { Text = Texts.Get("app.order.prices"), FontSize = 12 } }
         };
         var footer = new VerticalStackLayout { Spacing = 8, Children = { _note, _total, _place } };
         var grid2 = new Grid
@@ -160,10 +181,59 @@ public sealed class OrderPage : ContentPage
         {
             SetBusy(false);
         }
-        _warehouse.ItemsSource = _draft.Warehouses.Select(w => w.IsWholesaler ? $"{w.Code} · {w.Name} ({Texts.Get("app.order.wholesaler")})" : $"{w.Code} · {w.Name}").ToList();
-        if (_draft.WarehouseId is { } id) _warehouse.SelectedIndex = _draft.Warehouses.ToList().FindIndex(w => w.Id == id);
+        // Plan step 5.101: with both a warehouse and wholesalers to choose from, the visitor first says where the order goes.
+        _wholesale = _draft.StartsAsWholesaler || (_draft.WarehouseId is { } chosen && _draft.Warehouses.FirstOrDefault(w => w.Id == chosen)?.IsWholesaler == true);
+        _kind.IsVisible = _draft.OffersKindChoice;
+        if (_kind.IsVisible) _kind.SelectedIndex = _wholesale ? 1 : 0;
+        ShowTargets();
         ShowProducts();
+        await LoadSuggestionAsync(api);
         Show(!_draft.PricesKnown ? Texts.Get("app.order.offline") : _draft.Warehouses.Count == 0 ? Texts.Get("app.order.noWarehouse") : _draft.Products.Count == 0 ? Texts.Get("app.order.noProducts") : null);
+    }
+
+    // Plan step 5.89: what he ordered last time and what he orders often, offered as two buttons. Best effort: without internet, or when the server says no, there are simply no buttons.
+    private async Task LoadSuggestionAsync(IOrdersApiClient api)
+    {
+        if (!_draft.PricesKnown) return;
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            var (result, suggestion) = await api.GetSuggestedOrderAsync(_draft.CustomerId, cts.Token);
+            if (result != VisitActionResult.Success || suggestion is null) return;
+            _suggestion = suggestion;
+            _addLast.IsVisible = suggestion.LastOrder.Count > 0;
+            _addFrequent.IsVisible = suggestion.Frequent.Count > 0;
+        }
+        catch (Exception)
+        {
+            // no suggestion this time
+        }
+    }
+
+    // The quantities go into the draft first (it decides what can be ordered and never overwrites what was typed); the boxes on the screen then follow the draft.
+    private void AddSuggested(IReadOnlyList<SuggestedLine>? lines)
+    {
+        if (lines is null || lines.Count == 0) return;
+        _search.Text = "";
+        var added = _draft.AddSuggested(lines);
+        foreach (var product in _draft.Products)
+        {
+            var quantity = _draft.QuantityOf(product.ProductId);
+            if (quantity > 0 && _byProduct.TryGetValue(product.ProductId, out var row)) row.Quantity = quantity.ToString(CultureInfo.InvariantCulture);
+        }
+        ShowProducts();
+        Show(added == 0 ? Texts.Get("app.order.suggestNothingNew") : null);
+    }
+
+    // The list of the chosen kind goes into the picker; what was chosen before stays when it is of that kind.
+    private void ShowTargets()
+    {
+        _shown = _draft.OffersKindChoice ? _draft.ChooseKind(_wholesale) : _draft.Warehouses;
+        _warehouse.Title = Texts.Get(_wholesale && _draft.OffersKindChoice ? "app.order.chooseWholesaler" : "app.order.chooseWarehouse");
+        _warehouse.ItemsSource = _shown.Select(w => w.IsWholesaler ? $"{w.Code} · {w.Name} ({Texts.Get("app.order.wholesaler")})" : $"{w.Code} · {w.Name}").ToList();
+        _warehouse.SelectedIndex = _draft.WarehouseId is { } id ? _shown.ToList().FindIndex(w => w.Id == id) : -1;
+        if (_loaded && _shown.Count == 0 && _draft.Warehouses.Count > 0) Show(Texts.Get("app.order.noOfKind"));
+        Refresh();
     }
 
     private void ShowProducts()
@@ -182,6 +252,29 @@ public sealed class OrderPage : ContentPage
             _rows.Add(row);
         }
         Refresh();
+    }
+
+    // Plan step 5.97: the visitor sees the product is missing at this customer: ask, then tell the stock people (online only; nothing is kept on the phone for later).
+    private async void OnShortageClicked(object? sender, EventArgs e)
+    {
+        if ((sender as BindableObject)?.BindingContext is not OrderRow row || TrackingHost.OrdersApi is not { } api) return;
+        if (!await DisplayAlertAsync(Texts.Get("app.order.shortage"), Texts.Get("app.order.shortageConfirm", ("product", row.Title), ("customer", _customerName ?? "")), Texts.Get("app.yes"), Texts.Get("app.cancel"))) return;
+        VisitActionResult result;
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            result = await api.ReportShortageAsync(_draft.CustomerId, row.Product.ProductId, null, _draft.VisitId, cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            result = VisitActionResult.NetworkError;
+        }
+        if (result == VisitActionResult.SessionExpired)
+        {
+            AppLanguage.ShowRoot(new MainPage());
+            return;
+        }
+        await DisplayAlertAsync(Texts.Get("app.order.shortage"), result == VisitActionResult.Success ? Texts.Get("app.order.shortageSent") : VisitLifecycle.Describe(result), Texts.Get("app.ok"));
     }
 
     private void OnQuantityChanged(object? sender, TextChangedEventArgs e)
@@ -252,6 +345,6 @@ public sealed class OrderPage : ContentPage
     {
         _spinner.IsVisible = _spinner.IsRunning = busy;
         _place.IsEnabled = !busy && _draft.CanPlace;
-        _warehouse.IsEnabled = _search.IsEnabled = !busy;
+        _kind.IsEnabled = _warehouse.IsEnabled = _search.IsEnabled = !busy;
     }
 }

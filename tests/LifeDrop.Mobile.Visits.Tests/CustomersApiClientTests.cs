@@ -20,6 +20,49 @@ public class CustomersApiClientTests
 
     private static HttpResponseMessage Json(HttpStatusCode status, string body) => new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 
+    // Plan step 5.106: a position typed by the user goes to the location route as "manual".
+    [Fact]
+    public async Task SetManualLocation_SendsThePositionAsManual()
+    {
+        var (client, recorder) = Create((_, _) => new HttpResponseMessage(HttpStatusCode.NoContent));
+        Assert.Equal(VisitActionResult.Success, await client.SetManualLocationAsync(CustomerId, 36.1911, 44.0092));
+        Assert.Equal(($"/customers/{CustomerId}/location", HttpMethod.Put), (recorder.Last!.RequestUri!.AbsolutePath, recorder.Last.Method));
+        Assert.Contains("\"source\":\"manual\"", recorder.LastBody);
+        Assert.Contains("\"latitude\":36.1911", recorder.LastBody);
+        Assert.DoesNotContain("accuracy", recorder.LastBody);
+        Assert.Equal(VisitActionResult.Forbidden, await Create((_, _) => Json(HttpStatusCode.Forbidden, "{\"code\":\"FORBIDDEN\"}")).Client.SetManualLocationAsync(CustomerId, 36, 44));
+    }
+
+    // Plan step 5.96: the map customers say whether they cooperate (an old server that does not say counts as not cooperating).
+    [Fact]
+    public async Task GetMapCustomers_ReadsWhoCooperates()
+    {
+        var (client, recorder) = Create((_, _) => Json(HttpStatusCode.OK, "[{\"id\":\"" + CustomerId + "\",\"code\":\"A\",\"name\":\"Yes\",\"type\":\"Doctor\",\"latitude\":36.1,\"longitude\":44.0,\"mine\":true,\"cooperates\":true},"
+            + "{\"id\":\"" + CityId + "\",\"code\":\"B\",\"name\":\"Old server\",\"type\":\"Pharmacy\",\"latitude\":36.2,\"longitude\":44.1,\"mine\":false}]"));
+        var (result, items) = await client.GetMapCustomersAsync();
+        Assert.Equal(VisitActionResult.Success, result);
+        Assert.Equal("/customers/map", recorder.Last!.RequestUri!.AbsolutePath);
+        Assert.Equal(new[] { ("A", true), ("B", false) }, items.Select(i => (i.Code, i.Cooperates)).ToArray());
+    }
+
+    // Plan step 5.88: the customers who have not ordered for a while.
+    [Fact]
+    public async Task GetLapsedCustomers_AsksForTheDaysAndReadsTheList()
+    {
+        var (client, recorder) = Create((_, _) => Json(HttpStatusCode.OK, "[{\"id\":\"" + CustomerId + "\",\"code\":\"P-001\",\"name\":\"Shifa\",\"city\":\"Erbil\",\"ownerEmail\":\"rep@t1\",\"lastOrderAt\":null,\"daysSince\":45}]"));
+        var (result, items) = await client.GetLapsedCustomersAsync(30);
+        Assert.Equal(VisitActionResult.Success, result);
+        Assert.Equal(("/customers/lapsed", "?days=30"), (recorder.Last!.RequestUri!.AbsolutePath, recorder.Last.RequestUri.Query));
+        Assert.Equal(new[] { ("P-001", "Erbil", 45) }, items.Select(i => (i.Code, i.City ?? "", i.DaysSince)).ToArray());
+        Assert.Null(items[0].LastOrderAt);
+
+        var (bad, empty) = await Create((_, _) => Json(HttpStatusCode.OK, "[{\"id\":\"00000000-0000-0000-0000-000000000000\",\"code\":\"\",\"name\":\"x\",\"daysSince\":1}]")).Client.GetLapsedCustomersAsync(30);
+        Assert.Equal(VisitActionResult.ServerError, bad);
+        Assert.Empty(empty);
+        var (denied, _) = await Create((_, _) => Json(HttpStatusCode.Forbidden, "{\"code\":\"FORBIDDEN\"}")).Client.GetLapsedCustomersAsync(30);
+        Assert.Equal(VisitActionResult.Forbidden, denied);
+    }
+
     [Fact]
     public async Task GetCustomer_ReadsContactDetailsAndThePlacePath()
     {

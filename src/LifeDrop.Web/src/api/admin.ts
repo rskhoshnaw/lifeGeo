@@ -100,6 +100,7 @@ export interface Customer {
 export interface CustomerFilters {
   type?: string
   placeId?: string
+  provinceId?: string
   ownerId?: string
   createdBy?: string
   createdFrom?: string
@@ -118,6 +119,7 @@ export function customerFilterQuery(filters: CustomerFilters = {}): string {
   const yesNo = (name: string, value: string | undefined) => value && parts.push(`${name}=${value === 'yes'}`)
   add('type', filters.type)
   add('placeId', filters.placeId)
+  add('provinceId', filters.provinceId)
   add('ownerId', filters.ownerId)
   add('createdBy', filters.createdBy)
   add('createdFrom', filters.createdFrom)
@@ -165,6 +167,9 @@ export interface Place {
   mergedInto: string | null
   childCount: number
   hidePrices?: boolean
+  // Step 5.78: the province of a city (null / absent for a city without one and for every other kind).
+  provinceId?: string | null
+  provinceName?: string | null
 }
 
 // Names of one place: the main name and the optional Kurdish, Arabic and English names.
@@ -186,6 +191,7 @@ export interface ImportRow {
   nameAr: string | null
   nameEn: string | null
   active: boolean
+  province?: string | null
 }
 
 export interface ImportSummary {
@@ -265,7 +271,7 @@ export interface PriorityRequest {
   customerIds?: string[]
   placeId?: string
 }
-export type PlanOrder = 'least_recent' | 'name' | 'code'
+export type PlanOrder = 'least_recent' | 'name' | 'code' | 'route'
 export interface PlanRequest {
   assignedUserId: string
   scheduleDate: string
@@ -463,6 +469,16 @@ export interface Wholesaler {
   code: string
   name: string
   openOrders: number
+  phone?: string | null
+  address?: string | null
+}
+// A medicine in the list the wholesaler officer sends to a wholesaler (no prices).
+export interface WholesalerProduct {
+  code: string
+  name: string
+  unit: string
+  scientificName: string | null
+  manufacturer: string | null
 }
 export interface WholesalerOrder {
   id: string
@@ -560,6 +576,7 @@ export interface OrderLine {
   shortageReason?: string | null
   deliveredQuantity?: number | null
   deliveryReason?: string | null
+  bonus?: number   // step 5.103: free units given with the line
 }
 export interface OrderStep {
   status: string
@@ -580,6 +597,7 @@ export interface StaffMember {
 export interface Driver {
   id: string
   email: string | null
+  warehouseIds?: string[]   // step 5.102: the warehouses the driver is staff of
 }
 export interface PaymentStep {
   status: string
@@ -707,6 +725,7 @@ export interface VisitDetails {
   competitors: string | null
   monthlyVolume: number | null
   paymentTerms: string | null
+  note?: string | null
   currency: string | null
   updatedAt: string
 }
@@ -799,6 +818,133 @@ export interface TargetRow {
   actual: number
 }
 // A city and a product of a month (step 5.76): the target and what was delivered to the customers of the city, whoever placed the orders.
+// Customers who have not ordered for a while (step 5.88); daysSince counts from the last order, or from the day he was added when he never ordered.
+export interface LapsedCustomer {
+  id: string
+  code: string
+  name: string
+  city: string | null
+  ownerEmail: string | null
+  lastOrderAt: string | null
+  daysSince: number
+}
+// A / B / C by how often a customer ordered in the last 180 days (step 5.91), with the priority he has and the one that would fit.
+export interface CustomerSegment {
+  id: string
+  code: string
+  name: string
+  city: string | null
+  segment: 'A' | 'B' | 'C' | 'none'
+  orders: number
+  lastOrderAt: string | null
+  priority: VisitPriority
+  suggestedPriority: VisitPriority
+}
+// What to offer when an order is taken (step 5.89): the products of his last order and the ones he orders often, with the quantity of the latest time.
+export interface SuggestedProduct {
+  productId: string
+  code: string
+  name: string
+  unit: string
+  quantity: number
+  orders: number
+}
+export interface SuggestedOrder {
+  lastOrderAt: string | null
+  lastOrder: SuggestedProduct[]
+  frequent: SuggestedProduct[]
+}
+// Do visits lead to orders? (step 5.98) Per visitor: completed visits, those whose window is over (matured) and, of those, how many were followed by an order; rate in percent.
+export interface VisitImpactRow {
+  userId: string
+  email: string | null
+  teamName: string | null
+  completed: number
+  matured: number
+  withOrder: number
+  rate: number | null
+}
+export interface VisitImpact {
+  from: string
+  to: string
+  days: number
+  total: VisitImpactRow
+  rows: VisitImpactRow[]
+}
+// How many times each customer was visited (step 5.114). lastVisit = date of the last completed visit.
+export interface VisitCountRow {
+  customerId: string
+  code: string
+  name: string
+  type: string
+  completed: number
+  failed: number
+  visitors: number
+  lastVisit: string | null
+}
+export interface VisitCounts {
+  from: string
+  to: string
+  customers: number
+  completed: number
+  failed: number
+  truncated: boolean
+  rows: VisitCountRow[]
+}
+// The customers each visitor added in a month (step 5.95). userId = 00000000-... is the total of that month. Month = the first day, "2026-10-01".
+export interface NewCustomerRow {
+  userId: string
+  email: string | null
+  teamName: string | null
+  month: string
+  total: number
+  approved: number
+  cooperates: number
+  notCooperates: number
+  withLocation: number
+  byType: Record<string, number>
+}
+export interface NewCustomersReport {
+  fromMonth: string
+  toMonth: string
+  months: NewCustomerRow[]
+  rows: NewCustomerRow[]
+}
+// Stock shortages noted in the field (step 5.94): the open reports of the last days per product, and one by one.
+export interface ShortageProduct {
+  productId: string
+  code: string
+  name: string
+  reports: number
+  customers: number
+  lastReportedAt: string
+}
+export interface Shortage {
+  id: string
+  customerId: string
+  customerCode: string
+  customerName: string
+  productId: string
+  productCode: string
+  productName: string
+  note: string | null
+  reportedByEmail: string | null
+  createdAt: string
+}
+export interface ShortageSummary {
+  days: number
+  products: ShortageProduct[]
+  open: Shortage[]
+}
+// A province groups cities (step 5.78); it is not a level of the places tree. cityCount: the cities that point to it.
+export interface Province {
+  id: string
+  name: string
+  nameCkb: string | null
+  nameAr: string | null
+  nameEn: string | null
+  cityCount: number
+}
 export interface CityTargetRow {
   cityId: string
   cityName: string | null
@@ -858,6 +1004,7 @@ export interface MapCustomer {
   latitude: number
   longitude: number
   geofenceRadiusMeters: number
+  cooperates?: boolean   // step 5.96: the customer cooperates: drawn green, the others red
 }
 // KPI report (step 2.12): counts per user and in total; a rate is null when its denominator is 0. docs/KPI.md has every definition.
 export interface KpiCounts {
@@ -896,7 +1043,7 @@ export interface SalesRow {
 export interface SalesReport {
   from: string
   to: string
-  by: 'warehouse' | 'city'
+  by: 'warehouse' | 'city' | 'province'
   total: SalesRow
   rows: SalesRow[]
 }
@@ -1007,6 +1154,11 @@ export interface Order {
   driverEmail?: string | null
   history?: OrderStep[] | null
   delivery?: DeliveryInfo | null
+  // Step 5.103: a percentage off the whole order (total is the net amount, grossTotal the amount before it) and who finalized the order.
+  discountPercent?: number
+  grossTotal?: number | null
+  finalizedAt?: string | null
+  finalizedByEmail?: string | null
 }
 export interface CreatedOrder {
   id: string
@@ -1298,6 +1450,7 @@ export const Permissions = {
   manageWarehouses: ['warehouses.manage'],
   anyWarehouse: ['orders.anywarehouse'],
   warehouseWork: ['warehouse.work'],
+  finalizeOrders: ['orders.finalize'],
   wholesalerWork: ['wholesaler.work'],
   marketing: ['marketing.use', 'marketing.manage'],
   useMarketing: ['marketing.use'],
@@ -1347,6 +1500,12 @@ export function errorMessage(error: unknown): string {
       if (error.code === 'DUPLICATE_CODE') return t('web.error.duplicateCode')
       if (error.code === 'WAREHOUSE_NOT_ALLOWED') return t('web.error.warehouseNotAllowed')
       if (error.code === 'NO_CITY_WAREHOUSE') return t('web.error.noCityWarehouse')
+      if (error.code === 'PLACE_MERGE_BLOCKED_WAREHOUSE') return t('web.error.placeMergeBlockedWarehouse')
+      if (error.code === 'PLACE_MERGE_BLOCKED_PRICES') return t('web.error.placeMergeBlockedPrices')
+      if (error.code === 'PLACE_MERGE_BLOCKED_TARGETS') return t('web.error.placeMergeBlockedTargets')
+      if (error.code === 'PLACE_MERGE_BLOCKED_PRICE_VISIBILITY') return t('web.error.placeMergeBlockedPriceVisibility')
+      if (error.code === 'PLACE_MERGE_BLOCKED_PROVINCE') return t('web.error.placeMergeBlockedProvince')
+      if (error.code === 'PROVINCE_IN_USE') return t('web.error.provinceInUse')
       if (error.code === 'DUPLICATE_CODE_INACTIVE') return t('web.error.duplicateCodeInactive')
       if (error.code === 'OUT_OF_STOCK') return t('web.error.outOfStock')
       if (error.code === 'RETURN_TOO_MUCH') return t('web.error.returnTooMuch')
@@ -1509,6 +1668,15 @@ export class AdminApi {
   orders = (before?: Order) =>
     this.get<Order[]>(before ? `/orders?limit=50&before=${encodeURIComponent(before.createdAt)}&beforeId=${before.id}` : '/orders?limit=50')
   order = (id: string) => this.get<Order>(`/orders/${id}`)
+  // Plan step 5.104: orders delivered short or not delivered in the last N days (warehouse officer: own warehouses; managers: their scope).
+  deliveryIssues = (days = 30) => this.get<Order[]>(`/orders/delivery-issues?days=${days}`)
+  // Plan step 5.105: the orders as CSV (opens in Excel); empty filter values are left out.
+  exportOrders = async (filter: Record<string, string>): Promise<string> => {
+    const query = Object.entries(filter).filter(([, v]) => v !== '').map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')
+    const response = await this.api.request(`/orders/export${query ? `?${query}` : ''}`)
+    if (!response.ok) throw await toError(response)
+    return response.text()
+  }
   createOrder = (order: NewOrderInput) => this.postJson<CreatedOrder>('/orders', order)
   cancelOrder = (id: string, reason: string) => this.post(`/orders/${id}/cancel`, { reason })
   // Payments (step 2.5): a visitor's payment is "collected" until the finance manager confirms it.
@@ -1554,6 +1722,8 @@ export class AdminApi {
   startPreparing = (id: string) => this.post(`/warehouse/orders/${id}/start`)
   markReady = (id: string, lines: { lineNo: number; quantity: number; reason?: string | null }[]) => this.post(`/warehouse/orders/${id}/ready`, { lines })
   handOver = (id: string, driverId: string) => this.post(`/warehouse/orders/${id}/handover`, { driverId })
+  // Step 5.103: check an order and fix the bonus of each line and the percentage discount (orders.finalize), while it is placed or preparing.
+  finalizeOrder = (id: string, discountPercent: number, lines: { lineNo: number; bonus: number }[]) => this.post(`/orders/${id}/finalize`, { discountPercent, lines })
   drivers = () => this.get<Driver[]>('/warehouse/drivers')
   // Marketing messages (step 5.7): nothing is sent by the server; the user opens each WhatsApp chat and presses "sent".
   marketingTemplates = (includeInactive = false) => this.get<MarketingTemplate[]>(`/marketing/templates${includeInactive ? '?includeInactive=true' : ''}`)
@@ -1574,6 +1744,7 @@ export class AdminApi {
   wholesalers = () => this.get<Wholesaler[]>('/wholesaler/warehouses')
   wholesalerOrders = (warehouseId: string, status: string) =>
     this.get<WholesalerOrder[]>(`/wholesaler/orders?limit=200${warehouseId ? `&warehouseId=${warehouseId}` : ''}${status ? `&status=${status}` : ''}`)
+  wholesalerProducts = () => this.get<WholesalerProduct[]>('/wholesaler/products')
   dispatchOrder = (id: string, note: string | null = null) => this.post(`/wholesaler/orders/${id}/dispatch`, { note })
   createVisit = (visit: NewVisit) => this.post('/visits', visit)
   reassignVisit = (id: string, assignedUserId: string) => this.send('PUT', `/visits/${id}/assignee`, { assignedUserId })
@@ -1590,7 +1761,24 @@ export class AdminApi {
     this.get<Place[]>(
       `/places?limit=2000${parentId ? `&parentId=${parentId}` : '&kind=city'}${search ? `&q=${encodeURIComponent(search)}` : ''}${includeInactive ? '&includeInactive=true' : ''}`,
     )
-  createPlace = (parentId: string | null, kind: PlaceKind, names: PlaceNames) => this.post('/places', { parentId, kind, ...names })
+  lapsedCustomers = (days: number) => this.get<LapsedCustomer[]>(`/customers/lapsed?days=${days}`)
+  visitImpact = (from: string, to: string, days: number, regionId: string, teamId: string, customerType: string) =>
+    this.get<VisitImpact>(`/reports/visit-impact?from=${from}&to=${to}&days=${days}${regionId ? `&regionId=${regionId}` : ''}${teamId ? `&teamId=${teamId}` : ''}${customerType ? `&customerType=${encodeURIComponent(customerType)}` : ''}`)
+  visitCounts = (from: string, to: string, regionId: string, teamId: string, customerType: string) =>
+    this.get<VisitCounts>(`/reports/visit-counts?from=${from}&to=${to}${regionId ? `&regionId=${regionId}` : ''}${teamId ? `&teamId=${teamId}` : ''}${customerType ? `&customerType=${encodeURIComponent(customerType)}` : ''}`)
+  newCustomersReport = (from: string, to: string, userId: string, regionId: string, teamId: string) =>
+    this.get<NewCustomersReport>(`/reports/new-customers?from=${from}-01&to=${to}-01${userId ? `&userId=${userId}` : ''}${regionId ? `&regionId=${regionId}` : ''}${teamId ? `&teamId=${teamId}` : ''}`)
+  shortages = (days: number) => this.get<ShortageSummary>(`/shortages?days=${days}`)
+  resolveShortage = (id: string) => this.post(`/shortages/${id}/resolve`)
+  customerSegments = () => this.get<CustomerSegment[]>('/customers/segments')
+  suggestedOrder = (customerId: string) => this.get<SuggestedOrder>(`/customers/${customerId}/suggested-order`)
+  // Step 5.78: provinces (read with customers.read, written with places.manage) and the province of a city (null takes the city out of it).
+  provinces = () => this.get<Province[]>('/provinces')
+  createProvince = (names: PlaceNames) => this.post('/provinces', names)
+  updateProvince = (id: string, names: PlaceNames) => this.send('PUT', `/provinces/${id}`, names)
+  deleteProvince = (id: string) => this.send('DELETE', `/provinces/${id}`)
+  setCityProvince = (cityId: string, provinceId: string | null) => this.send('PUT', `/places/${cityId}/province`, { provinceId })
+  createPlace = (parentId: string | null, kind: PlaceKind, names: PlaceNames, provinceId?: string) => this.post('/places', { parentId, kind, ...names, ...(provinceId ? { provinceId } : {}) })
   updatePlace = (id: string, names: PlaceNames, status: 'active' | 'inactive', parentId: string | null = null) =>
     this.send('PUT', `/places/${id}`, { ...names, status, parentId })
   mergePlace = (id: string, intoPlaceId: string) => this.post(`/places/${id}/merge`, { intoPlaceId })
@@ -1623,7 +1811,7 @@ export class AdminApi {
   kpis = (from: string, to: string, regionId: string, teamId: string, customerType: string) =>
     this.get<KpiReport>(`/reports/kpis?from=${from}&to=${to}${regionId ? `&regionId=${regionId}` : ''}${teamId ? `&teamId=${teamId}` : ''}${customerType ? `&customerType=${encodeURIComponent(customerType)}` : ''}`)
   // Step 5.74: sales per warehouse or per city of the customer, with approved returns and net sales; the same filters and readers as the KPI report.
-  salesReport = (from: string, to: string, by: 'warehouse' | 'city', regionId: string, teamId: string, customerType: string) =>
+  salesReport = (from: string, to: string, by: 'warehouse' | 'city' | 'province', regionId: string, teamId: string, customerType: string) =>
     this.get<SalesReport>(`/reports/sales?from=${from}&to=${to}&by=${by}${regionId ? `&regionId=${regionId}` : ''}${teamId ? `&teamId=${teamId}` : ''}${customerType ? `&customerType=${encodeURIComponent(customerType)}` : ''}`)
   // KPIs of one month with the month before, last year's month and a 12-month trend (step 5.29). No userId = the caller's own; another user needs reports.read and the user in the caller's area.
   kpiCompare = (month: string, userId?: string) => this.get<KpiCompare>(`/reports/kpi-compare?month=${month}-01${userId ? `&userId=${userId}` : ''}`)

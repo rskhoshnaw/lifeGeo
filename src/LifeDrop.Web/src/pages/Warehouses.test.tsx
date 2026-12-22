@@ -21,6 +21,27 @@ describe('warehouses and wholesalers (step 5.59)', () => {
     expect(createWarehouse).toHaveBeenCalledWith('WA', 'Azad Pharma', 'wholesaler', expect.objectContaining({ customerId: 'c2' }))
   })
 
+  it('offers drivers as staff of a company warehouse (owner request 2026-12-01)', async () => {
+    const warehouses = vi.fn().mockResolvedValue([{ id: 'w1', code: 'W1', name: 'North warehouse', status: 'active', kind: 'company' }] as Warehouse[])
+    const users = vi.fn().mockResolvedValue([
+      { id: 'k1', email: 'keeper@t1', roles: ['WarehouseManager'] },
+      { id: 'd1', email: 'driver@t1', roles: ['Driver'] },
+      { id: 'r1', email: 'rep@t1', roles: ['SalesRep'] },
+    ])
+    const addWarehouseStaff = vi.fn().mockResolvedValue(undefined)
+    const admin = { warehouses, users, addWarehouseStaff, warehouseStaff: async () => [], customers: async () => [], places: async () => [], cityWarehouses: async () => [] } as unknown as AdminApi
+    const user = userEvent.setup()
+    render(<Warehouses admin={admin} />)
+    await user.click(await screen.findByRole('button', { name: 'Staff of North warehouse' }))
+    const pick = await screen.findByRole('combobox', { name: 'Choose a warehouse worker…' })
+    expect(screen.getByRole('option', { name: 'keeper@t1' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'driver@t1 (driver)' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'rep@t1' })).toBeNull()
+    await user.selectOptions(pick, 'd1')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    expect(addWarehouseStaff).toHaveBeenCalledWith('w1', 'd1')
+  })
+
   it('links an old wholesaler warehouse to its customer', async () => {
     const warehouses = vi.fn().mockResolvedValue([{ id: 'w9', code: 'OLD', name: 'Old wholesaler', status: 'active', kind: 'wholesaler', cityId: 'c1' }] as Warehouse[])
     const customers = vi.fn().mockResolvedValue([{ id: 'c2', code: 'W2', name: 'Azad Pharma', type: 'Wholesaler' }] as Customer[])
@@ -42,7 +63,7 @@ describe('warehouses and wholesalers (step 5.59)', () => {
     ])
     const setWarehouseCities = vi.fn().mockResolvedValue(undefined)
     const places = vi.fn().mockResolvedValue([{ id: 'a', name: 'City A' }, { id: 'b', name: 'City B' }, { id: 'c', name: 'City C' }])
-    const admin = { warehouses, customers: async () => [], places, cityWarehouses, setWarehouseCities } as unknown as AdminApi
+    const admin = { warehouses, customers: async () => [], places, cityWarehouses, setWarehouseCities, provinces: async () => [] } as unknown as AdminApi
     const user = userEvent.setup()
     render(<Warehouses admin={admin} />)
     expect(await screen.findByText('Cities: City A')).toBeInTheDocument()
@@ -54,5 +75,27 @@ describe('warehouses and wholesalers (step 5.59)', () => {
     await user.click(screen.getByRole('checkbox', { name: 'City B' }))
     await user.click(screen.getByRole('button', { name: 'Save cities' }))
     expect(setWarehouseCities).toHaveBeenCalledWith('w1', ['a', 'b'])
+  })
+
+  // Step 5.78: one tick for all the cities of a province (every province has a warehouse)
+  it('ticks all the cities of a province for a warehouse at once, keeping the ones already ticked', async () => {
+    const warehouses = vi.fn().mockResolvedValue([{ id: 'w1', code: 'W1', name: 'North warehouse', status: 'active', kind: 'company' }] as Warehouse[])
+    const setWarehouseCities = vi.fn().mockResolvedValue(undefined)
+    const places = vi.fn().mockResolvedValue([
+      { id: 'a', name: 'City A', provinceId: 'p1' }, { id: 'b', name: 'City B', provinceId: 'p1' }, { id: 'c', name: 'City C', provinceId: 'p2' }, { id: 'd', name: 'City D', provinceId: null },
+    ])
+    const admin = {
+      warehouses, customers: async () => [], places, setWarehouseCities, cityWarehouses: async () => [{ cityId: 'd', cityName: 'City D', warehouseId: 'w1', warehouseName: 'North warehouse' }],
+      provinces: async () => [{ id: 'p1', name: 'North province', cityCount: 2 }, { id: 'p2', name: 'South province', cityCount: 1 }],
+    } as unknown as AdminApi
+    const user = userEvent.setup()
+    render(<Warehouses admin={admin} />)
+    await user.click(await screen.findByRole('button', { name: 'Cities of North warehouse' }))
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Tick all cities of the province' }), 'p1')
+    expect(screen.getByRole('checkbox', { name: 'City A' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'City B' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'City C' })).not.toBeChecked()      // another province
+    await user.click(screen.getByRole('button', { name: 'Save cities' }))
+    expect(setWarehouseCities).toHaveBeenCalledWith('w1', ['d', 'a', 'b'])          // City D was ticked already and stays
   })
 })

@@ -72,7 +72,7 @@ public sealed class CustomersMapPage : ContentPage
                 // the map then starts on the customers
             }
             _loaded = true;
-            _web.Source = new HtmlWebViewSource { Html = CustomerMapHtml.Build(items, lat, lon, Texts.Get("app.map.open"), Texts.Get("app.map.mine"), Texts.Get("app.map.others")) };
+            _web.Source = new HtmlWebViewSource { Html = CustomerMapHtml.Build(items, lat, lon, Texts.Get("app.map.open"), Texts.Get("app.map.mine"), Texts.Get("app.map.others"), Texts.Get("app.map.cooperates"), Texts.Get("app.map.notCooperates")) };
             if (items.Count == 0) Show(Texts.Get("app.map.none"));
             else if (!items.Any(c => c.Mine)) Show(Texts.Get("app.map.noneMine"));
         }

@@ -463,6 +463,23 @@ describe('panel management screens', () => {
     ])
   })
 
+  it('products: the code can be changed in the edit form and goes to the server with the rest (step 5.100)', async () => {
+    const seller: Me = { id: 'm', email: 'sm@t1', roles: ['SalesManager'], permissions: ['catalog.read', 'catalog.manage'] }
+    const product = { id: 'pr1', code: 'PAR-500', name: 'Paracetamol 500', nameCkb: null, nameAr: null, nameEn: 'Paracetamol', unit: 'box', currency: 'IQD', basePrice: 1500, status: 'active' }
+    const { api, calls } = server(seller, { '/products?': [product] })
+    const user = userEvent.setup()
+    render(<App api={api} />)
+    await user.click(await screen.findByRole('button', { name: 'Products' }))
+    await user.click(await screen.findByRole('button', { name: 'Table' }))
+    await user.click(await screen.findByRole('button', { name: 'Edit PAR-500' }))
+    const code = await screen.findByRole('textbox', { name: 'Code' })
+    expect(code).toBeEnabled()                                   // it used to be fixed
+    await user.clear(code)
+    await user.type(code, ' PAR-501 ')
+    await user.click(screen.getByRole('button', { name: 'Save product' }))
+    await waitFor(() => expect(posts(calls).find((c) => c.method === 'PUT' && c.path === '/products/pr1')?.body).toMatchObject({ code: 'PAR-501', name: 'Paracetamol 500' }))
+  })
+
   it('manages products, city prices and discounts, and reads the price a customer pays', async () => {
     const prompt = vi.spyOn(window, 'prompt').mockReturnValue(' 2026-12-31 ')
     const seller: Me = { id: 'm', email: 'sm@t1', roles: ['SalesManager'], permissions: ['catalog.read', 'catalog.manage', 'customers.read'] }
@@ -1105,7 +1122,7 @@ describe('panel management screens', () => {
   })
 
   it('browses the places tree and adds, renames, moves, merges and deactivates without approval', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
     const manager2: Me = { id: 'm', email: 'm@t1', roles: ['SalesManager'], permissions: ['customers.read', 'places.manage'] }
     const none = { nameCkb: null, nameAr: null, nameEn: null }
     const erbil = place('ci', 'city', 'Erbil', null, 'active', null, 2)
@@ -1116,6 +1133,7 @@ describe('panel management screens', () => {
     const alley2 = place('a2', 'alley', 'Alley 2', 'an')
     const { api, calls } = server(manager2, {
       '/places?limit=2000&kind=city': [erbil, duhok],
+      '/provinces': [{ id: 'pv', name: 'Hawler', nameCkb: null, nameAr: null, nameEn: null, cityCount: 0 }],
       '/places?limit=2000&parentId=ci': [ankawa, bakhtiari],
       '/places?limit=2000&parentId=an': [main, alley2],
       '/places?limit=2000&parentId=an&includeInactive=true': [main, alley2, place('old', 'street', 'Old Street', 'an', 'inactive'), place('gone', 'street', 'Gone Street', 'an', 'inactive', 'ms')],
@@ -1125,15 +1143,26 @@ describe('panel management screens', () => {
     await user.click(await screen.findByRole('button', { name: 'Places' }))
     await screen.findByRole('button', { name: 'Open Erbil' })
 
+    // A new city can get its province at once (step 5.80); below a city there is no such choice
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Koya')
+    expect(screen.getByRole('button', { name: 'Add place' })).toBeDisabled()   // with provinces defined, a city needs one
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Province of the new city' }), 'pv')
+    await user.click(screen.getByRole('button', { name: 'Add place' }))
+
+    // The province of an existing city is changed in its row (step 5.81); a neighbourhood has no such choice
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Province of Duhok' }), 'pv')
+
     // Cities: duplicates are merged into the kept one (customers and everything below move along); a city cannot be moved
     expect(screen.queryByRole('combobox', { name: 'Move Duhok to' })).not.toBeInTheDocument()
     await user.selectOptions(screen.getByRole('combobox', { name: 'Merge Duhok into' }), 'ci')
     await user.click(screen.getByRole('button', { name: 'Merge Duhok' }))
+    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('AND its settings'))   // a city hands over its warehouse, prices, targets, visitor cities and province
 
     // Below a city: neighbourhoods, and the form adds one under it
     await user.click(screen.getByRole('button', { name: 'Open Erbil' }))
     await screen.findByRole('button', { name: 'Open Ankawa' })
     expect(screen.getByRole('heading', { name: 'Add under Erbil' })).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Province of the new city' })).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Kind' })).not.toBeInTheDocument()   // only a neighbourhood can go under a city
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Nishtiman')
     await user.click(screen.getByRole('button', { name: 'Add place' }))
@@ -1163,6 +1192,8 @@ describe('panel management screens', () => {
     await user.click(screen.getByRole('button', { name: 'Activate Old Street' }))
 
     expect(posts(calls)).toEqual([
+      { method: 'POST', path: '/places', body: { parentId: null, kind: 'city', name: 'Koya', ...none, provinceId: 'pv' } },
+      { method: 'PUT', path: '/places/du/province', body: { provinceId: 'pv' } },
       { method: 'POST', path: '/places/du/merge', body: { intoPlaceId: 'ci' } },
       { method: 'POST', path: '/places', body: { parentId: 'ci', kind: 'neighbourhood', name: 'Nishtiman', ...none } },
       { method: 'POST', path: '/places', body: { parentId: 'an', kind: 'alley', name: 'Alley 9', ...none } },
@@ -1203,9 +1234,9 @@ describe('panel management screens', () => {
         path: '/places/import',
         body: {
           rows: [
-            { kind: 'city', name: 'Erbil', city: null, neighbourhood: null, street: null, nameCkb: 'هەولێر', nameAr: 'أربيل', nameEn: null, active: true },
-            { kind: 'street', name: 'Main, Street', city: 'Erbil', neighbourhood: 'Ankawa', street: null, nameCkb: null, nameAr: null, nameEn: null, active: false },
-            { kind: 'alley', name: '=A1', city: 'Erbil', neighbourhood: 'Ankawa', street: 'Main Street', nameCkb: null, nameAr: null, nameEn: null, active: true },
+            { kind: 'city', name: 'Erbil', city: null, neighbourhood: null, street: null, nameCkb: 'هەولێر', nameAr: 'أربيل', nameEn: null, province: null, active: true },
+            { kind: 'street', name: 'Main, Street', city: 'Erbil', neighbourhood: 'Ankawa', street: null, nameCkb: null, nameAr: null, nameEn: null, province: null, active: false },
+            { kind: 'alley', name: '=A1', city: 'Erbil', neighbourhood: 'Ankawa', street: 'Main Street', nameCkb: null, nameAr: null, nameEn: null, province: null, active: true },
           ],
         },
       },

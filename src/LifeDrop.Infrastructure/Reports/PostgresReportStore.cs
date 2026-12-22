@@ -34,6 +34,80 @@ public sealed class PostgresReportStore(NpgsqlDataSource dataSource) : IReportSt
         command.Parameters.Add(P("users", NpgsqlDbType.Array | NpgsqlDbType.Uuid, users));
     }
 
+    public async Task<IReadOnlyDictionary<Guid, VisitImpactCounts>> VisitImpactAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, KpiFilter filter, int days, DateOnly today, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginAsync(connection, tenantId, cancellationToken);
+        await using var command = new NpgsqlCommand("""
+            SELECT v.user_id, count(*)::int,
+                   count(*) FILTER (WHERE v.schedule_date + @days <= @today)::int,
+                   count(*) FILTER (WHERE v.schedule_date + @days <= @today AND EXISTS (
+                       SELECT 1 FROM orders o WHERE o.tenant_id = v.tenant_id AND o.customer_id = v.customer_id AND o.status <> 'cancelled'
+                         AND (o.created_at AT TIME ZONE 'Asia/Baghdad')::date BETWEEN v.schedule_date AND v.schedule_date + @days))::int
+            FROM visits v JOIN customers c ON c.tenant_id = v.tenant_id AND c.id = v.customer_id
+            WHERE v.tenant_id = @tenant AND v.user_id = ANY(@users) AND v.status = 'Completed' AND v.schedule_date BETWEEN @from AND @to AND (@ctype::text IS NULL OR c.type = @ctype)
+            GROUP BY v.user_id
+            """, connection, transaction);
+        command.Parameters.AddWithValue("tenant", tenantId.Value);
+        command.Parameters.AddWithValue("users", userIds.ToArray());
+        command.Parameters.AddWithValue("days", days);
+        command.Parameters.Add(new NpgsqlParameter("today", NpgsqlDbType.Date) { Value = today });
+        command.Parameters.Add(new NpgsqlParameter("from", NpgsqlDbType.Date) { Value = filter.From });
+        command.Parameters.Add(new NpgsqlParameter("to", NpgsqlDbType.Date) { Value = filter.To });
+        command.Parameters.Add(new NpgsqlParameter("ctype", NpgsqlDbType.Text) { Value = (object?)filter.CustomerType ?? DBNull.Value });
+        var result = new Dictionary<Guid, VisitImpactCounts>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken)) result[reader.GetGuid(0)] = new VisitImpactCounts(reader.GetInt32(1), reader.GetInt32(2), reader.GetInt32(3));
+        return result;
+    }
+
+    public async Task<IReadOnlyList<VisitCountRow>> VisitCountsAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, KpiFilter filter, int limit, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginAsync(connection, tenantId, cancellationToken);
+        await using var command = new NpgsqlCommand("""
+            SELECT c.id, c.code, c.name, c.type, count(*) FILTER (WHERE v.status = 'Completed')::int, count(*) FILTER (WHERE v.status = 'Failed')::int,
+                   count(DISTINCT v.user_id)::int, max(v.schedule_date) FILTER (WHERE v.status = 'Completed')
+            FROM visits v JOIN customers c ON c.tenant_id = v.tenant_id AND c.id = v.customer_id
+            WHERE v.tenant_id = @tenant AND v.user_id = ANY(@users) AND v.status IN ('Completed', 'Failed') AND v.schedule_date BETWEEN @from AND @to
+              AND (@ctype::text IS NULL OR c.type = @ctype)
+            GROUP BY c.id, c.code, c.name, c.type
+            ORDER BY 5 DESC, 6 DESC, c.name COLLATE "C", c.id
+            LIMIT @limit
+            """, connection, transaction);
+        AddFilter(command, tenantId, filter, userIds.ToArray());
+        command.Parameters.AddWithValue("limit", limit);
+        var rows = new List<VisitCountRow>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            rows.Add(new VisitCountRow(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetInt32(4), reader.GetInt32(5), reader.GetInt32(6),
+                reader.IsDBNull(7) ? null : DateOnly.FromDateTime(reader.GetDateTime(7))));
+        return rows;
+    }
+
+    public async Task<IReadOnlyList<NewCustomerCell>> NewCustomersAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, DateOnly fromMonth, DateOnly toMonth, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginAsync(connection, tenantId, cancellationToken);
+        await using var command = new NpgsqlCommand("""
+            SELECT c.created_by, date_trunc('month', c.created_at AT TIME ZONE 'Asia/Baghdad')::date AS month, c.type, count(*)::int,
+                   count(*) FILTER (WHERE c.approval_status = 'approved')::int, count(*) FILTER (WHERE c.cooperates IS TRUE)::int, count(*) FILTER (WHERE c.geom IS NOT NULL)::int
+            FROM customers c
+            WHERE c.tenant_id = @tenant AND c.created_by = ANY(@users)
+              AND (c.created_at AT TIME ZONE 'Asia/Baghdad')::date >= @from AND (c.created_at AT TIME ZONE 'Asia/Baghdad')::date < (@to::date + interval '1 month')::date
+            GROUP BY 1, 2, 3
+            """, connection, transaction);
+        command.Parameters.AddWithValue("tenant", tenantId.Value);
+        command.Parameters.AddWithValue("users", userIds.ToArray());
+        command.Parameters.Add(new NpgsqlParameter("from", NpgsqlDbType.Date) { Value = fromMonth });
+        command.Parameters.Add(new NpgsqlParameter("to", NpgsqlDbType.Date) { Value = toMonth });
+        var cells = new List<NewCustomerCell>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            cells.Add(new NewCustomerCell(reader.GetGuid(0), DateOnly.FromDateTime(reader.GetDateTime(1)), reader.GetString(2), reader.GetInt32(3), reader.GetInt32(4), reader.GetInt32(5), reader.GetInt32(6)));
+        return cells;
+    }
+
     public async Task<IReadOnlyList<KpiUser>> ListUsersAsync(TenantId tenantId, AccessScope scope, KpiFilter filter, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
@@ -177,10 +251,10 @@ public sealed class PostgresReportStore(NpgsqlDataSource dataSource) : IReportSt
     // Plan step 5.74. The city of a customer is the place of kind city at or above his place (the same rule as the price of a city and the warehouse of a city).
     private const string CityOfCustomer = """
         WITH RECURSIVE up AS (
-            SELECT c.id AS customer_id, p.id AS place_id, p.parent_id, p.kind, p.name FROM customers c JOIN places p ON p.tenant_id = c.tenant_id AND p.id = c.place_id WHERE c.tenant_id = @tenant
+            SELECT c.id AS customer_id, p.id AS place_id, p.parent_id, p.kind, p.name, p.province_id FROM customers c JOIN places p ON p.tenant_id = c.tenant_id AND p.id = c.place_id WHERE c.tenant_id = @tenant
             UNION ALL
-            SELECT up.customer_id, p.id, p.parent_id, p.kind, p.name FROM places p JOIN up ON p.tenant_id = @tenant AND p.id = up.parent_id),
-        city AS (SELECT customer_id, place_id AS city_id, name FROM up WHERE kind = 'city')
+            SELECT up.customer_id, p.id, p.parent_id, p.kind, p.name, p.province_id FROM places p JOIN up ON p.tenant_id = @tenant AND p.id = up.parent_id),
+        city AS (SELECT customer_id, place_id AS city_id, name, province_id FROM up WHERE kind = 'city')
         """;
 
     public async Task<IReadOnlyList<SalesRow>> SalesAsync(TenantId tenantId, IReadOnlyList<Guid> userIds, KpiFilter filter, string by, CancellationToken cancellationToken)
@@ -190,9 +264,12 @@ public sealed class PostgresReportStore(NpgsqlDataSource dataSource) : IReportSt
         var users = userIds.ToArray();
         var warehouse = by == "warehouse";
         var cte = warehouse ? "" : CityOfCustomer;
-        string Key(string table) => warehouse ? $"{table}.warehouse_id" : "ct.city_id";
-        string Name() => warehouse ? "w.name" : "ct.name";
-        string Join(string table, string customer) => warehouse ? $"LEFT JOIN warehouses w ON w.tenant_id = {table}.tenant_id AND w.id = {table}.warehouse_id" : $"LEFT JOIN city ct ON ct.customer_id = {table}.{customer}";
+        var province = by == "province";   // plan step 5.78: the province of the city of the customer
+        string Key(string table) => warehouse ? $"{table}.warehouse_id" : province ? "pv.id" : "ct.city_id";
+        string Name() => warehouse ? "w.name" : province ? "pv.name" : "ct.name";
+        string Join(string table, string customer) => warehouse ? $"LEFT JOIN warehouses w ON w.tenant_id = {table}.tenant_id AND w.id = {table}.warehouse_id"
+            : province ? $"LEFT JOIN city ct ON ct.customer_id = {table}.{customer} LEFT JOIN provinces pv ON pv.tenant_id = {table}.tenant_id AND pv.id = ct.province_id"
+            : $"LEFT JOIN city ct ON ct.customer_id = {table}.{customer}";
         var rows = new Dictionary<Guid, (string? Name, int Orders, int Delivered, List<CurrencyTotal> OrderTotals, int Returns, List<CurrencyTotal> ReturnTotals)>();
         (string? Name, int Orders, int Delivered, List<CurrencyTotal> OrderTotals, int Returns, List<CurrencyTotal> ReturnTotals) Of(Guid? id, string? name)
         {

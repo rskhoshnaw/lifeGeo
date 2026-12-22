@@ -10,6 +10,8 @@ import { DoctorImport } from '../components/DoctorImport.tsx'
 import { CustomerProfileEditor } from '../components/CustomerProfileEditor.tsx'
 import { CustomerPriorityBar } from '../components/CustomerPriorityBar.tsx'
 import { CustomerFilterBar } from '../components/CustomerFilterBar.tsx'
+import { LapsedCustomers } from '../components/LapsedCustomers.tsx'
+import { CustomerSegments } from '../components/CustomerSegments.tsx'
 import { CustomerOwnerBar } from '../components/CustomerOwnerBar.tsx'
 import { CustomerDetailsEditor } from '../components/CustomerDetailsEditor.tsx'
 import { CustomerHistoryPanel } from '../components/CustomerHistoryPanel.tsx'
@@ -24,6 +26,8 @@ export function CustomersPage({ admin, me }: { admin: AdminApi; me: Me }) {
     <section className="space-y-8 p-6">
       {can(me, ...Permissions.approveCustomers) && <PendingCustomers admin={admin} />}
       {can(me, ...Permissions.editCustomers) && <DoctorImport admin={admin} onImported={() => setReload((n) => n + 1)} />}
+      {can(me, ...Permissions.customers) && can(me, 'orders.read') && <LapsedCustomers admin={admin} />}
+      {can(me, ...Permissions.customers) && can(me, 'orders.read') && <CustomerSegments admin={admin} canPrioritise={can(me, ...Permissions.planVisits)} />}
       {can(me, ...Permissions.customers) && <CustomerList key={reload} admin={admin} canEdit={can(me, ...Permissions.editCustomers)} canMove={can(me, ...Permissions.moveCustomers)} canArchive={can(me, ...Permissions.approveCustomers)} canPrioritise={can(me, ...Permissions.planVisits)} canAssign={can(me, ...Permissions.approveCustomers)} />}
     </section>
   )
@@ -310,7 +314,7 @@ function CustomerList({ admin, canEdit, canMove, canArchive, canPrioritise, canA
           </tbody>
         </table>
       )}
-      {editFor && <CustomerDetailsEditor key={editFor.id} admin={admin} customer={editFor} onClose={() => setEditFor(null)} onSaved={reload} />}
+      {editFor && <CustomerDetailsEditor key={editFor.id} admin={admin} customer={editFor} canMove={canMove} onClose={() => setEditFor(null)} onSaved={reload} />}
       {historyFor && <CustomerHistoryPanel key={historyFor.id} admin={admin} customer={historyFor} onClose={() => setHistoryFor(null)} />}
       {profileFor && <CustomerProfileEditor key={profileFor.id} admin={admin} customer={profileFor} canEdit={canEdit} onClose={() => setProfileFor(null)} />}
       {hoursFor && <VisitWindowsEditor key={hoursFor.id} admin={admin} customer={hoursFor} canEdit={canEdit} onClose={() => setHoursFor(null)} />}

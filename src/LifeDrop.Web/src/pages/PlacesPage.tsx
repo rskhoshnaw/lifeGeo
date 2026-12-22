@@ -1,6 +1,7 @@
 import { useCallback, useState, type ChangeEvent, type FormEvent } from 'react'
 import { AdminApi, errorMessage, type ImportSummary, type Place, type PlaceKind, type PlaceNames } from '../api/admin.ts'
 import { placesFromCsv } from '../components/csv.ts'
+import { ProvincesPanel } from '../components/ProvincesPanel.tsx'
 import { downloadText } from '../components/download.ts'
 import { useAction, useLoad } from '../components/useLoad.ts'
 import { t, type TextKey } from '../i18n.ts'
@@ -33,6 +34,7 @@ export function PlacesPage({ admin }: { admin: AdminApi }) {
   const parentOfCurrent = trail.length >= 2 ? trail[trail.length - 2]!.id : null
   const siblings = useLoad(useCallback(() => (current ? admin.places(parentOfCurrent) : Promise.resolve([] as Place[])), [admin, current, parentOfCurrent]))
   const action = useAction(places.reload)
+  const provinceList = useLoad(useCallback(() => (current ? Promise.resolve([]) : admin.provinces()), [admin, current])).data ?? []   // only the list of cities has the province choice
   const [editing, setEditing] = useState<{ id: string; fields: NameFields } | null>(null)
   const [mergeInto, setMergeInto] = useState<Record<string, string>>({})
   const [moveTo, setMoveTo] = useState<Record<string, string>>({})
@@ -54,7 +56,7 @@ export function PlacesPage({ admin }: { admin: AdminApi }) {
 
   function merge(place: Place) {
     const target = items.find((p) => p.id === mergeInto[place.id])
-    if (!target || !window.confirm(t('web.places.mergeConfirm', { name: place.name, target: target.name }))) return
+    if (!target || !window.confirm(t(place.kind === 'city' ? 'web.places.mergeConfirmCity' : 'web.places.mergeConfirm', { name: place.name, target: target.name }))) return
     void action.run(() => admin.mergePlace(place.id, target.id))
   }
 
@@ -118,6 +120,8 @@ export function PlacesPage({ admin }: { admin: AdminApi }) {
       <p className="text-slate-600">{t('web.places.exportHelp')}</p>
       {summary && <p role="status">{t('web.places.importResult', { created: summary.created, skipped: summary.skipped })}</p>}
 
+      <ProvincesPanel admin={admin} />
+
       <nav aria-label={t('web.places.title')} className="flex flex-wrap items-center gap-2">
         <button className={trail.length === 0 ? 'font-semibold' : 'underline'} onClick={() => goTo(0)}>
           {t('web.places.allCities')}
@@ -177,6 +181,7 @@ export function PlacesPage({ admin }: { admin: AdminApi }) {
                           </button>
                         )}
                         {place.childCount > 0 && <span className="ms-2 text-slate-500">{t('web.places.below', { count: place.childCount })}</span>}
+                        {place.provinceName && <span className="ms-2 text-slate-500">· {place.provinceName}</span>}
                       </td>
                       <td>{kindText(place.kind)}</td>
                       <td>{place.nameCkb}</td>
@@ -218,6 +223,22 @@ export function PlacesPage({ admin }: { admin: AdminApi }) {
                         >
                           {t(next === 'active' ? 'web.places.activate' : 'web.places.deactivate')}
                         </button>
+                        {place.kind === 'city' && provinceList.length > 0 && (
+                          <select
+                            aria-label={`${t('web.places.provinceOf')} ${place.name}`}
+                            className="rounded border px-2 py-1"
+                            value={place.provinceId ?? ''}
+                            disabled={action.busy}
+                            onChange={(e) => void action.run(() => admin.setCityProvince(place.id, e.target.value || null))}
+                          >
+                            <option value="">{t('web.places.newCityNoProvince')}</option>
+                            {provinceList.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.name}
+                              </option>
+                            ))}
+                          </select>
+                        )}
                         {place.kind === 'city' && (
                           <label className="inline-flex items-center gap-1">
                             <input type="checkbox" checked={!!place.hidePrices} disabled={action.busy} onChange={(e) => void action.run(() => admin.setCityHidePrices(place.id, e.target.checked))} />
@@ -288,6 +309,8 @@ function NewPlaceForm({ admin, parent, onCreated }: { admin: AdminApi; parent: P
   const kinds = childKinds[parent?.kind ?? 'root']
   const [kind, setKind] = useState<PlaceKind | null>(null)
   const [fields, setFields] = useState<NameFields>(emptyFields)
+  const [provinceId, setProvinceId] = useState('')
+  const provinces = useLoad(useCallback(() => (parent ? Promise.resolve([]) : admin.provinces()), [admin, parent]))   // a province is chosen only when adding a city
   const chosen = kind && kinds.includes(kind) ? kind : kinds[0]
   if (!chosen) return null
 
@@ -295,8 +318,9 @@ function NewPlaceForm({ admin, parent, onCreated }: { admin: AdminApi; parent: P
     e.preventDefault()
     if (!fields.name.trim()) return
     void action.run(async () => {
-      await admin.createPlace(parent?.id ?? null, chosen!, toNames(fields))
+      await admin.createPlace(parent?.id ?? null, chosen!, toNames(fields), provinceId || undefined)
       setFields(emptyFields)
+      setProvinceId('')
     })
   }
 
@@ -320,7 +344,17 @@ function NewPlaceForm({ admin, parent, onCreated }: { admin: AdminApi; parent: P
       {input('web.places.nameCkb', 'nameCkb')}
       {input('web.places.nameAr', 'nameAr')}
       {input('web.places.nameEn', 'nameEn')}
-      <button type="submit" className="rounded border px-3 py-1" disabled={action.busy || !fields.name.trim()}>
+      {!parent && (provinces.data ?? []).length > 0 && (
+        <select aria-label={t('web.places.newCityProvince')} required className="rounded border px-2 py-1" value={provinceId} onChange={(e) => setProvinceId(e.target.value)}>
+          <option value="">{t('web.places.chooseProvince')}</option>
+          {(provinces.data ?? []).map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      )}
+      <button type="submit" className="rounded border px-3 py-1" disabled={action.busy || !fields.name.trim() || (!parent && (provinces.data ?? []).length > 0 && !provinceId)}>
         {t('web.places.add')}
       </button>
     </form>

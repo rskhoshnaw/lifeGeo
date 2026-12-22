@@ -59,6 +59,8 @@ public sealed record MyFeedbackReply(string? UserEmail, string Body, DateTimeOff
 
 public sealed record MyFeedback(Guid Id, string Kind, string Body, string Status, DateTimeOffset CreatedAt, string? CustomerCode, string? CustomerName, List<Guid>? PhotoIds, List<MyFeedbackReply>? Replies);
 
+// A customer who has not ordered for a while (plan step 5.88); DaysSince counts from the last order, or from the day he was added when he never ordered.
+public sealed record LapsedCustomerItem(Guid Id, string Code, string Name, string? City, string? OwnerEmail, DateTimeOffset? LastOrderAt, int DaysSince);
 public sealed record MyTargetRow(Guid ProductId, string ProductCode, string ProductName, string Unit, decimal? Target, decimal Actual);
 
 // A day and the hours in which a customer accepts visits (plan step 5.3): Weekday 0 = Sunday .. 6 = Saturday, times as HH:mm:ss in Iraq time.
@@ -81,11 +83,16 @@ public interface ICustomersApiClient
     Task<(VisitActionResult Result, IReadOnlyList<PlaceItem> Places)> GetPlacesAsync(Guid? parentId, CancellationToken cancellationToken = default);
     Task<(VisitActionResult Result, Guid? Id)> CreatePlaceAsync(Guid parentId, string kind, string name, CancellationToken cancellationToken = default);
     Task<(VisitActionResult Result, Guid? Id)> CreateCustomerAsync(string type, string code, string name, CancellationToken cancellationToken = default);
+    // A position typed or pasted by the user (plan step 5.106; source "manual"): the server checks customers.location.write and the customer's area.
+    Task<VisitActionResult> SetManualLocationAsync(Guid customerId, double latitude, double longitude, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     Task<VisitActionResult> SetLocationAsync(Guid customerId, DeviceFix fix, CancellationToken cancellationToken = default);
     // Contact person, second phone and note (plan step 4.15); null or empty clears. Own route, so a client that does not send them never clears them.
     Task<VisitActionResult> SetContactAsync(Guid customerId, string? contactName, string? phone2, string? notes, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
     Task<(VisitActionResult Result, CustomerHistoryData? History)> GetCustomerHistoryAsync(Guid customerId, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+    // The customers the caller may see who have not ordered for `days` days (plan step 5.88), longest first.
+    Task<(VisitActionResult Result, IReadOnlyList<LapsedCustomerItem> Items)> GetLapsedCustomersAsync(int days, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
     // The caller's own targets and deliveries of a month, month = the first day of it, "2026-10-01" (plan step 5.5).
     Task<(VisitActionResult Result, IReadOnlyList<MyTargetRow> Rows)> GetMyTargetsAsync(string month, CancellationToken cancellationToken = default) =>
@@ -132,7 +139,7 @@ public interface ICustomersApiClient
 }
 
 // A customer with a position, for the map of the app.
-public sealed record MapCustomerItem(Guid Id, string Code, string Name, string Type, double Latitude, double Longitude, bool Mine);
+public sealed record MapCustomerItem(Guid Id, string Code, string Name, string Type, double Latitude, double Longitude, bool Mine, bool Cooperates = false);
 
 public sealed class CustomersApiClient : ICustomersApiClient
 {
@@ -172,10 +179,10 @@ public sealed class CustomersApiClient : ICustomersApiClient
         var (result, items) = await CallAsync<List<MapDto>>(HttpMethod.Get, "/customers/map", null, cancellationToken);
         if (result != VisitActionResult.Success) return (result, Array.Empty<MapCustomerItem>());
         if (items is null || items.Any(c => c is null || c.Id == Guid.Empty)) return (VisitActionResult.ServerError, Array.Empty<MapCustomerItem>());
-        return (result, items.Select(c => new MapCustomerItem(c.Id, c.Code ?? "", c.Name ?? "", c.Type ?? "", c.Latitude, c.Longitude, c.Mine)).ToList());
+        return (result, items.Select(c => new MapCustomerItem(c.Id, c.Code ?? "", c.Name ?? "", c.Type ?? "", c.Latitude, c.Longitude, c.Mine, c.Cooperates)).ToList());
     }
 
-    private sealed record MapDto(Guid Id, string? Code, string? Name, string? Type, double Latitude, double Longitude, bool Mine);
+    private sealed record MapDto(Guid Id, string? Code, string? Name, string? Type, double Latitude, double Longitude, bool Mine, bool Cooperates = false);
 
     public async Task<(VisitActionResult Result, IReadOnlyList<PlaceItem> Places)> GetPlacesAsync(Guid? parentId, CancellationToken cancellationToken = default)
     {
@@ -208,6 +215,13 @@ public sealed class CustomersApiClient : ICustomersApiClient
         var (result, history) = await CallAsync<CustomerHistoryData>(HttpMethod.Get, $"/customers/{customerId}/history?limit=50", null, cancellationToken);
         if (result != VisitActionResult.Success) return (result, null);
         return history?.Visits is null ? (VisitActionResult.ServerError, null) : (result, history);
+    }
+
+    public async Task<(VisitActionResult Result, IReadOnlyList<LapsedCustomerItem> Items)> GetLapsedCustomersAsync(int days, CancellationToken cancellationToken = default)
+    {
+        var (result, items) = await CallAsync<List<LapsedCustomerItem>>(HttpMethod.Get, $"/customers/lapsed?days={days}", null, cancellationToken);
+        if (result != VisitActionResult.Success) return (result, Array.Empty<LapsedCustomerItem>());
+        return items is null || items.Any(i => i is null || i.Id == Guid.Empty || string.IsNullOrWhiteSpace(i.Code)) ? (VisitActionResult.ServerError, Array.Empty<LapsedCustomerItem>()) : (result, items);
     }
 
     public async Task<(VisitActionResult Result, IReadOnlyList<MyTargetRow> Rows)> GetMyTargetsAsync(string month, CancellationToken cancellationToken = default)
@@ -307,6 +321,9 @@ public sealed class CustomersApiClient : ICustomersApiClient
             path += "&cursorCreatedAt=" + Uri.EscapeDataString(cursorDate.ToString("O", System.Globalization.CultureInfo.InvariantCulture)) + "&cursorId=" + cursor;
         return path;
     }
+
+    public async Task<VisitActionResult> SetManualLocationAsync(Guid customerId, double latitude, double longitude, CancellationToken cancellationToken = default) =>
+        (await CallAsync<object>(HttpMethod.Put, $"/customers/{customerId}/location", new { latitude, longitude, source = "manual" }, cancellationToken)).Result;
 
     public async Task<VisitActionResult> SetLocationAsync(Guid customerId, DeviceFix fix, CancellationToken cancellationToken = default) =>
         (await CallAsync<object>(HttpMethod.Put, $"/customers/{customerId}/location",

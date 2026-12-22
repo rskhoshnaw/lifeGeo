@@ -18,7 +18,8 @@ public sealed class PostgresWholesalerStore(NpgsqlDataSource dataSource) : IWhol
 
     // The wholesaler orders the actor may handle: orders of the wholesaler warehouses the actor works in.
     private const string Mine = """
-        w.kind = 'wholesaler' AND EXISTS (SELECT 1 FROM warehouse_staff s WHERE s.tenant_id = o.tenant_id AND s.warehouse_id = o.warehouse_id AND s.user_id = @actor)
+        w.kind = 'wholesaler' AND (EXISTS (SELECT 1 FROM warehouse_staff s WHERE s.tenant_id = o.tenant_id AND s.warehouse_id = o.warehouse_id AND s.user_id = @actor)
+            OR NOT EXISTS (SELECT 1 FROM warehouse_staff s WHERE s.tenant_id = o.tenant_id AND s.warehouse_id = o.warehouse_id))   -- plan step 5.111: a wholesaler nobody was assigned to is every wholesaler officer's
         """;
 
     public async Task<IReadOnlyList<WholesalerDto>> ListWholesalersAsync(TenantId tenantId, UserId actorId, CancellationToken cancellationToken)
@@ -27,17 +28,35 @@ public sealed class PostgresWholesalerStore(NpgsqlDataSource dataSource) : IWhol
         await using var transaction = await BeginAsync(connection, tenantId, actorId, cancellationToken);
         await using var command = new NpgsqlCommand("""
             SELECT w.id, w.code, w.name,
-                   (SELECT count(*)::int FROM orders o WHERE o.tenant_id = w.tenant_id AND o.warehouse_id = w.id AND o.status = 'placed')
+                   (SELECT count(*)::int FROM orders o WHERE o.tenant_id = w.tenant_id AND o.warehouse_id = w.id AND o.status = 'placed'), w.phone, w.address
             FROM warehouses w
             WHERE w.tenant_id = @tenant AND w.kind = 'wholesaler' AND w.status = 'active'
-              AND EXISTS (SELECT 1 FROM warehouse_staff s WHERE s.tenant_id = w.tenant_id AND s.warehouse_id = w.id AND s.user_id = @actor)
+              AND (EXISTS (SELECT 1 FROM warehouse_staff s WHERE s.tenant_id = w.tenant_id AND s.warehouse_id = w.id AND s.user_id = @actor)
+                   OR NOT EXISTS (SELECT 1 FROM warehouse_staff s WHERE s.tenant_id = w.tenant_id AND s.warehouse_id = w.id))
             ORDER BY w.name COLLATE "C", w.id
             """, connection, transaction);
         command.Parameters.AddWithValue("tenant", tenantId.Value);
         command.Parameters.AddWithValue("actor", actorId.Value);
         var items = new List<WholesalerDto>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken)) items.Add(new WholesalerDto(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetInt32(3)));
+        while (await reader.ReadAsync(cancellationToken)) items.Add(new WholesalerDto(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetInt32(3), reader.IsDBNull(4) ? null : reader.GetString(4), reader.IsDBNull(5) ? null : reader.GetString(5)));
+        return items;
+    }
+
+    public async Task<IReadOnlyList<WholesalerProductDto>> ListProductsAsync(TenantId tenantId, UserId actorId, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginAsync(connection, tenantId, actorId, cancellationToken);
+        await using var command = new NpgsqlCommand("""
+            SELECT code, name, unit, scientific_name, manufacturer FROM products
+            WHERE tenant_id = @tenant AND status = 'active'
+            ORDER BY manufacturer COLLATE "C" NULLS LAST, name COLLATE "C", id
+            """, connection, transaction);
+        command.Parameters.AddWithValue("tenant", tenantId.Value);
+        var items = new List<WholesalerProductDto>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            items.Add(new WholesalerProductDto(reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.IsDBNull(3) ? null : reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetString(4)));
         return items;
     }
 

@@ -2358,10 +2358,10 @@
   "fa": "هنوز چیزی اینجا نیست. در پایین نامی اضافه کنید یا فایل CSV را وارد کنید."
  },
  "web.places.importHelp": {
-  "en": "CSV with the columns kind, city, neighbourhood, street, name, name_ckb, name_ar, name_en (and status or active). An exported file can be imported again. Existing names are skipped.",
-  "ckb": "CSV بە ستوونەکانی kind, city, neighbourhood, street, name, name_ckb, name_ar, name_en (و status یان active). فایلی هەناردەکراو دەتوانرێت دووبارە هاوردە بکرێتەوە. ناوە هەبووەکان تێدەپەڕێنرێن.",
-  "ar": "ملف CSV بالأعمدة kind وcity وneighbourhood وstreet وname وname_ckb وname_ar وname_en (وstatus أو active). يمكن استيراد الملف المُصدَّر مرة أخرى. تُتجاهل الأسماء الموجودة.",
-  "fa": "فایل CSV با ستون‌های kind, city, neighbourhood, street, name, name_ckb, name_ar, name_en (و status یا active). فایل خروجی را می‌توان دوباره وارد کرد. نام‌های موجود نادیده گرفته می‌شود."
+  "en": "CSV with the columns kind, city, neighbourhood, street, name, name_ckb, name_ar, name_en (and status or active; province for a new city, created if it does not exist yet). An exported file can be imported again. Existing names are skipped.",
+  "ckb": "CSV بە ستوونەکانی kind, city, neighbourhood, street, name, name_ckb, name_ar, name_en (و status یان active؛ province بۆ شاری نوێ، ئەگەر نەبوو دروست دەکرێت). فایلی هەناردەکراو دەتوانرێت دووبارە هاوردە بکرێتەوە. ناوە هەبووەکان تێدەپەڕێنرێن.",
+  "ar": "ملف CSV بالأعمدة kind وcity وneighbourhood وstreet وname وname_ckb وname_ar وname_en (وstatus أو active؛ وprovince للمدينة الجديدة، وتُنشأ إن لم تكن موجودة). يمكن استيراد الملف المُصدَّر مرة أخرى. تُتجاهل الأسماء الموجودة.",
+  "fa": "فایل CSV با ستون‌های kind, city, neighbourhood, street, name, name_ckb, name_ar, name_en (و status یا active؛ و province برای شهر جدید، اگر نبود ساخته می‌شود). فایل خروجی را می‌توان دوباره وارد کرد. نام‌های موجود نادیده گرفته می‌شود."
  },
  "web.places.importResult": {
   "en": "Imported: {created} new, {skipped} already existed.",
@@ -3150,10 +3150,10 @@
   "fa": "ذخیرهٔ محصول"
  },
  "web.catalog.codeFixed": {
-  "en": "The code cannot be changed.",
-  "ckb": "کۆد ناگۆڕدرێت.",
-  "ar": "لا يمكن تغيير الرمز.",
-  "fa": "کد قابل تغییر نیست."
+  "en": "The code can be changed. Old orders keep the code they were made with.",
+  "ckb": "کۆد دەگۆڕدرێت. داواکارییە کۆنەکان هەمان کۆدی کاتی خۆیان دەهێڵنەوە.",
+  "ar": "يمكن تغيير الرمز. تحتفظ الطلبات القديمة بالرمز الذي أُنشئت به.",
+  "fa": "کد قابل تغییر است. سفارش‌های قدیمی همان کدی را که با آن ساخته شده‌اند نگه می‌دارند."
  },
  "web.catalog.chooseCustomer": {
   "en": "Choose a customer…",
@@ -9217,7 +9217,7 @@
  },
  "web.tab.wholesaler": {
   "en": "Wholesaler orders",
-  "ckb": "داواکاری مەزەخەکان",
+  "ckb": "داواکاری مذخرەکان",
   "ar": "طلبات المذاخر",
   "fa": "سفارش‌های مذخر"
  },
@@ -9241,25 +9241,25 @@
  },
  "web.orders.kind.wholesaler": {
   "en": "Wholesaler",
-  "ckb": "مەزەخە (کۆگای دەرمان)",
+  "ckb": "مذخر (کۆگای دەرمان)",
   "ar": "مذخر",
   "fa": "مذخر"
  },
  "web.wholesaler.title": {
   "en": "Wholesaler orders",
-  "ckb": "داواکاری مەزەخەکان",
+  "ckb": "داواکاری مذخرەکان",
   "ar": "طلبات المذاخر",
   "fa": "سفارش‌های مذخر"
  },
  "web.wholesaler.choose": {
   "en": "Choose the wholesaler",
-  "ckb": "مەزەخە هەڵبژێرە",
+  "ckb": "مذخر هەڵبژێرە",
   "ar": "اختر المذخر",
   "fa": "مذخر را انتخاب کنید"
  },
  "web.wholesaler.all": {
   "en": "All my wholesalers",
-  "ckb": "هەموو مەزەخەکانم",
+  "ckb": "هەموو مذخرەکانم",
   "ar": "كل مذاخري",
   "fa": "همهٔ مذخرهای من"
  },
@@ -9277,7 +9277,7 @@
  },
  "web.wholesaler.none": {
   "en": "No orders for your wholesalers.",
-  "ckb": "هیچ داواکارییەک بۆ مەزەخەکانت نییە.",
+  "ckb": "هیچ داواکارییەک بۆ مذخرەکانت نییە.",
   "ar": "لا توجد طلبات لمذاخرك.",
   "fa": "سفارشی برای مذخرهای شما نیست."
  },
@@ -9313,31 +9313,31 @@
  },
  "app.history.order.dispatched": {
   "en": "Sent by the wholesaler",
-  "ckb": "لە مەزەخەوە نێردرا",
+  "ckb": "لە مذخرەوە نێردرا",
   "ar": "أُرسل من المذخر",
   "fa": "از مذخر ارسال شد"
  },
  "app.home.wholesaler": {
   "en": "Wholesaler orders",
-  "ckb": "داواکاری مەزەخەکان",
+  "ckb": "داواکاری مذخرەکان",
   "ar": "طلبات المذاخر",
   "fa": "سفارش‌های مذخر"
  },
  "app.wholesaler.title": {
   "en": "Wholesaler orders",
-  "ckb": "داواکاری مەزەخەکان",
+  "ckb": "داواکاری مذخرەکان",
   "ar": "طلبات المذاخر",
   "fa": "سفارش‌های مذخر"
  },
  "app.wholesaler.all": {
   "en": "All my wholesalers",
-  "ckb": "هەموو مەزەخەکانم",
+  "ckb": "هەموو مذخرەکانم",
   "ar": "كل مذاخري",
   "fa": "همهٔ مذخرهای من"
  },
  "app.wholesaler.none": {
   "en": "No open orders for your wholesalers.",
-  "ckb": "هیچ داواکارییەکی کراوە بۆ مەزەخەکانت نییە.",
+  "ckb": "هیچ داواکارییەکی کراوە بۆ مذخرەکانت نییە.",
   "ar": "لا توجد طلبات مفتوحة لمذاخرك.",
   "fa": "سفارش بازی برای مذخرهای شما نیست."
  },
@@ -10842,10 +10842,10 @@
   "fa": "عدد"
  },
  "app.home.order": {
-  "en": "Take customer order",
-  "ckb": "وەرگرتنی داواکاری کڕیار",
-  "ar": "أخذ طلب عميل",
-  "fa": "ثبت سفارش مشتری"
+  "en": "Place order",
+  "ckb": "تۆمارکردنی داواکاری",
+  "ar": "تسجيل الطلب",
+  "fa": "ثبت سفارش"
  },
  "app.products.expired": {
   "en": "Expired",
@@ -11917,7 +11917,7 @@
  },
  "web.orders.wholesalerCustomer": {
   "en": "Wholesaler (customer)",
-  "ckb": "مەزەخە (کڕیار)",
+  "ckb": "مذخر (کڕیار)",
   "ar": "مذخر (العميل)",
   "fa": "مذخر (مشتری)"
  },
@@ -11941,13 +11941,13 @@
  },
  "app.order.wholesaler": {
   "en": "wholesaler",
-  "ckb": "مەزەخە",
+  "ckb": "مذخر",
   "ar": "مذخر",
   "fa": "مذخر"
  },
  "web.orders.linkCustomer": {
   "en": "Link {name} to a wholesaler customer",
-  "ckb": "بەستنەوەی {name} بە کڕیاری مەزەخە",
+  "ckb": "بەستنەوەی {name} بە کڕیاری مذخر",
   "ar": "ربط {name} بعميل مذخر",
   "fa": "اتصال {name} به مشتری مذخر"
  },
@@ -12190,6 +12190,114 @@
   "ckb": "ئامانجی شارێک دابنێ بۆ {month} (ئەوەی گەیەندراوە بە کڕیارانی شارەکە دەژمێردرێت، هەرکەسێک داواکارییەکانی دابێت)",
   "ar": "حدّد هدف مدينة لشهر {month} (يُحسب ما سُلّم لعملاء المدينة، أيًّا كان من قدّم الطلبات)",
   "fa": "هدف یک شهر را برای {month} تعیین کنید (آنچه به مشتری‌های شهر تحویل شده حساب می‌شود، هر کسی که سفارش را ثبت کرده باشد)"
+ },
+ "web.provinces.title": {
+  "en": "Provinces",
+  "ckb": "پارێزگاکان",
+  "ar": "المحافظات",
+  "fa": "استان‌ها"
+ },
+ "web.provinces.help": {
+  "en": "A province groups cities for statistics and work. The places below stay as they are: give each city its province in the list below.",
+  "ckb": "پارێزگا شارەکان کۆدەکاتەوە بۆ ئامار و کار. شوێنەکانی خوارەوە وەک خۆیان دەمێننەوە: لە لیستی خوارەوە بە هەر شارێک پارێزگاکەی بدە.",
+  "ar": "تجمع المحافظة المدن للإحصاءات والعمل. تبقى الأماكن التي تحتها كما هي: أعطِ كل مدينة محافظتها من القائمة أدناه.",
+  "fa": "استان شهرها را برای آمار و کار گروه می‌کند. مکان‌های زیر آن همان‌طور می‌مانند: در فهرست پایین به هر شهر استانش را بدهید."
+ },
+ "web.provinces.name": {
+  "en": "Province name",
+  "ckb": "ناوی پارێزگا",
+  "ar": "اسم المحافظة",
+  "fa": "نام استان"
+ },
+ "web.provinces.add": {
+  "en": "Add province",
+  "ckb": "زیادکردنی پارێزگا",
+  "ar": "إضافة محافظة",
+  "fa": "افزودن استان"
+ },
+ "web.provinces.none": {
+  "en": "No provinces yet.",
+  "ckb": "هێشتا هیچ پارێزگایەک نییە.",
+  "ar": "لا توجد محافظات بعد.",
+  "fa": "هنوز استانی نیست."
+ },
+ "web.provinces.cities": {
+  "en": "{count} cities",
+  "ckb": "{count} شار",
+  "ar": "{count} مدينة",
+  "fa": "{count} شهر"
+ },
+ "web.provinces.rename": {
+  "en": "Rename",
+  "ckb": "گۆڕینی ناو",
+  "ar": "إعادة التسمية",
+  "fa": "تغییر نام"
+ },
+ "web.provinces.renamePrompt": {
+  "en": "New name of the province {name}",
+  "ckb": "ناوی نوێی پارێزگای {name}",
+  "ar": "الاسم الجديد للمحافظة {name}",
+  "fa": "نام جدید استان {name}"
+ },
+ "web.provinces.delete": {
+  "en": "Delete",
+  "ckb": "سڕینەوە",
+  "ar": "حذف",
+  "fa": "حذف"
+ },
+ "web.provinces.deleteConfirm": {
+  "en": "Delete the province {name}?",
+  "ckb": "پارێزگای {name} بسڕدرێتەوە؟",
+  "ar": "حذف المحافظة {name}؟",
+  "fa": "استان {name} حذف شود؟"
+ },
+ "web.provinces.deleteBlocked": {
+  "en": "Cities still belong to it: take them out first.",
+  "ckb": "هێشتا شار بەم پارێزگایەوە بەستراون: سەرەتا دەریان بهێنە.",
+  "ar": "ما زالت مدن تتبعها: أخرجها أولاً.",
+  "fa": "هنوز شهرهایی به آن وابسته‌اند: اول آن‌ها را بیرون بیاورید."
+ },
+ "web.provinces.city": {
+  "en": "City",
+  "ckb": "شار",
+  "ar": "المدينة",
+  "fa": "شهر"
+ },
+ "web.provinces.province": {
+  "en": "Province",
+  "ckb": "پارێزگا",
+  "ar": "المحافظة",
+  "fa": "استان"
+ },
+ "web.provinces.noProvince": {
+  "en": "(no province)",
+  "ckb": "(بێ پارێزگا)",
+  "ar": "(بلا محافظة)",
+  "fa": "(بدون استان)"
+ },
+ "web.error.provinceInUse": {
+  "en": "Cities still belong to this province. Take them out of it first, then delete it.",
+  "ckb": "هێشتا شار بەم پارێزگایەوە بەستراون. سەرەتا دەریان بهێنە، پاشان بیسڕەوە.",
+  "ar": "ما زالت مدن تتبع هذه المحافظة. أخرجها منها أولاً ثم احذفها.",
+  "fa": "هنوز شهرهایی به این استان وابسته‌اند. اول آن‌ها را از استان بیرون بیاورید، بعد حذف کنید."
+ },
+ "web.reports.byProvince": {
+  "en": "Province of the customer's city",
+  "ckb": "پارێزگای شاری کڕیار",
+  "ar": "محافظة مدينة العميل",
+  "fa": "استان شهر مشتری"
+ },
+ "web.orders.tickProvince": {
+  "en": "Tick all cities of the province",
+  "ckb": "هەموو شارەکانی پارێزگا دیاری بکە",
+  "ar": "حدّد كل مدن المحافظة",
+  "fa": "همهٔ شهرهای استان را تیک بزن"
+ },
+ "web.provinces.unavailable": {
+  "en": "The provinces cannot be read now (the server may not have this feature yet, or you may not be allowed to read them).",
+  "ckb": "ئێستا ناتوانرێت پارێزگاکان بخوێنرێنەوە (لەوانەیە سێرڤەر هێشتا ئەم تایبەتمەندییەی نەبێت، یان ڕێگەپێدراو نەبیت).",
+  "ar": "لا يمكن قراءة المحافظات الآن (قد لا يملك الخادم هذه الميزة بعد، أو قد لا يُسمح لك بقراءتها).",
+  "fa": "استان‌ها الان خوانده نمی‌شوند (شاید سرور هنوز این قابلیت را ندارد، یا اجازهٔ خواندنشان را ندارید)."
  },
  "web.tab.warehouses": {
   "en": "Warehouses",
@@ -12586,5 +12694,1121 @@
   "ckb": "ئەم هەژمارە یان کۆمپانیایە ڕاگیراوە. پەیوەندی بە بەڕێوەبەرەکەتەوە بکە.",
   "ar": "هذا الحساب أو الشركة متوقف. تواصل مع مديرك.",
   "fa": "این حساب یا شرکت غیرفعال است. با مدیرتان تماس بگیرید."
+ },
+ "web.error.placeMergeBlockedWarehouse": {
+  "en": "Cannot merge: the two cities use different warehouses. Give both the same warehouse first, then merge.",
+  "ckb": "ناتوانرێت تێکەڵ بکرێن: دوو شارەکە کۆگای جیاواز بەکاردەهێنن. سەرەتا هەردووکیان بکە بە یەک کۆگا، پاشان تێکەڵیان بکە.",
+  "ar": "لا يمكن الدمج: المدينتان تستخدمان مستودعين مختلفين. وحّد المستودع أولاً ثم ادمج.",
+  "fa": "ادغام ممکن نیست: دو شهر انبار متفاوت دارند. ابتدا انبار هر دو را یکی کنید، بعد ادغام کنید."
+ },
+ "web.error.placeMergeBlockedPrices": {
+  "en": "Cannot merge: both cities have prices for the same period. Fix the dates of one of them first.",
+  "ckb": "ناتوانرێت تێکەڵ بکرێن: هەردوو شار لە هەمان ماوەدا نرخیان هەیە. سەرەتا بەرواری یەکێکیان ڕاست بکەرەوە.",
+  "ar": "لا يمكن الدمج: للمدينتين أسعار لنفس الفترة. عدّل تواريخ إحداهما أولاً.",
+  "fa": "ادغام ممکن نیست: هر دو شهر برای یک بازه قیمت دارند. ابتدا تاریخ‌های یکی را اصلاح کنید."
+ },
+ "web.error.placeMergeBlockedTargets": {
+  "en": "Cannot merge: both cities have a target for the same product and month. Remove one of them first.",
+  "ckb": "ناتوانرێت تێکەڵ بکرێن: هەردوو شار ئامانجیان بۆ هەمان بەرهەم و مانگ هەیە. سەرەتا یەکێکیان لابە.",
+  "ar": "لا يمكن الدمج: للمدينتين هدف لنفس المنتج والشهر. احذف أحدهما أولاً.",
+  "fa": "ادغام ممکن نیست: هر دو شهر برای یک محصول و ماه هدف دارند. ابتدا یکی را حذف کنید."
+ },
+ "web.error.placeMergeBlockedPriceVisibility": {
+  "en": "Cannot merge: one city hides prices from its customers and the other does not. Make both the same first.",
+  "ckb": "ناتوانرێت تێکەڵ بکرێن: یەکێک لە شارەکان نرخ لە کڕیارەکانی دەشارێتەوە و ئەوی دیکە نا. سەرەتا هەردووکیان وەک یەک بکە.",
+  "ar": "لا يمكن الدمج: إحدى المدينتين تخفي الأسعار عن عملائها والأخرى لا. وحّد الإعداد أولاً.",
+  "fa": "ادغام ممکن نیست: یکی از شهرها قیمت را از مشتریان پنهان می‌کند و دیگری نه. ابتدا هر دو را یکسان کنید."
+ },
+ "web.error.placeMergeBlockedProvince": {
+  "en": "Cannot merge: the two cities are in different provinces. Move them to the same province first.",
+  "ckb": "ناتوانرێت تێکەڵ بکرێن: دوو شارەکە لە پارێزگای جیاوازن. سەرەتا بیانخە ناو یەک پارێزگا.",
+  "ar": "لا يمكن الدمج: المدينتان في محافظتين مختلفتين. انقلهما إلى المحافظة نفسها أولاً.",
+  "fa": "ادغام ممکن نیست: دو شهر در استان‌های متفاوت‌اند. ابتدا آن‌ها را به یک استان ببرید."
+ },
+ "web.places.mergeConfirmCity": {
+  "en": "Merge {name} into {target}? Customers, everything below {name} AND its settings (warehouse, prices, targets, visitor cities, province) move to {target}, and {name} is retired.",
+  "ckb": "{name} تێکەڵ بکرێت لەگەڵ {target}؟ کڕیارەکان، هەموو ئەوەی لە ژێر {name}ە و ڕێکخستنەکانی (کۆگا، نرخ، ئامانج، شارەکانی ڤیزیتەر، پارێزگا) دەگوازرێنەوە بۆ {target} و {name} ڕادەگیرێت.",
+  "ar": "دمج {name} في {target}؟ سينتقل العملاء وكل ما تحت {name} وإعداداتها (المستودع، الأسعار، الأهداف، مدن الزائرين، المحافظة) إلى {target} ويتوقف {name}.",
+  "fa": "{name} در {target} ادغام شود؟ مشتریان، هر چه زیر {name} است و تنظیمات آن (انبار، قیمت‌ها، هدف‌ها، شهرهای ویزیتور، استان) به {target} منتقل می‌شود و {name} کنار گذاشته می‌شود."
+ },
+ "web.places.newCityProvince": {
+  "en": "Province of the new city",
+  "ckb": "پارێزگای شاری نوێ",
+  "ar": "محافظة المدينة الجديدة",
+  "fa": "استان شهر جدید"
+ },
+ "web.places.newCityNoProvince": {
+  "en": "No province",
+  "ckb": "بێ پارێزگا",
+  "ar": "بدون محافظة",
+  "fa": "بدون استان"
+ },
+ "web.places.provinceOf": {
+  "en": "Province of",
+  "ckb": "پارێزگای",
+  "ar": "محافظة",
+  "fa": "استان"
+ },
+ "web.places.chooseProvince": {
+  "en": "Choose the province",
+  "ckb": "پارێزگا هەڵبژێرە",
+  "ar": "اختر المحافظة",
+  "fa": "استان را انتخاب کنید"
+ },
+ "web.customers.allProvinces": {
+  "en": "All provinces",
+  "ckb": "هەموو پارێزگاکان",
+  "ar": "كل المحافظات",
+  "fa": "همهٔ استان‌ها"
+ },
+ "web.lapsed.title": {
+  "en": "Customers who have not ordered lately",
+  "ckb": "کڕیارەکانی ئەم دواییە داواکاریان نەکردووە",
+  "ar": "العملاء الذين لم يطلبوا مؤخراً",
+  "fa": "مشتریانی که اخیراً سفارش نداده‌اند"
+ },
+ "web.lapsed.days": {
+  "en": "Days without an order",
+  "ckb": "ڕۆژی بێ داواکاری",
+  "ar": "أيام بلا طلب",
+  "fa": "روزهای بدون سفارش"
+ },
+ "web.lapsed.customer": {
+  "en": "Customer",
+  "ckb": "کڕیار",
+  "ar": "العميل",
+  "fa": "مشتری"
+ },
+ "web.lapsed.city": {
+  "en": "City",
+  "ckb": "شار",
+  "ar": "المدينة",
+  "fa": "شهر"
+ },
+ "web.lapsed.owner": {
+  "en": "Visitor",
+  "ckb": "ڤیزیتەر",
+  "ar": "الزائر",
+  "fa": "ویزیتور"
+ },
+ "web.lapsed.lastOrder": {
+  "en": "Last order",
+  "ckb": "دوا داواکاری",
+  "ar": "آخر طلب",
+  "fa": "آخرین سفارش"
+ },
+ "web.lapsed.daysSince": {
+  "en": "Days",
+  "ckb": "ڕۆژ",
+  "ar": "أيام",
+  "fa": "روز"
+ },
+ "web.lapsed.never": {
+  "en": "Never ordered",
+  "ckb": "هەرگیز داواکاری نەکردووە",
+  "ar": "لم يطلب أبداً",
+  "fa": "هرگز سفارش نداده"
+ },
+ "web.lapsed.none": {
+  "en": "Every customer ordered within this time.",
+  "ckb": "هەموو کڕیارەکان لەم ماوەیەدا داواکاریان کردووە.",
+  "ar": "كل العملاء طلبوا خلال هذه المدة.",
+  "fa": "همهٔ مشتریان در این مدت سفارش داده‌اند."
+ },
+ "web.lapsed.failed": {
+  "en": "The list could not be loaded now.",
+  "ckb": "لیستەکە ئێستا بار نەکرا.",
+  "ar": "تعذّر تحميل القائمة الآن.",
+  "fa": "فهرست اکنون بارگذاری نشد."
+ },
+ "web.orders.addLast": {
+  "en": "Add the products of his last order",
+  "ckb": "بەرهەمەکانی دوا داواکاری زیاد بکە",
+  "ar": "أضف منتجات آخر طلب له",
+  "fa": "محصولات آخرین سفارش او را اضافه کن"
+ },
+ "web.orders.addFrequent": {
+  "en": "Add what he orders often",
+  "ckb": "ئەوەی زۆر داوای دەکات زیاد بکە",
+  "ar": "أضف ما يطلبه كثيراً",
+  "fa": "محصولاتی را که زیاد سفارش می‌دهد اضافه کن"
+ },
+ "web.planGen.order.route": {
+  "en": "By short route (nearest next)",
+  "ckb": "بەپێی کورتترین ڕێگا (نزیکترین دواتر)",
+  "ar": "حسب أقصر مسار (الأقرب تالياً)",
+  "fa": "بر اساس کوتاه‌ترین مسیر (نزدیک‌ترین بعدی)"
+ },
+ "web.segments.title": {
+  "en": "Customer classes by orders (A / B / C)",
+  "ckb": "پۆلی کڕیارەکان بەپێی داواکاری (A / B / C)",
+  "ar": "فئات العملاء حسب الطلبات (A / B / C)",
+  "fa": "رده‌بندی مشتریان بر اساس سفارش (A / B / C)"
+ },
+ "web.segments.A": {
+  "en": "A",
+  "ckb": "A",
+  "ar": "A",
+  "fa": "A"
+ },
+ "web.segments.B": {
+  "en": "B",
+  "ckb": "B",
+  "ar": "B",
+  "fa": "B"
+ },
+ "web.segments.C": {
+  "en": "C",
+  "ckb": "C",
+  "ar": "C",
+  "fa": "C"
+ },
+ "web.segments.none": {
+  "en": "No orders",
+  "ckb": "بێ داواکاری",
+  "ar": "بلا طلبات",
+  "fa": "بدون سفارش"
+ },
+ "web.segments.show": {
+  "en": "Show the list",
+  "ckb": "لیستەکە پیشان بدە",
+  "ar": "اعرض القائمة",
+  "fa": "نمایش فهرست"
+ },
+ "web.segments.hide": {
+  "en": "Hide the list",
+  "ckb": "لیستەکە بشارەوە",
+  "ar": "أخفِ القائمة",
+  "fa": "پنهان‌کردن فهرست"
+ },
+ "web.segments.segment": {
+  "en": "Class",
+  "ckb": "پۆل",
+  "ar": "الفئة",
+  "fa": "رده"
+ },
+ "web.segments.orders": {
+  "en": "Orders (180 days)",
+  "ckb": "داواکاری (١٨٠ ڕۆژ)",
+  "ar": "الطلبات (180 يوماً)",
+  "fa": "سفارش (۱۸۰ روز)"
+ },
+ "web.segments.priority": {
+  "en": "Priority now",
+  "ckb": "گرنگی ئێستا",
+  "ar": "الأولوية الحالية",
+  "fa": "اولویت فعلی"
+ },
+ "web.segments.suggested": {
+  "en": "Suggested priority",
+  "ckb": "گرنگیی پێشنیارکراو",
+  "ar": "الأولوية المقترحة",
+  "fa": "اولویت پیشنهادی"
+ },
+ "web.segments.apply": {
+  "en": "Set the suggested priority ({count})",
+  "ckb": "گرنگیی پێشنیارکراو دابنێ ({count})",
+  "ar": "تطبيق الأولوية المقترحة ({count})",
+  "fa": "اعمال اولویت پیشنهادی ({count})"
+ },
+ "web.segments.confirm": {
+  "en": "Change the priority of {count} customers to the suggested one? Their manual priority is replaced.",
+  "ckb": "گرنگیی {count} کڕیار بگۆڕدرێت بۆ پێشنیارکراو؟ گرنگیی دەستی جێگۆڕکێ دەکرێت.",
+  "ar": "تغيير أولوية {count} عميلاً إلى المقترحة؟ تُستبدل الأولوية اليدوية.",
+  "fa": "اولویت {count} مشتری به پیشنهادی تغییر کند؟ اولویت دستی جایگزین می‌شود."
+ },
+ "web.segments.applied": {
+  "en": "Priority changed for {count} customers.",
+  "ckb": "گرنگی بۆ {count} کڕیار گۆڕدرا.",
+  "ar": "تم تغيير الأولوية لـ {count} عميلاً.",
+  "fa": "اولویت برای {count} مشتری تغییر کرد."
+ },
+ "web.segments.failed": {
+  "en": "The classes could not be loaded now.",
+  "ckb": "پۆلەکان ئێستا بار نەکران.",
+  "ar": "تعذّر تحميل الفئات الآن.",
+  "fa": "رده‌ها اکنون بارگذاری نشد."
+ },
+ "app.home.lapsed": {
+  "en": "Customers without orders",
+  "ckb": "کڕیارانی بێ داواکاری",
+  "ar": "عملاء بلا طلبات",
+  "fa": "مشتریان بدون سفارش"
+ },
+ "app.lapsed.title": {
+  "en": "Customers without orders",
+  "ckb": "کڕیارانی بێ داواکاری",
+  "ar": "عملاء بلا طلبات",
+  "fa": "مشتریان بدون سفارش"
+ },
+ "app.lapsed.days": {
+  "en": "Days without an order",
+  "ckb": "ڕۆژی بێ داواکاری",
+  "ar": "أيام بلا طلب",
+  "fa": "روزهای بدون سفارش"
+ },
+ "app.lapsed.note": {
+  "en": "Customers who have not ordered for this many days, the longest wait first. Tap one to open it.",
+  "ckb": "ئەو کڕیارانەی ئەم ڕۆژانە داواکاریان نەکردووە، درێژترین چاوەڕوانی یەکەم. دەستی لێ بدە بۆ کردنەوە.",
+  "ar": "العملاء الذين لم يطلبوا منذ هذا العدد من الأيام، الأطول انتظاراً أولاً. المس واحداً لفتحه.",
+  "fa": "مشتریانی که این تعداد روز سفارش نداده‌اند، طولانی‌ترین انتظار اول. برای باز کردن لمس کنید."
+ },
+ "app.lapsed.none": {
+  "en": "Every customer ordered within this time.",
+  "ckb": "هەموو کڕیارەکان لەم ماوەیەدا داواکاریان کردووە.",
+  "ar": "كل العملاء طلبوا خلال هذه المدة.",
+  "fa": "همهٔ مشتریان در این مدت سفارش داده‌اند."
+ },
+ "app.lapsed.loadFailed": {
+  "en": "The list could not be loaded. Try again.",
+  "ckb": "لیستەکە بار نەکرا. دووبارە هەوڵ بدەرەوە.",
+  "ar": "تعذّر تحميل القائمة. حاول مرة أخرى.",
+  "fa": "فهرست بارگذاری نشد. دوباره تلاش کنید."
+ },
+ "app.lapsed.since": {
+  "en": "{days} days since the last order ({date})",
+  "ckb": "{days} ڕۆژ لە دوا داواکاری ({date})",
+  "ar": "{days} يوماً منذ آخر طلب ({date})",
+  "fa": "{days} روز از آخرین سفارش ({date})"
+ },
+ "app.lapsed.never": {
+  "en": "Never ordered ({days} days since he was added)",
+  "ckb": "هەرگیز داواکاری نەکردووە ({days} ڕۆژ لە زیادکردنی)",
+  "ar": "لم يطلب أبداً ({days} يوماً منذ إضافته)",
+  "fa": "هرگز سفارش نداده ({days} روز از افزودنش)"
+ },
+ "app.order.addLast": {
+  "en": "Add the products of his last order",
+  "ckb": "بەرهەمەکانی دوا داواکاری زیاد بکە",
+  "ar": "أضف منتجات آخر طلب له",
+  "fa": "محصولات آخرین سفارش او را اضافه کن"
+ },
+ "app.order.addFrequent": {
+  "en": "Add what he orders often",
+  "ckb": "ئەوەی زۆر داوای دەکات زیاد بکە",
+  "ar": "أضف ما يطلبه كثيراً",
+  "fa": "محصولاتی را که زیاد سفارش می‌دهد اضافه کن"
+ },
+ "app.order.suggestNothingNew": {
+  "en": "Nothing new to add: those products are already in the order or cannot be ordered now.",
+  "ckb": "شتی نوێ نییە: ئەو بەرهەمانە پێشتر لە داواکارییەکەن یان ئێستا ناکرێت داوا بکرێن.",
+  "ar": "لا جديد لإضافته: هذه المنتجات موجودة في الطلب أو لا يمكن طلبها الآن.",
+  "fa": "چیز تازه‌ای برای افزودن نیست: این محصولات از قبل در سفارش‌اند یا اکنون قابل سفارش نیستند."
+ },
+ "web.shortages.title": {
+  "en": "Products out of stock at customers",
+  "ckb": "بەرهەمە تەواوبووەکان لای کڕیارەکان",
+  "ar": "منتجات نفدت عند العملاء",
+  "fa": "محصولات تمام‌شده نزد مشتریان"
+ },
+ "web.shortages.days": {
+  "en": "Days back",
+  "ckb": "ڕۆژی ڕابردوو",
+  "ar": "الأيام السابقة",
+  "fa": "روزهای گذشته"
+ },
+ "web.shortages.failed": {
+  "en": "The reports could not be loaded now.",
+  "ckb": "ڕاپۆرتەکان ئێستا بار نەکران.",
+  "ar": "تعذّر تحميل البلاغات الآن.",
+  "fa": "گزارش‌ها اکنون بارگذاری نشد."
+ },
+ "web.shortages.none": {
+  "en": "No open report in this time.",
+  "ckb": "لەم ماوەیەدا ڕاپۆرتی کراوە نییە.",
+  "ar": "لا يوجد بلاغ مفتوح في هذه المدة.",
+  "fa": "در این مدت گزارش بازی نیست."
+ },
+ "web.shortages.reports": {
+  "en": "Reports",
+  "ckb": "ڕاپۆرت",
+  "ar": "بلاغات",
+  "fa": "گزارش"
+ },
+ "web.shortages.customers": {
+  "en": "Customers",
+  "ckb": "کڕیار",
+  "ar": "عملاء",
+  "fa": "مشتری"
+ },
+ "web.shortages.last": {
+  "en": "Last",
+  "ckb": "دواهەم",
+  "ar": "الأخير",
+  "fa": "آخرین"
+ },
+ "web.shortages.customer": {
+  "en": "Customer",
+  "ckb": "کڕیار",
+  "ar": "العميل",
+  "fa": "مشتری"
+ },
+ "web.shortages.note": {
+  "en": "Note",
+  "ckb": "تێبینی",
+  "ar": "ملاحظة",
+  "fa": "یادداشت"
+ },
+ "web.shortages.by": {
+  "en": "Reported by",
+  "ckb": "ڕاپۆرتکەر",
+  "ar": "المُبلِّغ",
+  "fa": "گزارش‌دهنده"
+ },
+ "web.shortages.solved": {
+  "en": "Solved",
+  "ckb": "چارەسەر کرا",
+  "ar": "تمت المعالجة",
+  "fa": "حل شد"
+ },
+ "web.shortages.solve": {
+  "en": "Mark {code} at {customer} as solved",
+  "ckb": "{code} لای {customer} وەک چارەسەرکراو دیاری بکە",
+  "ar": "وضع علامة معالجة على {code} عند {customer}",
+  "fa": "علامت‌گذاری {code} نزد {customer} به‌عنوان حل‌شده"
+ },
+ "web.newCustomers.title": {
+  "en": "New customers per visitor and month",
+  "ckb": "کڕیاری نوێ بۆ هەر ڤیزیتەر و مانگ",
+  "ar": "العملاء الجدد لكل زائر وشهر",
+  "fa": "مشتریان جدید هر ویزیتور در هر ماه"
+ },
+ "web.newCustomers.from": {
+  "en": "From month",
+  "ckb": "لە مانگی",
+  "ar": "من شهر",
+  "fa": "از ماه"
+ },
+ "web.newCustomers.to": {
+  "en": "To month",
+  "ckb": "بۆ مانگی",
+  "ar": "إلى شهر",
+  "fa": "تا ماه"
+ },
+ "web.newCustomers.visitor": {
+  "en": "Visitor",
+  "ckb": "ڤیزیتەر",
+  "ar": "الزائر",
+  "fa": "ویزیتور"
+ },
+ "web.newCustomers.all": {
+  "en": "All visitors",
+  "ckb": "هەموو ڤیزیتەرەکان",
+  "ar": "كل الزائرين",
+  "fa": "همهٔ ویزیتورها"
+ },
+ "web.newCustomers.month": {
+  "en": "Month",
+  "ckb": "مانگ",
+  "ar": "الشهر",
+  "fa": "ماه"
+ },
+ "web.newCustomers.total": {
+  "en": "New customers",
+  "ckb": "کڕیاری نوێ",
+  "ar": "عملاء جدد",
+  "fa": "مشتری جدید"
+ },
+ "web.newCustomers.approved": {
+  "en": "Approved",
+  "ckb": "پەسەندکراو",
+  "ar": "معتمد",
+  "fa": "تأییدشده"
+ },
+ "web.newCustomers.cooperates": {
+  "en": "Cooperates",
+  "ckb": "هاوکاری دەکات",
+  "ar": "يتعاون",
+  "fa": "همکاری می‌کند"
+ },
+ "web.newCustomers.notCooperates": {
+  "en": "Does not cooperate",
+  "ckb": "هاوکاری ناکات",
+  "ar": "لا يتعاون",
+  "fa": "همکاری نمی‌کند"
+ },
+ "web.newCustomers.withPosition": {
+  "en": "With position",
+  "ckb": "بە شوێن",
+  "ar": "بموقع",
+  "fa": "دارای مکان"
+ },
+ "web.newCustomers.types": {
+  "en": "Types",
+  "ckb": "جۆرەکان",
+  "ar": "الأنواع",
+  "fa": "نوع‌ها"
+ },
+ "web.newCustomers.none": {
+  "en": "No customer was added in these months.",
+  "ckb": "لەم مانگانەدا کڕیار زیاد نەکراوە.",
+  "ar": "لم يُضف عميل في هذه الأشهر.",
+  "fa": "در این ماه‌ها مشتری اضافه نشده است."
+ },
+ "web.newCustomers.failed": {
+  "en": "This report could not be loaded now.",
+  "ckb": "ئەم ڕاپۆرتە ئێستا بار نەکرا.",
+  "ar": "تعذّر تحميل هذا التقرير الآن.",
+  "fa": "این گزارش اکنون بارگذاری نشد."
+ },
+ "app.map.cooperates": {
+  "en": "Cooperates",
+  "ckb": "هاوکاری دەکات",
+  "ar": "يتعاون",
+  "fa": "همکاری می‌کند"
+ },
+ "app.map.notCooperates": {
+  "en": "Does not cooperate",
+  "ckb": "هاوکاری ناکات",
+  "ar": "لا يتعاون",
+  "fa": "همکاری نمی‌کند"
+ },
+ "web.map.cooperates": {
+  "en": "Green: the customer cooperates. Red: does not.",
+  "ckb": "سەوز: کڕیار هاوکاری دەکات. سوور: هاوکاری ناکات.",
+  "ar": "الأخضر: العميل يتعاون. الأحمر: لا يتعاون.",
+  "fa": "سبز: مشتری همکاری می‌کند. قرمز: همکاری نمی‌کند."
+ },
+ "app.order.shortage": {
+  "en": "Out of stock here",
+  "ckb": "لێرە نەماوە",
+  "ar": "نفد هنا",
+  "fa": "اینجا تمام شده"
+ },
+ "app.order.shortageConfirm": {
+  "en": "Tell the stock team that {product} is out of stock at {customer}?",
+  "ckb": "بە تیمی کۆگا بڵێیت {product} لای {customer} تەواو بووە؟",
+  "ar": "إبلاغ فريق المخزون أن {product} نفد عند {customer}؟",
+  "fa": "به تیم انبار اطلاع داده شود که {product} نزد {customer} تمام شده است؟"
+ },
+ "app.order.shortageSent": {
+  "en": "Reported to the stock team.",
+  "ckb": "بە تیمی کۆگا ڕاگەیەنرا.",
+  "ar": "تم إبلاغ فريق المخزون.",
+  "fa": "به تیم انبار گزارش شد."
+ },
+ "web.impact.title": {
+  "en": "Do visits lead to orders?",
+  "ckb": "ئایا سەردانەکان دەبنە هۆی داواکاری؟",
+  "ar": "هل تؤدي الزيارات إلى طلبات؟",
+  "fa": "آیا ویزیت‌ها به سفارش می‌رسند؟"
+ },
+ "web.impact.window": {
+  "en": "Days after the visit",
+  "ckb": "ڕۆژ دوای سەردان",
+  "ar": "أيام بعد الزيارة",
+  "fa": "روز پس از ویزیت"
+ },
+ "web.impact.note": {
+  "en": "Of the completed visits whose {days} days are over, the share after which the customer ordered (on the day of the visit or within {days} days). A recent visit is not counted until its days are over.",
+  "ckb": "لە سەردانە تەواوبووەکان کە {days} ڕۆژەکەیان تەواو بووە، ڕێژەی ئەوانەی کڕیار دوایان داواکاری کردووە (ڕۆژی سەردان یان لە {days} ڕۆژدا). سەردانی نوێ ژمارە ناکرێت تا ڕۆژەکانی تەواو بێت.",
+  "ar": "من الزيارات المكتملة التي انتهت أيامها الـ {days}، نسبة ما طلب العميل بعدها (يوم الزيارة أو خلال {days} يوماً). الزيارة الحديثة لا تُحسب حتى تنتهي أيامها.",
+  "fa": "از ویزیت‌های انجام‌شده که {days} روزشان تمام شده، سهم آن‌هایی که مشتری بعدشان سفارش داده (روز ویزیت یا تا {days} روز بعد). ویزیت تازه تا تمام‌شدن روزهایش شمرده نمی‌شود."
+ },
+ "web.impact.completed": {
+  "en": "Completed visits",
+  "ckb": "سەردانی تەواوبوو",
+  "ar": "زيارات مكتملة",
+  "fa": "ویزیت انجام‌شده"
+ },
+ "web.impact.matured": {
+  "en": "Counted (days over)",
+  "ckb": "ژمێردراو (ڕۆژەکان تەواو)",
+  "ar": "محسوبة (انتهت الأيام)",
+  "fa": "شمرده‌شده (روزها تمام)"
+ },
+ "web.impact.withOrder": {
+  "en": "With an order",
+  "ckb": "لەگەڵ داواکاری",
+  "ar": "مع طلب",
+  "fa": "با سفارش"
+ },
+ "web.impact.rate": {
+  "en": "Share",
+  "ckb": "ڕێژە",
+  "ar": "النسبة",
+  "fa": "سهم"
+ },
+ "web.impact.none": {
+  "en": "No completed visit in this range.",
+  "ckb": "لەم ماوەیەدا سەردانی تەواوبوو نییە.",
+  "ar": "لا توجد زيارة مكتملة في هذه الفترة.",
+  "fa": "در این بازه ویزیت انجام‌شده‌ای نیست."
+ },
+ "web.impact.failed": {
+  "en": "This report could not be loaded now.",
+  "ckb": "ئەم ڕاپۆرتە ئێستا بار نەکرا.",
+  "ar": "تعذّر تحميل هذا التقرير الآن.",
+  "fa": "این گزارش اکنون بارگذاری نشد."
+ },
+ "web.score.title": {
+  "en": "Team scoreboard (habits, not sales)",
+  "ckb": "خشتەی تیم (ڕەوشت، نەک فرۆشتن)",
+  "ar": "لوحة الفريق (العادات لا المبيعات)",
+  "fa": "جدول امتیاز تیم (عادت‌های کاری، نه فروش)"
+ },
+ "web.score.note": {
+  "en": "The score (0-100) is the average of: planned visits completed, visits on time, follow-ups not overdue. It does not count how much was sold. Someone with fewer than {min} planned visits is not ranked. New customers (approved) and orders are only shown beside it.",
+  "ckb": "نمرە (٠-١٠٠) تێکڕای ئەمانەیە: سەردانی پلاندانراوی تەواوبوو، سەردانی لە کاتی خۆی، شوێنکەوتنی دواکەوتوو نەبوو. بڕی فرۆشتن ناژمێردرێت. کەسێک کە لە {min} سەردانی پلاندانراو کەمترە ڕیز ناکرێت. کڕیاری نوێی پەسەندکراو و داواکارییەکان تەنها لە تەنیشتی نیشان دەدرێن.",
+  "ar": "الدرجة (0-100) هي متوسط: الزيارات المخططة المكتملة، الزيارات في موعدها، المتابعات غير المتأخرة. لا تُحتسب كمية المبيعات. من لديه أقل من {min} زيارات مخططة لا يُرتَّب. العملاء الجدد (المعتمدون) والطلبات تُعرض بجانبها فقط.",
+  "fa": "نمره (۰ تا ۱۰۰) میانگین این‌هاست: ویزیت برنامه‌ریزی‌شدهٔ انجام‌شده، ویزیت به‌موقع، پیگیری عقب‌نیفتاده. مقدار فروش حساب نمی‌شود. کسی که کمتر از {min} ویزیت برنامه‌ریزی‌شده دارد رتبه نمی‌گیرد. مشتری جدید (تأییدشده) و سفارش‌ها فقط کنارش نشان داده می‌شود."
+ },
+ "web.score.score": {
+  "en": "Score",
+  "ckb": "نمرە",
+  "ar": "الدرجة",
+  "fa": "نمره"
+ },
+ "web.score.completion": {
+  "en": "Visits completed",
+  "ckb": "سەردانی تەواوبوو",
+  "ar": "زيارات مكتملة",
+  "fa": "ویزیت انجام‌شده"
+ },
+ "web.score.onTime": {
+  "en": "On time",
+  "ckb": "لە کاتی خۆی",
+  "ar": "في الموعد",
+  "fa": "به‌موقع"
+ },
+ "web.score.followUps": {
+  "en": "Follow-ups not overdue",
+  "ckb": "شوێنکەوتنی دواکەوتوو نەبوو",
+  "ar": "متابعات غير متأخرة",
+  "fa": "پیگیری عقب‌نیفتاده"
+ },
+ "web.score.planned": {
+  "en": "Planned visits",
+  "ckb": "سەردانی پلاندانراو",
+  "ar": "زيارات مخططة",
+  "fa": "ویزیت برنامه‌ریزی‌شده"
+ },
+ "web.score.newCustomers": {
+  "en": "New customers",
+  "ckb": "کڕیاری نوێ",
+  "ar": "عملاء جدد",
+  "fa": "مشتری جدید"
+ },
+ "web.score.orders": {
+  "en": "Orders",
+  "ckb": "داواکاری",
+  "ar": "طلبات",
+  "fa": "سفارش"
+ },
+ "web.orders.sendTo": {
+  "en": "Send the order to",
+  "ckb": "داواکاری بنێرە بۆ",
+  "ar": "إرسال الطلب إلى",
+  "fa": "سفارش ارسال شود به"
+ },
+ "web.orders.toWarehouse": {
+  "en": "The warehouse of the city",
+  "ckb": "کۆگای کۆمپانیا",
+  "ar": "مستودع المدينة",
+  "fa": "انبار شهر"
+ },
+ "web.orders.toWholesaler": {
+  "en": "A wholesaler",
+  "ckb": "مذخر",
+  "ar": "مذخر",
+  "fa": "عمده‌فروش"
+ },
+ "web.orders.wholesaler": {
+  "en": "Wholesaler",
+  "ckb": "مذخر",
+  "ar": "مذخر",
+  "fa": "عمده‌فروش"
+ },
+ "web.orders.chooseWholesaler": {
+  "en": "Choose a wholesaler…",
+  "ckb": "مذخرێک هەڵبژێرە…",
+  "ar": "اختر مذخر…",
+  "fa": "عمده‌فروش را انتخاب کنید…"
+ },
+ "app.order.sendTo": {
+  "en": "Send to",
+  "ckb": "بنێرە بۆ",
+  "ar": "إرسال إلى",
+  "fa": "ارسال به"
+ },
+ "app.order.toWarehouse": {
+  "en": "The warehouse of the city",
+  "ckb": "کۆگای کۆمپانیا",
+  "ar": "مستودع المدينة",
+  "fa": "انبار شهر"
+ },
+ "app.order.toWholesaler": {
+  "en": "A wholesaler",
+  "ckb": "مذخر",
+  "ar": "مذخر",
+  "fa": "عمده‌فروش"
+ },
+ "app.order.chooseWholesaler": {
+  "en": "Choose a wholesaler",
+  "ckb": "مذخرێک هەڵبژێرە",
+  "ar": "اختر مذخر",
+  "fa": "عمده‌فروش را انتخاب کنید"
+ },
+ "web.finalize.title": {
+  "en": "Check and finalize the order",
+  "ckb": "داواکاری بپشکنە و جێگیری بکە",
+  "ar": "فحص الطلب وتثبيته",
+  "fa": "بررسی و تثبیت سفارش"
+ },
+ "web.finalize.request": {
+  "en": "The visitor's request",
+  "ckb": "داواکاری ڤیزیتەر",
+  "ar": "طلب الزائر",
+  "fa": "درخواست ویزیتور"
+ },
+ "web.finalize.bonus": {
+  "en": "Bonus (free)",
+  "ckb": "بۆنس (بێبەرامبەر)",
+  "ar": "بونص (مجاني)",
+  "fa": "بونص (رایگان)"
+ },
+ "web.finalize.bonusFor": {
+  "en": "Bonus of {code}",
+  "ckb": "بۆنسی {code}",
+  "ar": "بونص {code}",
+  "fa": "بونص {code}"
+ },
+ "web.finalize.percent": {
+  "en": "Discount on the whole order (%)",
+  "ckb": "داشکان بۆ هەموو داواکارییەکە (%)",
+  "ar": "خصم على الطلب كله (%)",
+  "fa": "تخفیف روی کل سفارش (٪)"
+ },
+ "web.finalize.help": {
+  "en": "The bonus is given to the customer in addition and taken off the stock of the warehouse when the order is handed to the driver (only where that stock was counted). It can be changed until the order is ready.",
+  "ckb": "بۆنس بە کڕیار دەدرێت لەسەرووی ئەوەی داواکراوە و کاتێک داواکارییەکە دەدرێتە شوفێر لە کۆگا کەم دەکرێتەوە (تەنها ئەگەر کۆگاکە ژمێردرابێت). تا ئامادەبوون دەتوانرێت بگۆڕدرێت.",
+  "ar": "يُعطى البونص للعميل إضافة إلى المطلوب ويُخصم من مخزون المستودع عند تسليم الطلب للسائق (فقط إن كان المخزون مُحصى). يمكن تغييره حتى يصبح الطلب جاهزاً.",
+  "fa": "بونص علاوه بر سفارش به مشتری داده می‌شود و هنگام تحویل به راننده از موجودی انبار کم می‌شود (فقط اگر موجودی آن شمرده شده باشد). تا آماده‌شدن سفارش قابل تغییر است."
+ },
+ "web.finalize.save": {
+  "en": "Finalize",
+  "ckb": "جێگیری بکە",
+  "ar": "تثبيت",
+  "fa": "تثبیت"
+ },
+ "web.finalize.by": {
+  "en": "Finalized by {email} at {at}",
+  "ckb": "جێگیرکرا لەلایەن {email} لە {at}",
+  "ar": "ثبّته {email} في {at}",
+  "fa": "تثبیت‌شده توسط {email} در {at}"
+ },
+ "web.finalize.discountShown": {
+  "en": "{percent}% off {gross}",
+  "ckb": "{percent}% داشکان لە {gross}",
+  "ar": "خصم {percent}% من {gross}",
+  "fa": "{percent}٪ تخفیف از {gross}"
+ },
+ "app.delivery.bonus": {
+  "en": "+ {quantity} {unit} free (bonus)",
+  "ckb": "+ {quantity} {unit} بێبەرامبەر (بۆنس)",
+  "ar": "+ {quantity} {unit} مجاناً (بونص)",
+  "fa": "+ {quantity} {unit} رایگان (بونص)"
+ },
+ "web.customers.latitude": {
+  "en": "Latitude",
+  "ckb": "پانی (latitude)",
+  "ar": "خط العرض",
+  "fa": "عرض جغرافیایی"
+ },
+ "web.customers.longitude": {
+  "en": "Longitude",
+  "ckb": "درێژی (longitude)",
+  "ar": "خط الطول",
+  "fa": "طول جغرافیایی"
+ },
+ "web.customers.locationTitle": {
+  "en": "Position of the customer",
+  "ckb": "شوێنی کڕیار",
+  "ar": "موقع العميل",
+  "fa": "موقعیت مشتری"
+ },
+ "web.customers.locationInvalid": {
+  "en": "Latitude -90..90 and longitude -180..180, both or neither.",
+  "ckb": "پان لە -٩٠ تا ٩٠ و درێژی لە -١٨٠ تا ١٨٠، هەردووکیان یان هیچیان.",
+  "ar": "خط العرض من -90 إلى 90 وخط الطول من -180 إلى 180، كلاهما أو لا شيء.",
+  "fa": "عرض ۹۰- تا ۹۰ و طول ۱۸۰- تا ۱۸۰، هر دو یا هیچ‌کدام."
+ },
+ "app.customer.codeLabel": {
+  "en": "Code",
+  "ckb": "کۆد",
+  "ar": "الرمز",
+  "fa": "کد"
+ },
+ "app.customer.coordinates": {
+  "en": "Position: latitude, longitude (e.g. 36.1911, 44.0092)",
+  "ckb": "شوێن: پان، درێژی (بۆ نموونە 36.1911, 44.0092)",
+  "ar": "الموقع: خط العرض، خط الطول (مثلاً 36.1911, 44.0092)",
+  "fa": "موقعیت: عرض، طول (مثلاً 36.1911, 44.0092)"
+ },
+ "app.customer.setCoordinates": {
+  "en": "Save the typed position",
+  "ckb": "شوێنی نووسراو پاشەکەوت بکە",
+  "ar": "حفظ الموقع المكتوب",
+  "fa": "ذخیرهٔ موقعیت واردشده"
+ },
+ "app.customer.coordinatesInvalid": {
+  "en": "Write the position as latitude, longitude, for example 36.1911, 44.0092.",
+  "ckb": "شوێنەکە بنووسە وەک پان، درێژی، بۆ نموونە 36.1911, 44.0092.",
+  "ar": "اكتب الموقع كخط العرض ثم خط الطول، مثل 36.1911, 44.0092.",
+  "fa": "موقعیت را به شکل عرض، طول بنویسید، مثل 36.1911, 44.0092."
+ },
+ "web.issues.title": {
+  "en": "Shortages and returns at delivery",
+  "ckb": "کەمی و گەڕاندنەوە لە گەیاندن",
+  "ar": "النواقص والمرتجعات عند التسليم",
+  "fa": "کسری و مرجوعی هنگام تحویل"
+ },
+ "web.issues.days": {
+  "en": "Last (days)",
+  "ckb": "دوایین (ڕۆژ)",
+  "ar": "آخر (أيام)",
+  "fa": "آخرین (روز)"
+ },
+ "web.issues.none": {
+  "en": "No shortages or returns in this period.",
+  "ckb": "لەم ماوەیەدا هیچ کەمی و گەڕاندنەوەیەک نییە.",
+  "ar": "لا نواقص ولا مرتجعات في هذه الفترة.",
+  "fa": "در این بازه کسری یا مرجوعی نیست."
+ },
+ "web.issues.failed": {
+  "en": "Not delivered: {reason}",
+  "ckb": "نەگەیەندرا: {reason}",
+  "ar": "لم يُسلَّم: {reason}",
+  "fa": "تحویل نشد: {reason}"
+ },
+ "web.issues.reason": {
+  "en": "Reason",
+  "ckb": "هۆکار",
+  "ar": "السبب",
+  "fa": "دلیل"
+ },
+ "web.export.open": {
+  "en": "Export orders to Excel",
+  "ckb": "ناردنی داواکارییەکان بۆ ئێکسڵ",
+  "ar": "تصدير الطلبات إلى إكسل",
+  "fa": "خروجی اکسل سفارش‌ها"
+ },
+ "web.export.any": {
+  "en": "Any",
+  "ckb": "هەموو",
+  "ar": "الكل",
+  "fa": "همه"
+ },
+ "web.export.from": {
+  "en": "From date",
+  "ckb": "لە ڕێکەوتی",
+  "ar": "من تاريخ",
+  "fa": "از تاریخ"
+ },
+ "web.export.to": {
+  "en": "To date",
+  "ckb": "تا ڕێکەوتی",
+  "ar": "إلى تاريخ",
+  "fa": "تا تاریخ"
+ },
+ "web.export.city": {
+  "en": "City",
+  "ckb": "شار",
+  "ar": "المدينة",
+  "fa": "شهر"
+ },
+ "web.export.visitor": {
+  "en": "Visitor",
+  "ckb": "ڤیزیتەر",
+  "ar": "المندوب",
+  "fa": "ویزیتور"
+ },
+ "web.export.driver": {
+  "en": "Driver",
+  "ckb": "شوفێر",
+  "ar": "السائق",
+  "fa": "راننده"
+ },
+ "web.export.customerType": {
+  "en": "Customer type",
+  "ckb": "جۆری کڕیار",
+  "ar": "نوع الزبون",
+  "fa": "نوع مشتری"
+ },
+ "web.export.customerSearch": {
+  "en": "Find a customer",
+  "ckb": "گەڕان بۆ کڕیار",
+  "ar": "بحث عن زبون",
+  "fa": "جستجوی مشتری"
+ },
+ "web.export.layout": {
+  "en": "Layout",
+  "ckb": "شێوازی خشتە",
+  "ar": "شكل الجدول",
+  "fa": "شکل جدول"
+ },
+ "web.export.layout.order": {
+  "en": "One row per order",
+  "ckb": "یەک ڕیز بۆ هەر داواکارییەک",
+  "ar": "صف لكل طلب",
+  "fa": "یک ردیف برای هر سفارش"
+ },
+ "web.export.layout.line": {
+  "en": "One row per product line",
+  "ckb": "یەک ڕیز بۆ هەر کاڵایەک",
+  "ar": "صف لكل منتج في الطلب",
+  "fa": "یک ردیف برای هر کالا"
+ },
+ "web.export.download": {
+  "en": "Download file",
+  "ckb": "داگرتنی فایل",
+  "ar": "تنزيل الملف",
+  "fa": "دانلود فایل"
+ },
+ "web.export.done": {
+  "en": "The file was saved.",
+  "ckb": "فایلەکە هەڵگیرا.",
+  "ar": "تم حفظ الملف.",
+  "fa": "فایل ذخیره شد."
+ },
+ "web.export.tooMany": {
+  "en": "Too many rows (over 20,000). Narrow the dates or the filters.",
+  "ckb": "ڕیزەکان زۆرن (زیاتر لە ٢٠٬٠٠٠). ماوە یان فلتەرەکان کەم بکەرەوە.",
+  "ar": "عدد الصفوف كبير جداً (أكثر من 20,000). ضيّق التواريخ أو المرشحات.",
+  "fa": "تعداد ردیف‌ها زیاد است (بیش از ۲۰٬۰۰۰). بازه یا فیلترها را محدودتر کنید."
+ },
+ "app.order.noOfKind": {
+  "en": "Nothing of this kind is available for this customer. Choose the other kind.",
+  "ckb": "بۆ ئەم کڕیارە هیچ شتێکی ئەم جۆرە بەردەست نییە. جۆرەکەی تر هەڵبژێرە.",
+  "ar": "لا يوجد من هذا النوع لهذا الزبون. اختر النوع الآخر.",
+  "fa": "برای این مشتری از این نوع چیزی نیست. نوع دیگر را انتخاب کنید."
+ },
+ "web.orders.noOfKind": {
+  "en": "Nothing of this kind is available for this customer. Choose the other kind.",
+  "ckb": "بۆ ئەم کڕیارە هیچ شتێکی ئەم جۆرە بەردەست نییە. جۆرەکەی تر هەڵبژێرە.",
+  "ar": "لا يوجد من هذا النوع لهذا الزبون. اختر النوع الآخر.",
+  "fa": "برای این مشتری از این نوع چیزی نیست. نوع دیگر را انتخاب کنید."
+ },
+ "web.orders.driverRole": {
+  "en": "driver",
+  "ckb": "شوفێر",
+  "ar": "سائق",
+  "fa": "راننده"
+ },
+ "web.users.supervisorNoTeam": {
+  "en": "{name} is a supervisor but is not in any team, so they see only themselves. Add them to a team in the Regions & teams tab.",
+  "ckb": "{name} سەرپەرشتیارە بەڵام لە هیچ تیمێکدا نییە، بۆیە تەنها خۆی دەبینێت. لە بەشی ناوچەکان بیخەرە ناو تیمێک.",
+  "ar": "{name} مشرف لكنه ليس في أي فريق، لذلك يرى نفسه فقط. أضفه إلى فريق من تبويب المناطق.",
+  "fa": "{name} سوپروایزر است اما عضو هیچ تیمی نیست و فقط خودش را می‌بیند. او را در تب مناطق به یک تیم اضافه کنید."
+ },
+ "web.wholesaler.productList": {
+  "en": "Medicine list",
+  "ckb": "لیستی دەرمانەکان",
+  "ar": "قائمة الأدوية",
+  "fa": "لیست داروها"
+ },
+ "web.wholesaler.showOrders": {
+  "en": "Show orders",
+  "ckb": "پیشاندانی داواکارییەکان",
+  "ar": "عرض الطلبات",
+  "fa": "نمایش سفارش‌ها"
+ },
+ "web.wholesaler.excel": {
+  "en": "Excel file",
+  "ckb": "فایلی ئێکسڵ",
+  "ar": "ملف إكسل",
+  "fa": "فایل اکسل"
+ },
+ "web.wholesaler.whatsapp": {
+  "en": "Send by WhatsApp",
+  "ckb": "ناردن بە واتسئاپ",
+  "ar": "إرسال عبر واتساب",
+  "fa": "ارسال با واتساپ"
+ },
+ "web.wholesaler.noPhone": {
+  "en": "This wholesaler has no phone number: add it to the customer.",
+  "ckb": "ئەم مذخرە ژمارەی تەلەفۆنی نییە: لە کڕیارەکەدا زیادی بکە.",
+  "ar": "لا يوجد رقم هاتف لهذا المذخر: أضفه في بيانات الزبون.",
+  "fa": "این مذخر شمارهٔ تلفن ندارد: آن را در مشتری اضافه کنید."
+ },
+ "web.wholesaler.chooseForWhatsapp": {
+  "en": "Choose one wholesaler to send by WhatsApp.",
+  "ckb": "بۆ ناردن بە واتسئاپ مذخرێک هەڵبژێرە.",
+  "ar": "اختر مذخراً واحداً للإرسال عبر واتساب.",
+  "fa": "برای ارسال با واتساپ یک مذخر را انتخاب کنید."
+ },
+ "web.wholesaler.messageOrders": {
+  "en": "Orders for {name}",
+  "ckb": "داواکارییەکانی {name}",
+  "ar": "طلبات {name}",
+  "fa": "سفارش‌های {name}"
+ },
+ "web.wholesaler.messageProducts": {
+  "en": "Medicine list for {name}",
+  "ckb": "لیستی دەرمان بۆ {name}",
+  "ar": "قائمة الأدوية لـ {name}",
+  "fa": "لیست داروها برای {name}"
+ },
+ "web.wholesaler.fileAttached": {
+  "en": "The file is attached.",
+  "ckb": "فایلەکە هاوپێچ کراوە.",
+  "ar": "الملف مرفق.",
+  "fa": "فایل پیوست است."
+ },
+ "web.wholesaler.productsTitle": {
+  "en": "Medicine list {name}",
+  "ckb": "لیستی دەرمان {name}",
+  "ar": "قائمة الأدوية {name}",
+  "fa": "لیست داروها {name}"
+ },
+ "web.wholesaler.code": {
+  "en": "Code",
+  "ckb": "کۆد",
+  "ar": "الرمز",
+  "fa": "کد"
+ },
+ "web.wholesaler.unit": {
+  "en": "Unit",
+  "ckb": "یەکە",
+  "ar": "الوحدة",
+  "fa": "واحد"
+ },
+ "web.wholesaler.manufacturer": {
+  "en": "Manufacturer",
+  "ckb": "کۆمپانیای بەرهەمهێنەر",
+  "ar": "الشركة المصنعة",
+  "fa": "شرکت سازنده"
+ },
+ "app.wholesaler.productList": {
+  "en": "Medicine list",
+  "ckb": "لیستی دەرمانەکان",
+  "ar": "قائمة الأدوية",
+  "fa": "لیست داروها"
+ },
+ "app.wholesaler.showOrders": {
+  "en": "Show orders",
+  "ckb": "پیشاندانی داواکارییەکان",
+  "ar": "عرض الطلبات",
+  "fa": "نمایش سفارش‌ها"
+ },
+ "app.wholesaler.excel": {
+  "en": "Excel file",
+  "ckb": "فایلی ئێکسڵ",
+  "ar": "ملف إكسل",
+  "fa": "فایل اکسل"
+ },
+ "app.wholesaler.whatsapp": {
+  "en": "Send by WhatsApp",
+  "ckb": "ناردن بە واتسئاپ",
+  "ar": "إرسال عبر واتساب",
+  "fa": "ارسال با واتساپ"
+ },
+ "app.wholesaler.noPhone": {
+  "en": "This wholesaler has no phone number.",
+  "ckb": "ئەم مذخرە ژمارەی تەلەفۆنی نییە.",
+  "ar": "لا يوجد رقم هاتف لهذا المذخر.",
+  "fa": "این مذخر شمارهٔ تلفن ندارد."
+ },
+ "app.wholesaler.messageOrders": {
+  "en": "Orders for {name}",
+  "ckb": "داواکارییەکانی {name}",
+  "ar": "طلبات {name}",
+  "fa": "سفارش‌های {name}"
+ },
+ "app.wholesaler.messageProducts": {
+  "en": "Medicine list for {name}",
+  "ckb": "لیستی دەرمان بۆ {name}",
+  "ar": "قائمة الأدوية لـ {name}",
+  "fa": "لیست داروها برای {name}"
+ },
+ "app.wholesaler.fileAttached": {
+  "en": "The file is attached.",
+  "ckb": "فایلەکە هاوپێچ کراوە.",
+  "ar": "الملف مرفق.",
+  "fa": "فایل پیوست است."
+ },
+ "app.form.note": {
+  "en": "Note",
+  "ckb": "تێبینی",
+  "ar": "ملاحظات",
+  "fa": "توضیحات"
+ },
+ "web.visits.form.note": {
+  "en": "Note",
+  "ckb": "تێبینی",
+  "ar": "ملاحظات",
+  "fa": "توضیحات"
+ },
+ "web.visitCounts.title": {
+  "en": "How many times each customer was visited",
+  "ckb": "چەند جار هەر کڕیارێک سەردان کراوە",
+  "ar": "عدد زيارات كل زبون",
+  "fa": "تعداد ویزیت هر مشتری"
+ },
+ "web.visitCounts.note": {
+  "en": "Completed and failed visits of the dates and filters above, most visited first.",
+  "ckb": "سەردانە تەواوبوو و شکستخواردووەکانی بەروار و فلتەرەکانی سەرەوە، زۆرترین سەردانکراو لە پێشەوە.",
+  "ar": "الزيارات المكتملة والفاشلة ضمن التواريخ والفلاتر أعلاه، الأكثر زيارة أولاً.",
+  "fa": "ویزیت‌های انجام‌شده و ناموفق در تاریخ‌ها و فیلترهای بالا، پر‌ویزیت‌ترین اول."
+ },
+ "web.visitCounts.failed": {
+  "en": "The visit counts could not be loaded.",
+  "ckb": "ژمارەی سەردانەکان بارنەکرا.",
+  "ar": "تعذّر تحميل عدد الزيارات.",
+  "fa": "تعداد ویزیت‌ها بارگذاری نشد."
+ },
+ "web.visitCounts.none": {
+  "en": "No visits in these dates.",
+  "ckb": "لەم بەروارانەدا سەردان نییە.",
+  "ar": "لا توجد زيارات في هذه التواريخ.",
+  "fa": "در این تاریخ‌ها ویزیتی نیست."
+ },
+ "web.visitCounts.summary": {
+  "en": "{customers} customers · {completed} completed visits · {failed} failed",
+  "ckb": "{customers} کڕیار · {completed} سەردانی تەواوبوو · {failed} شکستخواردوو",
+  "ar": "{customers} زبون · {completed} زيارة مكتملة · {failed} فاشلة",
+  "fa": "{customers} مشتری · {completed} ویزیت انجام‌شده · {failed} ناموفق"
+ },
+ "web.visitCounts.truncated": {
+  "en": "Only the most visited customers are shown. Narrow the dates or filters.",
+  "ckb": "تەنها زۆرترین سەردانکراوەکان پیشان دراون. بەروار یان فلتەر کورت بکەرەوە.",
+  "ar": "تُعرض الأكثر زيارة فقط. ضيّق التواريخ أو الفلاتر.",
+  "fa": "فقط پر‌ویزیت‌ترین‌ها نشان داده شده‌اند. تاریخ یا فیلتر را محدودتر کنید."
+ },
+ "web.visitCounts.customer": {
+  "en": "Customer",
+  "ckb": "کڕیار",
+  "ar": "الزبون",
+  "fa": "مشتری"
+ },
+ "web.visitCounts.completed": {
+  "en": "Completed",
+  "ckb": "تەواوبوو",
+  "ar": "مكتملة",
+  "fa": "انجام‌شده"
+ },
+ "web.visitCounts.failedVisits": {
+  "en": "Failed",
+  "ckb": "شکستخواردوو",
+  "ar": "فاشلة",
+  "fa": "ناموفق"
+ },
+ "web.visitCounts.visitors": {
+  "en": "Visitors",
+  "ckb": "سەردانکەران",
+  "ar": "الزائرون",
+  "fa": "ویزیتورها"
+ },
+ "web.visitCounts.last": {
+  "en": "Last visit",
+  "ckb": "دوایین سەردان",
+  "ar": "آخر زيارة",
+  "fa": "آخرین ویزیت"
+ },
+ "web.visitCounts.excel": {
+  "en": "Excel file",
+  "ckb": "فایلی ئێکسڵ",
+  "ar": "ملف إكسل",
+  "fa": "فایل اکسل"
  }
 }

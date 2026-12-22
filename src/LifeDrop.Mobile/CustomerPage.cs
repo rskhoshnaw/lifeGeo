@@ -12,7 +12,12 @@ public sealed class CustomerPage : ContentPage
     private readonly Label _titleLabel = new() { FontAttributes = FontAttributes.Bold, FontSize = 20 };
     private readonly Label _typeLabel = new();
     // A registered doctor (plan step 4.27-b follow-up): the name and the doctor fields can be changed here.
-    private readonly Entry _name = new() { MaxLength = NewCustomerFlow.MaxNameLength, IsVisible = false };
+    private readonly Entry _name = new() { MaxLength = NewCustomerFlow.MaxNameLength };   // the name and the code of every type can be changed (plan step 5.106)
+    private readonly Entry _code = new() { MaxLength = 50 };
+    private readonly Entry _phone2 = new() { Keyboard = Keyboard.Telephone, MaxLength = 40 };
+    // A position typed or pasted ("36.19, 44.01") next to the one taken from the phone's GPS.
+    private readonly Entry _coordinates = new() { Keyboard = Keyboard.Text, MaxLength = 60 };
+    private readonly Button _setCoordinates = new();
     private readonly DoctorFieldsView _doctor = new() { IsVisible = false };
     // Cooperates and Dealer of every other type (plan step 5.3); a doctor has them in the doctor fields.
     private readonly YesNoView _flagCooperates = new();
@@ -43,7 +48,13 @@ public sealed class CustomerPage : ContentPage
         FlowDirection = AppLanguage.Direction;
         Title = Texts.Get("app.customer.details");
         _titleLabel.Text = name ?? "";
-        _name.Placeholder = Texts.Get("app.customer.doctorName");
+        _name.Placeholder = Texts.Get("app.customer.name");
+        _code.Placeholder = Texts.Get("app.customer.codeLabel");
+        _phone2.Placeholder = Texts.Get("app.customer.phone2");
+        _coordinates.Placeholder = Texts.Get("app.customer.coordinates");
+        _setCoordinates.Text = Texts.Get("app.customer.setCoordinates");
+        _setCoordinates.Clicked += async (_, _) => await SetCoordinatesAsync();
+        _setCoordinates.IsEnabled = false;
         _phone.Placeholder = Texts.Get("app.customer.phone");
         _address.Placeholder = Texts.Get("app.customer.address");
         _contactName.Placeholder = Texts.Get("app.customer.contactName");
@@ -83,10 +94,10 @@ public sealed class CustomerPage : ContentPage
                 Spacing = 12,
                 Children =
                 {
-                    _titleLabel, _typeLabel, new CaptionedField("app.customer.doctorName", _name), _doctor, new CaptionedField("app.customer.phone", new PhoneWithWhatsApp(_phone)), new CaptionedField("app.customer.address", _address),
+                    _titleLabel, _typeLabel, new CaptionedField("app.customer.name", _name), new CaptionedField("app.customer.codeLabel", _code), _doctor, new CaptionedField("app.customer.phone", new PhoneWithWhatsApp(_phone)), new CaptionedField("app.customer.phone2", _phone2), new CaptionedField("app.customer.address", _address),
                     new CaptionedField("app.customer.contactName", _contactName), new CaptionedField("app.customer.notes", _notes), _flags,
                     new Label { Text = Texts.Get("app.customer.place"), FontAttributes = FontAttributes.Bold },
-                    _places, _save, _setLocation, _history, _order, _return, _payment, _sample, _followUp, _spinner, _message
+                    _places, _save, _setLocation, new CaptionedField("app.customer.coordinates", _coordinates), _setCoordinates, _history, _order, _return, _payment, _sample, _followUp, _spinner, _message
                 }
             }
         };
@@ -118,24 +129,23 @@ public sealed class CustomerPage : ContentPage
             _typeLabel.Text = DailyPlan.TypeLabel(customer.Type.ToLowerInvariant());
             _profile = customer;
             var isDoctor = NewCustomerFlow.IsDoctor(customer.Type);
-            _name.IsVisible = _doctor.IsVisible = isDoctor;
+            _doctor.IsVisible = isDoctor;
+            _name.Text = customer.Name;
+            _code.Text = customer.Code;
+            _phone2.Text = customer.Phone2;
             _flags.IsVisible = !isDoctor;
             if (!isDoctor)
             {
                 _flagCooperates.Value = customer.Doctor?.Cooperates;
                 _flagDealer.Value = customer.Doctor?.Dealer;
             }
-            if (isDoctor)
-            {
-                _name.Text = customer.Name;
-                _doctor.Show(customer.Doctor);
-            }
+            if (isDoctor) _doctor.Show(customer.Doctor);
             _phone.Text = customer.Phone;
             _address.Text = customer.Address;
             _contactName.Text = customer.ContactName;
             _notes.Text = customer.Notes;
             await _places.LoadAsync(api, customer.PlacePath, cts.Token);
-            _save.IsEnabled = _setLocation.IsEnabled = true;
+            _save.IsEnabled = _setLocation.IsEnabled = _setCoordinates.IsEnabled = true;
         }
         catch (OperationCanceledException)
         {
@@ -155,31 +165,31 @@ public sealed class CustomerPage : ContentPage
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            // The name and the code (every type): checked here, sent only when one changed.
+            var name = (_name.Text ?? "").Trim();
+            var code = (_code.Text ?? "").Trim();
+            if (_profile is not { } current) return;
+            if (name.Length == 0 || name.Length > NewCustomerFlow.MaxNameLength || code.Length == 0 || code.Length > 50)
+            {
+                Show(Texts.Get("app.customer.nameRequired"), VisitActionResult.InvalidData);
+                return;
+            }
             var result = await api.SetProfileAsync(_customerId, _phone.Text, _address.Text, _places.PlaceId, cts.Token);
             if (result == VisitActionResult.Success)
-                result = await api.SetContactAsync(_customerId, _contactName.Text, null, _notes.Text, cts.Token);
-            // A doctor: the name (only when it changed) and the doctor fields.
-            if (result == VisitActionResult.Success && _profile is { } profile && NewCustomerFlow.IsDoctor(profile.Type))
+                result = await api.SetContactAsync(_customerId, _contactName.Text, _phone2.Text, _notes.Text, cts.Token);
+            if (result == VisitActionResult.Success && (name != current.Name || code != current.Code))
             {
-                var name = (_name.Text ?? "").Trim();
-                if (name.Length == 0 || name.Length > NewCustomerFlow.MaxNameLength)
+                result = await api.EditCustomerAsync(_customerId, current.Type, code, name, cts.Token);
+                if (result == VisitActionResult.Success)
                 {
-                    Show(Texts.Get("app.customer.nameRequired"), VisitActionResult.InvalidData);
-                    return;
+                    _profile = current with { Name = name, Code = code };
+                    _titleLabel.Text = $"{name} ({code})";
                 }
-                if (name != profile.Name)
-                {
-                    result = await api.EditCustomerAsync(_customerId, profile.Type, profile.Code, name, cts.Token);
-                    if (result == VisitActionResult.Success)
-                    {
-                        _profile = profile with { Name = name };
-                        _titleLabel.Text = $"{name} ({profile.Code})";
-                    }
-                }
-                if (result == VisitActionResult.Success) result = await api.SetDoctorAsync(_customerId, _doctor.Read(), cts.Token);
             }
-            if (result == VisitActionResult.Success && _profile is { } other && !NewCustomerFlow.IsDoctor(other.Type))
-                result = await api.SetDoctorAsync(_customerId, new DoctorDetails(null, null, _flagCooperates.Value, _flagDealer.Value, null), cts.Token);
+            // A doctor: the doctor fields; any other type: cooperates and dealer.
+            if (result == VisitActionResult.Success)
+                result = NewCustomerFlow.IsDoctor(current.Type) ? await api.SetDoctorAsync(_customerId, _doctor.Read(), cts.Token)
+                    : await api.SetDoctorAsync(_customerId, new DoctorDetails(null, null, _flagCooperates.Value, _flagDealer.Value, null), cts.Token);
             Show(result == VisitActionResult.Success ? Texts.Get("app.customer.saved")
                 : result == VisitActionResult.NotFound ? Texts.Get("app.customer.notYours") : VisitLifecycle.Describe(result), result);
         }
@@ -215,6 +225,34 @@ public sealed class CustomerPage : ContentPage
             }
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
             var result = await api.SetLocationAsync(_customerId, fix, cts.Token);
+            Show(result == VisitActionResult.Success ? Texts.Get("app.customer.locationSaved")
+                : result == VisitActionResult.NotFound ? Texts.Get("app.customer.notYours") : VisitLifecycle.Describe(result), result);
+        }
+        catch (OperationCanceledException)
+        {
+            Show(Texts.Get("app.timeout"), VisitActionResult.NetworkError);
+        }
+        finally
+        {
+            SetBusy(false);
+        }
+    }
+
+    // A position typed or pasted by the user (plan step 5.106): "latitude, longitude"; the server checks customers.location.write and the customer's area.
+    private async Task SetCoordinatesAsync()
+    {
+        var api = TrackingHost.CustomersApi;
+        if (api is null) return;
+        if (!CoordinateInput.TryParse(_coordinates.Text, out var latitude, out var longitude))
+        {
+            Show(Texts.Get("app.customer.coordinatesInvalid"), VisitActionResult.InvalidData);
+            return;
+        }
+        SetBusy(true);
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            var result = await api.SetManualLocationAsync(_customerId, latitude, longitude, cts.Token);
             Show(result == VisitActionResult.Success ? Texts.Get("app.customer.locationSaved")
                 : result == VisitActionResult.NotFound ? Texts.Get("app.customer.notYours") : VisitLifecycle.Describe(result), result);
         }

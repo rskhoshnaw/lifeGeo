@@ -73,6 +73,19 @@ public class DeliveryTests
     private static HttpResponseMessage Json(HttpStatusCode status, string body) => new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
     private static DeliveryApiClient Client(Handler handler) => new(new HttpClient(handler) { BaseAddress = new Uri("https://api.test") }, new Session());
 
+    // Plan step 5.103: the free units (bonus) of a line come with the delivery; an older server that sends none means 0.
+    [Fact]
+    public async Task TheBonusOfALineIsReadWithTheDelivery()
+    {
+        var id = Guid.NewGuid();
+        var body = "{\"id\":\"" + id + "\",\"number\":\"O-000002\",\"customerName\":\"Shifa\",\"status\":\"on_the_way\",\"createdAt\":\"2026-12-01T08:00:00+00:00\",\"items\":["
+            + "{\"lineNo\":1,\"productCode\":\"P1\",\"productName\":\"A\",\"unit\":\"box\",\"quantity\":10,\"preparedQuantity\":10,\"bonus\":2.5},"
+            + "{\"lineNo\":2,\"productCode\":\"P2\",\"productName\":\"B\",\"unit\":\"box\",\"quantity\":5,\"preparedQuantity\":5}],\"delivery\":{}}";
+        var (result, order) = await Client(new Handler(_ => Json(HttpStatusCode.OK, body))).GetOrderAsync(id);
+        Assert.Equal(VisitActionResult.Success, result);
+        Assert.Equal(new[] { 2.5m, 0m }, order!.Lines.Select(l => l.Bonus).ToArray());
+    }
+
     [Fact]
     public async Task TheClientReadsTheDeliveryAndSendsTheStepsWithTheEvidence()
     {

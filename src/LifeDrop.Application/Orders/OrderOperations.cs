@@ -47,12 +47,19 @@ public sealed record OrderLineRequest(Guid? ProductId, decimal? Quantity);
 public sealed record CreateOrderRequest(Guid? CustomerId, Guid? WarehouseId, Guid? VisitId, Guid? ClientRef, IReadOnlyList<OrderLineRequest>? Items, string? Note = null, bool? DetachVisitIfInvalid = null);
 public sealed record CancelOrderRequest(string? Reason);
 
+// Plan step 5.103: checking and finalizing an order. DiscountPercent 0-100 (two decimals) off the whole order; Lines: the bonus (free units, 0 up to a million, three decimals) of each line,
+// every line of the order exactly once. Allowed while the order is placed or preparing.
+public sealed record FinalizeLineRequest(int? LineNo, decimal? Bonus);
+public sealed record FinalizeOrderRequest(decimal? DiscountPercent, IReadOnlyList<FinalizeLineRequest>? Lines);
+
 public sealed record OrderLineDto(int LineNo, Guid ProductId, string ProductCode, string ProductName, string Unit, decimal Quantity,
     decimal ListPrice, decimal UnitPrice, decimal LineTotal, IReadOnlyList<AppliedDiscountDto> Discounts,
     // Warehouse work (plan step 2.3): what the warehouse really prepared (null until it says so) and why it was less.
     decimal? PreparedQuantity = null, string? ShortageReason = null,
     // Delivery (plan step 2.4): what the driver really handed over and why it was less than prepared.
-    decimal? DeliveredQuantity = null, string? DeliveryReason = null);
+    decimal? DeliveredQuantity = null, string? DeliveryReason = null,
+    // Plan step 5.103: free units given with the line (the bonus); they go to the customer in addition to Quantity.
+    decimal Bonus = 0);
 
 // One step of an order: the status it moved to, who did it (email) and when. Note: the cancel reason.
 public sealed record OrderHistoryDto(string Status, string? ActorEmail, string? Note, DateTimeOffset At,
@@ -69,7 +76,9 @@ public sealed record OrderDto(Guid Id, string Number, Guid CustomerId, string Cu
     // Plan step 2.3: the driver who took the order, and its steps (when one order is read).
     Guid? DriverId = null, string? DriverEmail = null, IReadOnlyList<OrderHistoryDto>? History = null, DeliveryInfo? Delivery = null,
     // Plan step 4.42: the prices are hidden from this reader (every amount is 0).
-    bool PricesHidden = false);
+    bool PricesHidden = false,
+    // Plan step 5.103: a percentage off the whole order (Total is the net amount then, GrossTotal the amount before it, null until the order is finalized) and who finalized it.
+    decimal DiscountPercent = 0, decimal? GrossTotal = null, DateTimeOffset? FinalizedAt = null, string? FinalizedByEmail = null);
 
 // Replayed: the same ClientRef was sent before and the order that exists is returned.
 // VisitDetached: an order saved without internet whose visit was cancelled or failed by the time it arrived is placed without the visit (plan step 2.13).
@@ -93,7 +102,8 @@ public sealed record MarkReadyRequest(IReadOnlyList<PreparedLineRequest>? Lines)
 public sealed record HandOverRequest(Guid? DriverId);
 public sealed record StaffMemberDto(Guid UserId, string? Email);
 public sealed record AddStaffRequest(Guid? UserId);
-public sealed record DriverDto(Guid Id, string? Email);
+// WarehouseIds: the warehouses the driver is staff of (plan step 5.102: the list for an order shows the drivers of its warehouse first).
+public sealed record DriverDto(Guid Id, string? Email, IReadOnlyList<Guid>? WarehouseIds = null);
 
 // The order with prices already worked out, ready to be written.
 public sealed record PricedLine(Guid ProductId, string ProductCode, string ProductName, string Unit, decimal Quantity, decimal ListPrice, decimal UnitPrice,
@@ -121,7 +131,9 @@ public interface IOrderStore
     Task<OrderResult> ReplaceWarehouseCitiesAsync(TenantId tenantId, UserId actorId, Guid warehouseId, IReadOnlyList<Guid> cityIds, CancellationToken cancellationToken) => throw new NotSupportedException();
     // A warehouse that does not exist is answered later (NotFound). A wholesaler: the cities of the person (5.59). A company warehouse: any with anyWarehouse; else only the one of the customer's city
     // (cityWarehouse), and when the city has none the cities of the person as before.
-    Task<bool> WarehouseAllowedForOrderAsync(TenantId tenantId, Guid userId, Guid warehouseId, Guid? cityWarehouse, bool anyWarehouse, CancellationToken cancellationToken) => Task.FromResult(true);
+    Task<bool> WarehouseAllowedForOrderAsync(TenantId tenantId, Guid userId, Guid warehouseId, Guid? cityWarehouse, bool anyWarehouse, Guid? customerId, CancellationToken cancellationToken) => Task.FromResult(true);
+    // Plan step 5.111: the active wholesalers in the city of the customer; null when the customer has no city (then the caller's cities decide as before).
+    Task<IReadOnlyList<WarehouseDto>?> ListWholesalersOfCustomerCityAsync(TenantId tenantId, Guid customerId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<WarehouseDto>?>(null);
     Task<OrderResult> CheckWholesalerCustomerAsync(TenantId tenantId, Guid customerId, Guid? exceptWarehouse, CancellationToken cancellationToken) => Task.FromResult(OrderResult.Success);
     // The stock of all active company warehouses (onlyStaffOf empty), or of the warehouses that user works in, for every active product. Ordered by warehouse code, then product code.
     Task<IReadOnlyList<WarehouseStockDto>> ListStockAsync(TenantId tenantId, Guid? onlyStaffOf, CancellationToken cancellationToken);
@@ -152,9 +164,15 @@ public interface IOrderStore
     Task<IReadOnlyList<OrderDto>> ListForWarehouseAsync(TenantId tenantId, UserId actorId, string? status, int limit, DateTimeOffset? before, Guid? beforeId,
         CancellationToken cancellationToken);
     Task<OrderDto?> GetForWarehouseAsync(TenantId tenantId, UserId actorId, Guid orderId, CancellationToken cancellationToken);
+    // Plan step 5.105: rows of the export within the scope (at most limit rows).
+    Task<IReadOnlyList<OrderExportRow>> ExportAsync(TenantId tenantId, AccessScope scope, OrderExportFilter filter, int limit, CancellationToken cancellationToken) => throw new NotSupportedException();
+    // Plan step 5.104: delivered short or not delivered since a moment; scope null = the actor's warehouses, else the orders in that scope.
+    Task<IReadOnlyList<OrderDto>> ListDeliveryIssuesAsync(TenantId tenantId, UserId actorId, AccessScope? scope, DateTimeOffset since, int limit, CancellationToken cancellationToken) => throw new NotSupportedException();
     // placed -> preparing; preparing -> ready with the prepared quantity of every line; ready -> handed_over to a driver (a user with the Driver role).
     // Conflict: the order is in another status. InvalidData: the lines do not match, a quantity is out of range or a reason is missing, or the driver is not a driver.
     Task<OrderResult> StartPreparingAsync(TenantId tenantId, UserId actorId, Guid orderId, CancellationToken cancellationToken);
+    // Plan step 5.103. NotFound: no such order; Conflict: not placed or preparing any more; InvalidData: the lines are not exactly the lines of the order.
+    Task<OrderResult> FinalizeAsync(TenantId tenantId, UserId actorId, Guid orderId, decimal discountPercent, IReadOnlyList<FinalizeLineRequest> lines, CancellationToken cancellationToken) => throw new NotSupportedException();
     Task<OrderResult> MarkReadyAsync(TenantId tenantId, UserId actorId, Guid orderId, IReadOnlyList<PreparedLineRequest> lines, CancellationToken cancellationToken);
     Task<OrderResult> HandOverAsync(TenantId tenantId, UserId actorId, Guid orderId, Guid driverId, CancellationToken cancellationToken);
 
@@ -197,7 +215,9 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
         if (any) company = (await store.ListWarehousesAsync(tenantId, false, cancellationToken)).Where(w => w.Kind == "company");
         else if (cityWarehouse is { } only) company = (await store.ListWarehousesAsync(tenantId, false, cancellationToken)).Where(w => w.Kind == "company" && w.Id == only);
         var list = company.Select(w => w with { IsDefault = w.Id == cityWarehouse }).OrderByDescending(w => w.IsDefault).ToList();
-        list.AddRange(ofUser.Where(w => w.Kind != "company"));
+        // Plan step 5.111: a customer orders from the wholesalers of his own city; without a city the wholesalers of the caller's cities are offered as before.
+        var ofCity = customerId is { } cid && cid != Guid.Empty ? await store.ListWholesalersOfCustomerCityAsync(tenantId, cid, cancellationToken) : null;
+        list.AddRange(ofCity ?? ofUser.Where(w => w.Kind != "company").ToList());
         return (OrderResult.Success, list);
     }
 
@@ -254,6 +274,7 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
     {
         if (tenantId.IsEmpty || actorId.IsEmpty) return (OrderResult.Forbidden, Array.Empty<WarehouseStockDto>());
         var all = await ScopeAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken) is not null ||
+                  await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseCentral, cancellationToken) is not null ||
                   await ScopeAsync(tenantId, actorId, PermissionKeys.ReportsRead, cancellationToken) is not null;
         if (!all && await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseWork, cancellationToken) is null) return (OrderResult.Forbidden, Array.Empty<WarehouseStockDto>());
         return (OrderResult.Success, await store.ListStockAsync(tenantId, all ? null : actorId.Value, cancellationToken));
@@ -264,7 +285,7 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
     {
         ArgumentNullException.ThrowIfNull(request);
         if (tenantId.IsEmpty || actorId.IsEmpty) return OrderResult.Forbidden;
-        var manager = await ScopeAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken) is not null;
+        var manager = await ScopeAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken) is not null || await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseCentral, cancellationToken) is not null;   // step 5.102: the central officer too
         if (!manager && await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseWork, cancellationToken) is null) return OrderResult.Forbidden;
         if (warehouseId == Guid.Empty || productId == Guid.Empty || request.Quantity is not { } quantity || quantity < 0 || quantity > MaxStock || decimal.Round(quantity, 3) != quantity) return OrderResult.InvalidData;
         return await store.SetStockAsync(tenantId, actorId, warehouseId, productId, quantity, manager ? null : actorId.Value, cancellationToken);
@@ -274,7 +295,7 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
     {
         ArgumentNullException.ThrowIfNull(request);
         if (tenantId.IsEmpty || actorId.IsEmpty) return OrderResult.Forbidden;
-        var manager = await ScopeAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken) is not null;
+        var manager = await ScopeAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken) is not null || await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseCentral, cancellationToken) is not null;   // step 5.102: the central officer too
         if (!manager && await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseWork, cancellationToken) is null) return OrderResult.Forbidden;
         var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
         if (warehouseId == Guid.Empty || productId == Guid.Empty || request.Quantity is not { } quantity || quantity <= 0 || quantity > MaxStock || decimal.Round(quantity, 3) != quantity ||
@@ -286,7 +307,7 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
     {
         ArgumentNullException.ThrowIfNull(request);
         if (tenantId.IsEmpty || actorId.IsEmpty) return OrderResult.Forbidden;
-        var manager = await ScopeAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken) is not null;
+        var manager = await ScopeAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken) is not null || await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseCentral, cancellationToken) is not null;   // step 5.102: the central officer too
         if (!manager && await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseWork, cancellationToken) is null) return OrderResult.Forbidden;
         if (warehouseId == Guid.Empty || productId == Guid.Empty || request.Quantity is not { } quantity || quantity < 0 || quantity > MaxStock || decimal.Round(quantity, 3) != quantity) return OrderResult.InvalidData;
         return await store.SetDamagedAsync(tenantId, actorId, warehouseId, productId, quantity, manager ? null : actorId.Value, cancellationToken);
@@ -345,7 +366,7 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
         // No warehouse in the request and none serves the customer's city (or he has no city): a clear answer, not "bad data" - a phone that kept the order without internet shows it and the order can be sent again once the city has one.
         if (warehouseId is null) return (OrderResult.NoCityWarehouse, null);
         var anyWarehouse = await permissions.HasPermissionAsync(tenantId, actorId, PermissionKeys.OrdersAnyWarehouse, cancellationToken);
-        if (!await store.WarehouseAllowedForOrderAsync(tenantId, actorId.Value, warehouseId.Value, cityWarehouse, anyWarehouse, cancellationToken)) return (OrderResult.WarehouseNotAllowed, null);
+        if (!await store.WarehouseAllowedForOrderAsync(tenantId, actorId.Value, warehouseId.Value, cityWarehouse, anyWarehouse, customer.Id, cancellationToken)) return (OrderResult.WarehouseNotAllowed, null);
 
         // A visit is linked only when it is of this customer and of the caller (or a manager's scope), and it is not cancelled or failed.
         var visitIdToUse = request.VisitId;
@@ -391,7 +412,7 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
 
     public async Task<(OrderResult Result, OrderDto? Order)> GetAsync(TenantId tenantId, UserId actorId, Guid orderId, CancellationToken cancellationToken)
     {
-        var scope = await ScopeAsync(tenantId, actorId, PermissionKeys.OrdersRead, cancellationToken);
+        var scope = await OrdersReadScopeAsync(tenantId, actorId, cancellationToken);
         if (scope is null) return (OrderResult.Forbidden, null);
         var order = orderId == Guid.Empty ? null : await store.GetAsync(tenantId, orderId, scope, cancellationToken);
         if (order is null) return (OrderResult.NotFound, null);
@@ -402,7 +423,7 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
     public async Task<(OrderResult Result, IReadOnlyList<OrderDto> Items)> ListAsync(TenantId tenantId, UserId actorId, Guid? customerId, string? status, int? limit,
         DateTimeOffset? before, Guid? beforeId, CancellationToken cancellationToken)
     {
-        var scope = await ScopeAsync(tenantId, actorId, PermissionKeys.OrdersRead, cancellationToken);
+        var scope = await OrdersReadScopeAsync(tenantId, actorId, cancellationToken);
         if (scope is null) return (OrderResult.Forbidden, Array.Empty<OrderDto>());
         var take = limit ?? 50;
         if (take is < 1 or > 100 || (before is null) != (beforeId is null) || customerId == Guid.Empty || status is not (null or "placed" or "preparing" or "ready" or "handed_over" or "dispatched" or "cancelled"))
@@ -451,6 +472,45 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
         return (OrderResult.Success, await store.ListDriversAsync(tenantId, cancellationToken));
     }
 
+    // Plan step 5.104: shortages and returns at delivery for the warehouse officer (their warehouses) and for whoever reads orders (sales manager: their scope).
+    public async Task<(OrderResult Result, IReadOnlyList<OrderDto> Items)> ListDeliveryIssuesAsync(TenantId tenantId, UserId actorId, int? days, CancellationToken cancellationToken)
+    {
+        var take = days ?? 30;
+        if (take is < 1 or > 365) return (OrderResult.InvalidData, Array.Empty<OrderDto>());
+        var since = clock.GetUtcNow().AddDays(-take);
+        if (await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseWork, cancellationToken) is not null)
+            return (OrderResult.Success, await store.ListDeliveryIssuesAsync(tenantId, actorId, null, since, 100, cancellationToken));
+        var scope = await ScopeAsync(tenantId, actorId, PermissionKeys.OrdersRead, cancellationToken);
+        if (scope is null) return (OrderResult.Forbidden, Array.Empty<OrderDto>());
+        var items = await store.ListDeliveryIssuesAsync(tenantId, actorId, scope, since, 100, cancellationToken);
+        var hidden = await visibility.HiddenForAsync(tenantId, actorId, items.Select(o => o.CustomerId).Distinct().ToList(), cancellationToken);
+        return (OrderResult.Success, hidden.Count == 0 ? items : items.Select(o => hidden.Contains(o.CustomerId) ? Mask(o) : o).ToList());
+    }
+
+    // Plan step 5.105: the managers' export (orders.read, within their scope). Result Conflict = more than MaxRows rows (narrow the filters).
+    public async Task<(OrderResult Result, string? Csv)> ExportAsync(TenantId tenantId, UserId actorId, OrderExportFilter filter, CancellationToken cancellationToken)
+    {
+        var scope = await OrdersReadScopeAsync(tenantId, actorId, cancellationToken);
+        if (scope is null) return (OrderResult.Forbidden, null);
+        if (filter.Layout is not ("order" or "line") || (filter.Status is not null && !OrderExport.Statuses.Contains(filter.Status))
+            || (filter.From is not null && filter.To is not null && filter.From > filter.To)
+            || filter.WarehouseId == Guid.Empty || filter.CityId == Guid.Empty || filter.VisitorId == Guid.Empty || filter.DriverId == Guid.Empty
+            || filter.CustomerId == Guid.Empty || filter.ProductId == Guid.Empty || (filter.CustomerType is not null && string.IsNullOrWhiteSpace(filter.CustomerType)))
+            return (OrderResult.InvalidData, null);
+        var rows = await store.ExportAsync(tenantId, scope, filter with { CustomerType = filter.CustomerType?.Trim() }, OrderExport.MaxRows + 1, cancellationToken);
+        if (rows.Count > OrderExport.MaxRows) return (OrderResult.Conflict, null);
+        var hidden = await visibility.HiddenForAsync(tenantId, actorId, rows.Select(r => r.CustomerId).Distinct().ToList(), cancellationToken);
+        if (hidden.Count > 0) rows = rows.Select(r => hidden.Contains(r.CustomerId) ? r with { PricesHidden = true } : r).ToList();
+        return (OrderResult.Success, OrderExport.ToCsv(rows, filter.Layout == "line", ExportZone));
+    }
+
+    private static readonly TimeZoneInfo ExportZone = ResolveZone();
+    private static TimeZoneInfo ResolveZone()
+    {
+        try { return TimeZoneInfo.FindSystemTimeZoneById("Asia/Baghdad"); }
+        catch (TimeZoneNotFoundException) { return TimeZoneInfo.CreateCustomTimeZone("Asia/Baghdad", TimeSpan.FromHours(3), "Asia/Baghdad", "Asia/Baghdad"); }
+    }
+
     public async Task<(OrderResult Result, IReadOnlyList<OrderDto> Items)> ListForWarehouseAsync(TenantId tenantId, UserId actorId, string? status, int? limit,
         DateTimeOffset? before, Guid? beforeId, CancellationToken cancellationToken)
     {
@@ -466,6 +526,18 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
         if (await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseWork, cancellationToken) is null) return (OrderResult.Forbidden, null);
         var order = orderId == Guid.Empty ? null : await store.GetForWarehouseAsync(tenantId, actorId, orderId, cancellationToken);
         return order is null ? (OrderResult.NotFound, null) : (OrderResult.Success, order);
+    }
+
+    // Plan step 5.103: the sales manager, the accounts manager or the central warehouse officer checks the order and fixes the bonus of each line and the percentage discount (permission orders.finalize).
+    public async Task<OrderResult> FinalizeAsync(TenantId tenantId, UserId actorId, Guid orderId, FinalizeOrderRequest? request, CancellationToken cancellationToken)
+    {
+        if (tenantId.IsEmpty || actorId.IsEmpty || await ScopeAsync(tenantId, actorId, PermissionKeys.OrdersFinalize, cancellationToken) is null) return OrderResult.Forbidden;
+        var lines = request?.Lines;
+        if (orderId == Guid.Empty || request?.DiscountPercent is not { } percent || percent < 0 || percent > 100 || decimal.Round(percent, 2) != percent ||
+            lines is null || lines.Count is 0 or > MaxLines || lines.Any(l => l.LineNo is null or < 1 || l.Bonus is null or < 0 or > MaxQuantity || decimal.Round(l.Bonus.Value, 3) != l.Bonus) ||
+            lines.Select(l => l.LineNo).Distinct().Count() != lines.Count)
+            return OrderResult.InvalidData;
+        return await store.FinalizeAsync(tenantId, actorId, orderId, percent, lines, cancellationToken);
     }
 
     public async Task<OrderResult> StartPreparingAsync(TenantId tenantId, UserId actorId, Guid orderId, CancellationToken cancellationToken)
@@ -562,6 +634,14 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
         return location;
     }
 
+    // Reading orders: the central warehouse officer (warehouse.central) sees the orders of everybody, whatever the data scope of the role (owner, 2026-12-01).
+    private async Task<AccessScope?> OrdersReadScopeAsync(TenantId tenantId, UserId actorId, CancellationToken cancellationToken)
+    {
+        var scope = await ScopeAsync(tenantId, actorId, PermissionKeys.OrdersRead, cancellationToken);
+        if (scope is null || scope.Scope == DataScope.Tenant) return scope;
+        return await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseCentral, cancellationToken) is null ? scope : scope with { Scope = DataScope.Tenant, RegionId = null };
+    }
+
     private Task<AccessScope?> ScopeAsync(TenantId tenantId, UserId actorId, string permission, CancellationToken cancellationToken) =>
         tenantId.IsEmpty || actorId.IsEmpty ? Task.FromResult<AccessScope?>(null) : permissions.GetAccessScopeAsync(tenantId, actorId, permission, cancellationToken);
 
@@ -579,5 +659,50 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
         if (request.CityId == Guid.Empty || address?.Length > 300 || phone?.Length > 40) return false;
         clean = request with { Name = name, Status = status, Kind = kind, Address = address, Phone = phone };
         return true;
+    }
+}
+
+// Plan step 5.105: export of orders for managers. Layout "order" = one row per order, "line" = one row per product line.
+public sealed record OrderExportFilter(DateOnly? From, DateOnly? To, string? Status, Guid? WarehouseId, Guid? CityId, Guid? VisitorId, Guid? DriverId,
+    Guid? CustomerId, string? CustomerType, Guid? ProductId, string Layout);
+
+public sealed record OrderExportRow(string Number, DateTimeOffset CreatedAt, string Status, Guid CustomerId, string CustomerCode, string CustomerName, string CustomerType,
+    string? City, string Warehouse, string? Visitor, string? Driver, string Currency, decimal GrossTotal, decimal DiscountPercent, decimal Total, string? Note,
+    string? ProductCode = null, string? ProductName = null, string? Unit = null, decimal? Quantity = null, decimal? Bonus = null, decimal? UnitPrice = null, decimal? LineTotal = null,
+    decimal? Prepared = null, decimal? Delivered = null, string? ShortageReason = null, string? DeliveryReason = null, bool PricesHidden = false);
+
+public static class OrderExport
+{
+    public const int MaxRows = 20000;
+    public static readonly string[] Statuses = ["placed", "preparing", "ready", "handed_over", "picked_up", "on_the_way", "delivered", "delivery_failed", "cancelled"];
+
+    private static string Cell(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return "";
+        // A cell starting with = + - @ would run as a formula in Excel.
+        var text = value[0] is '=' or '+' or '-' or '@' or '\t' or '\r' ? "'" + value : value;
+        return text.IndexOfAny([',', '"', '\n', '\r']) >= 0 ? "\"" + text.Replace("\"", "\"\"") + "\"" : text;
+    }
+
+    private static string Num(decimal? value) => value?.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture) ?? "";
+
+    public static string ToCsv(IReadOnlyList<OrderExportRow> rows, bool lines, TimeZoneInfo zone)
+    {
+        var builder = new System.Text.StringBuilder();
+        builder.Append("number,date,status,customer_code,customer,customer_type,city,warehouse,visitor,driver,currency,gross_total,discount_percent,total,note");
+        if (lines) builder.Append(",product_code,product,unit,quantity,bonus,unit_price,line_total,prepared,delivered,shortage_reason,delivery_reason");
+        builder.Append('\n');
+        foreach (var r in rows)
+        {
+            var hidden = r.PricesHidden;
+            builder.Append(string.Join(',', Cell(r.Number), TimeZoneInfo.ConvertTime(r.CreatedAt, zone).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture),
+                r.Status, Cell(r.CustomerCode), Cell(r.CustomerName), Cell(r.CustomerType), Cell(r.City), Cell(r.Warehouse), Cell(r.Visitor), Cell(r.Driver), r.Currency,
+                hidden ? "" : Num(r.GrossTotal), Num(r.DiscountPercent), hidden ? "" : Num(r.Total), Cell(r.Note)));
+            if (lines)
+                builder.Append(',').Append(string.Join(',', Cell(r.ProductCode), Cell(r.ProductName), Cell(r.Unit), Num(r.Quantity), Num(r.Bonus),
+                    hidden ? "" : Num(r.UnitPrice), hidden ? "" : Num(r.LineTotal), Num(r.Prepared), Num(r.Delivered), Cell(r.ShortageReason), Cell(r.DeliveryReason)));
+            builder.Append('\n');
+        }
+        return builder.ToString();
     }
 }

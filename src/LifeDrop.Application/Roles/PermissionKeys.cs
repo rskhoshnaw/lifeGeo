@@ -45,12 +45,16 @@ public static class PermissionKeys
     // Orders and warehouses (plan step 2.2).
     public const string OrdersCreate = "orders.create";
     public const string OrdersRead = "orders.read";
+    // Plan step 5.103: checks an order before it is prepared and finalizes it: bonus (free units) per line and a percentage discount on the whole order (sales manager, accounts manager, central warehouse officer).
+    public const string OrdersFinalize = "orders.finalize";
     public const string OrdersCancel = "orders.cancel";
     // Plan step 5.67: may send an order to another company warehouse than the one of the customer's city.
     public const string OrdersAnyWarehouse = "orders.anywarehouse";
     public const string WarehousesManage = "warehouses.manage";
     // Plan step 2.3: prepare orders and hand them to a driver, in the warehouses the user works in.
     public const string WarehouseWork = "warehouse.work";
+    // Plan step 5.102: the central warehouse officer works in EVERY company warehouse (sees the orders and the stock of all of them, prepares and hands over), not only in the ones he is staff of.
+    public const string WarehouseCentral = "warehouse.central";
     // Plan step 2.4: a driver picks up, delivers or fails the orders assigned to them.
     public const string DeliveryWork = "delivery.work";
     // Plan step 5.6: the officer of the wholesalers sees the orders of the wholesalers they work with and marks them dispatched.
