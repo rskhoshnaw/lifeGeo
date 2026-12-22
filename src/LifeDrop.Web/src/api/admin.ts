@@ -1870,6 +1870,8 @@ export class AdminApi {
   // Platform (step 3.1): only users of the platform company with platform.tenants.manage / access.
   platformTenants = () => this.get<Tenant[]>('/platform/tenants')
   createTenant = (tenant: { code: string; name: string; managerEmail: string; managerPassword: string }) => this.post('/platform/tenants', tenant)
+  companyWording = () => this.get<{ texts: Record<string, Partial<Record<'ckb' | 'ar' | 'en' | 'tr' | 'fa', string>>> }>('/company/wording')
+  setCompanyWording = (key: string, texts: Partial<Record<'ckb' | 'ar' | 'en' | 'tr' | 'fa', string>>) => this.send('PUT', `/company/wording/${encodeURIComponent(key)}`, { texts })
   updateTenantProfile = (id: string, profile: TenantProfileInput) => this.send('PUT', `/platform/tenants/${id}/profile`, profile)
   updateTenant = (id: string, change: { name?: string; isActive?: boolean; reason: string }) => this.send('PUT', `/platform/tenants/${id}`, change)
   tenantAudit = (id: string, reason: string, action: string) =>

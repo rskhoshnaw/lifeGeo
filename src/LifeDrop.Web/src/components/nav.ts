@@ -1,6 +1,6 @@
 import {
   ArrowLeftRight, Banknote, Boxes, Building2, CalendarCheck, ChartColumn, ClipboardList, FlaskConical, House, Layers, ListChecks, Megaphone, Map, MapPinned, MessageSquareText, Package, Route, ScrollText, Undo2, WifiOff,
-  ShoppingCart, Smartphone, Store, Target, TriangleAlert, Truck, Tv, User, Users, Warehouse, type LucideIcon,
+  ShoppingCart, Smartphone, SpellCheck, Store, Target, TriangleAlert, Truck, Tv, User, Users, Warehouse, type LucideIcon,
 } from 'lucide-react'
 import type { TextKey } from '../i18n.ts'
 
@@ -43,6 +43,7 @@ export const placement: Record<string, { group: NavGroup; icon: LucideIcon }> = 
   devices: { group: 'organisation', icon: Smartphone },
   regions: { group: 'organisation', icon: Layers },
   forms: { group: 'organisation', icon: ClipboardList },
+  wording: { group: 'organisation', icon: SpellCheck },
   platform: { group: 'organisation', icon: Building2 },
 }
 export const groups: { id: NavGroup; label: TextKey }[] = [
