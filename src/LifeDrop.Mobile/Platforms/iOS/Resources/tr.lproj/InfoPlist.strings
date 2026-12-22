@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "GeoTrack, oturum açarken şirket QR kodunuzu taramak ve geri bildiriminize veya müşteri iadesine ekleyeceğiniz fotoğrafı çekmek için kamerayı kullanır.";
+"NSPhotoLibraryUsageDescription" = "GeoTrack, geri bildiriminize veya müşteri iadesine eklemek için kitaplığınızdan bir fotoğraf seçmenize olanak tanır.";
+"NSLocationWhenInUseUsageDescription" = "GeoTrack, müşteride giriş yapmak ve ziyaretinizi kaydetmek için konumunuzu kullanır.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "GeoTrack, uygulama kapalıyken veya ekran kapalıyken de vardiyanız boyunca konumunuzu kaydeder; böylece yöneticiniz nerede olduğunuzu görür. Vardiyayı bitirdiğinizde durur.";

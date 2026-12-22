@@ -5,12 +5,12 @@ using System.Text.RegularExpressions;
 namespace LifeDrop.Mobile.Localization;
 
 // App texts (plan step 1.21, PRD §13) from i18n/strings.json, the file the web panel uses too. Sorani Kurdish is the
-// default; Kurdish, Arabic and Persian are right-to-left. The app sets Language at start-up from the saved choice.
+// default; Kurdish, Arabic and Persian are right-to-left, English and Turkish left-to-right. The app sets Language at start-up from the saved choice.
 public static partial class Texts
 {
     public const string DefaultLanguage = "ckb";
     public static readonly IReadOnlyList<(string Code, string Name)> Languages =
-        [("ckb", "کوردی"), ("ar", "العربية"), ("fa", "فارسی"), ("en", "English")];
+        [("ckb", "کوردی"), ("ar", "العربية"), ("en", "English"), ("tr", "Türkçe"), ("fa", "فارسی")];
 
     private static readonly Dictionary<string, Dictionary<string, string>> All = Load();
     private static string _language = DefaultLanguage;
@@ -48,14 +48,14 @@ public static partial class Texts
         }
     }
 
-    public static bool IsRightToLeft => Language != "en";
+    public static bool IsRightToLeft => Language is not ("en" or "tr");
 
     // Dates such as the plan header; falls back to Arabic (Iraq) where the phone has no Kurdish calendar data.
     public static CultureInfo Culture
     {
         get
         {
-            var name = Language switch { "ckb" => "ckb-IQ", "ar" => "ar-IQ", "fa" => "fa-IR", _ => "en-GB" };
+            var name = Language switch { "ckb" => "ckb-IQ", "ar" => "ar-IQ", "fa" => "fa-IR", "tr" => "tr-TR", _ => "en-GB" };
             try { return CultureInfo.GetCultureInfo(name); }
             catch (CultureNotFoundException) { return CultureInfo.GetCultureInfo("ar-IQ"); }
         }

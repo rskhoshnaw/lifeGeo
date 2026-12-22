@@ -16,10 +16,10 @@ public class IosPrivacyFilesTests
         ["NSCameraUsageDescription", "NSPhotoLibraryUsageDescription", "NSLocationWhenInUseUsageDescription", "NSLocationAlwaysAndWhenInUseUsageDescription"];
 
     [Fact]
-    public void EveryPermissionTextExistsInAllFourLanguages()
+    public void EveryPermissionTextExistsInEveryLanguage()
     {
         var resources = Path.Combine(Root(), "src/LifeDrop.Mobile/Platforms/iOS/Resources");
-        foreach (var lang in new[] { "en", "fa", "ar", "ckb" })
+        foreach (var lang in new[] { "en", "fa", "ar", "ckb", "tr" })
         {
             var text = File.ReadAllText(Path.Combine(resources, lang + ".lproj", "InfoPlist.strings"));
             foreach (var key in Keys) Assert.Contains($"\"{key}\" = \"", text);

@@ -21,7 +21,7 @@ public static class CompanyModules
 {
     public static readonly IReadOnlyList<string> All = ["catalog", "orders", "payments", "samples", "followups", "warehouse"];
     public static readonly IReadOnlyList<string> Industries = ["pharma", "food"];
-    public static readonly IReadOnlyList<string> Languages = ["ckb", "ar", "fa", "en"];
+    public static readonly IReadOnlyList<string> Languages = ["ckb", "ar", "en", "tr", "fa"];
     public const int MaxOverrides = 200;
     public const int MaxTextLength = 300;
 }
