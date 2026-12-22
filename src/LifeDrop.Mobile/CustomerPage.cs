@@ -244,11 +244,10 @@ public sealed class CustomerPage : ContentPage
             {
                 queue.Enqueue(WorkKind.Visited, $"{Texts.Get("app.visited.button")}: {_titleLabel.Text}",
                     new VisitedPayload(_customerId, key, fix, capturedMs, bootId, text));
-                Show(Texts.Get("app.offline.saved"));
+                Show(Texts.Get("app.offline.saved"), VisitActionResult.Success);
                 return;
             }
             Show(result == VisitActionResult.Success ? Texts.Get("app.visited.saved") : VisitLifecycle.Describe(result), result);
-            if (result == VisitActionResult.SessionExpired) AppLanguage.ShowRoot(new MainPage());
         }
         finally
         {
