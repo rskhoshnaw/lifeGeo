@@ -3387,8 +3387,8 @@ public class CustomerApiIntegrationTests
         // Browsing the tree: roots with kind=city, then the children of a place; counts only active places
         api.As(t1, rep);
         var cities = await api.Places("?kind=city");
-        Assert.Equal(new[] { ("Duhok", 0), ("Erbil", 3) }, cities.Select(c => (c.Name, c.ChildCount)).ToArray());
-        var erbilCity = cities[1];
+        Assert.Equal(new[] { ("Erbil", 3), ("Duhok", 0) }, cities.Select(c => (c.Name, c.ChildCount)).ToArray());
+        var erbilCity = cities[0];
         Assert.Equal(("هەولێر", "أربيل", "Erbil", (Guid?)null), (erbilCity.NameCkb, erbilCity.NameAr, erbilCity.NameEn, erbilCity.ParentId));
         var neighbourhoods = await api.Places($"?parentId={erbilCity.Id}");
         Assert.Equal(new[] { ("Ankawa", 2), ("Bakhtiari", 0), ("Shorsh", 1) }, neighbourhoods.Select(n => (n.Name, n.ChildCount)).ToArray());
@@ -3402,11 +3402,11 @@ public class CustomerApiIntegrationTests
         Assert.Equal(new[] { "Gulan Street" }, (await api.Places("?q=GUL")).Select(p => p.Name).ToArray());
         Assert.Empty(await api.Places("?q=%25"));
         Assert.Equal(new[] { "Main Street", "Gulan Street" }.OrderBy(n => n, StringComparer.Ordinal), (await api.Places("?kind=street")).Select(p => p.Name));
-        Assert.Empty(await api.Places($"?parentId={cities[0].Id}&includeInactive=true"));   // a field user does not get inactive places
+        Assert.Empty(await api.Places($"?parentId={cities[1].Id}&includeInactive=true"));   // a field user does not get inactive places
         await AssertProblemAsync(await client.GetAsync("/places?kind=lane"), HttpStatusCode.BadRequest, "INVALID_DATA");
         await AssertProblemAsync(await client.GetAsync("/places?limit=0"), HttpStatusCode.BadRequest, "INVALID_DATA");
         api.As(t1, manager);
-        var oldQuarter = (await api.Places($"?parentId={cities[0].Id}&includeInactive=true")).Single();
+        var oldQuarter = (await api.Places($"?parentId={cities[1].Id}&includeInactive=true")).Single();
         Assert.Equal(("Old Quarter", "inactive"), (oldQuarter.Name, oldQuarter.Status));
 
         // Any employee adds a neighbourhood, street or alley; it is part of the reference at once, no approval
@@ -3733,7 +3733,7 @@ public class CustomerApiIntegrationTests
         // Pick: the cities, then the neighbourhoods below one; suggestions follow the typed text
         var picker = new LifeDrop.Mobile.Visits.PlacePicker(api);
         await picker.LoadAsync(null);
-        Assert.Equal(new[] { "Duhok", "Erbil" }, picker.Levels[0].Items.Select(p => p.Name).ToArray());
+        Assert.Equal(new[] { "Erbil", "Duhok" }, picker.Levels[0].Items.Select(p => p.Name).ToArray());
         await picker.SelectAsync(0, picker.Levels[0].Items.Single(p => p.Name == "Erbil").Id);
         Assert.Equal(new[] { "Ankawa" }, picker.Suggest(1, "عەنکا", "ckb").Select(p => p.Name).ToArray());
 
@@ -6735,6 +6735,13 @@ public class CustomerApiIntegrationTests
         await AssertProblemAsync(await client.PostAsJsonAsync("/places", new { ParentId = (Guid?)null, Kind = "city", Name = "Elsewhere", ProvinceId = otherProvince }), HttpStatusCode.NotFound, "NOT_FOUND");
         await AssertProblemAsync(await client.PostAsJsonAsync("/places", new { ParentId = (Guid?)null, Kind = "city", Name = "Nowhere", ProvinceId = Guid.NewGuid() }), HttpStatusCode.NotFound, "NOT_FOUND");
         Assert.Equal(3, (await client.GetFromJsonAsync<List<LifeDrop.Application.Places.PlaceDto>>("/places?kind=city"))!.Count);
+        // Plan step 5.116: the province capitals lead the lists of cities and provinces, however their name was typed; the others stay in name order
+        foreach (var name in new[] { "Kirkuk", "دهۆك", "Sulaimani", "أربيل" })
+            Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/places", new { ParentId = (Guid?)null, Kind = "city", Name = name })).StatusCode);
+        Assert.Equal(new[] { "أربيل", "Sulaimani", "دهۆك", "Kirkuk", "Existing city", "Koya", "Without province" },
+            (await client.GetFromJsonAsync<List<LifeDrop.Application.Places.PlaceDto>>("/places?kind=city"))!.Select(c => c.Name).ToArray());
+        Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/provinces", new { Name = "Erbil" })).StatusCode);
+        Assert.Equal(new[] { "Erbil", "Kurdistan" }, (await client.GetFromJsonAsync<List<LifeDrop.Application.Places.ProvinceDto>>("/provinces"))!.Select(p => p.Name).ToArray());
     }
 
     // Plan step 5.82: the places file has a province column: a NEW city gets its province (created when missing, found again whatever the case and spaces), an existing city is never overwritten, and the export carries it.

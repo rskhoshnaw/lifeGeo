@@ -32,7 +32,7 @@ public sealed class PostgresPlaceStore(NpgsqlDataSource dataSource) : IPlaceStor
                    OR NOT EXISTS (SELECT 1 FROM user_cities uc JOIN places own ON own.tenant_id = uc.tenant_id AND own.id = uc.city_id WHERE uc.user_id = @viewer AND own.province_id IS NOT NULL)
                    OR p.id IN (SELECT uc.city_id FROM user_cities uc WHERE uc.user_id = @viewer)
                    OR p.province_id IN (SELECT own.province_id FROM user_cities uc JOIN places own ON own.tenant_id = uc.tenant_id AND own.id = uc.city_id WHERE uc.user_id = @viewer AND own.province_id IS NOT NULL))
-            ORDER BY p.name COLLATE "C", p.id
+            ORDER BY CASE WHEN p.kind = 'city' THEN {CapitalOrder.Rank("p")} ELSE 5 END, p.name COLLATE "C", p.id
             LIMIT @limit
             """, connection, transaction);
         command.Parameters.Add(new NpgsqlParameter("parent", NpgsqlDbType.Uuid) { Value = (object?)parentId ?? DBNull.Value });
@@ -423,10 +423,10 @@ public sealed class PostgresPlaceStore(NpgsqlDataSource dataSource) : IPlaceStor
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await BeginTenantTransactionAsync(connection, tenantId, cancellationToken);
-        await using var command = new NpgsqlCommand("""
+        await using var command = new NpgsqlCommand($"""
             SELECT pv.id, pv.name, pv.name_ckb, pv.name_ar, pv.name_en,
                    (SELECT count(*)::int FROM places c WHERE c.tenant_id = pv.tenant_id AND c.province_id = pv.id AND c.merged_into IS NULL)
-            FROM provinces pv ORDER BY pv.name COLLATE "C", pv.id
+            FROM provinces pv ORDER BY {CapitalOrder.Rank("pv")}, pv.name COLLATE "C", pv.id
             """, connection, transaction);
         var items = new List<ProvinceDto>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
