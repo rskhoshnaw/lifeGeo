@@ -768,6 +768,101 @@ public class CustomerApiIntegrationTests
         }
     }
 
+    // Plan step 5.117: the "visited" button makes a completed visit only from inside the geofence.
+    [SkippableFact]
+    public async Task Visited_OneButtonCompletesTheVisitOnlyNearTheCustomerAndNeverTwice()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        await using var schemaBlock = await SetupIsolatedSchemaAsync(url);
+        var now = new DateTimeOffset(2026, 10, 5, 9, 0, 0, TimeSpan.Zero);
+        await using var factory = new WebApplicationFactory<LifeDrop.API.Program>()
+            .WithWebHostBuilder(webBuilder =>
+            {
+                webBuilder.UseSetting("ConnectionStrings:LifeDrop", schemaBlock.ConnectionString);
+                TestHostSettings.UseTestJwt(webBuilder);
+                webBuilder.ConfigureTestServices(services =>
+                {
+                    var descriptor = System.Linq.Enumerable.SingleOrDefault(services, d => d.ServiceType == typeof(LifeDrop.Application.Auth.ISessionStore));
+                    if (descriptor != null) services.Remove(descriptor);
+                    services.AddScoped<LifeDrop.Application.Auth.ISessionStore, FakeSessionStore>();
+                    services.AddSingleton<TimeProvider>(new FixedClock(now));
+                });
+            });
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+
+        Guid t1 = Guid.NewGuid(), rep = Guid.NewGuid(), device = Guid.NewGuid();
+        Guid planned = Guid.NewGuid(), free = Guid.NewGuid(), busy = Guid.NewGuid(), vPlanned = Guid.NewGuid();
+        await using var conn = new NpgsqlConnection(schemaBlock.ConnectionString);
+        await conn.OpenAsync();
+        await using (var cmd = new NpgsqlCommand(@"
+            INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+            SELECT seed_default_roles(@t1);
+            INSERT INTO users (id, tenant_id) VALUES (@r, @t1);
+            INSERT INTO user_roles (tenant_id, user_id, role_id) SELECT @t1, @r, id FROM roles WHERE tenant_id = @t1 AND name = 'SalesRep';
+            INSERT INTO devices (id, tenant_id, user_id, device_label, platform, install_id, app_version, secret_hash, status)
+            VALUES (@d, @t1, @r, 'Phone', 'android', 'install-1', '1.0', '\x00', 'approved');
+            SELECT set_config('app.current_tenant', @t1::text, false);
+            INSERT INTO customers (id, tenant_id, type, code, name, geom, status)
+                SELECT id, @t1, 'Pharmacy', code, code, ST_SetSRID(ST_MakePoint(44.0092, 36.1911), 4326)::geography, 'located'
+                FROM (VALUES (@cp, 'C-P'), (@cf, 'C-F'), (@cb, 'C-B')) AS c(id, code);
+            UPDATE customers SET owner_user_id = @r;
+            INSERT INTO visits (id, tenant_id, user_id, customer_id, status, schedule_date) VALUES
+                (@vp, @t1, @r, @cp, 'Planned', '2026-10-05'), (gen_random_uuid(), @t1, @r, @cb, 'Arrived', '2026-10-05');", conn))
+        {
+            foreach (var (name, value) in new[] { ("t1", t1), ("r", rep), ("d", device), ("cp", planned), ("cf", free), ("cb", busy), ("vp", vPlanned) })
+                cmd.Parameters.AddWithValue(name, value);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        async Task<T> ScalarAsync<T>(string sql, Guid id)
+        {
+            await using var cmd = new NpgsqlCommand($"SELECT set_config('app.current_tenant', '{t1}', false); {sql}", conn);
+            cmd.Parameters.AddWithValue("id", id);
+            await using var reader = await cmd.ExecuteReaderAsync();
+            await reader.NextResultAsync();
+            await reader.ReadAsync();
+            return reader.GetFieldValue<T>(0);
+        }
+
+        var token = GenerateToken(t1, rep, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!, deviceId: device);
+        async Task<HttpResponseMessage> VisitedAsync(Guid customer, double lat = 36.19115, string? key = null, string? note = null, string? outcome = null)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"/customers/{customer}/visited")
+            {
+                Content = JsonContent.Create(new { Latitude = lat, Longitude = 44.00925, AccuracyMeters = 8.0, CapturedAt = now.AddSeconds(-10), Note = note, Outcome = outcome })
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            if (key is not null) request.Headers.Add("Idempotency-Key", key);
+            return await client.SendAsync(request);
+        }
+        async Task<Guid> IdOfAsync(HttpResponseMessage response)
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return (await response.Content.ReadFromJsonAsync<LifeDrop.Application.Visits.QuickVisitResponse>())!.VisitId;
+        }
+
+        // about 155 m away: refused, nothing is stored
+        await AssertProblemAsync(await VisitedAsync(free, lat: 36.1925), HttpStatusCode.UnprocessableEntity, "OUTSIDE_GEOFENCE");
+        Assert.Equal(0L, await ScalarAsync<long>("SELECT count(*) FROM visits WHERE customer_id = @id", free));
+
+        // near a customer that was planned today: that visit is completed, no second one, no report without a note
+        Assert.Equal(vPlanned, await IdOfAsync(await VisitedAsync(planned, key: "k-1")));
+        Assert.Equal("Completed", await ScalarAsync<string>("SELECT status FROM visits WHERE id = @id", vPlanned));
+        Assert.Equal(0L, await ScalarAsync<long>("SELECT count(*) FROM visit_reports WHERE visit_id = @id", vPlanned));
+
+        // not planned: a completed unplanned visit with the note; a retry and a second tap are the same visit
+        var made = await IdOfAsync(await VisitedAsync(free, key: "k-2", note: "Asked for a price list", outcome: "follow_up_needed"));
+        Assert.Equal(made, await IdOfAsync(await VisitedAsync(free, lat: 36.1925, key: "k-2")));
+        Assert.Equal(made, await IdOfAsync(await VisitedAsync(free, key: "k-3")));
+        Assert.Equal(1L, await ScalarAsync<long>("SELECT count(*) FROM visits WHERE customer_id = @id AND is_unplanned AND status = 'Completed'", free));
+        Assert.Equal("follow_up_needed: Asked for a price list", await ScalarAsync<string>("SELECT outcome || ': ' || note FROM visit_reports WHERE visit_id = @id", made));
+
+        await AssertProblemAsync(await VisitedAsync(free, note: "ab"), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await VisitedAsync(free, note: "ordered", outcome: "order_placed"), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await VisitedAsync(busy), HttpStatusCode.Conflict, "INVALID_STATE");
+    }
+
     // Server-side check-in (plan step 1.7). Replaces the earlier status-only /start test.
     [SkippableFact]
     public async Task CheckIn_RequiresDeviceFreshGpsInsideGeofenceAndRecordsEveryAttempt()

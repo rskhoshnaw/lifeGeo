@@ -118,6 +118,32 @@ public static class VisitEndpoints
             .WithName("CancelVisit").WithTags("Visits").Produces(204)
             .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(429).ProducesProblem(503);
 
+        // The "visited" button (plan step 5.117): a completed visit in one step, only from inside the customer's geofence.
+        app.MapPost("/customers/{customerId:guid}/visited", async (Guid customerId, QuickVisitRequest request, HttpContext context,
+            RecordQuickVisit quickVisit, DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole)
+                return ApiErrors.Problem(StatusCodes.Status503ServiceUnavailable, ApiErrors.ServiceUnavailable);
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var (result, rejection, response) = await quickVisit.ExecuteAsync(tenantId, actorId, ReadDeviceId(context), customerId, request,
+                context.Request.Headers["Idempotency-Key"].FirstOrDefault(), cancellationToken);
+            return result switch
+            {
+                QuickVisitResult.Recorded => Results.Ok(response),
+                QuickVisitResult.DeviceRequired => ToResult(LocationCheckResult.DeviceRequired, null),
+                QuickVisitResult.InvalidData => ApiErrors.Problem(StatusCodes.Status400BadRequest, ApiErrors.InvalidData),
+                QuickVisitResult.CustomerNotFound => ApiErrors.Problem(StatusCodes.Status404NotFound, ApiErrors.CustomerNotFound),
+                QuickVisitResult.CustomerNotApproved => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.CustomerNotApproved),
+                QuickVisitResult.CustomerLocationMissing => ToResult(LocationCheckResult.CustomerLocationMissing, null),
+                QuickVisitResult.VisitInProgress => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.InvalidState),
+                QuickVisitResult.Rejected => ToResult(LocationCheckResult.Rejected, rejection),
+                _ => Results.Forbid()
+            };
+        }).RequireAuthorization()
+            .WithName("MarkCustomerVisited").WithTags("Visits").Produces<QuickVisitResponse>(200)
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409)
+            .ProducesProblem(422).ProducesProblem(429).ProducesProblem(503);
+
         // Server-side check-in (plan step 1.7): replaces the earlier status-only /start.
         app.MapPost("/visits/{visitId:guid}/start", async (Guid visitId, CheckInRequest request, HttpContext context,
             VisitCheckpoint checkpoint, DatabaseSecurityState securityState, CancellationToken cancellationToken) =>

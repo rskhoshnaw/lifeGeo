@@ -143,6 +143,7 @@ Migration 0010 adds `visit_type` (`pharmacy` | `doctor` | `wholesaler` | `other`
 | Route | Permission | Behaviour |
 | --- | --- | --- |
 | `POST /visits` | `visits.write` + scope | Optional `visitType`, `priority`, `plannedTime`; unknown values → 400 `INVALID_DATA` |
+| `POST /customers/{customerId}/visited` | `visits.create_unplanned` + scope; approved device | The "visited" button (5.117): same position rules as check-in (422 outside the geofence, offline ≤ 24 h with review); `note`/`outcome` optional (`order_placed` refused). Completes the caller's planned visit of that day, else adds a completed unplanned one; `Idempotency-Key` and a 10-minute repeat answer the same visit; 409 `INVALID_STATE` while a normal visit is in progress |
 | `POST /visits/unplanned` | `visits.create_unplanned` + scope | For the caller only, dated today in Asia/Baghdad; `reason` 1–500 chars required; customer must be in the caller's scope (404 `CUSTOMER_NOT_FOUND`) |
 | `GET /visits` | authenticated | Caller's own visits only. `scheduleDate` optional; default is today in Asia/Baghdad (step 1.3). Ordered by `plannedTime` (unscheduled last), then priority high → low, then creation. Empty day → 200 `[]`; malformed date → 400 `BAD_REQUEST` |
 
