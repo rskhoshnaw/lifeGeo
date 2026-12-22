@@ -24,6 +24,7 @@ public static class IosTrackingService
 
     public static void Start()
     {
+        if (LifeDrop.Mobile.Auth.CompanyAccess.IsSuspended) return;
         MainThread.BeginInvokeOnMainThread(() =>
         {
             lock (Gate)
@@ -46,9 +47,16 @@ public static class IosTrackingService
                 // With "Always" permission iOS starts the app again after it was closed (by the system or by swiping it away) when the phone moves a few hundred metres; the app
                 // then continues the shift (AppDelegate -> ResumeAfterRelaunchAsync). Without the permission this does nothing (plan step 5.15).
                 if (CLLocationManager.SignificantLocationChangeMonitoringAvailable) _manager.StartMonitoringSignificantLocationChanges();
-                _uploadTimer ??= new Timer(_ => _ = TrackingHost.SyncQuietlyAsync(), null, UploadEvery, UploadEvery);
+                _uploadTimer ??= new Timer(_ => _ = SyncAsync(), null, UploadEvery, UploadEvery);
             }
         });
+    }
+
+    // An upload that learns the company is stopped also ends the recording (plan step 5.122).
+    private static async Task SyncAsync()
+    {
+        await TrackingHost.SyncQuietlyAsync();
+        if (LifeDrop.Mobile.Auth.CompanyAccess.IsSuspended) Stop();
     }
 
     // The system started the app again because the phone moved (see Start): continue the open shift without waiting for the user to open the app.

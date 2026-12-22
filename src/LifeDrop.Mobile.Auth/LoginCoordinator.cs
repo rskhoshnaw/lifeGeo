@@ -123,6 +123,7 @@ public class LoginCoordinator : ILoginCoordinator
             return new AuthResult<StoredSession>(AuthStatus.LocalStateError, ErrorCode: "save_failed");
         }
 
+        CompanyAccess.ReportOpen();
         return new AuthResult<StoredSession>(AuthStatus.Success, session);
     }
 }

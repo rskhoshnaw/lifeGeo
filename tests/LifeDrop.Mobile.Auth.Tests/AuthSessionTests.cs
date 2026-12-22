@@ -113,6 +113,12 @@ public class AuthSessionTests
             var result = await new AuthSession(store, api, time).GetAccessTokenAsync();
             Assert.Equal((AuthStatus.NetworkOrServerError, CompanyAccess.SuspendedCode, 1), (result.Status, result.ErrorCode, told));
             Assert.Equal((0, "old_refresh"), (store.ClearCallCount, store.Session!.Tokens.RefreshToken));
+            Assert.True(CompanyAccess.IsSuspended);   // no position is recorded from now on (step 5.122)
+
+            api.RefreshAsyncHandler = (req, ct) => Task.FromResult(AuthResult<AuthTokens>.Ok(
+                new AuthTokens("new_access", "new_refresh", "Bearer", time.CurrentTime.UtcDateTime.AddMinutes(15), time.CurrentTime.UtcDateTime.AddDays(7))));
+            Assert.True((await new AuthSession(store, api, time).GetAccessTokenAsync()).IsSuccess);
+            Assert.False(CompanyAccess.IsSuspended);
         }
         finally
         {

@@ -26,6 +26,21 @@ public class ShiftTrackerTests
         public override DateTimeOffset GetUtcNow() => Now;
     }
 
+    // Plan step 5.122: no position is taken while access of the company is stopped; what was queued before stays.
+    [Fact]
+    public async Task NoPositionIsTakenWhileTheCompanyIsStopped()
+    {
+        var stopped = false;
+        var tracker = new ShiftTracker(new FakeShiftApi(), TimeProvider.System) { Stopped = () => stopped };
+        await tracker.StartAsync();
+        AddFixes(tracker, 2);
+        stopped = true;
+        Assert.False(tracker.AddFix(36.19, 44.01, 10, T0.AddMinutes(5), false));
+        Assert.Equal((2, ShiftState.On), (tracker.QueuedPoints, tracker.State));
+        stopped = false;
+        Assert.True(tracker.AddFix(36.19, 44.01, 10, T0.AddMinutes(6), false));
+    }
+
     [Fact]
     public async Task NoReportWithoutAHealthProvider()
     {

@@ -170,6 +170,8 @@ public partial class HomePage : ContentPage
             {
             }
         }
+        else if (tracker is { State: ShiftState.On })
+            StartTrackingService();   // recording was stopped while the company was suspended (plan step 5.122); it goes on with the open shift
         RenderShift();
         await AppendGateWarningAsync();
         if (tracker is not null) await PushHost.EnsureAsync();   // push token (needs Firebase; does nothing without it)
