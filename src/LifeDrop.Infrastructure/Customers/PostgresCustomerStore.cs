@@ -385,6 +385,7 @@ public sealed class PostgresCustomerStore(NpgsqlDataSource dataSource) : ICustom
                 "SELECT 1 FROM places WHERE id = @id AND status = 'active' AND merged_into IS NULL", placeId, cancellationToken))
             return CustomerProfileResult.InvalidData;
 
+        var before = await RowTextAsync(connection, transaction, id, cancellationToken);
         await using (var update = new NpgsqlCommand("""
             UPDATE customers SET phone = @phone, address = @address, place_id = @place
             WHERE id = @id
@@ -405,7 +406,8 @@ public sealed class PostgresCustomerStore(NpgsqlDataSource dataSource) : ICustom
         audit.Parameters.AddWithValue("actor", actorId.Value);
         audit.Parameters.AddWithValue("entity", id.Value.ToString());
         await audit.ExecuteNonQueryAsync(cancellationToken);
-        await NotifyAsync(connection, transaction, tenantId, actorId, id, "customer.profile_changed", cancellationToken);
+        if (await RowTextAsync(connection, transaction, id, cancellationToken) != before)
+            await NotifyAsync(connection, transaction, tenantId, actorId, id, "customer.profile_changed", cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return CustomerProfileResult.Success;
     }
@@ -436,6 +438,8 @@ public sealed class PostgresCustomerStore(NpgsqlDataSource dataSource) : ICustom
             await setTenant.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        // The row is locked and read before the change, so a save that changes nothing is not announced to anybody.
+        var before = await RowTextAsync(connection, transaction, id, cancellationToken);
         await using var update = new NpgsqlCommand($"UPDATE customers SET {setClause} WHERE id = @id AND {ScopeFilter(scope)}", connection, transaction);
         update.Parameters.AddWithValue("id", id.Value);
         AddScopeParameters(update, scope);
@@ -452,10 +456,19 @@ public sealed class PostgresCustomerStore(NpgsqlDataSource dataSource) : ICustom
         audit.Parameters.AddWithValue("entity", id.Value.ToString());
         await audit.ExecuteNonQueryAsync(cancellationToken);
         // Location changes keep their own message; a change of the name, contact details or doctor details is told as a profile change.
-        if (auditAction is "customer.location_changed" or "customer.edited" or "customer.contact_changed" or "customer.doctor_changed")
+        if (auditAction is "customer.location_changed" or "customer.edited" or "customer.contact_changed" or "customer.doctor_changed"
+            && await RowTextAsync(connection, transaction, id, cancellationToken) != before)
             await NotifyAsync(connection, transaction, tenantId, actorId, id, auditAction == "customer.location_changed" ? auditAction : "customer.profile_changed", cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return true;
+    }
+
+    // The whole customer row as text (locked until the transaction ends); null when the company has no such customer.
+    private static async Task<string?> RowTextAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, CustomerId id, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("SELECT c::text FROM customers c WHERE c.id = @id FOR UPDATE", connection, transaction);
+        command.Parameters.AddWithValue("id", id.Value);
+        return await command.ExecuteScalarAsync(cancellationToken) as string;
     }
 
     // Tells the people responsible that somebody changed the customer, the owner included (plan step 1.23-c, owner request 2026-10-21): the supervisors of the
@@ -494,6 +507,9 @@ public sealed class PostgresCustomerStore(NpgsqlDataSource dataSource) : ICustom
             SELECT @tenant, r.user_id, @kind, @entity, @actor
             FROM recipients r
             WHERE r.user_id <> @actor
+              -- One save in the app sends several requests; an unread message of the same kind from the last minutes already says it.
+              AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.tenant_id = @tenant AND n.user_id = r.user_id AND n.kind = @kind
+                              AND n.entity_id = @entity AND n.actor_id = @actor AND n.read_at IS NULL AND n.created_at > now() - interval '5 minutes')
             """, connection, transaction);
         command.Parameters.AddWithValue("id", id.Value);
         command.Parameters.AddWithValue("tenant", tenantId.Value);

@@ -4039,11 +4039,24 @@ public class CustomerApiIntegrationTests
         As(t1, manager);
         Assert.Empty(await Inbox());   // the region has supervisors, so the sales manager is not told
 
+        // Several saves of the same customer by the same person within minutes are one unread message (plan step 5.115: one save in the app is several requests)
+        As(t1, repA);
+        Assert.Equal(HttpStatusCode.NoContent, (await Profile(cA2, "0750 112")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Profile(cA2, "0750 113")).StatusCode);
+        As(t1, sv);
+        Assert.Equal(2, (await Inbox()).Count);
+
         // A supervisor's own change tells the other supervisor, not the manager and not themselves
         As(t1, sv);
         Assert.Equal(HttpStatusCode.NoContent, (await Profile(cA2, "0750 333")).StatusCode);
         As(t1, sv2);
         Assert.Equal(3, (await Inbox()).Count);
+        As(t1, sv);
+        Assert.Equal(2, (await Inbox()).Count);
+
+        // A save that changes nothing tells nobody
+        As(t1, sv2);
+        Assert.Equal(HttpStatusCode.NoContent, (await Profile(cA2, "0750 333")).StatusCode);
         As(t1, sv);
         Assert.Equal(2, (await Inbox()).Count);
 
