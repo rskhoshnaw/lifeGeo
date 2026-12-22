@@ -36,7 +36,7 @@ public class CustomerArchiveStoreTests
                     await migrate.ExecuteNonQueryAsync();
 
             // The store tells the people responsible about an edit; only the table it writes to is needed here (the full 0022 also reseeds roles).
-            await using (var notifications = new NpgsqlCommand("CREATE TABLE notifications (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid NOT NULL, user_id uuid NOT NULL, kind text NOT NULL, entity_id text NOT NULL, actor_id uuid NOT NULL)", connection))
+            await using (var notifications = new NpgsqlCommand("CREATE TABLE notifications (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid NOT NULL, user_id uuid NOT NULL, kind text NOT NULL, entity_id text NOT NULL, actor_id uuid NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), read_at timestamptz)", connection))
                 await notifications.ExecuteNonQueryAsync();
 
             var tenant = Guid.NewGuid();
