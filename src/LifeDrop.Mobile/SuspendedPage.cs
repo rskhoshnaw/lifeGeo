@@ -1,4 +1,5 @@
 using LifeDrop.Mobile.Auth;
+using LifeDrop.Mobile.Auth.Models;
 using LifeDrop.Mobile.Localization;
 #if ANDROID
 using LifeDrop.Mobile.Auth.Android;
