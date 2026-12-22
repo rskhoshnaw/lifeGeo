@@ -44,6 +44,15 @@ public interface IVisitStore
         DateOnly newDate, string? reason, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
+    // The "visited" button (plan step 5.117). Find: the visit an accepted press with this key made. Record: completes the actor's
+    // planned visit of that day, or adds a completed one; a repeat within the window returns the same visit. Null when the
+    // actor already started a visit to this customer the normal way (it has to be finished there).
+    Task<Guid?> FindQuickVisitAsync(TenantId tenantId, UserId actorId, CustomerId customerId, string idempotencyKey, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+    Task<Guid?> RecordQuickVisitAsync(TenantId tenantId, UserId actorId, Visit visit, LocationEvent locationEvent, VisitReport? report,
+        TimeSpan repeatWindow, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
     // Visit report (plan step 1.6): saved only while the visit is InVisit and assigned to the actor, with audit.
     Task<bool> TrySaveReportAsync(TenantId tenantId, UserId actorId, VisitId visitId, VisitReport report, CancellationToken cancellationToken) =>
         throw new NotSupportedException();

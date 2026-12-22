@@ -397,6 +397,97 @@ public sealed class PostgresVisitStore(NpgsqlDataSource dataSource) : IVisitStor
         return (bool)(await command.ExecuteScalarAsync(cancellationToken) ?? false);
     }
 
+    private const string QuickVisitByKeySql = """
+        SELECT e.visit_id FROM visit_location_events e JOIN visits v ON v.tenant_id = e.tenant_id AND v.id = e.visit_id
+        WHERE e.tenant_id = @tenant AND e.user_id = @actor AND v.customer_id = @customer AND e.accepted AND e.idempotency_key = @key
+        LIMIT 1
+        """;
+
+    public async Task<Guid?> FindQuickVisitAsync(TenantId tenantId, UserId actorId, CustomerId customerId, string idempotencyKey, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginTenantAsync(connection, tenantId, cancellationToken);
+        return await ReadIdAsync(connection, transaction, QuickVisitByKeySql, cancellationToken,
+            ("tenant", tenantId.Value), ("actor", actorId.Value), ("customer", customerId.Value), ("key", idempotencyKey));
+    }
+
+    public async Task<Guid?> RecordQuickVisitAsync(TenantId tenantId, UserId actorId, Visit visit, LocationEvent locationEvent, VisitReport? report,
+        TimeSpan repeatWindow, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginTenantAsync(connection, tenantId, cancellationToken, actorId);
+        var ids = new (string, object)[] { ("tenant", tenantId.Value), ("actor", actorId.Value), ("customer", visit.CustomerId.Value) };
+        // Two presses at the same moment must not make two visits.
+        await ReadIdAsync(connection, transaction, "SELECT pg_advisory_xact_lock(hashtextextended(@actor::text || @customer::text, 0))", cancellationToken, ids);
+
+        if (locationEvent.IdempotencyKey is { } key &&
+            await ReadIdAsync(connection, transaction, QuickVisitByKeySql, cancellationToken, [.. ids, ("key", key)]) is { } replay)
+            return replay;
+        if (report is null && await ReadIdAsync(connection, transaction, """
+                SELECT e.visit_id FROM visit_location_events e JOIN visits v ON v.tenant_id = e.tenant_id AND v.id = e.visit_id
+                WHERE e.tenant_id = @tenant AND e.user_id = @actor AND v.customer_id = @customer AND e.accepted AND v.status = 'Completed'
+                  AND e.captured_at BETWEEN @from AND @to
+                LIMIT 1
+                """, cancellationToken, [.. ids, ("from", locationEvent.Fix.CapturedAt - repeatWindow), ("to", locationEvent.Fix.CapturedAt + repeatWindow)]) is { } recent)
+            return recent;
+        if (await ReadIdAsync(connection, transaction,
+                "SELECT id FROM visits WHERE tenant_id = @tenant AND user_id = @actor AND customer_id = @customer AND status IN ('Arrived', 'InVisit') LIMIT 1",
+                cancellationToken, ids) is not null)
+            return null;
+
+        var visitId = await ReadIdAsync(connection, transaction, """
+            UPDATE visits SET status = 'Completed'
+            WHERE id = (SELECT id FROM visits WHERE tenant_id = @tenant AND user_id = @actor AND customer_id = @customer
+                        AND schedule_date = @day AND status IN ('Planned', 'EnRoute') ORDER BY planned_time NULLS LAST, id LIMIT 1 FOR UPDATE)
+            RETURNING id
+            """, cancellationToken, [.. ids, ("day", visit.ScheduleDate)]);
+        if (visitId is null)
+        {
+            visitId = visit.Id.Value;
+            await using var insert = new NpgsqlCommand("""
+                INSERT INTO visits (id, tenant_id, user_id, customer_id, status, schedule_date, created_at, visit_type, priority, is_unplanned, unplanned_reason)
+                VALUES (@id, @tenant, @actor, @customer, 'Completed', @day, now(), @type, @priority, true, @reason)
+                """, connection, transaction);
+            foreach (var (name, value) in ids) insert.Parameters.AddWithValue(name, value);
+            insert.Parameters.AddWithValue("id", visitId.Value);
+            insert.Parameters.AddWithValue("day", visit.ScheduleDate);
+            insert.Parameters.AddWithValue("type", visit.Type.ToContract());
+            insert.Parameters.AddWithValue("priority", visit.Priority.ToContract());
+            insert.Parameters.AddWithValue("reason", visit.UnplannedReason!);
+            await insert.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        var id = new VisitId(visitId.Value);
+        await InsertLocationEventAsync(connection, transaction, tenantId, actorId, id, locationEvent, cancellationToken);
+        if (report is not null)
+        {
+            await using var note = new NpgsqlCommand("""
+                INSERT INTO visit_reports (visit_id, tenant_id, outcome, note, submitted_by)
+                VALUES (@visit, @tenant, @outcome, @note, @actor)
+                ON CONFLICT (visit_id) DO UPDATE SET outcome = excluded.outcome, note = excluded.note, updated_at = now()
+                """, connection, transaction);
+            note.Parameters.AddWithValue("visit", id.Value);
+            note.Parameters.AddWithValue("tenant", tenantId.Value);
+            note.Parameters.AddWithValue("actor", actorId.Value);
+            note.Parameters.AddWithValue("outcome", report.OutcomeContract);
+            note.Parameters.AddWithValue("note", report.Note);
+            await note.ExecuteNonQueryAsync(cancellationToken);
+        }
+        await InsertAuditAsync(connection, transaction, tenantId, actorId, "visit.marked_visited", id, cancellationToken);
+        if (NeedsReview(locationEvent))
+            await InsertAuditAsync(connection, transaction, tenantId, actorId, "visit.offline_review_required", id, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return id.Value;
+    }
+
+    private static async Task<Guid?> ReadIdAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, string sql, CancellationToken cancellationToken,
+        params (string Name, object Value)[] parameters)
+    {
+        await using var command = new NpgsqlCommand(sql, connection, transaction);
+        foreach (var (name, value) in parameters) command.Parameters.AddWithValue(name, value);
+        return await command.ExecuteScalarAsync(cancellationToken) as Guid?;
+    }
+
     public async Task<bool> TryAcceptLocationEventAsync(TenantId tenantId, UserId actorId, VisitId visitId, VisitStatus expectedStatus, VisitStatus newStatus,
         LocationEvent locationEvent, CancellationToken cancellationToken)
     {
