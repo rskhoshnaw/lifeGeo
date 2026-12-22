@@ -9,6 +9,7 @@ import { SalesByPlace } from '../components/SalesByPlace.tsx'
 import { NewCustomersReportView } from '../components/NewCustomersReport.tsx'
 import { VisitImpactReport } from '../components/VisitImpactReport.tsx'
 import { VisitCountsReport } from '../components/VisitCountsReport.tsx'
+import { VisitListReport } from '../components/VisitListReport.tsx'
 import { TeamScoreboard } from '../components/TeamScoreboard.tsx'
 
 const customerTypes = ['Pharmacy', 'Doctor', 'Wholesaler']
@@ -182,6 +183,7 @@ export function ReportsPage({ admin }: { admin: AdminApi }) {
           </table>
           <SalesByPlace admin={admin} filter={{ from, to, regionId: region, teamId: team, customerType: type }} />
           <TeamScoreboard users={report.users} />
+          <VisitListReport admin={admin} users={report.users.map((r) => ({ id: r.userId, email: r.email }))} filter={{ from, to, regionId: region, teamId: team, customerType: type }} />
           <VisitCountsReport admin={admin} filter={{ from, to, regionId: region, teamId: team, customerType: type }} />
           <VisitImpactReport admin={admin} filter={{ from, to, regionId: region, teamId: team, customerType: type }} />
           <NewCustomersReportView admin={admin} users={report.users.map((r) => ({ id: r.userId, email: r.email }))} filter={{ regionId: region, teamId: team }} />

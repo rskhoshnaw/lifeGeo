@@ -76,6 +76,24 @@ public static class ReportEndpoints
             .WithName("GetVisitCountsReport").WithTags("Reports").Produces<VisitCountsDto>(200)
             .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
 
+        // Plan step 5.119: the visits themselves with their reports, for the same readers and filters as the KPI report, plus visitor, city, province, status and outcome.
+        app.MapGet("/reports/visits", async (DateOnly from, DateOnly to, Guid? regionId, Guid? teamId, string? customerType, Guid? userId, Guid? cityId, Guid? provinceId, string? status,
+            string? outcome, HttpContext context, KpiReport report, DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole) return ApiErrors.Problem(StatusCodes.Status503ServiceUnavailable, ApiErrors.ServiceUnavailable);
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var list = new VisitListFilter(userId, cityId, provinceId, string.IsNullOrEmpty(status) ? null : status, string.IsNullOrEmpty(outcome) ? null : outcome);
+            var (result, dto) = await report.VisitListAsync(tenantId, actorId, new KpiFilter(from, to, regionId, teamId, customerType), list, cancellationToken);
+            return result switch
+            {
+                ReportResult.Success => Results.Ok(dto),
+                ReportResult.InvalidData => ApiErrors.Problem(StatusCodes.Status400BadRequest, ApiErrors.InvalidData),
+                _ => Results.Forbid()
+            };
+        }).RequireAuthorization()
+            .WithName("GetVisitListReport").WithTags("Reports").Produces<VisitListDto>(200)
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
+
         // Plan step 5.98: do visits lead to orders? Per visitor: completed visits, the ones whose window of `days` days is over, and the share after which the customer ordered.
         app.MapGet("/reports/visit-impact", async (DateOnly from, DateOnly to, int? days, Guid? regionId, Guid? teamId, string? customerType, HttpContext context, KpiReport report,
             DatabaseSecurityState securityState, CancellationToken cancellationToken) =>

@@ -13834,5 +13834,95 @@
   "ckb": "سەردانەکە تۆمارکرا.",
   "ar": "تم تسجيل الزيارة.",
   "fa": "ویزیت ثبت شد."
+ },
+ "web.visitList.title": {
+  "en": "Visit reports",
+  "ckb": "ڕاپۆرتی سەردانەکان",
+  "ar": "تقارير الزيارات",
+  "fa": "گزارش ویزیت‌ها"
+ },
+ "web.visitList.date": {
+  "en": "Date",
+  "ckb": "بەروار",
+  "ar": "التاريخ",
+  "fa": "تاریخ"
+ },
+ "web.visitList.time": {
+  "en": "Time",
+  "ckb": "کات",
+  "ar": "الوقت",
+  "fa": "ساعت"
+ },
+ "web.visitList.code": {
+  "en": "Code",
+  "ckb": "کۆد",
+  "ar": "الرمز",
+  "fa": "کد"
+ },
+ "web.visitList.customer": {
+  "en": "Customer",
+  "ckb": "کڕیار",
+  "ar": "العميل",
+  "fa": "مشتری"
+ },
+ "web.visitList.province": {
+  "en": "Province",
+  "ckb": "پارێزگا",
+  "ar": "المحافظة",
+  "fa": "استان"
+ },
+ "web.visitList.status": {
+  "en": "Status",
+  "ckb": "بارودۆخ",
+  "ar": "الحالة",
+  "fa": "وضعیت"
+ },
+ "web.visitList.completed": {
+  "en": "Visited",
+  "ckb": "سەردانکرا",
+  "ar": "تمت",
+  "fa": "انجام‌شده"
+ },
+ "web.visitList.failedStatus": {
+  "en": "Failed",
+  "ckb": "سەرنەکەوت",
+  "ar": "لم تتم",
+  "fa": "ناموفق"
+ },
+ "web.visitList.outcome": {
+  "en": "Result",
+  "ckb": "ئەنجام",
+  "ar": "النتيجة",
+  "fa": "نتیجه"
+ },
+ "web.visitList.noReport": {
+  "en": "No report",
+  "ckb": "بێ ڕاپۆرت",
+  "ar": "بدون تقرير",
+  "fa": "بدون گزارش"
+ },
+ "web.visitList.note": {
+  "en": "Note",
+  "ckb": "تێبینی",
+  "ar": "ملاحظة",
+  "fa": "یادداشت"
+ },
+ "web.visitList.pdf": {
+  "en": "PDF / print",
+  "ckb": "PDF / چاپ",
+  "ar": "PDF / طباعة",
+  "fa": "PDF / چاپ"
+ },
+ "web.visitList.truncated": {
+  "en": "Only the newest 2000 are shown; choose a shorter range.",
+  "ckb": "تەنها ٢٠٠٠ سەردانی کۆتایی پیشان دەدرێن؛ ماوەیەکی کورتتر هەڵبژێرە.",
+  "ar": "تُعرض أحدث ٢٠٠٠ فقط؛ اختر فترة أقصر.",
+  "fa": "فقط ۲۰۰۰ مورد آخر دیده می‌شود؛ بازهٔ کوتاه‌تری انتخاب کنید."
+ },
+ "web.visitList.loadFailed": {
+  "en": "The visit reports could not be loaded.",
+  "ckb": "ڕاپۆرتی سەردانەکان بار نەکرا.",
+  "ar": "تعذّر تحميل تقارير الزيارات.",
+  "fa": "گزارش ویزیت‌ها بار نشد."
  }
 }

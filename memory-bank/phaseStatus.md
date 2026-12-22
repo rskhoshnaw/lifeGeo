@@ -283,3 +283,4 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 - 2026-12-22 5.116: province capitals (Erbil, Sulaimani, Duhok, Kirkuk; CapitalOrder) lead the lists of cities, provinces and city warehouses. No migration, no app build; needs update.sh. DB tests 146.
 - 2026-12-22 5.117: server side of the "visited" button (POST /customers/{id}/visited, RecordQuickVisit). No migration; needs update.sh. DB tests 147. Next: the app button (offline queue), then the visit report with filters + PDF.
 - 2026-12-22 5.118: "visited" button on the app's customer page (offline through WorkQueue, kind Visited). Needs a new app build; not tried on a device. Next: visit report with filters + PDF/Excel.
+- 2026-12-22 5.119: visit report (GET /reports/visits + VisitListReport in the panel, CSV and browser print-to-PDF). No migration; needs update.sh and the panel deploy. DB tests 148. Next: temporary suspension, Turkish, terminology editor.
