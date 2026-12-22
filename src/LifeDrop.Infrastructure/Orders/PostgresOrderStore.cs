@@ -92,11 +92,11 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await BeginAsync(connection, tenantId, null, cancellationToken);
-        await using var command = new NpgsqlCommand("""
+        await using var command = new NpgsqlCommand($"""
             SELECT cw.city_id, p.name, cw.warehouse_id, w.name FROM city_warehouses cw
             JOIN places p ON p.tenant_id = cw.tenant_id AND p.id = cw.city_id
             JOIN warehouses w ON w.tenant_id = cw.tenant_id AND w.id = cw.warehouse_id
-            WHERE cw.tenant_id = @tenant ORDER BY p.name COLLATE "C", cw.city_id
+            WHERE cw.tenant_id = @tenant ORDER BY {LifeDrop.Infrastructure.Places.CapitalOrder.Rank("p")}, p.name COLLATE "C", cw.city_id
             """, connection, transaction);
         command.Parameters.AddWithValue("tenant", tenantId.Value);
         var items = new List<CityWarehouseDto>();
