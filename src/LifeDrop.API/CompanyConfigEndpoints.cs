@@ -6,7 +6,8 @@ namespace LifeDrop.API;
 // Company directory for the mobile app (plan step 4.2). The app asks "which server belongs to company code X?" before sign-in, so the
 // server address is never built into the app and a company can move servers without a new app version. The answer holds only public
 // facts: the company name, the API address (CompanyDirectory:<code>:ApiBaseUrl, default = this server) and the support phone.
-// Nothing here is a secret and the token still decides every later request; an unknown or inactive code is a plain 404.
+// Nothing here is a secret and the token still decides every later request; an unknown code is a plain 404. A suspended company is answered too
+// (plan step 5.121): the app can then sign in far enough to be told that access is stopped.
 public static partial class CompanyConfigEndpoints
 {
     [GeneratedRegex("^[a-z0-9][a-z0-9_-]{1,39}$")]
@@ -19,7 +20,7 @@ public static partial class CompanyConfigEndpoints
             var normalized = (code ?? "").Trim().ToLowerInvariant();
             if (!CodePattern().IsMatch(normalized)) return Results.NotFound();
 
-            await using var command = dataSource.CreateCommand("SELECT code, name, industry, hidden_modules, text_overrides::text FROM tenants WHERE lower(code)=@code AND is_active");
+            await using var command = dataSource.CreateCommand("SELECT code, name, industry, hidden_modules, text_overrides::text FROM tenants WHERE lower(code)=@code");
             command.Parameters.AddWithValue("code", normalized);
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
             if (!await reader.ReadAsync(cancellationToken)) return Results.NotFound();

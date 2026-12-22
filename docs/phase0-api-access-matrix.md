@@ -4,8 +4,8 @@ Date: 2026-10-03. Scope: routes currently mapped in `src/LifeDrop.API/Program.cs
 
 | Route | Current identity and scope | Input; observed response contract | Audit in source | Test evidence in source |
 | --- | --- | --- | --- | --- |
-| `POST /auth/login` | Anonymous; tenant code and email/password lookup. Device ID and secret required when assigned role requires binding. | `TenantCode`, `Email`, `Password`, optional `DeviceId`/`DeviceSecret`; 200 tokens, 400 invalid input or non-TLS outside Development, 401 invalid credentials, 403 `DEVICE_NOT_APPROVED` (pending, wrong secret) or `DEVICE_UNKNOWN` (the device id does not exist for this user or was deleted: the app forgets it and registers again), 429 rate limit. | Login success/failure in `auth_login_audit`; device rejection in `audit_logs`. | `RoleAssignmentDatabaseTests.MigrationEnforcesPermissionsTenantBoundaryAndAudit` checks wrong tenant, bad password, binding, audit. |
-| `POST /auth/refresh` | No access token required; valid refresh token, active user/tenant/session and matching approved device where bound. | `RefreshToken`, optional device credentials; 200 rotated tokens, 400 non-TLS outside Development, 401 rejected token, 429 rate limit. | Refresh and replay actions in `audit_logs`. | Same database test checks rotation, replay and bound device. |
+| `POST /auth/login` | Anonymous; tenant code and email/password lookup. Device ID and secret required when assigned role requires binding. | `TenantCode`, `Email`, `Password`, optional `DeviceId`/`DeviceSecret`; 200 tokens, 400 invalid input or non-TLS outside Development, 401 invalid credentials, 403 `COMPANY_SUSPENDED` (right password, company switched off; step 5.121), 403 `DEVICE_NOT_APPROVED` (pending, wrong secret) or `DEVICE_UNKNOWN` (the device id does not exist for this user or was deleted: the app forgets it and registers again), 429 rate limit. | Login success/failure in `auth_login_audit`; device rejection in `audit_logs`. | `RoleAssignmentDatabaseTests.MigrationEnforcesPermissionsTenantBoundaryAndAudit` checks wrong tenant, bad password, binding, audit. |
+| `POST /auth/refresh` | No access token required; valid refresh token, active user/tenant/session and matching approved device where bound. | `RefreshToken`, optional device credentials; 200 rotated tokens, 400 non-TLS outside Development, 401 rejected token, 403 `COMPANY_SUSPENDED` (good token, company switched off; the token is not used up; step 5.121), 429 rate limit. | Refresh and replay actions in `audit_logs`. | Same database test checks rotation, replay and bound device. |
 | `POST /auth/logout` | Valid access token and active session family. | No body; 204 success; 401 inactive/invalid token. | Session revocation action in `audit_logs`. | Same database test checks logout and subsequent rejection. |
 | `POST /auth/devices/register` | Anonymous request authenticates tenant code, email and password; creates device for that user/tenant. | Credentials, label, platform (`android`/`ios`), install ID, app version; 200 device ID/secret, 400 invalid fields or non-TLS outside Development, 401 invalid credentials, 409 duplicate, 429 rate limit. | Login attempt and `device.registered`. | Same database test exercises registration and pending-device denial. |
 | `POST /devices/{deviceId}/approve` | Valid access token; actor needs `device.approve`, `devices.manage`, or `system.admin`; target device must be in actor's tenant and pending. | GUID path; 204 changed, 403 permission denied, 404 unavailable target, 401 invalid session. | `device.approved`. | Same database test checks own and foreign tenant device. |
@@ -672,7 +672,7 @@ No new route or permission. Changes to existing routes, all used by the phone fo
 
 | Route | Access | Notes |
 |---|---|---|
-| `GET /company-config/{code}` | public (no token), global rate limit | Returns `tenantCode`, `name`, `apiBaseUrl` (null = this server), `supportPhone` for an active company; unknown/inactive/invalid code → 404. Public facts only. Excluded from the OpenAPI contract. |
+| `GET /company-config/{code}` | public (no token), global rate limit | Returns `tenantCode`, `name`, `apiBaseUrl` (null = this server), `supportPhone` of a company, also a suspended one (step 5.121); unknown/invalid code → 404. Public facts only. Excluded from the OpenAPI contract. |
 
 ### Anti-fraud from visits (plan step 4.8)
 
@@ -875,3 +875,6 @@ Migration 0087 (additive): `provinces` (name and optional ckb/ar/en names, uniqu
 | `POST /shortages/{id}/resolve` (step 5.94) | `warehouses.manage` | Marks an open report as solved (204); an unknown or already solved one is 404. | none | same test |
 | `POST /visit-plan/preview` and `/generate` (step 5.90) | as before | `order` may also be `route`: inside each priority the customers are arranged as a short walk (first the one visited longest ago, then always the nearest left; no position = last). | none | `RouteOrderTests`, `PlanFromPlaces_PreviewThenCreate…` |
 
+## Suspended company (step 5.121)
+
+`tenants.is_active = false` (platform, `PUT /platform/tenants/{id}`, reason recorded): access tokens stop at once (401), login/device registration/refresh answer 403 `COMPANY_SUSPENDED` after the caller proved who they are. Nothing is revoked or deleted; switching the company on lets the same sign-in continue.

@@ -8,6 +8,7 @@ public partial class App : Application
 	{
 		InitializeComponent();
 		AppLanguage.Load();
+		SuspendedPage.Watch();
 	}
 
 	protected override Window CreateWindow(IActivationState? activationState)

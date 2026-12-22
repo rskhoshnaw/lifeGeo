@@ -11,6 +11,7 @@ import { LoginFailed, type Account, type ApiClient, type LoginError } from '../a
 const messages: Record<LoginError, TextKey> = {
   invalid_credentials: 'web.login.error.invalid_credentials',
   device_only: 'web.login.error.device_only',
+  suspended: 'web.login.error.suspended',
   too_many_attempts: 'web.login.error.too_many_attempts',
   network: 'web.login.error.network',
   server: 'web.login.error.server',

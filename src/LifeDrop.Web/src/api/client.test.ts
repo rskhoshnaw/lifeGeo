@@ -40,6 +40,28 @@ describe('ApiClient', () => {
     expect(api.account).toBeNull()
   })
 
+  it('tells a stopped company apart and keeps the sign-in until access is opened again (step 5.121)', async () => {
+    let stopped = false
+    const { api } = setup((url) => {
+      if (url.endsWith('/auth/login')) return json(200, tokens(1))
+      if (url.endsWith('/auth/refresh')) return stopped ? json(403, { code: 'COMPANY_SUSPENDED' }) : json(200, tokens(2))
+      return stopped ? json(401) : json(200)
+    })
+    await api.login('T1', 'a@b.c', 'x')
+    const seen: boolean[] = []
+    api.onSuspended((value) => seen.push(value))
+    stopped = true
+    await expect(api.request('/me')).rejects.toBeInstanceOf(SessionExpired)
+    expect(sessionStorage.getItem('lifedrop.refresh')).toBe('refresh-1')
+    stopped = false
+    await api.retrySuspended()
+    expect(seen).toEqual([false, true, false])
+    expect(sessionStorage.getItem('lifedrop.refresh')).toBe('refresh-2')
+
+    const login = setup(() => json(403, { code: 'COMPANY_SUSPENDED' }))
+    await expect(login.api.login('T1', 'a@b.c', 'x')).rejects.toMatchObject({ reason: 'suspended' })
+  })
+
   it('reports a network failure on login', async () => {
     const { api } = setup(() => Promise.reject(new TypeError('offline')))
     await expect(api.login('T1', 'a@b.c', 'x')).rejects.toMatchObject({ reason: 'network' })

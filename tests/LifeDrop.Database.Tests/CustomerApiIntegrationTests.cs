@@ -10361,6 +10361,32 @@ public class CustomerApiIntegrationTests
         Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/platform/tenants/{acme.Id}", new { IsActive = false, Reason = "unpaid invoice" })).StatusCode);
         var acmeNow = (await Tenants()).Single(t => t.Code == "acme");
         Assert.Equal(("Acme Pharma Iraq", false), (acmeNow.Name, acmeNow.IsActive));
+
+        // Plan step 5.121: a stopped company is told so (only with the right password), nothing is revoked, and the same sign-in works again afterwards
+        // the shared test host fakes sessions; these calls need the real store
+        using (var realSessions = factory.WithWebHostBuilder(host => host.ConfigureTestServices(services => services.AddScoped<LifeDrop.Application.Auth.ISessionStore>(
+            provider => new LifeDrop.Infrastructure.Auth.PostgresSessionStore(provider.GetRequiredService<NpgsqlDataSource>(), TimeSpan.Zero)))))
+        using (var outsider = realSessions.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") }))
+        {
+            async Task Switch(bool on, string why) => Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/platform/tenants/{acme.Id}", new { IsActive = on, Reason = why })).StatusCode);
+            object SignIn(string password) => new { TenantCode = "acme", Email = "boss@acme.test", Password = password };
+            await AssertProblemAsync(await outsider.PostAsJsonAsync("/auth/login", SignIn("a-long-password-1")), HttpStatusCode.Forbidden, "COMPANY_SUSPENDED");
+            Assert.Equal(HttpStatusCode.Unauthorized, (await outsider.PostAsJsonAsync("/auth/login", SignIn("not-the-password"))).StatusCode);
+            await Switch(true, "open for the sign-in");
+            var signedIn = await outsider.PostAsJsonAsync("/auth/login", SignIn("a-long-password-1"));
+            Assert.True(signedIn.IsSuccessStatusCode, $"{signedIn.StatusCode} {await signedIn.Content.ReadAsStringAsync()}");
+            var session = await signedIn.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+            await Switch(false, "legal matter");
+            using (var request = new HttpRequestMessage(HttpMethod.Post, "/auth/logout"))
+            {
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", session.GetProperty("accessToken").GetString());
+                Assert.Equal(HttpStatusCode.Unauthorized, (await outsider.SendAsync(request)).StatusCode);
+            }
+            await AssertProblemAsync(await outsider.PostAsJsonAsync("/auth/refresh", new { RefreshToken = session.GetProperty("refreshToken").GetString() }), HttpStatusCode.Forbidden, "COMPANY_SUSPENDED");
+            await Switch(true, "settled");
+            Assert.Equal(HttpStatusCode.OK, (await outsider.PostAsJsonAsync("/auth/refresh", new { RefreshToken = session.GetProperty("refreshToken").GetString() })).StatusCode);
+            await Switch(false, "unpaid invoice");
+        }
         Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/platform/tenants/{acme.Id}", new { IsActive = true, Reason = "invoice paid" })).StatusCode);
         Assert.True((await Tenants()).Single(t => t.Code == "acme").IsActive);
 
@@ -10376,12 +10402,13 @@ public class CustomerApiIntegrationTests
         Assert.Equal(new[] { "customer.created" }, filtered.Select(r => r.Action).ToArray());
 
         var audit = await PlatformAudit();
-        Assert.Equal(new[] { "platform.tenant_audit_read", "platform.tenant_audit_read", "platform.tenant_activated", "platform.tenant_deactivated", "platform.tenant_renamed", "platform.tenant_created" },
+        Assert.Equal(new[] { "platform.tenant_audit_read", "platform.tenant_audit_read", "platform.tenant_activated", "platform.tenant_deactivated", "platform.tenant_activated",
+            "platform.tenant_deactivated", "platform.tenant_activated", "platform.tenant_deactivated", "platform.tenant_renamed", "platform.tenant_created" },
             audit.Select(a => a.Action).ToArray());   // two reads, then the changes; the refused and invalid calls left nothing
         Assert.All(audit, a => Assert.Equal(("root@platform", admin), (a.ActorEmail, a.ActorId)));
         Assert.Equal(("one", "support ticket 4711"), (audit[0].TargetTenantCode, audit[0].Reason));
         Assert.Equal("action=customer.created", audit[0].Detail);
-        Assert.Equal("unpaid invoice", audit.Single(a => a.Action == "platform.tenant_deactivated").Reason);
+        Assert.Equal("unpaid invoice", audit.Last(a => a.Action == "platform.tenant_deactivated").Reason);
         Assert.Equal(new[] { "platform.tenant_audit_read", "platform.tenant_audit_read" }, (await PlatformAudit($"?tenantId={t1}")).Select(a => a.Action).ToArray());
         await AssertProblemAsync(await client.GetAsync("/platform/audit-logs?limit=500"), HttpStatusCode.BadRequest, "INVALID_DATA");
 
@@ -10905,7 +10932,8 @@ public class CustomerApiIntegrationTests
         using (var bad = await (await client.GetAsync("/company-config/badurl")).Content.ReadFromJsonAsync<System.Text.Json.JsonDocument>())
             Assert.Equal(System.Text.Json.JsonValueKind.Null, bad!.RootElement.GetProperty("apiBaseUrl").ValueKind);   // an insecure entry is ignored
 
-        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/company-config/closed")).StatusCode);
+        // a suspended company is still found (plan step 5.121), so its people can be told that access is stopped
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/company-config/closed")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/company-config/nobody")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/company-config/a%27%3B--")).StatusCode);   // not a company code
     }

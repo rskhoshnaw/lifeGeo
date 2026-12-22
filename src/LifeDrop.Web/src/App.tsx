@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Account, ApiClient } from './api/client.ts'
 import { AdminApi, can, errorMessage, Permissions, type Me } from './api/admin.ts'
 import { LoginPage } from './pages/LoginPage.tsx'
+import { SuspendedPage } from './pages/SuspendedPage.tsx'
 import { HomePage } from './pages/HomePage.tsx'
 import { UsersPage } from './pages/UsersPage.tsx'
 import { AccountPage } from './pages/AccountPage.tsx'
@@ -53,7 +54,11 @@ function Root({ api }: { api: ApiClient }) {
 
   useEffect(() => api.onSignedOut(() => setAccount(null)), [api])
 
+  const [suspended, setSuspended] = useState(false)
+  useEffect(() => api.onSuspended(setSuspended), [api])
+
   if (!account) return <LoginPage api={api} onSignedIn={setAccount} />
+  if (suspended) return <SuspendedPage onRetry={() => void api.retrySuspended()} onSignOut={() => void api.logout()} />
   return <SignedIn api={api} account={account} />
 }
 

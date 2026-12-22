@@ -63,6 +63,9 @@ public sealed class AuthApiClient : IAuthApiClient
                 return AuthResult<RegisteredDevice>.Ok(device!, (int)response.StatusCode);
             }
 
+            if (response.StatusCode == HttpStatusCode.Forbidden && (await TryReadErrorAsync(response, cancellationToken))?.Code == CompanyAccess.SuspendedCode)
+                return new AuthResult<RegisteredDevice>(AuthStatus.Forbidden, ErrorCode: CompanyAccess.SuspendedCode, HttpStatusCode: 403);
+
             // Step 5.62: the server says why a registration conflicts (waiting for approval, approved, blocked, account switched off).
             var conflictCode = response.StatusCode == HttpStatusCode.Conflict ? (await TryReadErrorAsync(response, cancellationToken))?.Code : null;
             return response.StatusCode switch
@@ -124,6 +127,8 @@ public sealed class AuthApiClient : IAuthApiClient
             if (response.StatusCode == HttpStatusCode.Forbidden)
             {
                 var error = await TryReadErrorAsync(response, cancellationToken);
+                if (error?.Code == CompanyAccess.SuspendedCode)
+                    return new AuthResult<AuthTokens>(AuthStatus.Forbidden, ErrorCode: CompanyAccess.SuspendedCode, HttpStatusCode: 403);
                 if (string.Equals(error?.Code, "DEVICE_UNKNOWN", StringComparison.OrdinalIgnoreCase))
                 {
                     return AuthResult<AuthTokens>.DeviceNotApproved("DEVICE_UNKNOWN");
@@ -189,6 +194,10 @@ public sealed class AuthApiClient : IAuthApiClient
 
                 return AuthResult<AuthTokens>.Ok(tokens!, (int)response.StatusCode);
             }
+
+            // A stopped company (plan step 5.121) counts as "cannot reach the server for now": the session and the unsent work are kept.
+            if (response.StatusCode == HttpStatusCode.Forbidden && (await TryReadErrorAsync(response, cancellationToken))?.Code == CompanyAccess.SuspendedCode)
+                return new AuthResult<AuthTokens>(AuthStatus.NetworkOrServerError, ErrorCode: CompanyAccess.SuspendedCode, HttpStatusCode: 403);
 
             return response.StatusCode switch
             {

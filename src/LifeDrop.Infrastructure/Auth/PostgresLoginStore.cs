@@ -22,15 +22,16 @@ public sealed class PostgresLoginStore(NpgsqlDataSource dataSource) : ILoginStor
                 SELECT 1 FROM user_roles ur JOIN roles r
                   ON r.tenant_id=ur.tenant_id AND r.id=ur.role_id
                 WHERE ur.tenant_id=t.id AND ur.user_id=u.id AND r.requires_device_binding
-              )
+              ), t.is_active
             FROM tenants t
             LEFT JOIN users u ON u.tenant_id=t.id AND lower(u.email)=@email AND u.is_active
-            WHERE t.code=@tenant_code AND t.is_active
+            WHERE t.code=@tenant_code
             """;
         Guid? tenantId = null;
         Guid? userId = null;
         string? storedHash = null;
         var requiresDeviceBinding = false;
+        var companyActive = true;
         await using (var lookup = new NpgsqlCommand(lookupSql, connection, transaction))
         {
             lookup.Parameters.AddWithValue("tenant_code", request.TenantCode);
@@ -42,11 +43,13 @@ public sealed class PostgresLoginStore(NpgsqlDataSource dataSource) : ILoginStor
                 if (!reader.IsDBNull(1)) userId = reader.GetGuid(1);
                 if (!reader.IsDBNull(2)) storedHash = reader.GetString(2);
                 requiresDeviceBinding = reader.GetBoolean(3);
+                companyActive = reader.GetBoolean(4);
             }
         }
 
         var valid = PasswordHash.Verify(request.Password, storedHash ?? DummyHash);
-        var authenticated = tenantId.HasValue && userId.HasValue && storedHash is not null && valid;
+        var proven = tenantId.HasValue && userId.HasValue && storedHash is not null && valid;
+        var authenticated = proven && companyActive;
         var emailDigest = SHA256.HashData(Encoding.UTF8.GetBytes(request.Email));
         const string auditSql = """
             INSERT INTO auth_login_audit
@@ -63,6 +66,7 @@ public sealed class PostgresLoginStore(NpgsqlDataSource dataSource) : ILoginStor
             await audit.ExecuteNonQueryAsync(cancellationToken);
         }
         await transaction.CommitAsync(cancellationToken);
+        if (proven && !companyActive) throw new CompanySuspendedException();
         return authenticated
             ? new LoginIdentity(new TenantId(tenantId!.Value), new UserId(userId!.Value),
                 requiresDeviceBinding)

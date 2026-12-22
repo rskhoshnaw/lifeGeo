@@ -13,7 +13,7 @@ export interface TokenResponse {
   refreshExpiresAt: string
 }
 
-export type LoginError = 'invalid_credentials' | 'device_only' | 'too_many_attempts' | 'network' | 'server'
+export type LoginError = 'invalid_credentials' | 'device_only' | 'suspended' | 'too_many_attempts' | 'network' | 'server'
 
 export class LoginFailed extends Error {
   readonly reason: LoginError
@@ -43,12 +43,22 @@ export interface CompanyProfile {
   texts: Record<string, Partial<Record<'ckb' | 'ar' | 'en' | 'tr' | 'fa', string>>>
 }
 
+async function isSuspended(response: Response): Promise<boolean> {
+  try {
+    return ((await response.clone().json()) as { code?: string }).code === 'COMPANY_SUSPENDED'
+  } catch {
+    return false
+  }
+}
+
 export class ApiClient {
   private readonly baseUrl: string
   private readonly fetcher: typeof fetch
   private readonly storage: Storage
   private accessToken: string | null = null
   private refreshing: Promise<boolean> | null = null
+  private suspended = false
+  private readonly suspendedListeners = new Set<(suspended: boolean) => void>()
   private readonly listeners = new Set<() => void>()
 
   constructor(baseUrl: string, fetcher: typeof fetch = (...args) => fetch(...args), storage: Storage = browserSessionStore()) {
@@ -109,7 +119,7 @@ export class ApiClient {
     }
     if (response.status === 401 || response.status === 400) throw new LoginFailed('invalid_credentials')
     // Field roles must sign in from their approved phone (device binding); the panel has no device.
-    if (response.status === 403) throw new LoginFailed('device_only')
+    if (response.status === 403) throw new LoginFailed((await isSuspended(response)) ? 'suspended' : 'device_only')
     if (response.status === 429) throw new LoginFailed('too_many_attempts')
     if (!response.ok) throw new LoginFailed('server')
     const tokens = (await response.json()) as TokenResponse
@@ -209,6 +219,11 @@ export class ApiClient {
     } catch {
       return false // offline: keep the refresh token for the next try
     }
+    if (response.status === 403 && (await isSuspended(response))) {
+      // Company access is stopped (plan step 5.121): keep the sign-in, so work continues when the company is switched on again.
+      this.setSuspended(true)
+      return false
+    }
     if (!response.ok) {
       // Only an answer that says the token is no good ends the session. A server that is restarting (502/503), a busy one (429) or a hiccup (5xx) must not sign out a screen
       // that stays on for days (the TV): the refresh token is kept and the next poll tries again.
@@ -216,7 +231,26 @@ export class ApiClient {
       return false
     }
     this.store((await response.json()) as TokenResponse)
+    this.setSuspended(false)
     return true
+  }
+
+  /** True after the server said that access of the company is stopped. */
+  onSuspended(listener: (suspended: boolean) => void): () => void {
+    this.suspendedListeners.add(listener)
+    listener(this.suspended)
+    return () => this.suspendedListeners.delete(listener)
+  }
+
+  /** Ask the server again whether the company may work (the "try again" button). */
+  async retrySuspended(): Promise<void> {
+    await this.refresh()
+  }
+
+  private setSuspended(value: boolean) {
+    if (this.suspended === value) return
+    this.suspended = value
+    this.suspendedListeners.forEach((listener) => listener(value))
   }
 
   private store(tokens: TokenResponse) {
@@ -232,6 +266,7 @@ export class ApiClient {
   private clear(tell = true) {
     const wasSignedIn = this.accessToken !== null || this.storage.getItem(RefreshKey) !== null
     this.accessToken = null
+    this.setSuspended(false)
     this.storage.removeItem(RefreshKey)
     this.storage.removeItem(AccountKey)
     if (wasSignedIn && tell) {

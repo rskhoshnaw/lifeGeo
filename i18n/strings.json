@@ -16245,5 +16245,61 @@
   "ar": "تعذّر تحميل تقارير الزيارات.",
   "fa": "گزارش ویزیت‌ها بار نشد.",
   "tr": "Ziyaret raporları yüklenemedi."
+ },
+ "web.login.error.suspended": {
+  "en": "Access of your company is temporarily stopped. Please contact your administrator.",
+  "ckb": "دەستگەیشتنی کۆمپانیاکەت بە شێوەیەکی کاتی ڕاگیراوە. تکایە پەیوەندی بە بەڕێوەبەرەکەتەوە بکە.",
+  "ar": "تم إيقاف وصول شركتك مؤقتاً. يرجى الاتصال بالمسؤول.",
+  "tr": "Şirketinizin erişimi geçici olarak durduruldu. Lütfen yöneticinizle iletişime geçin.",
+  "fa": "دسترسی شرکت شما موقتاً متوقف شده است. لطفاً با مدیر خود تماس بگیرید."
+ },
+ "web.suspended.title": {
+  "en": "Access is stopped",
+  "ckb": "دەستگەیشتن ڕاگیراوە",
+  "ar": "تم إيقاف الوصول",
+  "tr": "Erişim durduruldu",
+  "fa": "دسترسی متوقف شده است"
+ },
+ "web.suspended.retry": {
+  "en": "Try again",
+  "ckb": "دووبارە هەوڵ بدەرەوە",
+  "ar": "أعد المحاولة",
+  "tr": "Tekrar dene",
+  "fa": "دوباره امتحان کنید"
+ },
+ "web.suspended.signOut": {
+  "en": "Sign out",
+  "ckb": "چوونەدەرەوە",
+  "ar": "تسجيل الخروج",
+  "tr": "Çıkış yap",
+  "fa": "خروج"
+ },
+ "app.suspended.title": {
+  "en": "Access is stopped",
+  "ckb": "دەستگەیشتن ڕاگیراوە",
+  "ar": "تم إيقاف الوصول",
+  "tr": "Erişim durduruldu",
+  "fa": "دسترسی متوقف شده است"
+ },
+ "app.suspended.text": {
+  "en": "Access of your company is temporarily stopped. Work that was not sent yet stays on this phone and is sent when access is opened again.",
+  "ckb": "دەستگەیشتنی کۆمپانیاکەت بە شێوەیەکی کاتی ڕاگیراوە. ئەو کارانەی هێشتا نەنێردراون لەم مۆبایلەدا دەمێننەوە و کاتێک دەستگەیشتن کرایەوە دەنێردرێن.",
+  "ar": "تم إيقاف وصول شركتك مؤقتاً. يبقى العمل غير المرسل على هذا الهاتف ويُرسل عند إعادة فتح الوصول.",
+  "tr": "Şirketinizin erişimi geçici olarak durduruldu. Henüz gönderilmeyen işler bu telefonda kalır ve erişim yeniden açıldığında gönderilir.",
+  "fa": "دسترسی شرکت شما موقتاً متوقف شده است. کارهایی که هنوز فرستاده نشده‌اند روی همین گوشی می‌مانند و پس از باز شدن دسترسی فرستاده می‌شوند."
+ },
+ "app.suspended.retry": {
+  "en": "Try again",
+  "ckb": "دووبارە هەوڵ بدەرەوە",
+  "ar": "أعد المحاولة",
+  "tr": "Tekrar dene",
+  "fa": "دوباره امتحان کنید"
+ },
+ "app.auth.COMPANY_SUSPENDED": {
+  "en": "Access of your company is temporarily stopped. Please contact your administrator.",
+  "ckb": "دەستگەیشتنی کۆمپانیاکەت بە شێوەیەکی کاتی ڕاگیراوە. تکایە پەیوەندی بە بەڕێوەبەرەکەتەوە بکە.",
+  "ar": "تم إيقاف وصول شركتك مؤقتاً. يرجى الاتصال بالمسؤول.",
+  "tr": "Şirketinizin erişimi geçici olarak durduruldu. Lütfen yöneticinizle iletişime geçin.",
+  "fa": "دسترسی شرکت شما موقتاً متوقف شده است. لطفاً با مدیر خود تماس بگیرید."
  }
 }

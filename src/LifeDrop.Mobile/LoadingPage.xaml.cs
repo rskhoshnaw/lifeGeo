@@ -63,6 +63,11 @@ public partial class LoadingPage : ContentPage
                     AppLanguage.ShowRoot(new HomePage());
                     return;
                 }
+                if (result.ErrorCode == CompanyAccess.SuspendedCode)
+                {
+                    AppLanguage.ShowRoot(new SuspendedPage());
+                    return;
+                }
             }
         }
         catch

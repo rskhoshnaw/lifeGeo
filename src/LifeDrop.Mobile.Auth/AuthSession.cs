@@ -175,9 +175,12 @@ public sealed class AuthSession : IAuthSession
             else
             {
                 // On a network/server error, session remains RefreshPending to prevent replay
-                return AuthResult<string>.NetworkOrServerError(
+                var failed = AuthResult<string>.NetworkOrServerError(
                     refreshResult.ErrorMessage ?? "Failed to refresh token due to a network or server error.",
                     refreshResult.HttpStatusCode);
+                if (refreshResult.ErrorCode != CompanyAccess.SuspendedCode) return failed;
+                CompanyAccess.ReportSuspended();
+                return failed with { ErrorCode = CompanyAccess.SuspendedCode };
             }
         }
         finally
