@@ -160,6 +160,7 @@ public sealed class AuthSession : IAuthSession
                 {
                     return AuthResult<string>.LocalStateError("Refresh completed but the session was superseded by a newer login or operation.");
                 }
+                CompanyAccess.ReportOpen();
                 return AuthResult<string>.Ok(newSession.Tokens.AccessToken);
             }
             else if (refreshResult.Status == AuthStatus.Unauthorized)

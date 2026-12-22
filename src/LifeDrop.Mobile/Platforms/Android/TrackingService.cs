@@ -32,6 +32,7 @@ public sealed class TrackingService : Service, ILocationListener
     // Android 12+ refuses to start a foreground service from the background, and refuses a location service without the location permission; both used to close the app.
     public static void Start(Context context)
     {
+        if (LifeDrop.Mobile.Auth.CompanyAccess.IsSuspended) return;
         try
         {
             var intent = new Intent(context, typeof(TrackingService));
@@ -61,6 +62,13 @@ public sealed class TrackingService : Service, ILocationListener
         {
             // No location permission, or the system does not allow a foreground service right now: stop quietly instead of closing the app.
             CrashGuard.Record(e);
+            StopSelf();
+            return StartCommandResult.NotSticky;
+        }
+
+        // Restarted by the system while the company is stopped: nothing is recorded (plan step 5.122).
+        if (LifeDrop.Mobile.Auth.CompanyAccess.IsSuspended)
+        {
             StopSelf();
             return StartCommandResult.NotSticky;
         }
@@ -179,6 +187,7 @@ public sealed class TrackingService : Service, ILocationListener
         {
             if (_resumePending && TrackingHost.Tracker is { State: ShiftState.Off } waiting) await ResumeOrStopAsync(waiting);
             await TrackingHost.SyncQuietlyAsync(); // tracking points and visit steps saved offline
+            if (LifeDrop.Mobile.Auth.CompanyAccess.IsSuspended) StopSelf();   // the upload learned that the company is stopped (plan step 5.122)
         }
         catch (Exception)
         {

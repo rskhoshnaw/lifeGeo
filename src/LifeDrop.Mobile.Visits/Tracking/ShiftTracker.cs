@@ -1,3 +1,5 @@
+using LifeDrop.Mobile.Auth;
+
 namespace LifeDrop.Mobile.Tracking;
 
 public enum ShiftState { Off, On }
@@ -31,6 +33,9 @@ public sealed class ShiftTracker
     // Reads the state of the phone for the report; set by the app (platform code). Without it no report is made.
     public Func<Task<ShiftHealth?>>? HealthProvider { get; set; }
     private DateTimeOffset _lastReport = DateTimeOffset.MinValue;
+
+    // True while access of the company is stopped (plan step 5.122): no position is taken, the shift and the points already queued are kept.
+    public Func<bool> Stopped { get; set; } = () => CompanyAccess.IsSuspended;
 
     public ShiftState State { get; private set; } = ShiftState.Off;
     public ShiftInfo? Shift { get; private set; }
@@ -103,7 +108,7 @@ public sealed class ShiftTracker
     // A new position from the device. Ignored when no shift is on (tracking only inside a shift).
     public bool AddFix(double latitude, double longitude, double accuracyMeters, DateTimeOffset capturedAt, bool isMocked)
     {
-        if (State != ShiftState.On) return false;
+        if (State != ShiftState.On || Stopped()) return false;
         _queue.Add(new TrackedPoint(Guid.NewGuid(), latitude, longitude, accuracyMeters, capturedAt, isMocked));
         LastFixAt = capturedAt;
         return true;

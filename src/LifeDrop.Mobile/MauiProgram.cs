@@ -12,6 +12,8 @@ public static class MauiProgram
 	public static MauiApp CreateMauiApp()
 	{
 		CrashGuard.Install();
+		// Also the background service must know that the company is stopped, so the place is set before anything else starts (plan step 5.122).
+		LifeDrop.Mobile.Auth.CompanyAccess.RememberIn(() => Preferences.Get("CompanySuspended", false), value => Preferences.Set("CompanySuspended", value));
 		var builder = MauiApp.CreateBuilder();
 		builder
 			.UseMauiApp<App>()
