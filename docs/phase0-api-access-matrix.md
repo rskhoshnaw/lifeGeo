@@ -878,3 +878,10 @@ Migration 0087 (additive): `provinces` (name and optional ckb/ar/en names, uniqu
 ## Suspended company (step 5.121)
 
 `tenants.is_active = false` (platform, `PUT /platform/tenants/{id}`, reason recorded): access tokens stop at once (401), login/device registration/refresh answer 403 `COMPANY_SUSPENDED` after the caller proved who they are. Nothing is revoked or deleted; switching the company on lets the same sign-in continue.
+
+## Company wording (step 5.123)
+
+| Route | Who | Behaviour | Audit |
+|---|---|---|---|
+| `GET /company/wording` | `user.manageroles` or `system.admin`; own company from the token | The company's own texts: key → language → text. 403 otherwise. | — |
+| `PUT /company/wording/{key}` | same | `{texts:{ckb,ar,en,tr,fa}}` replaces that key; an empty or missing language goes back to the built-in text. 400 bad key, language or a text over 300 characters, or more than 2000 texts. | `company.wording_changed` |

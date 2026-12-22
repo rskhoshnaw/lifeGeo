@@ -155,6 +155,7 @@ public partial class HomePage : ContentPage
         _ = CrashGuard.FlushAsync();   // crash reports of an earlier run go to the company's server
         RenderPending();
         _ = RefreshPermissionsAsync();
+        _ = RefreshCompanyWordingAsync();
         // Continue a shift that is still open on the server (app restarted).
         var tracker = TrackingHost.GetOrCreate();
         if (tracker is not null && tracker.State == ShiftState.Off)
@@ -175,6 +176,35 @@ public partial class HomePage : ContentPage
         RenderShift();
         await AppendGateWarningAsync();
         if (tracker is not null) await PushHost.EnsureAsync();   // push token (needs Firebase; does nothing without it)
+    }
+
+    // The company's own words, read again once per run so a changed term arrives without signing in again (plan step 5.123). Shown from the next screen on.
+    private static bool _wordingRead;
+
+    private static async Task RefreshCompanyWordingAsync()
+    {
+        if (_wordingRead) return;
+        var url = Preferences.Get("ApiUrl", "");
+        var code = Preferences.Get("CompanyCode", "");
+        if (url.Length == 0 || code.Length == 0) return;
+        try
+        {
+#if DEBUG
+            const bool allowInsecure = true;
+#else
+            const bool allowInsecure = false;
+#endif
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+            var lookup = await CompanyDirectory.ResolveAsync(http, url, code, allowInsecure);
+            if (lookup.Config is not { } config) return;
+            Preferences.Set("TextOverrides", Texts.OverridesJson(config.Texts));
+            Texts.SetOverrides(config.Texts);
+            _wordingRead = true;
+        }
+        catch (Exception)
+        {
+            // offline: the wording of the last sign-in stays
+        }
     }
 
     // Start and end of the shift (plan step 1.13, decision D1): tracking runs only between the two.

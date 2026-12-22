@@ -3,6 +3,7 @@ import type { Account, ApiClient } from './api/client.ts'
 import { AdminApi, can, errorMessage, Permissions, type Me } from './api/admin.ts'
 import { LoginPage } from './pages/LoginPage.tsx'
 import { SuspendedPage } from './pages/SuspendedPage.tsx'
+import { WordingPage } from './pages/WordingPage.tsx'
 import { HomePage } from './pages/HomePage.tsx'
 import { UsersPage } from './pages/UsersPage.tsx'
 import { AccountPage } from './pages/AccountPage.tsx'
@@ -38,7 +39,7 @@ import { I18nProvider } from './components/I18n.tsx'
 import { Shell } from './components/Shell.tsx'
 import { setCurrentProfile, setTextOverrides, t, useLang } from './i18n.ts'
 
-type Tab = 'home' | 'map' | 'visits' | 'users' | 'devices' | 'customers' | 'places' | 'catalog' | 'orders' | 'warehouses' | 'payments' | 'returns' | 'transfers' | 'samples' | 'followups' | 'alerts' | 'route' | 'reports' | 'targets' | 'warehouse' | 'wholesaler' | 'marketing' | 'regions' | 'audit' | 'clientErrors' | 'forms' | 'platform' | 'tv' | 'notifications' | 'feedback' | 'account'
+type Tab = 'home' | 'map' | 'visits' | 'users' | 'devices' | 'customers' | 'places' | 'catalog' | 'orders' | 'warehouses' | 'payments' | 'returns' | 'transfers' | 'samples' | 'followups' | 'alerts' | 'route' | 'reports' | 'targets' | 'warehouse' | 'wholesaler' | 'marketing' | 'regions' | 'audit' | 'clientErrors' | 'forms' | 'wording' | 'platform' | 'tv' | 'notifications' | 'feedback' | 'account'
 
 export default function App({ api }: { api: ApiClient }) {
   return (
@@ -153,6 +154,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
     { id: 'clientErrors', label: t('web.tab.clientErrors'), visible: can(me, ...Permissions.clientErrors) },
     { id: 'tv', label: t('web.tab.tv'), visible: can(me, ...Permissions.reports, ...Permissions.liveMap) },
     { id: 'forms', label: t('web.tab.forms'), visible: can(me, ...Permissions.forms) },
+    { id: 'wording', label: t('web.tab.wording'), visible: can(me, ...Permissions.assignRoles) },
     { id: 'platform', label: t('web.tab.platform'), visible: can(me, ...Permissions.platform) },
     { id: 'account', label: t('web.tab.account'), visible: true },
   ]
@@ -200,6 +202,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       {me && !fileOf && tab === 'clientErrors' && <ClientErrorsPage admin={admin} />}
       {me && !fileOf && tab === 'tv' && <TvPage admin={admin} me={me} />}
       {me && !fileOf && tab === 'forms' && <FormsPage admin={admin} />}
+      {me && !fileOf && tab === 'wording' && <WordingPage admin={admin} onSaved={(texts) => { setTextOverrides(texts); setWording(JSON.stringify(texts)) }} />}
       {me && !fileOf && tab === 'platform' && <PlatformPage admin={admin} />}
       {me && !fileOf && tab === 'notifications' && <NotificationsPage admin={admin} me={me} onChanged={refreshUnread} />}
     </Shell>

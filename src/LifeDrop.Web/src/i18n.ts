@@ -34,6 +34,16 @@ export function setTextOverrides(next: TextOverrides | null | undefined) {
   overrides = next ?? {}
 }
 
+/** Every text key of the product (the "@profile" variants are not texts of their own). */
+export const textKeys = (Object.keys(strings) as TextKey[]).filter((key) => !key.includes('@'))
+
+/** The built-in text of a key for this company's kind of business, ignoring its own wording. */
+export function builtInText(key: TextKey, lang: Lang): string {
+  const special = profile ? (strings as Record<string, unknown>)[`${key}@${profile}`] : undefined
+  const entry = (special ?? strings[key]) as Record<Lang, string>
+  return entry[lang] || entry.en
+}
+
 export function t(key: TextKey, vars: Record<string, string | number> = {}, lang: Lang = current): string {
   const own = overrides[key]?.[lang]?.trim()
   if (own) return own.replace(/\{(\w+)\}/g, (match, name: string) => (name in vars ? String(vars[name]) : match))

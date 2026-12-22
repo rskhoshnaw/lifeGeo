@@ -22,8 +22,9 @@ public static class CompanyModules
     public static readonly IReadOnlyList<string> All = ["catalog", "orders", "payments", "samples", "followups", "warehouse"];
     public static readonly IReadOnlyList<string> Industries = ["pharma", "food"];
     public static readonly IReadOnlyList<string> Languages = ["ckb", "ar", "en", "tr", "fa"];
-    public const int MaxOverrides = 200;
+    public const int MaxOverrides = 2000;   // counted per text and language: room for a few hundred terms in five languages (step 5.123)
     public const int MaxTextLength = 300;
+    public static bool IsTextKey(string? key) => key is not null && System.Text.RegularExpressions.Regex.IsMatch(key, @"^(app|web)\.[A-Za-z0-9_.@-]{1,100}$");
 }
 
 // Industry: pharma | food | null (the server default). HiddenModules: names from CompanyModules.All. TextOverrides: text key -> language -> text (keys "app.…" or "web.…", up to 200 texts).

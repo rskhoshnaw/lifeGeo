@@ -10412,6 +10412,24 @@ public class CustomerApiIntegrationTests
         Assert.Equal(new[] { "platform.tenant_audit_read", "platform.tenant_audit_read" }, (await PlatformAudit($"?tenantId={t1}")).Select(a => a.Action).ToArray());
         await AssertProblemAsync(await client.GetAsync("/platform/audit-logs?limit=500"), HttpStatusCode.BadRequest, "INVALID_DATA");
 
+        // Plan step 5.123: a company's administrator changes its own words; nobody else can, and no other company is touched
+        As(t1, t1Rep);
+        await AssertProblemAsync(await client.GetAsync("/company/wording"), HttpStatusCode.Forbidden, "FORBIDDEN");
+        await AssertProblemAsync(await client.PutAsJsonAsync("/company/wording/web.tab.orders", new { Texts = new { en = "Sales" } }), HttpStatusCode.Forbidden, "FORBIDDEN");
+        As(t1, t1Manager);
+        await AssertProblemAsync(await client.PutAsJsonAsync("/company/wording/web.tab.orders", new { Texts = new { de = "Verkauf" } }), HttpStatusCode.BadRequest, "INVALID_DATA");
+        await AssertProblemAsync(await client.PutAsJsonAsync("/company/wording/not-a-key", new { Texts = new { en = "x" } }), HttpStatusCode.BadRequest, "INVALID_DATA");
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync("/company/wording/web.tab.orders", new { Texts = new { en = " Sales ", tr = "Satış", fa = "" } })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync("/company/wording/app.home.endShift", new { Texts = new { en = "Finish" } })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync("/company/wording/app.home.endShift", new { Texts = new { en = "" } })).StatusCode);   // back to the original
+        var own = (await client.GetFromJsonAsync<LifeDrop.Application.Platform.CompanyWordingDto>("/company/wording"))!.Texts;
+        Assert.Equal("web.tab.orders", Assert.Single(own).Key);
+        Assert.Equal(new[] { "en=Sales", "tr=Satış" }, own["web.tab.orders"].Select(x => x.Key + "=" + x.Value).OrderBy(x => x, StringComparer.Ordinal).ToArray());
+        As(platform, admin);
+        var companies = await Tenants();
+        Assert.Equal("Sales", companies.Single(t => t.Code == "one").TextOverrides!["web.tab.orders"]["en"]);
+        Assert.Empty(companies.Single(t => t.Code == "acme").TextOverrides!);
+
         // The platform audit cannot be changed or removed, not even by the application's own database role
         await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
         {

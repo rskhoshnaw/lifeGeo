@@ -111,6 +111,8 @@ public partial class Program
         builder.Services.AddScoped<LifeDrop.Application.Notifications.BroadcastService>();
         builder.Services.AddScoped<LifeDrop.Application.Platform.IPlatformStore, LifeDrop.Infrastructure.Platform.PostgresPlatformStore>();
         builder.Services.AddScoped<LifeDrop.Application.Platform.PlatformService>();
+        builder.Services.AddScoped<LifeDrop.Application.Platform.IWordingStore, LifeDrop.Infrastructure.Platform.PostgresWordingStore>();
+        builder.Services.AddScoped<LifeDrop.Application.Platform.CompanyWording>();
         builder.Services.AddScoped<LifeDrop.Application.Push.IPushStore, LifeDrop.Infrastructure.Push.PostgresPushStore>();
         builder.Services.AddScoped<LifeDrop.Application.Push.PushTokenService>();
         builder.Services.AddScoped<LifeDrop.Application.Push.PushDispatcher>();
@@ -835,6 +837,7 @@ public partial class Program
         LifeDrop.API.Endpoints.NotificationEndpoints.MapNotificationEndpoints(app);
         LifeDrop.API.Endpoints.PushEndpoints.MapPushEndpoints(app);
         LifeDrop.API.Endpoints.PlatformEndpoints.MapPlatformEndpoints(app);
+        LifeDrop.API.Endpoints.WordingEndpoints.MapWordingEndpoints(app);
         LifeDrop.API.Endpoints.SavedReportEndpoints.MapSavedReportEndpoints(app);
         LifeDrop.API.Endpoints.FormFieldEndpoints.MapFormFieldEndpoints(app);
         LifeDrop.API.Endpoints.TargetEndpoints.MapTargetEndpoints(app);

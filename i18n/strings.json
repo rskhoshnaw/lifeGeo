@@ -16301,5 +16301,75 @@
   "ar": "تم إيقاف وصول شركتك مؤقتاً. يرجى الاتصال بالمسؤول.",
   "tr": "Şirketinizin erişimi geçici olarak durduruldu. Lütfen yöneticinizle iletişime geçin.",
   "fa": "دسترسی شرکت شما موقتاً متوقف شده است. لطفاً با مدیر خود تماس بگیرید."
+ },
+ "web.tab.wording": {
+  "en": "Terms",
+  "ckb": "زاراوەکان",
+  "ar": "المصطلحات",
+  "tr": "Terimler",
+  "fa": "واژگان"
+ },
+ "web.wording.title": {
+  "en": "Your company's terms",
+  "ckb": "زاراوەکانی کۆمپانیاکەت",
+  "ar": "مصطلحات شركتك",
+  "tr": "Şirketinizin terimleri",
+  "fa": "واژگان شرکت شما"
+ },
+ "web.wording.help": {
+  "en": "Change any text of the site and the app for your company only, in each language. An empty box shows the original text.",
+  "ckb": "هەر دەقێکی ماڵپەڕ و ئەپ تەنها بۆ کۆمپانیاکەت بە هەر زمانێک بگۆڕە. خانەی بەتاڵ دەقی سەرەکی پیشان دەدات.",
+  "ar": "غيّر أي نص في الموقع والتطبيق لشركتك فقط، بكل لغة. الحقل الفارغ يعرض النص الأصلي.",
+  "tr": "Sitenin ve uygulamanın herhangi bir metnini yalnızca şirketiniz için, her dilde değiştirin. Boş kutu özgün metni gösterir.",
+  "fa": "هر متن سایت و اپ را فقط برای شرکت خودتان و در هر زبان تغییر دهید. کادر خالی متن اصلی را نشان می‌دهد."
+ },
+ "web.wording.search": {
+  "en": "Search",
+  "ckb": "گەڕان",
+  "ar": "بحث",
+  "tr": "Ara",
+  "fa": "جستجو"
+ },
+ "web.wording.onlyChanged": {
+  "en": "Only changed",
+  "ckb": "تەنها گۆڕاوەکان",
+  "ar": "المعدّلة فقط",
+  "tr": "Yalnızca değiştirilenler",
+  "fa": "فقط تغییرکرده‌ها"
+ },
+ "web.wording.own": {
+  "en": "Your own text",
+  "ckb": "دەقی تۆ",
+  "ar": "نصك الخاص",
+  "tr": "Kendi metniniz",
+  "fa": "متن شما"
+ },
+ "web.wording.save": {
+  "en": "Save",
+  "ckb": "پاشەکەوتکردن",
+  "ar": "حفظ",
+  "tr": "Kaydet",
+  "fa": "ذخیره"
+ },
+ "web.wording.reset": {
+  "en": "Original",
+  "ckb": "دەقی سەرەکی",
+  "ar": "النص الأصلي",
+  "tr": "Özgün metin",
+  "fa": "متن اصلی"
+ },
+ "web.wording.marks": {
+  "en": "Keep the words between { } exactly as they are.",
+  "ckb": "وشەکانی نێوان { } وەک خۆیان بهێڵەرەوە.",
+  "ar": "أبقِ الكلمات بين { } كما هي.",
+  "tr": "{ } arasındaki sözcükleri olduğu gibi bırakın.",
+  "fa": "کلمه‌های داخل { } را همان‌طور که هست نگه دارید."
+ },
+ "web.wording.more": {
+  "en": "{count} more: narrow the search.",
+  "ckb": "{count} دانەی تر هەیە: گەڕانەکە وردتر بکەرەوە.",
+  "ar": "يوجد {count} أخرى: ضيّق البحث.",
+  "tr": "{count} metin daha var: aramayı daraltın.",
+  "fa": "{count} مورد دیگر هست: جستجو را دقیق‌تر کنید."
  }
 }
