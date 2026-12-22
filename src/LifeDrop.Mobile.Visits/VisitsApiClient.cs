@@ -71,6 +71,11 @@ public interface IVisitsApiClient
     Task<PlanLoadResult> GetDailyPlanAsync(DateOnly? scheduleDate = null, CancellationToken cancellationToken = default);
 
     // POST /visits/{id}/en-route and /arrive (plan step 1.11). Only the assignee; the server checks the transition.
+    // The "visited" button (plan step 5.118). The key makes a resent press the same visit.
+    Task<VisitActionResult> MarkVisitedAsync(Guid customerId, DeviceFix fix, string idempotencyKey, string? note, bool isOffline = false,
+        long? elapsedSinceCaptureMs = null, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
     Task<VisitActionResult> MarkEnRouteAsync(Guid visitId, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
     Task<VisitActionResult> MarkArrivedAsync(Guid visitId, CancellationToken cancellationToken = default) =>
@@ -255,6 +260,20 @@ public sealed class VisitsApiClient : IVisitsApiClient, ISelfPlanApiClient
         return (result, reviewRequired);
     }
 
+    public Task<VisitActionResult> MarkVisitedAsync(Guid customerId, DeviceFix fix, string idempotencyKey, string? note, bool isOffline = false,
+        long? elapsedSinceCaptureMs = null, CancellationToken cancellationToken = default) =>
+        SendActionAsync(HttpMethod.Post, $"/customers/{customerId}/visited", new
+        {
+            latitude = fix.Latitude,
+            longitude = fix.Longitude,
+            accuracyMeters = fix.AccuracyMeters,
+            capturedAt = fix.CapturedAt,
+            isMocked = fix.IsMocked,
+            isOffline,
+            elapsedSinceCaptureMs,
+            note
+        }, idempotencyKey, cancellationToken);
+
     public Task<VisitActionResult> SaveReportAsync(Guid visitId, VisitReportDraft report, CancellationToken cancellationToken = default) =>
         SendActionAsync(HttpMethod.Put, $"/visits/{visitId}/report",
             new { outcome = report.Outcome, note = report.Note, contractVersion = 1 }, null, cancellationToken);
@@ -339,6 +358,7 @@ public sealed class VisitsApiClient : IVisitsApiClient, ISelfPlanApiClient
                     "CUSTOMER_LOCATION_MISSING" => VisitActionResult.CustomerLocationMissing,
                     "REPORT_REQUIRED" => VisitActionResult.ReportRequired,
                     "ORDER_REQUIRED" => VisitActionResult.OrderRequired,
+                    "INVALID_STATE" => VisitActionResult.InvalidState,
                     _ => VisitActionResult.Conflict
                 },
                 HttpStatusCode.UnprocessableEntity => code switch

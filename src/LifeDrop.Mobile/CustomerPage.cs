@@ -1,4 +1,5 @@
 using LifeDrop.Mobile.Localization;
+using LifeDrop.Mobile.Offline;
 using LifeDrop.Mobile.Visits;
 
 namespace LifeDrop.Mobile;
@@ -36,6 +37,8 @@ public sealed class CustomerPage : ContentPage
     private readonly Button _sample = new();
     private readonly Button _followUp = new();
     private readonly Button _history = new();
+    // "Visited" in one tap, only near the customer (plan step 5.118).
+    private readonly Button _visited = new();
     // Sets the position of this customer from the phone's GPS (any customer, also to correct a wrong position).
     private readonly Button _setLocation = new();
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
@@ -73,6 +76,9 @@ public sealed class CustomerPage : ContentPage
         _setLocation.Text = Texts.Get("app.customer.setLocation");
         _setLocation.Clicked += async (_, _) => await SetLocationAsync();
         _setLocation.IsEnabled = false;
+        _visited.Text = Texts.Get("app.visited.button");
+        _visited.Clicked += async (_, _) => await MarkVisitedAsync();
+        _visited.IsVisible = MyPermissions.Has("visits.create_unplanned");
         _history.Text = Texts.Get("app.customer.history");
         _history.Clicked += async (_, _) => await Navigation.PushAsync(new CustomerHistoryPage(_customerId, _profile?.Name));
         _followUp.Text = Texts.Get("app.followup.new");
@@ -94,7 +100,7 @@ public sealed class CustomerPage : ContentPage
                 Spacing = 12,
                 Children =
                 {
-                    _titleLabel, _typeLabel, new CaptionedField("app.customer.name", _name), new CaptionedField("app.customer.codeLabel", _code), _doctor, new CaptionedField("app.customer.phone", new PhoneWithWhatsApp(_phone)), new CaptionedField("app.customer.phone2", _phone2), new CaptionedField("app.customer.address", _address),
+                    _titleLabel, _typeLabel, _visited, new CaptionedField("app.customer.name", _name), new CaptionedField("app.customer.codeLabel", _code), _doctor, new CaptionedField("app.customer.phone", new PhoneWithWhatsApp(_phone)), new CaptionedField("app.customer.phone2", _phone2), new CaptionedField("app.customer.address", _address),
                     new CaptionedField("app.customer.contactName", _contactName), new CaptionedField("app.customer.notes", _notes), _flags,
                     new Label { Text = Texts.Get("app.customer.place"), FontAttributes = FontAttributes.Bold },
                     _places, _save, _setLocation, new CaptionedField("app.customer.coordinates", _coordinates), _setCoordinates, _history, _order, _return, _payment, _sample, _followUp, _spinner, _message
@@ -204,6 +210,52 @@ public sealed class CustomerPage : ContentPage
     }
 
     // The user stands at the customer: take the GPS position and save it (server: customers.location.write, accuracy up to 100 m).
+    // Works although the customer could not be loaded: without internet the press is kept and sent later (the server checks the distance).
+    private async Task MarkVisitedAsync()
+    {
+        var api = TrackingHost.VisitsApi;
+        if (api is null) return;
+        var note = await DisplayPromptAsync(Texts.Get("app.visited.button"), Texts.Get("app.visited.note"), Texts.Get("app.yes"), Texts.Get("app.cancel"),
+            maxLength: 2000);
+        if (note is null) return;
+        note = note.Trim();
+        if (note.Length is > 0 and < 3)
+        {
+            Show(Texts.Get("app.visited.noteShort"), VisitActionResult.InvalidData);
+            return;
+        }
+        _visited.IsEnabled = false;
+        SetBusy(true);
+        try
+        {
+            var position = await new MauiLocationSource().GetFixAsync();
+            if (position.Fix is not { } fix)
+            {
+                Show(Texts.Get("app.customer.locationFailed"), VisitActionResult.NetworkError);
+                return;
+            }
+            var capturedMs = TrackingHost.Monotonic?.ElapsedMs;
+            var bootId = TrackingHost.Monotonic?.BootId;
+            var key = Guid.NewGuid().ToString("N");
+            var text = note.Length == 0 ? null : note;
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            var result = await api.MarkVisitedAsync(_customerId, fix, key, text, cancellationToken: cts.Token);
+            if (result == VisitActionResult.NetworkError && TrackingHost.WorkQueue is { } queue)
+            {
+                queue.Enqueue(WorkKind.Visited, $"{Texts.Get("app.visited.button")}: {_titleLabel.Text}",
+                    new VisitedPayload(_customerId, key, fix, capturedMs, bootId, text));
+                Show(Texts.Get("app.offline.saved"), VisitActionResult.Success);
+                return;
+            }
+            Show(result == VisitActionResult.Success ? Texts.Get("app.visited.saved") : VisitLifecycle.Describe(result), result);
+        }
+        finally
+        {
+            _visited.IsEnabled = true;
+            SetBusy(false);
+        }
+    }
+
     private async Task SetLocationAsync()
     {
         var api = TrackingHost.CustomersApi;

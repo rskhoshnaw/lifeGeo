@@ -57,6 +57,8 @@ public static class TrackingHost
         get { lock (Gate) return _tracker; }
     }
 
+    public static IMonotonicClock? Monotonic { get; private set; }
+
     // Orders, payments, samples, follow-ups and visit forms kept on the phone without internet (plan step 2.13), and the lists kept for writing an order offline.
     public static WorkQueue? WorkQueue
     {
@@ -217,7 +219,8 @@ public static class TrackingHost
             _pushSync = new PushTokenSync(new PushApiClient(http, session), _store, PushPlatform);
             _outbox = new Outbox(_visits, clock, TimeProvider.System, _store);
             _workQueue = new WorkQueue(TimeProvider.System, _store);
-            _workExecutor = new WorkExecutor(_orders, _payments, _samples, _followUps, _visitDetails);
+            _workExecutor = new WorkExecutor(_orders, _payments, _samples, _followUps, _visitDetails, _visits, clock);
+            Monotonic = clock;
             _cache = new ReferenceCache(_store);
             _tracker = new ShiftTracker(new ShiftApiClient(http, session), TimeProvider.System, new PointQueue(_store)) { HealthProvider = DeviceHealthReader.ReadAsync };   // reports once a minute (step 5.17)
             if (!_listening)

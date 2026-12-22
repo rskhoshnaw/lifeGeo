@@ -5,7 +5,7 @@ namespace LifeDrop.Mobile.Offline;
 
 // Work kept on the phone while there is no internet (plan step 2.13, PRD §7): orders, payments, samples, follow-ups and the visit form. Visit steps (check-in, report, ...) have their
 // own queue (Outbox, step 1.14). Everything here is sent with a reference of its own (ClientRef), so a lost answer never makes two orders, payments, samples or follow-ups.
-public enum WorkKind { Order, Payment, Sample, FollowUpCreate, FollowUpStart, FollowUpComplete, FollowUpCancel, VisitForm }
+public enum WorkKind { Order, Payment, Sample, FollowUpCreate, FollowUpStart, FollowUpComplete, FollowUpCancel, VisitForm, Visited }
 
 public sealed record WorkItem(Guid Id, WorkKind Kind, string Title, Guid? VisitId, string PayloadJson, DateTimeOffset CreatedAt, SyncState State = SyncState.Local,
     VisitActionResult? Answer = null, DateTimeOffset? FinishedAt = null, int Attempts = 0);
@@ -18,6 +18,9 @@ public sealed record FollowUpPayload(Guid CustomerId, Guid ClientRef, string? Su
 public sealed record FollowUpStepPayload(Guid FollowUpId, string? Text);
 public sealed record VisitFormPayload(Guid VisitId, string VisitType, string? Purpose, string? PersonMet, string? PersonRole, string? Needs, IReadOnlyList<Guid> ProductIds, string? Specialty,
     string? DailyPatientsText, string? MonthlySalesText, string? Competitors, string? MonthlyVolumeText, string? PaymentTerms, string Currency, string? Note = null);
+
+// A "visited" press kept without internet (plan step 5.118): the position and the phone's monotonic time of that moment.
+public sealed record VisitedPayload(Guid CustomerId, string IdempotencyKey, DeviceFix Fix, long? CapturedMonotonicMs, string? BootId, string? Note);
 
 public interface IWorkExecutor
 {
@@ -183,7 +186,8 @@ public sealed class WorkQueue
 
 // Sends one kept item through the same clients the screens use; the answer is the server's. Items kept without internet carry the "offline" mark so the server may leave out a
 // cancelled order or visit instead of refusing money, samples or orders that are still real.
-public sealed class WorkExecutor(IOrdersApiClient orders, IPaymentsApiClient payments, ISamplesApiClient samples, IFollowUpsApiClient followUps, IVisitDetailsApiClient visitDetails) : IWorkExecutor
+public sealed class WorkExecutor(IOrdersApiClient orders, IPaymentsApiClient payments, ISamplesApiClient samples, IFollowUpsApiClient followUps, IVisitDetailsApiClient visitDetails,
+    IVisitsApiClient? visits = null, IMonotonicClock? monotonic = null) : IWorkExecutor
 {
     public async Task<VisitActionResult> ExecuteAsync(WorkItem item, CancellationToken cancellationToken)
     {
@@ -232,6 +236,14 @@ public sealed class WorkExecutor(IOrdersApiClient orders, IPaymentsApiClient pay
                         DailyPatientsText = p.DailyPatientsText, MonthlySalesText = p.MonthlySalesText, Competitors = p.Competitors, MonthlyVolumeText = p.MonthlyVolumeText, PaymentTerms = p.PaymentTerms, Currency = p.Currency, Note = p.Note };
                     foreach (var product in p.ProductIds) draft.ProductIds.Add(product);
                     return await visitDetails.SaveAsync(p.VisitId, draft, cancellationToken);
+                }
+                case WorkKind.Visited when visits is not null:
+                {
+                    var p = WorkQueue.Deserialize<VisitedPayload>(item.PayloadJson)!;
+                    // Null after a restart of the phone: the reading means nothing then, and the server asks a manager to review.
+                    long? elapsed = monotonic is not null && p.BootId is not null && p.BootId == monotonic.BootId && p.CapturedMonotonicMs is { } captured && monotonic.ElapsedMs >= captured
+                        ? monotonic.ElapsedMs - captured : null;
+                    return await visits.MarkVisitedAsync(p.CustomerId, p.Fix, p.IdempotencyKey, p.Note, isOffline: true, elapsed, cancellationToken);
                 }
                 default:
                     return VisitActionResult.InvalidData;

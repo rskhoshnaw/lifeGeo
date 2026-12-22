@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using LifeDrop.Mobile.Auth;
 using LifeDrop.Mobile.Auth.Models;
+using LifeDrop.Mobile.Offline;
 using Xunit;
 
 namespace LifeDrop.Mobile.Visits.Tests;
@@ -332,6 +333,41 @@ public class VisitsApiClientTests
     private sealed class FixedSession(AuthResult<string> token) : IAuthSession
     {
         public Task<AuthResult<string>> GetAccessTokenAsync(CancellationToken cancellationToken = default) => Task.FromResult(token);
+    }
+
+    // Plan step 5.118: the "visited" button. A press kept without internet is sent later, marked offline, with the time since it was made and the same key.
+    [Fact]
+    public async Task AKeptVisitedPressIsSentLaterAsOfflineWithItsKeyAndElapsedTime()
+    {
+        string body = "", key = "";
+        var (client, handler) = Create(request =>
+        {
+            body = request.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
+            key = request.Headers.GetValues("Idempotency-Key").Single();
+            return Json(HttpStatusCode.OK, "{\"visitId\":\"00000000-0000-0000-0000-000000000001\",\"reviewRequired\":false}");
+        });
+        var customer = Guid.NewGuid();
+        var fix = new DeviceFix(36.19, 44.0, 8, new DateTimeOffset(2026, 10, 5, 6, 0, 0, TimeSpan.Zero), false);
+        var executor = new WorkExecutor(null!, null!, null!, null!, null!, client, new Since(boot: "a", ms: 90_000));
+        async Task<VisitActionResult> SendAsync(string boot) => await executor.ExecuteAsync(new WorkItem(Guid.NewGuid(), WorkKind.Visited, "visited", null,
+            WorkQueue.Serialize(new VisitedPayload(customer, "press-1", fix, 30_000, boot, "Asked for prices")), fix.CapturedAt), default);
+
+        Assert.Equal(VisitActionResult.Success, await SendAsync("a"));
+        Assert.Equal($"/customers/{customer}/visited", handler.LastRequest!.RequestUri!.AbsolutePath);
+        Assert.Equal("press-1", key);
+        Assert.Contains("\"isOffline\":true", body);
+        Assert.Contains("\"elapsedSinceCaptureMs\":60000", body);
+        Assert.Contains("\"note\":\"Asked for prices\"", body);
+
+        // the phone restarted since: no elapsed time, the server then asks a manager to review
+        await SendAsync("before-restart");
+        Assert.Contains("\"elapsedSinceCaptureMs\":null", body);
+    }
+
+    private sealed class Since(string boot, long ms) : LifeDrop.Mobile.Offline.IMonotonicClock
+    {
+        public long ElapsedMs => ms;
+        public string? BootId => boot;
     }
 
     private sealed class Handler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
