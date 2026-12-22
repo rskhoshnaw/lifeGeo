@@ -35,6 +35,23 @@ public class TextsTests
         }
     }
 
+    // Plan step 5.120: Turkish comes after English and before Persian, and is written left to right.
+    [Fact]
+    public void TurkishIsOfferedBeforePersianAndIsLeftToRight()
+    {
+        Assert.Equal(new[] { "ckb", "ar", "en", "tr", "fa" }, Texts.Languages.Select(l => l.Code).ToArray());
+        var before = Texts.Language;
+        try
+        {
+            Texts.Language = "tr";
+            Assert.Equal(("tr", false, "Dil"), (Texts.Language, Texts.IsRightToLeft, Texts.Get("web.language")));
+        }
+        finally
+        {
+            Texts.Language = before;
+        }
+    }
+
     [Fact]
     public void FoodProfileReplacesPharmacyWordingAndOnlyThat()
     {

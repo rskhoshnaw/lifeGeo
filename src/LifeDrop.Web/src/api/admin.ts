@@ -1412,14 +1412,14 @@ export interface Tenant {
   activeUsers: number
   industry?: string | null
   hiddenModules?: string[]
-  textOverrides?: Record<string, Partial<Record<'ckb' | 'ar' | 'fa' | 'en', string>>>
+  textOverrides?: Record<string, Partial<Record<'ckb' | 'ar' | 'en' | 'tr' | 'fa', string>>>
 }
 export const companyModules = ['catalog', 'orders', 'payments', 'samples', 'followups', 'warehouse'] as const
 
 export interface TenantProfileInput {
   industry: string | null
   hiddenModules: string[]
-  textOverrides: Record<string, Partial<Record<'ckb' | 'ar' | 'fa' | 'en', string>>>
+  textOverrides: Record<string, Partial<Record<'ckb' | 'ar' | 'en' | 'tr' | 'fa', string>>>
   reason: string
 }
 export interface TenantAuditEntry {

@@ -1,6 +1,6 @@
 // The company's own wording as one line per text: "<text key> | <language> | <text>" (plan step 4.48). Lines that are empty or start with # are ignored.
-export type Wording = Record<string, Partial<Record<'ckb' | 'ar' | 'fa' | 'en', string>>>
-const languages = ['ckb', 'ar', 'fa', 'en'] as const
+export type Wording = Record<string, Partial<Record<'ckb' | 'ar' | 'en' | 'tr' | 'fa', string>>>
+const languages = ['ckb', 'ar', 'en', 'tr', 'fa'] as const
 
 export function formatWording(wording: Wording): string {
   return Object.entries(wording)

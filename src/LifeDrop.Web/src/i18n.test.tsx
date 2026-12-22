@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App.tsx'
 import { ApiClient } from './api/client.ts'
-import { languages, t } from './i18n.ts'
+import { isRtl, languages, t } from './i18n.ts'
 import strings from '../../../i18n/strings.json'
 
 const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
@@ -15,6 +15,11 @@ describe('texts (plan step 1.21)', () => {
         expect(placeholders(entry[code]!), `${key}.${code}`).toEqual(placeholders(entry.en!))
       }
     }
+  })
+
+  it('offers Turkish after English and before Persian, written left to right (step 5.120)', () => {
+    expect(languages.map((l) => l.code)).toEqual(['ckb', 'ar', 'en', 'tr', 'fa'])
+    expect(languages.filter((l) => !isRtl(l.code)).map((l) => l.code)).toEqual(['en', 'tr'])
   })
 
   it('fills placeholders and keeps unknown ones', () => {

@@ -40,7 +40,7 @@ export interface Account {
 export interface CompanyProfile {
   industry: string
   hiddenModules: string[]
-  texts: Record<string, Partial<Record<'ckb' | 'ar' | 'fa' | 'en', string>>>
+  texts: Record<string, Partial<Record<'ckb' | 'ar' | 'en' | 'tr' | 'fa', string>>>
 }
 
 export class ApiClient {

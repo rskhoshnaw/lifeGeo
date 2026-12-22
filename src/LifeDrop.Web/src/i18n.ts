@@ -2,18 +2,19 @@ import { createContext, useContext } from 'react'
 import strings from '../../../i18n/strings.json'
 
 // Languages of the panel and the app (plan step 1.21, PRD §13). Sorani Kurdish is the default; Kurdish, Arabic
-// and Persian are right-to-left. Texts live in i18n/strings.json at the repository root, shared with the mobile app.
-export type Lang = 'ckb' | 'ar' | 'fa' | 'en'
+// and Persian are right-to-left, English and Turkish left-to-right. Texts live in i18n/strings.json at the repository root, shared with the mobile app.
+export type Lang = 'ckb' | 'ar' | 'en' | 'tr' | 'fa'
 export type TextKey = keyof typeof strings
 
 export const languages: { code: Lang; name: string }[] = [
   { code: 'ckb', name: 'کوردی' },
   { code: 'ar', name: 'العربية' },
-  { code: 'fa', name: 'فارسی' },
   { code: 'en', name: 'English' },
+  { code: 'tr', name: 'Türkçe' },
+  { code: 'fa', name: 'فارسی' },
 ]
 export const defaultLang: Lang = 'ckb'
-export const isRtl = (lang: Lang) => lang !== 'en'
+export const isRtl = (lang: Lang) => lang !== 'en' && lang !== 'tr'
 
 // The active language for t(); set by I18nProvider before its children render.
 let current: Lang = defaultLang
