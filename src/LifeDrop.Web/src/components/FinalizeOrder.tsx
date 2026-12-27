@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AdminApi, type Order } from '../api/admin.ts'
 import { t } from '../i18n.ts'
-import { unitLabel } from '../pages/productView.ts'
+import { bonusOverLimit, unitLabel } from '../pages/productView.ts'
 import { useAction } from './useLoad.ts'
 
 // Checking and finalizing an order (plan step 5.103), while it is placed or preparing: the visitor's note (where he asks for a bonus or a discount) is shown, the manager fixes the bonus
@@ -10,6 +10,7 @@ export function FinalizeOrder({ admin, order, onDone }: { admin: AdminApi; order
   const [bonus, setBonus] = useState<Record<number, string>>(() => Object.fromEntries(order.items.map((l) => [l.lineNo, String(l.bonus ?? 0)])))
   const [percent, setPercent] = useState(String(order.discountPercent ?? 0))
   const action = useAction(onDone)
+  const over = (l: Order['items'][number]) => bonusOverLimit(Number(bonus[l.lineNo] ?? 0), l.quantity, l.bonusPercent)
   const valid = order.items.every((l) => Number.isFinite(Number(bonus[l.lineNo])) && Number(bonus[l.lineNo]) >= 0) && Number.isFinite(Number(percent)) && Number(percent) >= 0 && Number(percent) <= 100
 
   return (
@@ -35,15 +36,18 @@ export function FinalizeOrder({ admin, order, onDone }: { admin: AdminApi; order
                 {l.quantity} {unitLabel(l.unit)}
               </td>
               <td>
+                {/* Red while the typed bonus is more than the product's limit (owner request 2026-12-27); after saving the server marks it the same way. */}
                 <input
                   aria-label={t('web.finalize.bonusFor', { code: l.productCode })}
                   type="number"
                   min={0}
                   step="any"
-                  className="w-24 rounded border px-2 py-1"
+                  className={`w-24 rounded border px-2 py-1 ${over(l) ? 'border-red-600 bg-red-50 font-semibold text-red-700' : ''}`}
+                  title={over(l) ? t('web.finalize.overLimit') : undefined}
                   value={bonus[l.lineNo] ?? '0'}
                   onChange={(e) => setBonus({ ...bonus, [l.lineNo]: e.target.value })}
                 />
+                {l.bonusPercent != null && <div className="text-xs text-slate-600">{t('web.finalize.limit', { percent: l.bonusPercent })}</div>}
               </td>
             </tr>
           ))}

@@ -161,7 +161,7 @@ function OrderDetails({ admin, me, orderId, onChanged }: { admin: AdminApi; me: 
                   <td>
                     {money(l.quantity)} {unitLabel(l.unit)}
                   </td>
-                  <td>{(l.bonus ?? 0) > 0 ? `+${money(l.bonus!)}` : ''}</td>
+                  <td className={l.bonusOverLimit ? 'font-semibold text-red-700' : ''} title={l.bonusOverLimit ? t('web.finalize.overLimit') : undefined}>{(l.bonus ?? 0) > 0 ? `+${money(l.bonus!)}` : ''}</td>
                   <td>{money(l.unitPrice)}</td>
                   <td>{l.discounts.map(discountText).join(' ')}</td>
                   <td>{money(l.lineTotal)}</td>

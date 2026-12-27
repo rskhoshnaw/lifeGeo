@@ -52,3 +52,19 @@ describe('checking and finalizing an order (step 5.103)', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument()
   })
 })
+
+describe('bonus over the product limit (owner request 2026-12-27)', () => {
+  it('shows the limit and marks a typed bonus that is more than it, in red', async () => {
+    const withLimit = order({ items: [{ lineNo: 1, productId: 'p1', productCode: 'P1', productName: 'First', unit: 'box', quantity: 10, listPrice: 1, unitPrice: 1, lineTotal: 10, discounts: [], bonusPercent: 10 }] })
+    render(<FinalizeOrder admin={{ finalizeOrder: vi.fn() } as unknown as AdminApi} order={withLimit} onDone={vi.fn()} />)
+    const input = screen.getByRole('spinbutton', { name: 'Bonus of P1' })
+    expect(screen.getByText('Bonus limit 10%')).toBeInTheDocument()
+    expect(input.className).not.toContain('text-red-700')
+    await userEvent.clear(input)
+    await userEvent.type(input, '2')                       // 2 of 10 = 20 %, over 10 %
+    expect(input.className).toContain('text-red-700')
+    await userEvent.clear(input)
+    await userEvent.type(input, '1')                       // exactly 10 %: allowed
+    expect(input.className).not.toContain('text-red-700')
+  })
+})

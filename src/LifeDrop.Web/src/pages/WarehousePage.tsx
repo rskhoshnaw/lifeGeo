@@ -125,7 +125,7 @@ function WorkOrder({ admin, me, orderId, onChanged }: { admin: AdminApi; me?: Me
                   </td>
                   <td>
                     {money(l.quantity)} {unitLabel(l.unit)}
-                    {(l.bonus ?? 0) > 0 && <span className="text-emerald-700"> +{money(l.bonus!)} {t('web.finalize.bonus')}</span>}
+                    {(l.bonus ?? 0) > 0 && <span className={l.bonusOverLimit ? 'font-semibold text-red-700' : 'text-emerald-700'} title={l.bonusOverLimit ? t('web.finalize.overLimit') : undefined}> +{money(l.bonus!)} {t('web.finalize.bonus')}</span>}
                   </td>
                   <td>
                     {o.status === 'preparing' ? (

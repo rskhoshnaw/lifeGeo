@@ -30173,6 +30173,18 @@
             ],
             "format": "double",
             "default": 0
+          },
+          "bonusPercent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "bonusOverLimit": {
+            "type": "boolean"
           }
         }
       },
@@ -30927,6 +30939,15 @@
               "string"
             ],
             "format": "double"
+          },
+          "bonusPercent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -31059,6 +31080,15 @@
             "format": "double"
           },
           "reservedQty": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "bonusPercent": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "null",

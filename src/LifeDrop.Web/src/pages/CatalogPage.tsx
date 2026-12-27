@@ -294,6 +294,7 @@ function ProductForm({ admin, product, onDone }: { admin: AdminApi; product: Pro
   const [scientific, setScientific] = useState(product?.scientificName ?? '')
   const [available, setAvailable] = useState(product?.available ?? true)
   const [minStock, setMinStock] = useState(product?.minStock == null ? '' : String(product.minStock))
+  const [bonusPercent, setBonusPercent] = useState(product?.bonusPercent == null ? '' : String(product.bonusPercent))
   const [maker, setMaker] = useState(product?.manufacturer ?? '')
   const [expiry, setExpiry] = useState(product?.expiryDate ?? '')
   const [notes, setNotes] = useState(product?.notes ?? '')
@@ -323,7 +324,7 @@ function ProductForm({ admin, product, onDone }: { admin: AdminApi; product: Pro
       else {
         // A new product: when a photo or any detail was filled in, they are saved right after it is created.
         const created = await admin.createProduct({ ...input, code: code.trim() })
-        const extras = photo !== null || specialty !== '' || scientific.trim() !== '' || maker.trim() !== '' || expiry !== '' || notes.trim() !== '' || minStock.trim() !== '' || !available
+        const extras = photo !== null || specialty !== '' || scientific.trim() !== '' || maker.trim() !== '' || expiry !== '' || notes.trim() !== '' || minStock.trim() !== '' || bonusPercent.trim() !== '' || !available
         if (!extras || !created.id) return
         id = created.id
       }
@@ -333,6 +334,7 @@ function ProductForm({ admin, product, onDone }: { admin: AdminApi; product: Pro
         stockQty: null, notes: notes.trim() || null,   // stock lives in the warehouses only (step 5.53): the server ignores this figure
         scientificName: scientific.trim() || null,
         available, minStock: minStock.trim() === '' ? null : Number(minStock),
+        bonusPercent: bonusPercent.trim() === '' ? null : Number(bonusPercent),
       })
       if (photo) await admin.setProductPhoto(id, await compressImage(photo))   // made smaller first (best quality within about 400 KB)
       else if (dropPhoto && product?.photoKey) await admin.removeProductPhoto(id)
@@ -359,6 +361,7 @@ function ProductForm({ admin, product, onDone }: { admin: AdminApi; product: Pro
           {t('web.catalog.available')}
         </label>
         <input aria-label={t('web.catalog.minStock')} placeholder={t('web.catalog.minStock')} type="number" min={0} step="any" className={field} value={minStock} onChange={(e) => setMinStock(e.target.value)} />
+        <input aria-label={t('web.catalog.bonusPercent')} placeholder={t('web.catalog.bonusPercent')} title={t('web.catalog.bonusPercent')} type="number" min={0} max={100} step="0.01" className={field} value={bonusPercent} onChange={(e) => setBonusPercent(e.target.value)} />
         <input aria-label={t('web.catalog.scientificName')} placeholder={t('web.catalog.scientificName')} className={`${field} min-w-56`} maxLength={150} value={scientific} onChange={(e) => setScientific(e.target.value)} />
         <input aria-label={t('web.catalog.manufacturer')} placeholder={t('web.catalog.manufacturer')} className={field} maxLength={100} value={maker} onChange={(e) => setMaker(e.target.value)} />
         <label className="flex items-center gap-1">

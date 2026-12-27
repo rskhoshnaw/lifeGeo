@@ -329,6 +329,7 @@ export interface Product {
   available?: boolean
   minStock?: number | null
   reservedQty?: number | null
+  bonusPercent?: number | null   // owner request 2026-12-27: the bonus limit, % of the ordered quantity
 }
 export interface ProductDetails {
   specialty: string | null
@@ -339,6 +340,7 @@ export interface ProductDetails {
   scientificName?: string | null
   available?: boolean
   minStock?: number | null
+  bonusPercent?: number | null
 }
 export interface ProductInput {
   code?: string
@@ -577,6 +579,8 @@ export interface OrderLine {
   deliveredQuantity?: number | null
   deliveryReason?: string | null
   bonus?: number   // step 5.103: free units given with the line
+  bonusPercent?: number | null   // the product's bonus limit now (owner request 2026-12-27)
+  bonusOverLimit?: boolean       // the saved bonus is more than that limit: shown in red
 }
 export interface OrderStep {
   status: string

@@ -59,7 +59,12 @@ public sealed record OrderLineDto(int LineNo, Guid ProductId, string ProductCode
     // Delivery (plan step 2.4): what the driver really handed over and why it was less than prepared.
     decimal? DeliveredQuantity = null, string? DeliveryReason = null,
     // Plan step 5.103: free units given with the line (the bonus); they go to the customer in addition to Quantity.
-    decimal Bonus = 0);
+    decimal Bonus = 0,
+    // Owner request 2026-12-27: the product's bonus percentage now (null = no limit); the line is marked when the bonus is over it.
+    decimal? BonusPercent = null)
+{
+    public bool BonusOverLimit => BonusRules.IsOverLimit(Bonus, Quantity, BonusPercent);
+}
 
 // One step of an order: the status it moved to, who did it (email) and when. Note: the cancel reason.
 public sealed record OrderHistoryDto(string Status, string? ActorEmail, string? Note, DateTimeOffset At,

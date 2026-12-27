@@ -12459,6 +12459,27 @@
   "fa": "ناموجود",
   "tr": "mevcut değil"
  },
+ "web.catalog.bonusPercent": {
+  "en": "Bonus limit (% of the ordered quantity)",
+  "ckb": "سنووری بۆنس (٪ی ژمارەی داواکراو)",
+  "ar": "حد البونص (٪ من الكمية المطلوبة)",
+  "fa": "حد بونص (٪ از تعداد سفارش‌شده)",
+  "tr": "Bonus sınırı (sipariş miktarının %'si)"
+ },
+ "web.finalize.limit": {
+  "en": "Bonus limit {percent}%",
+  "ckb": "سنووری بۆنس {percent}٪",
+  "ar": "حد البونص {percent}٪",
+  "fa": "حد بونص {percent}٪",
+  "tr": "Bonus sınırı %{percent}"
+ },
+ "web.finalize.overLimit": {
+  "en": "More bonus than this product's limit",
+  "ckb": "بۆنسی زیاتر لە سنووری ئەم دەرمانە",
+  "ar": "البونص أكثر من حد هذا المنتج",
+  "fa": "بونص بیشتر از حد این کالاست",
+  "tr": "Bu ürünün bonus sınırından fazla bonus"
+ },
  "web.catalog.minStock": {
   "en": "Low-stock limit",
   "ckb": "سنووری کەمبوونەوە",

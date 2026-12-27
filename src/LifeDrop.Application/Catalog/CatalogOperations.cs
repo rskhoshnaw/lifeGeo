@@ -28,14 +28,25 @@ public sealed record ProductDto(Guid Id, string Code, string Name, string? NameC
     // Owner request 2026-11-13: false = temporarily unavailable (listed, not orderable); MinStock = low-stock limit of the warehouses.
     bool Available = true, decimal? MinStock = null,
     // Only for a product counted in warehouses (then StockQty is the sum of their counted stock): what the open orders (placed, preparing, ready) will take. Null otherwise.
-    decimal? ReservedQty = null)
+    decimal? ReservedQty = null,
+    // Owner request 2026-12-27: the bonus limit as a percentage of the ordered quantity (null = no limit).
+    decimal? BonusPercent = null)
 {
     // Free stock: not tracked, or more than the open orders will take.
     public bool InStock => StockQty is null || StockQty - (ReservedQty ?? 0) > 0;
 }
 
+// Bonus (free units) against the product's bonus percentage (plan step 5.101). Over the limit when the bonus is more than
+// Percent of the ordered quantity. No percentage set = no limit = never over.
+public static class BonusRules
+{
+    public static bool IsOverLimit(decimal bonus, decimal quantity, decimal? percent) =>
+        percent is { } p && bonus > 0 && bonus * 100m > p * quantity;
+}
+
 // StockQty is accepted for old clients and ignored: stock lives in the warehouses only (plan step 5.53).
-public sealed record ProductDetailsRequest(string? Specialty, string? Manufacturer, DateOnly? ExpiryDate, decimal? StockQty, string? Notes, string? ScientificName = null, bool? Available = null, decimal? MinStock = null);
+public sealed record ProductDetailsRequest(string? Specialty, string? Manufacturer, DateOnly? ExpiryDate, decimal? StockQty, string? Notes, string? ScientificName = null, bool? Available = null, decimal? MinStock = null,
+    decimal? BonusPercent = null);
 
 // Code is needed to create and ignored when editing (it never changes). Status: active (default) | inactive.
 public sealed record SaveProductRequest(string? Code, string? Name, string? NameCkb, string? NameAr, string? NameEn, string? Unit, string? Currency,
@@ -234,9 +245,10 @@ public sealed partial class CatalogService(IProductStore store, IPermissionStore
         var scientific = Opt(request.ScientificName);
         if (productId == Guid.Empty || scientific?.Length > MaxScientificNameLength || (specialty is not null && !DoctorSpecialties.Keys.Contains(specialty)) || manufacturer?.Length > MaxManufacturerLength ||
             notes?.Length > MaxNotesLength || request.StockQty is { } qty && !(qty >= 0 && qty <= MaxPrice && decimal.Round(qty, 3) == qty) ||
-            request.MinStock is { } min && !(min >= 0 && min <= MaxPrice && decimal.Round(min, 3) == min))
+            request.MinStock is { } min && !(min >= 0 && min <= MaxPrice && decimal.Round(min, 3) == min) ||
+            request.BonusPercent is { } bonusPercent && !(bonusPercent >= 0 && bonusPercent <= 100 && decimal.Round(bonusPercent, 2) == bonusPercent))
             return CatalogResult.InvalidData;
-        return await store.SetDetailsAsync(tenantId, actorId, productId, new ProductDetailsRequest(specialty, manufacturer, request.ExpiryDate, request.StockQty, notes, scientific, request.Available, request.MinStock), cancellationToken)
+        return await store.SetDetailsAsync(tenantId, actorId, productId, new ProductDetailsRequest(specialty, manufacturer, request.ExpiryDate, request.StockQty, notes, scientific, request.Available, request.MinStock, request.BonusPercent), cancellationToken)
             ? CatalogResult.Success : CatalogResult.NotFound;
     }
 

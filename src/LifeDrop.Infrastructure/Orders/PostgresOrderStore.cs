@@ -605,7 +605,8 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         var orderId = order.Id;
         var lines = new List<OrderLineDto>();
         await using (var items = new NpgsqlCommand("""
-            SELECT line_no, product_id, product_code, product_name, unit, quantity, list_price, unit_price, line_total, discounts::text, prepared_quantity, shortage_reason, delivered_quantity, delivery_reason, bonus_quantity
+            SELECT line_no, product_id, product_code, product_name, unit, quantity, list_price, unit_price, line_total, discounts::text, prepared_quantity, shortage_reason, delivered_quantity, delivery_reason, bonus_quantity,
+                   (SELECT p.bonus_percent FROM products p WHERE p.tenant_id = order_items.tenant_id AND p.id = order_items.product_id)
             FROM order_items WHERE tenant_id = @tenant AND order_id = @id ORDER BY line_no
             """, connection, transaction))
         {
@@ -617,7 +618,8 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
                     reader.GetDecimal(6), reader.GetDecimal(7), reader.GetDecimal(8),
                     JsonSerializer.Deserialize<List<AppliedDiscountDto>>(reader.GetString(9), Json) ?? new List<AppliedDiscountDto>(),
                     reader.IsDBNull(10) ? null : reader.GetDecimal(10), reader.IsDBNull(11) ? null : reader.GetString(11),
-                    reader.IsDBNull(12) ? null : reader.GetDecimal(12), reader.IsDBNull(13) ? null : reader.GetString(13), reader.GetDecimal(14)));
+                    reader.IsDBNull(12) ? null : reader.GetDecimal(12), reader.IsDBNull(13) ? null : reader.GetString(13), reader.GetDecimal(14),
+                    reader.IsDBNull(15) ? null : reader.GetDecimal(15)));
         }
         var history = new List<OrderHistoryDto>();
         await using (var steps = new NpgsqlCommand("""
