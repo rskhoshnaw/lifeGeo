@@ -1,0 +1,45 @@
+import { useEffect, useState } from 'react'
+import type { AdminApi, ExpiryFlag } from '../api/admin.ts'
+import { t } from '../i18n.ts'
+
+// Plan step 5.140c: the products that track expiry; a warehouse with the batch-required rule takes them in only with batch and expiry day.
+export function ExpiryFlags({ admin }: { admin: AdminApi }) {
+  const [items, setItems] = useState<ExpiryFlag[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    admin.expiryFlags().then((rows) => alive && setItems(rows)).catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)))
+    return () => {
+      alive = false
+    }
+  }, [admin])
+
+  const toggle = async (row: ExpiryFlag) => {
+    setBusy(true)
+    setError(null)
+    try {
+      await admin.setTracksExpiry(row.id, !row.tracksExpiry)
+      setItems((current) => current?.map((x) => (x.id === row.id ? { ...x, tracksExpiry: !x.tracksExpiry } : x)) ?? null)
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className="space-y-2 rounded border p-3 text-sm">
+      <h3 className="font-semibold">{t('web.expiryFlags.title')}</h3>
+      <p className="text-xs text-slate-600">{t('web.expiryFlags.help')}</p>
+      {error && <p role="alert" className="text-red-700">{error}</p>}
+      {items?.map((row) => (
+        <label key={row.id} className="flex items-center gap-2">
+          <input type="checkbox" aria-label={t('web.expiryFlags.tracks', { name: row.name })} checked={row.tracksExpiry} disabled={busy} onChange={() => void toggle(row)} />
+          <span>{row.code} · {row.name}</span>
+        </label>
+      ))}
+    </section>
+  )
+}

@@ -24,7 +24,7 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await BeginAsync(connection, tenantId, null, cancellationToken);
         await using var command = new NpgsqlCommand("""
-            SELECT w.id, w.code, w.name, w.status, w.kind, w.city_id, pl.name, w.address, w.phone, w.customer_id, c.name FROM warehouses w
+            SELECT w.id, w.code, w.name, w.status, w.kind, w.city_id, pl.name, w.address, w.phone, w.customer_id, c.name, w.intake_policy FROM warehouses w
             LEFT JOIN places pl ON pl.tenant_id = w.tenant_id AND pl.id = w.city_id
             LEFT JOIN customers c ON c.tenant_id = w.tenant_id AND c.id = w.customer_id
             WHERE w.tenant_id = @tenant AND (@all OR w.status = 'active') ORDER BY w.code COLLATE "C"
@@ -35,7 +35,7 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken)) items.Add(new WarehouseDto(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4),
             reader.IsDBNull(5) ? null : reader.GetGuid(5), reader.IsDBNull(6) ? null : reader.GetString(6), reader.IsDBNull(7) ? null : reader.GetString(7), reader.IsDBNull(8) ? null : reader.GetString(8),
-            reader.IsDBNull(9) ? null : reader.GetGuid(9), reader.IsDBNull(10) ? null : reader.GetString(10)));
+            reader.IsDBNull(9) ? null : reader.GetGuid(9), reader.IsDBNull(10) ? null : reader.GetString(10), IntakePolicy: reader.GetString(11)));
         return items;
     }
 
@@ -45,7 +45,7 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await BeginAsync(connection, tenantId, null, cancellationToken);
         await using var command = new NpgsqlCommand($"""
-            SELECT w.id, w.code, w.name, w.status, w.kind, w.city_id, pl.name, w.address, w.phone, w.customer_id, c.name FROM warehouses w
+            SELECT w.id, w.code, w.name, w.status, w.kind, w.city_id, pl.name, w.address, w.phone, w.customer_id, c.name, w.intake_policy FROM warehouses w
             LEFT JOIN places pl ON pl.tenant_id = w.tenant_id AND pl.id = w.city_id
             LEFT JOIN customers c ON c.tenant_id = w.tenant_id AND c.id = w.customer_id
             WHERE w.tenant_id = @tenant AND w.status = 'active' AND {AllowedCities}
@@ -57,7 +57,7 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken)) items.Add(new WarehouseDto(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4),
             reader.IsDBNull(5) ? null : reader.GetGuid(5), reader.IsDBNull(6) ? null : reader.GetString(6), reader.IsDBNull(7) ? null : reader.GetString(7), reader.IsDBNull(8) ? null : reader.GetString(8),
-            reader.IsDBNull(9) ? null : reader.GetGuid(9), reader.IsDBNull(10) ? null : reader.GetString(10)));
+            reader.IsDBNull(9) ? null : reader.GetGuid(9), reader.IsDBNull(10) ? null : reader.GetString(10), IntakePolicy: reader.GetString(11)));
         return items;
     }
 
@@ -284,13 +284,14 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await BeginAsync(connection, tenantId, actorId, cancellationToken);
         await using (var update = new NpgsqlCommand("""
-            UPDATE warehouses SET name = @name, status = @status, city_id = @city, address = @address, phone = @phone, customer_id = CASE WHEN kind = 'wholesaler' THEN @customer END, updated_at = now() WHERE tenant_id = @tenant AND id = @id
+            UPDATE warehouses SET name = @name, status = @status, city_id = @city, address = @address, phone = @phone, customer_id = CASE WHEN kind = 'wholesaler' THEN @customer END, intake_policy = COALESCE(@policy, intake_policy), updated_at = now() WHERE tenant_id = @tenant AND id = @id
             """, connection, transaction))
         {
             update.Parameters.AddWithValue("tenant", tenantId.Value);
             update.Parameters.AddWithValue("id", warehouseId);
             update.Parameters.AddWithValue("name", warehouse.Name!);
             update.Parameters.AddWithValue("status", warehouse.Status ?? "active");
+            update.Parameters.AddWithValue("policy", (object?)warehouse.IntakePolicy ?? DBNull.Value);
             AddPlace(update, warehouse);
             if (await update.ExecuteNonQueryAsync(cancellationToken) == 0) return false;
         }

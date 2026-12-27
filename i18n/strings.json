@@ -4157,6 +4157,48 @@
   "fa": "سفارش {number} ثبت شد: {total}",
   "tr": "{number} siparişi verildi: {total}"
  },
+ "web.orders.intakePolicy.label": {
+   "en": "Intake rule",
+   "ckb": "قاعدەی وەرگرتن",
+   "ar": "قاعدة الاستلام",
+   "fa": "قانون ورود",
+   "tr": "Giriş kuralı"
+ },
+ "web.orders.intakePolicy.manager_approval": {
+   "en": "Manager approves goods without batch",
+   "ckb": "بەڕێوەبەر کاڵای بێ بچ پەسەند دەکات",
+   "ar": "يوافق المدير على البضاعة بلا دفعة",
+   "fa": "مدیر کالای بدون بچ را تأیید می‌کند",
+   "tr": "Yönetici partisiz malı onaylar"
+ },
+ "web.orders.intakePolicy.require_batch": {
+   "en": "Tracked goods need batch and expiry",
+   "ckb": "کاڵای بەدواداچوو پێویستی بە بچ و بەرواری بەسەرچوونە",
+   "ar": "البضاعة المتتبعة تحتاج دفعة وتاريخ انتهاء",
+   "fa": "کالای دارای انقضا باید بچ و تاریخ انقضا داشته باشد",
+   "tr": "Takipli ürünler parti ve son kullanma tarihi ister"
+ },
+ "web.expiryFlags.title": {
+   "en": "Products that track expiry",
+   "ckb": "کاڵاکانی بەدواداچوون بۆ بەرواری بەسەرچوون",
+   "ar": "المنتجات التي تتبع تاريخ الانتهاء",
+   "fa": "کالاهای دارای پیگیری تاریخ انقضا",
+   "tr": "Son kullanma takibi yapılan ürünler"
+ },
+ "web.expiryFlags.help": {
+   "en": "In warehouses set to 'tracked goods need batch and expiry', stock of a ticked product comes in only with its batch and expiry date.",
+   "ckb": "لە ئەو انبارانەی کە بچ و بەرواری بەسەرچوونی تێدا پێویستە، کاڵای نیشانکراو تەنها بە بچ و بەرواری دەچێتە ناو.",
+   "ar": "في المستودعات المضبوطة على «البضاعة المتتبعة تحتاج دفعة وتاريخ انتهاء»، تدخل البضاعة المحددة بدفعتها وتاريخ انتهائها فقط.",
+   "fa": "در انبارهایی که روی «کالای دارای انقضا باید بچ و تاریخ داشته باشد» است، ورود کالای تیک‌خورده فقط با بچ و تاریخ انقضا انجام می‌شود.",
+   "tr": "«Takipli ürünler parti ve son kullanma tarihi ister» ayarlı depolarda, işaretli ürün yalnızca partisi ve son kullanma tarihiyle girer."
+ },
+ "web.expiryFlags.tracks": {
+   "en": "Tracks expiry: {name}",
+   "ckb": "پەیوەست بە بەرواری بەسەرچوون: {name}",
+   "ar": "يتتبع الانتهاء: {name}",
+   "fa": "پیگیری انقضا: {name}",
+   "tr": "Son kullanma takibi: {name}"
+ },
  "web.orders.warehouses": {
   "en": "Warehouses",
   "ckb": "کۆگاکان",

@@ -3741,6 +3741,163 @@
         }
       }
     },
+    "/products/expiry-flags": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "operationId": "ListProductExpiryFlags",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExpiryFlagDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/{productId}/tracks-expiry": {
+      "put": {
+        "tags": [
+          "Catalog"
+        ],
+        "operationId": "SetProductTracksExpiry",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TracksExpiryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/products/{productId}/details": {
       "put": {
         "tags": [
@@ -28700,6 +28857,30 @@
           }
         }
       },
+      "ExpiryFlagDto": {
+        "required": [
+          "id",
+          "code",
+          "name",
+          "tracksExpiry"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tracksExpiry": {
+            "type": "boolean"
+          }
+        }
+      },
       "FailDeliveryRequest": {
         "required": [
           "reason"
@@ -31854,6 +32035,12 @@
               "string"
             ],
             "format": "double"
+          },
+          "tracksExpiry": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -34118,6 +34305,12 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "intakePolicy": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -35639,6 +35832,20 @@
           }
         }
       },
+      "TracksExpiryRequest": {
+        "required": [
+          "tracksExpiry"
+        ],
+        "type": "object",
+        "properties": {
+          "tracksExpiry": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "TransferDto": {
         "required": [
           "id",
@@ -36957,6 +37164,10 @@
           "isDefault": {
             "type": "boolean",
             "default": false
+          },
+          "intakePolicy": {
+            "type": "string",
+            "default": "manager_approval"
           }
         }
       },

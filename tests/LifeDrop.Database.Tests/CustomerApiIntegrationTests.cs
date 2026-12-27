@@ -6174,6 +6174,78 @@ public class CustomerApiIntegrationTests
     }
 
 
+    [SkippableFact]
+    public async Task IntakeSettings_ManagerSetsWarehousePolicyAndTrackedProducts()
+    {
+        // Plan step 5.140c: the manager sets intake_policy per warehouse and tracks_expiry per product; a clerk without the rights is refused
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        using var scope = factory.Services.CreateScope();
+        var orders = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Orders.OrderService>();
+        var catalog = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Catalog.CatalogService>();
+
+        var t1 = new LifeDrop.Domain.Common.TenantId(Guid.NewGuid());
+        var manager = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var clerk = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var warehouse = Guid.NewGuid();
+        var product = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1), (@c, @t1);
+                INSERT INTO roles (id, tenant_id, name) VALUES (@r, @t1, 'Manager');
+                INSERT INTO role_permissions (tenant_id, role_id, permission_key) VALUES (@t1, @r, 'warehouses.manage'), (@t1, @r, 'catalog.manage'), (@t1, @r, 'orders.read');
+                INSERT INTO user_roles (tenant_id, user_id, role_id) VALUES (@t1, @m, @r);
+                INSERT INTO warehouses (id, tenant_id, code, name) VALUES (@w, @t1, 'W1', 'Main');
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p, @t1, 'P', 'Product', 'box', 'IQD', 1000);", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("m", manager.Value);
+            cmd.Parameters.AddWithValue("c", clerk.Value);
+            cmd.Parameters.AddWithValue("r", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("w", warehouse);
+            cmd.Parameters.AddWithValue("p", product);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        var before = await orders.ListWarehousesAsync(t1, manager, false, CancellationToken.None);
+        Assert.Equal("manager_approval", before.Items.Single(w => w.Id == warehouse).IntakePolicy);
+
+        // An unknown policy is refused, and so is a clerk without warehouses.manage
+        var unknown = await orders.UpdateWarehouseAsync(t1, manager, warehouse, new LifeDrop.Application.Orders.SaveWarehouseRequest("W1", "Main", IntakePolicy: "anything"), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.InvalidData, unknown);
+        var refused = await orders.UpdateWarehouseAsync(t1, clerk, warehouse, new LifeDrop.Application.Orders.SaveWarehouseRequest("W1", "Main", IntakePolicy: "require_batch"), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.Forbidden, refused);
+
+        var set = await orders.UpdateWarehouseAsync(t1, manager, warehouse, new LifeDrop.Application.Orders.SaveWarehouseRequest("W1", "Main", IntakePolicy: "require_batch"), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.Success, set);
+        var after = await orders.ListWarehousesAsync(t1, manager, false, CancellationToken.None);
+        Assert.Equal("require_batch", after.Items.Single(w => w.Id == warehouse).IntakePolicy);
+
+        // Tracking expiry on the product shows in the flags list; saving the details without the flag keeps it
+        var flagged = await catalog.SetDetailsAsync(t1, manager, product, new LifeDrop.Application.Catalog.ProductDetailsRequest(null, null, null, null, null, TracksExpiry: true), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Catalog.CatalogResult.Success, flagged);
+        var kept = await catalog.SetDetailsAsync(t1, manager, product, new LifeDrop.Application.Catalog.ProductDetailsRequest(null, null, null, null, "note"), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Catalog.CatalogResult.Success, kept);
+        var flags = await catalog.ListExpiryFlagsAsync(t1, manager, CancellationToken.None);
+        Assert.True(flags.Items!.Single(f => f.Id == product).TracksExpiry);
+        var clerkFlags = await catalog.ListExpiryFlagsAsync(t1, clerk, CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Catalog.CatalogResult.Forbidden, clerkFlags.Result);
+
+        // The flag can be switched off on its own, and the details save above did not touch it
+        var off = await catalog.SetTracksExpiryAsync(t1, manager, product, false, CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Catalog.CatalogResult.Success, off);
+        var offFlags = await catalog.ListExpiryFlagsAsync(t1, manager, CancellationToken.None);
+        Assert.False(offFlags.Items!.Single(f => f.Id == product).TracksExpiry);
+    }
+
+
     private static async Task<(string Batch, decimal Quantity)[]> BatchesAsync(string connectionString, LifeDrop.Domain.Common.TenantId tenant, Guid warehouse, Guid product)
     {
         await using var conn = new NpgsqlConnection(connectionString);

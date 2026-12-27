@@ -46,7 +46,11 @@ public static class BonusRules
 
 // StockQty is accepted for old clients and ignored: stock lives in the warehouses only (plan step 5.53).
 public sealed record ProductDetailsRequest(string? Specialty, string? Manufacturer, DateOnly? ExpiryDate, decimal? StockQty, string? Notes, string? ScientificName = null, bool? Available = null, decimal? MinStock = null,
-    decimal? BonusPercent = null);
+    decimal? BonusPercent = null, bool? TracksExpiry = null);
+
+// Plan step 5.140c: a product that tracks expiry must come in with its batch and expiry day in a require_batch warehouse.
+public sealed record ExpiryFlagDto(Guid Id, string Code, string Name, bool TracksExpiry);
+public sealed record TracksExpiryRequest(bool? TracksExpiry);
 
 // Code is needed to create and ignored when editing (it never changes). Status: active (default) | inactive.
 public sealed record SaveProductRequest(string? Code, string? Name, string? NameCkb, string? NameAr, string? NameEn, string? Unit, string? Currency,
@@ -97,6 +101,8 @@ public enum ProductWriteResult { Success, NotFound, DuplicateCode }
 public interface IProductStore
 {
     Task<IReadOnlyList<ProductDto>> ListAsync(TenantId tenantId, bool includeInactive, string? query, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ExpiryFlagDto>> ListExpiryFlagsAsync(TenantId tenantId, CancellationToken cancellationToken);
+    Task<bool> SetTracksExpiryAsync(TenantId tenantId, UserId actorId, Guid productId, bool tracksExpiry, CancellationToken cancellationToken);
     // The status ("active" / "inactive") of the product that has this code, or null when none has. Products are never deleted, only switched off, and the code stays taken.
     Task<string?> StatusOfCodeAsync(TenantId tenantId, string code, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
     // The currency of a product (null when there is no such product): a city price and an amount discount are in it, so it decides how many decimals they may have.
@@ -248,8 +254,22 @@ public sealed partial class CatalogService(IProductStore store, IPermissionStore
             request.MinStock is { } min && !(min >= 0 && min <= MaxPrice && decimal.Round(min, 3) == min) ||
             request.BonusPercent is { } bonusPercent && !(bonusPercent >= 0 && bonusPercent <= 100 && decimal.Round(bonusPercent, 2) == bonusPercent))
             return CatalogResult.InvalidData;
-        return await store.SetDetailsAsync(tenantId, actorId, productId, new ProductDetailsRequest(specialty, manufacturer, request.ExpiryDate, request.StockQty, notes, scientific, request.Available, request.MinStock, request.BonusPercent), cancellationToken)
+        return await store.SetDetailsAsync(tenantId, actorId, productId, new ProductDetailsRequest(specialty, manufacturer, request.ExpiryDate, request.StockQty, notes, scientific, request.Available, request.MinStock, request.BonusPercent, request.TracksExpiry), cancellationToken)
             ? CatalogResult.Success : CatalogResult.NotFound;
+    }
+
+    // The warehouse managers decide these two settings (warehouses.manage).
+    public async Task<(CatalogResult Result, IReadOnlyList<ExpiryFlagDto>? Items)> ListExpiryFlagsAsync(TenantId tenantId, UserId actorId, CancellationToken cancellationToken)
+    {
+        if (!await CanAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken)) return (CatalogResult.Forbidden, null);
+        return (CatalogResult.Success, await store.ListExpiryFlagsAsync(tenantId, cancellationToken));
+    }
+
+    public async Task<CatalogResult> SetTracksExpiryAsync(TenantId tenantId, UserId actorId, Guid productId, bool tracksExpiry, CancellationToken cancellationToken)
+    {
+        if (!await CanAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken)) return CatalogResult.Forbidden;
+        if (productId == Guid.Empty) return CatalogResult.InvalidData;
+        return await store.SetTracksExpiryAsync(tenantId, actorId, productId, tracksExpiry, cancellationToken) ? CatalogResult.Success : CatalogResult.NotFound;
     }
 
     public async Task<(CatalogResult Result, IReadOnlyList<CityPriceDto>? Items)> ListCityPricesAsync(TenantId tenantId, UserId actorId, Guid productId, CancellationToken cancellationToken)

@@ -709,6 +709,9 @@ TV role (step 5.11, migration 0064): the default role `TvDisplay` (whole company
 | `GET /warehouses`, `POST /warehouses`, `PUT /warehouses/{id}` | as before (`orders.read`/`orders.create`; `warehouses.manage`) | Warehouses carry `cityId`/`cityName` (a place of kind city), `address`, `phone`. A `PUT` replaces them (omitted = cleared). |
 | `GET /warehouses/stock` | `warehouses.manage` or `reports.read`: every active company warehouse; `warehouse.work`: only the warehouses of `warehouse_staff` | One row per active product and warehouse (`counted=false`, quantity 0 until set). 403 for anybody else. |
 | `PUT /warehouses/{warehouseId}/stock/{productId}` | `warehouses.manage` (any warehouse) or `warehouse.work` (own warehouses) | Body `{quantity}`, 0 to 1,000,000,000, three decimals. 404: no such active company warehouse or product, or not the worker's warehouse. Audit `warehouse.stock_set`. |
+| `GET /products/expiry-flags` | `warehouses.manage` | Step 5.140c: list of products with `tracksExpiry` |
+| `PUT /products/{productId}/tracks-expiry` | `warehouses.manage` | Body `{tracksExpiry}`; changes only this flag |
+| `PUT /warehouses/{warehouseId}` (body `intakePolicy`) | `warehouses.manage` | Step 5.140c: `manager_approval` (default) or `require_batch`; omitted keeps the current value |
 
 Tests: `WarehouseStockStoreTests` (database), `MarketingServiceTests.AnOwnTextNeedsNoTemplateButOnlyForManualSending`, the product-details part of the catalog integration test, `ProductsTests`.
 

@@ -21,7 +21,7 @@ namespace LifeDrop.Application.Orders;
 // CityId / CityName: the city the warehouse serves (a place of kind city; owner request 2026-11-13), Address and Phone are optional.
 // Plan step 5.59: CustomerId / CustomerName = the customer of type wholesaler that a wholesaler warehouse is.
 public sealed record WarehouseDto(Guid Id, string Code, string Name, string Status, string Kind = "company", Guid? CityId = null, string? CityName = null, string? Address = null, string? Phone = null,
-    Guid? CustomerId = null, string? CustomerName = null, bool IsDefault = false);
+    Guid? CustomerId = null, string? CustomerName = null, bool IsDefault = false, string IntakePolicy = "manager_approval");
 
 // Plan step 5.67: the warehouse that serves a city. SetWarehouseCitiesRequest replaces the cities of one warehouse.
 public sealed record CityWarehouseDto(Guid CityId, string CityName, Guid WarehouseId, string WarehouseName);
@@ -52,7 +52,7 @@ public sealed record SetStockRequest(decimal? Quantity, string? BatchNumber = nu
 // Moves sellable stock into the damaged/expired goods of the warehouse (plan step 5.56). Reason: expired | damaged.
 public sealed record WriteOffRequest(decimal? Quantity, string? Reason, string? Note);
 // Kind is chosen when the warehouse is created (company when empty) and cannot be changed later: orders may already follow its rules.
-public sealed record SaveWarehouseRequest(string? Code, string? Name, string? Status = null, string? Kind = null, Guid? CityId = null, string? Address = null, string? Phone = null, Guid? CustomerId = null);
+public sealed record SaveWarehouseRequest(string? Code, string? Name, string? Status = null, string? Kind = null, Guid? CityId = null, string? Address = null, string? Phone = null, Guid? CustomerId = null, string? IntakePolicy = null);
 public sealed record SetUserCitiesRequest(IReadOnlyList<Guid>? CityIds);
 
 public sealed record OrderLineRequest(Guid? ProductId, decimal? Quantity);
@@ -739,6 +739,7 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
         var kind = request.Kind ?? "company";
         clean = null;
         if (string.IsNullOrEmpty(name) || name.Length > 160 || status is not ("active" or "inactive") || kind is not ("company" or "wholesaler")) return false;
+        if (request.IntakePolicy is not null && request.IntakePolicy is not ("manager_approval" or "require_batch")) return false;
         var address = string.IsNullOrWhiteSpace(request.Address) ? null : request.Address.Trim();
         var phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim();
         if (request.CityId == Guid.Empty || address?.Length > 300 || phone?.Length > 40) return false;

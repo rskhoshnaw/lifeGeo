@@ -391,12 +391,21 @@ const placeBody = (place: WarehousePlace) => ({
   ...(place.phone ? { phone: place.phone } : {}),
   ...(place.customerId ? { customerId: place.customerId } : {}),
 })
+export interface ExpiryFlag {
+  id: string
+  code: string
+  name: string
+  tracksExpiry: boolean
+}
+
 export interface Warehouse {
   id: string
   code: string
   name: string
   status: 'active' | 'inactive'
   kind?: 'company' | 'wholesaler'
+  // Step 5.140b: what the warehouse needs for tracked goods at intake.
+  intakePolicy?: 'manager_approval' | 'require_batch'
   cityId?: string | null
   cityName?: string | null
   address?: string | null
@@ -1732,7 +1741,8 @@ export class AdminApi {
   // City, address and phone are sent only when they are set (the server clears what a PUT leaves out).
   createWarehouse = (code: string, name: string, kind: 'company' | 'wholesaler' = 'company', place: WarehousePlace = {}) =>
     this.post('/warehouses', { code, name, ...(kind === 'company' ? {} : { kind }), ...placeBody(place) })
-  updateWarehouse = (id: string, name: string, status: 'active' | 'inactive', place: WarehousePlace = {}) => this.send('PUT', `/warehouses/${id}`, { name, status, ...placeBody(place) })
+  updateWarehouse = (id: string, name: string, status: 'active' | 'inactive', place: WarehousePlace = {}, intakePolicy?: 'manager_approval' | 'require_batch') =>
+    this.send('PUT', `/warehouses/${id}`, { name, status, ...placeBody(place), ...(intakePolicy ? { intakePolicy } : {}) })
   // Transfers of goods between warehouses (step 5.60): send, then the receiver confirms what arrived; the sender may cancel until then.
   transfers = (status = '') => this.get<Transfer[]>(`/transfers${status ? `?status=${status}` : ''}`)
   // The active company warehouses goods can be sent to (a warehouse worker may not read the warehouse list).
@@ -1789,6 +1799,9 @@ export class AdminApi {
   dailyCash = (from: string, to: string) => this.get<DailyCashRow[]>(`/reports/daily-cash?${new URLSearchParams({ from, to })}`)
   // Step 5.135: batches that expire within the days (default 90 on the server); expired ones have a negative daysLeft.
   expiringBatches = (days: number) => this.get<ExpiringBatchRow[]>(`/warehouses/expiring?days=${days}`)
+  // Step 5.140c: which products track expiry, and switching it.
+  expiryFlags = () => this.get<ExpiryFlag[]>('/products/expiry-flags')
+  setTracksExpiry = (productId: string, tracksExpiry: boolean) => this.send('PUT', `/products/${productId}/tracks-expiry`, { tracksExpiry })
   customerStatement = (customerId: string) => this.get<CustomerStatement>(`/customers/${customerId}/statement`)
   // The specialised visit form of a visit (step 2.7); 404 when the rep has not filled one.
   visitDetails = (visitId: string) => this.get<VisitDetails>(`/visits/${visitId}/report/details`)
