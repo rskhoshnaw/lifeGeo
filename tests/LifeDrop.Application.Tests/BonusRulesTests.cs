@@ -26,6 +26,6 @@ public sealed class BonusRulesTests
     {
         var line = new OrderLineDto(1, Guid.NewGuid(), "502", "BETAMOX", "piece", 20m, 1843m, 1843m, 36860m, new List<AppliedDiscountDto>(), Bonus: 3m, BonusPercent: 10m);
         Assert.True(line.BonusOverLimit);
-        Assert.False(line with { Bonus = 2m }.BonusOverLimit);
+        Assert.False((line with { Bonus = 2m }).BonusOverLimit);
     }
 }
