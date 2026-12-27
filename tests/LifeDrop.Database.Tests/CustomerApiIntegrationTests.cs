@@ -199,7 +199,8 @@ public class CustomerApiIntegrationTests
                 var m97 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0097_customer_ledger_backfill.sql"));
                 var m98 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0098_stock_batches_fefo.sql"));
                 var m99 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0099_legacy_ledger_import.sql"));
-                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92 + m93 + m94 + m95 + m96 + m97 + m98 + m99;
+                var m100 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0100_stock_intake_policy.sql"));
+                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92 + m93 + m94 + m95 + m96 + m97 + m98 + m99 + m100;
             }
 
             await using (var cmd = new NpgsqlCommand(migrations, migrationConnection))
@@ -6049,7 +6050,7 @@ public class CustomerApiIntegrationTests
                 INSERT INTO user_roles (tenant_id, user_id, role_id) VALUES (@t1, @m, @r1), (@t1, @k, @r2), (@t1, @d, @r3);
                 INSERT INTO warehouses (id, tenant_id, code, name) VALUES (@w, @t1, 'W1', 'Main');
                 INSERT INTO warehouse_staff (tenant_id, warehouse_id, user_id) VALUES (@t1, @w, @m), (@t1, @w, @k);
-                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p, @t1, 'P', 'Product', 'box', 'IQD', 1000);
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price, tracks_expiry) VALUES (@p, @t1, 'P', 'Product', 'box', 'IQD', 1000, true);
                 INSERT INTO customers (id, tenant_id, type, code, name) VALUES (@c, @t1, 'Clinic', 'C001', 'Clinic');
                 -- stock: 3 with an expiry date, 10 without one (no batch)
                 SELECT stock_move(@t1, @w, @p, 3, 'receive', @m, 'seed', NULL, 'B1', (now() AT TIME ZONE 'Asia/Baghdad')::date + 30, true, 'seed');
@@ -6086,6 +6087,31 @@ public class CustomerApiIntegrationTests
         Assert.Equal(LifeDrop.Application.Orders.OrderResult.Success, approved);
         Assert.Equal(new[] { ("B1", 0m), ("NOBATCH", 8m) }, await BatchesAsync(schemaBlock.ConnectionString, t1, warehouse, product));
         Assert.Contains("unbatched stock approved by " + manager.Value, await MovementNotesAsync(schemaBlock.ConnectionString, t1, order));
+
+        // A product that does not track expiry leaves without any approval
+        var plain = Guid.NewGuid();
+        var plainOrder = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@pl, @t1, 'PL', 'Plain', 'piece', 'IQD', 500);
+                SELECT stock_move(@t1, @w, @pl, 4, 'receive', @m, 'seed', NULL, NULL, NULL, true, 'seed');
+                INSERT INTO orders (id, tenant_id, number, customer_id, warehouse_id, created_by, status, currency, total, client_ref, cancelled_at, cancel_reason) VALUES
+                    (@po, @t1, 2, @c, @w, @m, 'ready', 'IQD', 1000, gen_random_uuid(), NULL, NULL);
+                INSERT INTO order_items (tenant_id, order_id, line_no, product_id, product_code, product_name, unit, quantity, list_price, unit_price, line_total, prepared_quantity) VALUES
+                    (@t1, @po, 1, @pl, 'PL', 'Plain', 'piece', 2, 500, 500, 1000, 2);", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("m", manager.Value);
+            cmd.Parameters.AddWithValue("w", warehouse);
+            cmd.Parameters.AddWithValue("pl", plain);
+            cmd.Parameters.AddWithValue("c", customer);
+            cmd.Parameters.AddWithValue("po", plainOrder);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        var plainHandover = await service.HandOverAsync(t1, clerk, plainOrder, new LifeDrop.Application.Orders.HandOverRequest(driver), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.Success, plainHandover);
     }
 
     private static async Task<(string Batch, decimal Quantity)[]> BatchesAsync(string connectionString, LifeDrop.Domain.Common.TenantId tenant, Guid warehouse, Guid product)

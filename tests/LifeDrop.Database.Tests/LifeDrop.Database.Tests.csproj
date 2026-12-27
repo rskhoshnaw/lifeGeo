@@ -115,6 +115,7 @@
     <None Include="../../db/migrations/0097_customer_ledger_backfill.sql" Link="0097_customer_ledger_backfill.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/migrations/0098_stock_batches_fefo.sql" Link="0098_stock_batches_fefo.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/migrations/0099_legacy_ledger_import.sql" Link="0099_legacy_ledger_import.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0100_stock_intake_policy.sql" Link="0100_stock_intake_policy.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/grants/lifedrop_app_grants.sql" Link="lifedrop_app_grants.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

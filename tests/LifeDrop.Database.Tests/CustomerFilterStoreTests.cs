@@ -32,7 +32,7 @@ public class CustomerFilterStoreTests
             await using var dataSource = NpgsqlDataSource.Create(builder.ConnectionString);
             await using var connection = await dataSource.OpenConnectionAsync();
             // All migrations, so the store always runs against the current schema (the list reads many columns and the places).
-            var all = string.Concat(Directory.GetFiles(AppContext.BaseDirectory, "00??_*.sql")
+            var all = string.Concat(Directory.GetFiles(AppContext.BaseDirectory, "0???_*.sql")
                 .Select(Path.GetFileName).OrderBy(f => f, StringComparer.Ordinal)
                 .Select(f => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, f!))));
             await using (var migrate = new NpgsqlCommand($"SET search_path TO {schema}, public; {all}", connection))

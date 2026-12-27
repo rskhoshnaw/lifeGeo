@@ -1263,6 +1263,8 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         var unbatched = new HashSet<Guid>();
         foreach (var (product, quantity) in issued)
         {
+            // Only products that track expiry (migration 0100) need a batch; the others leave without an approval.
+            if (!await TracksExpiryAsync(connection, transaction, tenantId, product, cancellationToken)) continue;
             var dated = await DatedQuantityAsync(connection, transaction, tenantId, orderWarehouse, product, cancellationToken);
             if (quantity > dated) unbatched.Add(product);
         }
@@ -1513,6 +1515,14 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
     }
 
     // Sums one quantity expression (a constant SQL text from this file, never user input) per product of an order's lines.
+    private static async Task<bool> TracksExpiryAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, TenantId tenantId, Guid productId, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("SELECT tracks_expiry FROM products WHERE tenant_id = @tenant AND id = @product", connection, transaction);
+        command.Parameters.AddWithValue("tenant", tenantId.Value);
+        command.Parameters.AddWithValue("product", productId);
+        return await command.ExecuteScalarAsync(cancellationToken) is true;
+    }
+
     // Plan step 5.140: the quantity of a product in a warehouse that has an expiry date (every batch except NOBATCH).
     private static async Task<decimal> DatedQuantityAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, TenantId tenantId, Guid warehouseId, Guid productId, CancellationToken cancellationToken)
     {

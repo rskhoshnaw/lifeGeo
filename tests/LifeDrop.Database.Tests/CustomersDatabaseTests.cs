@@ -39,7 +39,7 @@ public class CustomersDatabaseTests
         var m4 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0004_customers.sql"));
 
         // All migrations, so the store always runs against the current schema.
-        var later = string.Concat(Directory.GetFiles(AppContext.BaseDirectory, "00??_*.sql")
+        var later = string.Concat(Directory.GetFiles(AppContext.BaseDirectory, "0???_*.sql")
             .Select(Path.GetFileName).Where(f => string.CompareOrdinal(f, "0005") > 0).OrderBy(f => f, StringComparer.Ordinal)
             .Select(f => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, f!))));
         await using (var cmd = new NpgsqlCommand(m1 + m2 + m3 + m4 + later, migrationConnection))
