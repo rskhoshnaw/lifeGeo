@@ -30247,9 +30247,6 @@
             ],
             "format": "double"
           },
-          "bonusOverLimit": {
-            "type": "boolean"
-          },
           "batchNumber": {
             "type": [
               "null",
@@ -30262,6 +30259,9 @@
               "string"
             ],
             "format": "date"
+          },
+          "bonusOverLimit": {
+            "type": "boolean"
           }
         }
       },
