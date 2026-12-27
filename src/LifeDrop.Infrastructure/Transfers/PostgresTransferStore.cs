@@ -276,6 +276,9 @@ public sealed class PostgresTransferStore(NpgsqlDataSource dataSource) : ITransf
                 await set.ExecuteNonQueryAsync(cancellationToken);
             }
             if (arrived == 0) continue;
+            // Plan step 5.140d: a require_batch warehouse takes tracked goods in only when they arrive with a real batch.
+            if (line.Bucket != "damaged" && !await IntakeAllowedAsync(connection, transaction, tenantId, to, from, transferId, line.Product, arrived, cancellationToken))
+                return TransferResult.InvalidData;
             await AddStockAsync(connection, transaction, tenantId, actorId, to, from, transferId, line.Product, line.Bucket, arrived, cancellationToken);
         }
         await CloseAsync(connection, transaction, tenantId, actorId, transferId, "received", note, cancellationToken);
@@ -333,6 +336,33 @@ public sealed class PostgresTransferStore(NpgsqlDataSource dataSource) : ITransf
         notify.Parameters.AddWithValue("warehouse", warehouseId);
         notify.Parameters.Add(new NpgsqlParameter("also", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)alsoUser ?? DBNull.Value });
         await notify.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    // The batches sent are taken first-expiry-first, so the first 'arrived' units are batched exactly when the batched part of the send covers them.
+    private static async Task<bool> IntakeAllowedAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, TenantId tenantId, Guid warehouseId, Guid sourceWarehouseId,
+        Guid transferId, Guid productId, decimal arrived, CancellationToken cancellationToken)
+    {
+        bool requireBatch;
+        await using (var policy = new NpgsqlCommand("SELECT w.intake_policy = 'require_batch' AND p.tracks_expiry FROM warehouses w JOIN products p ON p.tenant_id = w.tenant_id AND p.id = @product WHERE w.tenant_id = @tenant AND w.id = @warehouse", connection, transaction))
+        {
+            policy.Parameters.AddWithValue("tenant", tenantId.Value);
+            policy.Parameters.AddWithValue("warehouse", warehouseId);
+            policy.Parameters.AddWithValue("product", productId);
+            requireBatch = await policy.ExecuteScalarAsync(cancellationToken) is true;
+        }
+        if (!requireBatch) return true;
+        decimal batched;
+        await using (var sent = new NpgsqlCommand("SELECT coalesce(-sum(quantity), 0) FROM stock_movements WHERE tenant_id = @tenant AND warehouse_id = @source AND product_id = @product AND kind = @kind AND ref_type = 'transfer' AND ref_id = @id AND batch_number <> @nobatch", connection, transaction))
+        {
+            sent.Parameters.AddWithValue("tenant", tenantId.Value);
+            sent.Parameters.AddWithValue("source", sourceWarehouseId);
+            sent.Parameters.AddWithValue("product", productId);
+            sent.Parameters.AddWithValue("kind", StockMoves.Kind.TransferOut);
+            sent.Parameters.AddWithValue("id", transferId);
+            sent.Parameters.AddWithValue("nobatch", StockMoves.NoBatch);
+            batched = (decimal)(await sent.ExecuteScalarAsync(cancellationToken))!;
+        }
+        return arrived <= batched;
     }
 
     // Counted goods go back as the batches they were sent in (kind transfer_in); damaged goods are added to the damaged stock as before.

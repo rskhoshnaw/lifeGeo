@@ -6246,6 +6246,88 @@ public class CustomerApiIntegrationTests
     }
 
 
+    [SkippableFact]
+    public async Task Transfers_IntoBatchRequiredWarehouseNeedBatchedStock()
+    {
+        // Plan step 5.140d: a transfer into a require_batch warehouse takes a tracked product only when the sent part has a batch; other products and warehouses are unaffected
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        using var scope = factory.Services.CreateScope();
+        var transfers = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Transfers.ITransferStore>();
+
+        var t1 = new LifeDrop.Domain.Common.TenantId(Guid.NewGuid());
+        var manager = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var source = Guid.NewGuid();
+        var strict = Guid.NewGuid();
+        var tracked = Guid.NewGuid();
+        var plain = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO users (id, tenant_id, email) VALUES (@m, @t1, 'm@t1');
+                INSERT INTO user_roles (tenant_id, user_id, role_id) SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'WarehouseManager';
+                INSERT INTO warehouses (id, tenant_id, code, name, kind, intake_policy) VALUES (@src, @t1, 'S', 'Source', 'company', 'manager_approval'), (@strict, @t1, 'D', 'Strict', 'company', 'require_batch');
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price, tracks_expiry) VALUES (@tracked, @t1, 'T', 'Tracked', 'box', 'IQD', 1000, true), (@plain, @t1, 'N', 'Plain', 'piece', 'IQD', 500, false);
+                SELECT stock_move(@t1, @src, @tracked, 3, 'receive', @m, 'seed', NULL, 'B1', DATE '2027-06-01', true, 'seed');
+                SELECT stock_move(@t1, @src, @tracked, 4, 'receive', @m, 'seed', NULL, NULL, NULL, true, 'seed');
+                SELECT stock_move(@t1, @src, @plain, 4, 'receive', @m, 'seed', NULL, NULL, NULL, true, 'seed');", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("m", manager.Value);
+            cmd.Parameters.AddWithValue("src", source);
+            cmd.Parameters.AddWithValue("strict", strict);
+            cmd.Parameters.AddWithValue("tracked", tracked);
+            cmd.Parameters.AddWithValue("plain", plain);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        async Task<string[]> Batches(Guid warehouse, Guid product)
+        {
+            await using var conn = new NpgsqlConnection(schemaBlock.ConnectionString);
+            await conn.OpenAsync();
+            await using (var tenant = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t1::text, false)", conn)) { tenant.Parameters.AddWithValue("t1", t1.Value); await tenant.ExecuteNonQueryAsync(); }
+            await using var cmd = new NpgsqlCommand("SELECT batch_number || ':' || trim_scale(quantity) FROM stock_batches WHERE tenant_id = @t1 AND warehouse_id = @w AND product_id = @p AND quantity > 0 ORDER BY batch_number", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("w", warehouse);
+            cmd.Parameters.AddWithValue("p", product);
+            await using var reader = await cmd.ExecuteReaderAsync();
+            var items = new List<string>();
+            while (await reader.ReadAsync()) items.Add(reader.GetString(0));
+            return items.ToArray();
+        }
+
+        // 5 tracked units: 3 batched (B1) and 2 without a batch are sent; the receiver refuses the 5 because 2 have no batch
+        var mixed = await transfers.CreateAsync(t1, manager, new LifeDrop.Application.Transfers.NewTransfer(source, strict, Guid.NewGuid(), null,
+            [new LifeDrop.Application.Transfers.NewTransferLine(tracked, 5, "sellable")]), null, CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Transfers.TransferResult.Success, mixed.Result);
+        Assert.Equal(LifeDrop.Application.Transfers.TransferResult.InvalidData,
+            await transfers.ReceiveAsync(t1, manager, mixed.Created!.Id, null, new Dictionary<int, decimal>(), null, CancellationToken.None));
+        Assert.Empty(await Batches(strict, tracked));
+
+        // The 3 batched units alone are accepted, and the batch arrives as it was sent
+        await transfers.CancelAsync(t1, manager, mixed.Created!.Id, "cancelled", null, CancellationToken.None);
+        var batched = await transfers.CreateAsync(t1, manager, new LifeDrop.Application.Transfers.NewTransfer(source, strict, Guid.NewGuid(), null,
+            [new LifeDrop.Application.Transfers.NewTransferLine(tracked, 3, "sellable")]), null, CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Transfers.TransferResult.Success,
+            await transfers.ReceiveAsync(t1, manager, batched.Created!.Id, null, new Dictionary<int, decimal>(), null, CancellationToken.None));
+        Assert.Equal(new[] { "B1:3" }, await Batches(strict, tracked));
+
+        // A product that does not track expiry needs no batch in the same warehouse
+        var untracked = await transfers.CreateAsync(t1, manager, new LifeDrop.Application.Transfers.NewTransfer(source, strict, Guid.NewGuid(), null,
+            [new LifeDrop.Application.Transfers.NewTransferLine(plain, 2, "sellable")]), null, CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Transfers.TransferResult.Success, untracked.Result);
+        Assert.Equal(LifeDrop.Application.Transfers.TransferResult.Success,
+            await transfers.ReceiveAsync(t1, manager, untracked.Created!.Id, null, new Dictionary<int, decimal>(), null, CancellationToken.None));
+        Assert.Equal(new[] { "NOBATCH:2" }, await Batches(strict, plain));
+    }
+
+
     private static async Task<(string Batch, decimal Quantity)[]> BatchesAsync(string connectionString, LifeDrop.Domain.Common.TenantId tenant, Guid warehouse, Guid product)
     {
         await using var conn = new NpgsqlConnection(connectionString);

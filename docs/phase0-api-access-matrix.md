@@ -712,6 +712,7 @@ TV role (step 5.11, migration 0064): the default role `TvDisplay` (whole company
 | `GET /products/expiry-flags` | `warehouses.manage` | Step 5.140c: list of products with `tracksExpiry` |
 | `PUT /products/{productId}/tracks-expiry` | `warehouses.manage` | Body `{tracksExpiry}`; changes only this flag |
 | `PUT /warehouses/{warehouseId}` (body `intakePolicy`) | `warehouses.manage` | Step 5.140c: `manager_approval` (default) or `require_batch`; omitted keeps the current value |
+| (rule) transfer receive into a `require_batch` warehouse (step 5.140d) | `POST /transfers/{transferId}/receive` | A tracked product arriving in a require_batch warehouse must have a batch for every unit; otherwise 400 INVALID_DATA and nothing is written | — |
 
 Tests: `WarehouseStockStoreTests` (database), `MarketingServiceTests.AnOwnTextNeedsNoTemplateButOnlyForManualSending`, the product-details part of the catalog integration test, `ProductsTests`.
 
