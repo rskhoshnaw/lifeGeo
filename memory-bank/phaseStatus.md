@@ -298,3 +298,16 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 - 2026-12-27 5.131: migration 0097 backfills finalized invoices and counted payments into customer_ledger (per tenant, idempotent). Invoices included so the account is complete.
 - 2026-12-27 5.131 check: `OpenApiDocument_MatchesCommittedContract` and the full DB suite passed here on Linux (148/148, PostGIS 3.4); `Test-All.ps1` on Windows then passed (DB 149, unit 1187, panel 329, build). Row 5.131 closed.
 - 2026-12-27 5.132: migration 0098 (`stock_move` function + NOBATCH backfill): every change of counted stock (count, issue, delivery back, transfer out/in incl. cancel, return in, damage, write-off) writes `stock_movements` and the batches; goods leave first-expiry-first. API unchanged. Owner decisions open: invoice batch vs FEFO batch (5.126), receive document (not in the app).
+
+- 2026-12-27 5.133: customer statement `GET /customers/{id}/statement?from&to` (ledger lines with running balance per currency; same permission as balance; from after to = 400). Open: panel screen and CSV.
+- 2026-12-27 5.133 check: DB tests with Auth__RefreshReplayGraceSeconds=0 (as in CI and Test-All.ps1) -> 145 passed, 4 skipped, 0 failed. The role test failure seen earlier came from running without that variable, not from the code.
+- 2026-12-27 5.133 panel: statement table on the customer file (under payments), texts in i18n/strings.json (web.statement.*); panel 331 tests, lint, typecheck, build pass. CSV still open.
+- 2026-12-27 5.133 CSV: statement download from the customer file (statementCsv.ts; ISO time, plain amounts). Panel tests, lint, typecheck, build pass.
+- 2026-12-27 5.134: warehouse movement report `GET /warehouses/movements?from&to` (opening, in, out, closing per warehouse and product; same permission as the stock list). Open: panel and CSV.
+- 2026-12-27 5.134 panel: movement table under the warehouse stock on the orders page, with from/to days. Panel 334 tests, lint, typecheck, build pass. CSV open.
+- 2026-12-27 5.134 CSV: movement report download (movementsCsv.ts). Panel checks pass. Step 5.134 complete except the owner's Windows run.
+- 2026-12-27 5.135: expiring-stock report `GET /warehouses/expiring?days` (batches with stock within N days, expired included; no-expiry stock excluded), panel table on the orders page. DB test + mutation (day limit removed → fails) pass. CSV open.
+- 2026-12-27 5.135 CSV: expiring-stock download (expiringCsv.ts). Panel checks pass. Step 5.135 complete except the owner's Windows run.
+- 2026-12-27 5.136: daily cash and credit report `GET /reports/daily-cash?from&to` (cash and credit sales by finalize day, received and paid back by record day; per Iraq day and currency), panel section with CSV. DB test + mutation (cancelled orders counted → fails) pass.
+- 2026-12-27 plan: rows 5.137–5.144 added (legacy ledger import template, import, reconcile, FEFO unbatched decision, step 2 of legacy, ERP column 2 check, Windows run and merge, then design). PR 312 was already merged; 5.133–5.136 rebased on main for a new PR.
+- 2026-12-27 5.137: legacy ledger import template (CSV header, example rows marked EXAMPLE), read-only checker check_ledger_csv.py with 7 tests and a duplicate-id mutation check; documented in LEGACY-IMPORT.md. No API, DB or app change.

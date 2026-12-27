@@ -717,6 +717,58 @@ export interface CustomerBalance {
   customerId: string
   items: BalanceItem[]
 }
+// One line of a customer's statement (step 5.133); running is the balance of its currency after the line.
+export interface StatementLine {
+  at: string
+  currency: string
+  kind: 'invoice' | 'payment' | 'return_credit' | 'refund' | 'adjustment'
+  amount: number
+  running: number
+  orderId: string | null
+  paymentId: string | null
+  note: string | null
+}
+export interface CustomerStatement {
+  customerId: string
+  lines: StatementLine[]
+}
+// One day and currency of the cash and credit report (step 5.136).
+export interface DailyCashRow {
+  day: string
+  currency: string
+  cashSales: number
+  creditSales: number
+  received: number
+  paidOut: number
+}
+// One batch that expires soon (step 5.135).
+export interface ExpiringBatchRow {
+  warehouseId: string
+  warehouseCode: string
+  warehouseName: string
+  productId: string
+  productCode: string
+  productName: string
+  unit: string
+  batchNumber: string
+  expiryDate: string
+  quantity: number
+  daysLeft: number
+}
+// One row of the warehouse movement report (step 5.134): balance before the period, in, out (negative) and the balance after it.
+export interface StockMovementRow {
+  warehouseId: string
+  warehouseCode: string
+  warehouseName: string
+  productId: string
+  productCode: string
+  productName: string
+  unit: string
+  opening: number
+  in: number
+  out: number
+  closing: number
+}
 export interface VisitDetails {
   visitId: string
   visitType: string
@@ -1728,6 +1780,16 @@ export class AdminApi {
   correctPayment = (id: string, fix: { orderId: string | null; method: string; currency: string; amount: number; reference: string | null; note: string | null; reason: string }) =>
     this.post(`/payments/${id}/correct`, fix)
   customerBalance = (customerId: string) => this.get<CustomerBalance>(`/customers/${customerId}/balance`)
+  // from and to are Iraq days (yyyy-mm-dd); without them the report has no opening.
+  warehouseMovements = (from: string, to: string) => {
+    const query = new URLSearchParams(Object.entries({ from, to }).filter(([, value]) => value !== ''))
+    return this.get<StockMovementRow[]>(`/warehouses/movements${query.size > 0 ? `?${query}` : ''}`)
+  }
+  // Step 5.136: cash and credit sales, money received and paid back, per Iraq day and currency (from and to are yyyy-mm-dd).
+  dailyCash = (from: string, to: string) => this.get<DailyCashRow[]>(`/reports/daily-cash?${new URLSearchParams({ from, to })}`)
+  // Step 5.135: batches that expire within the days (default 90 on the server); expired ones have a negative daysLeft.
+  expiringBatches = (days: number) => this.get<ExpiringBatchRow[]>(`/warehouses/expiring?days=${days}`)
+  customerStatement = (customerId: string) => this.get<CustomerStatement>(`/customers/${customerId}/statement`)
   // The specialised visit form of a visit (step 2.7); 404 when the rep has not filled one.
   visitDetails = (visitId: string) => this.get<VisitDetails>(`/visits/${visitId}/report/details`)
   // Follow-ups (step 2.8): a reminder for a customer with a due day and one responsible user.

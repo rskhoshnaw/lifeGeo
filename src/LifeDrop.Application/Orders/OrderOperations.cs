@@ -28,6 +28,17 @@ public sealed record CityWarehouseDto(Guid CityId, string CityName, Guid Warehou
 public sealed record SetWarehouseCitiesRequest(IReadOnlyList<Guid>? CityIds);
 
 // The stock of one product in one warehouse; every active product of every active company warehouse is listed, Counted false (quantity 0) until somebody set it.
+// Step 5.134: the movement of a product in a warehouse over a period: what was there before, what came in, what went out (negative), and what is left.
+public sealed record StockMovementRowDto(Guid WarehouseId, string WarehouseCode, string WarehouseName, Guid ProductId, string ProductCode, string ProductName, string Unit,
+    decimal Opening, decimal In, decimal Out, decimal Closing);
+
+// Step 5.135: a batch with stock that expires within the chosen days (expired ones too, with a negative DaysLeft).
+public sealed record ExpiringBatchDto(Guid WarehouseId, string WarehouseCode, string WarehouseName, Guid ProductId, string ProductCode, string ProductName, string Unit,
+    string BatchNumber, DateOnly ExpiryDate, decimal Quantity, int DaysLeft);
+
+// Step 5.136: one Iraq day and currency of the cash and credit report: sales for cash and on credit (finalized, not cancelled), money received, money paid back.
+public sealed record DailyCashRowDto(DateOnly Day, string Currency, decimal CashSales, decimal CreditSales, decimal Received, decimal PaidOut);
+
 public sealed record WarehouseStockDto(Guid WarehouseId, string WarehouseCode, string WarehouseName, Guid? CityId, string? CityName, Guid ProductId, string ProductCode, string ProductName, string Unit, decimal Quantity, bool Counted = true, DateOnly? ExpiryDate = null, decimal? MinStock = null,
     // What the open orders of this warehouse (placed, preparing, ready) will take; Quantity - Reserved is what is free.
     decimal Reserved = 0,
@@ -160,6 +171,9 @@ public interface IOrderStore
     Task<OrderResult> CheckWholesalerCustomerAsync(TenantId tenantId, Guid customerId, Guid? exceptWarehouse, CancellationToken cancellationToken) => Task.FromResult(OrderResult.Success);
     // The stock of all active company warehouses (onlyStaffOf empty), or of the warehouses that user works in, for every active product. Ordered by warehouse code, then product code.
     Task<IReadOnlyList<WarehouseStockDto>> ListStockAsync(TenantId tenantId, Guid? onlyStaffOf, CancellationToken cancellationToken);
+    Task<IReadOnlyList<StockMovementRowDto>> ListMovementsAsync(TenantId tenantId, Guid? onlyStaffOf, DateOnly? from, DateOnly? to, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ExpiringBatchDto>> ListExpiringAsync(TenantId tenantId, Guid? onlyStaffOf, int days, CancellationToken cancellationToken);
+    Task<IReadOnlyList<DailyCashRowDto>> DailyCashAsync(TenantId tenantId, DateOnly from, DateOnly to, CancellationToken cancellationToken);
     // Sets the quantity (an upsert). NotFound: no such active warehouse or product, or (with onlyStaffOf) the user does not work in that warehouse. Audit warehouse.stock_set.
     Task<OrderResult> SetStockAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, decimal quantity, Guid? onlyStaffOf, CancellationToken cancellationToken);
     // Plan step 5.56. Write-off: sellable stock -> damaged/expired goods of the warehouse (NotFound: no such warehouse/product/stock, or not the user's warehouse; Conflict: more than the stock; audit
@@ -293,14 +307,49 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
     public const decimal MaxStock = 1_000_000_000m;
 
     // Owner request 2026-11-13. The managers (warehouses.manage, reports.read) see the stock of every warehouse; a warehouse worker (warehouse.work) only of the warehouses he works in.
-    public async Task<(OrderResult Result, IReadOnlyList<WarehouseStockDto> Items)> ListStockAsync(TenantId tenantId, UserId actorId, CancellationToken cancellationToken)
+    // Who may see the stock: the managers and the central and reports readers see every warehouse; a warehouse worker only the ones they staff.
+    private async Task<(bool Allowed, Guid? OnlyStaffOf)> StockViewAsync(TenantId tenantId, UserId actorId, CancellationToken cancellationToken)
     {
-        if (tenantId.IsEmpty || actorId.IsEmpty) return (OrderResult.Forbidden, Array.Empty<WarehouseStockDto>());
+        if (tenantId.IsEmpty || actorId.IsEmpty) return (false, null);
         var all = await ScopeAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken) is not null ||
                   await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseCentral, cancellationToken) is not null ||
                   await ScopeAsync(tenantId, actorId, PermissionKeys.ReportsRead, cancellationToken) is not null;
-        if (!all && await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseWork, cancellationToken) is null) return (OrderResult.Forbidden, Array.Empty<WarehouseStockDto>());
-        return (OrderResult.Success, await store.ListStockAsync(tenantId, all ? null : actorId.Value, cancellationToken));
+        if (!all && await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseWork, cancellationToken) is null) return (false, null);
+        return (true, all ? null : actorId.Value);
+    }
+
+    public async Task<(OrderResult Result, IReadOnlyList<WarehouseStockDto> Items)> ListStockAsync(TenantId tenantId, UserId actorId, CancellationToken cancellationToken)
+    {
+        var (allowed, onlyStaffOf) = await StockViewAsync(tenantId, actorId, cancellationToken);
+        if (!allowed) return (OrderResult.Forbidden, Array.Empty<WarehouseStockDto>());
+        return (OrderResult.Success, await store.ListStockAsync(tenantId, onlyStaffOf, cancellationToken));
+    }
+
+    // Step 5.136: the cash and credit report for the company (ReportsRead); the period is at most a year.
+    public async Task<(OrderResult Result, IReadOnlyList<DailyCashRowDto> Rows)> DailyCashAsync(TenantId tenantId, UserId actorId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        if (tenantId.IsEmpty || actorId.IsEmpty) return (OrderResult.Forbidden, Array.Empty<DailyCashRowDto>());
+        if (await ScopeAsync(tenantId, actorId, PermissionKeys.ReportsRead, cancellationToken) is null) return (OrderResult.Forbidden, Array.Empty<DailyCashRowDto>());
+        if (from > to || to.DayNumber - from.DayNumber > 366) return (OrderResult.InvalidData, Array.Empty<DailyCashRowDto>());
+        return (OrderResult.Success, await store.DailyCashAsync(tenantId, from, to, cancellationToken));
+    }
+
+    // Step 5.135: the batches that expire within the given days (0 to 3650), soonest first.
+    public async Task<(OrderResult Result, IReadOnlyList<ExpiringBatchDto> Rows)> ListExpiringAsync(TenantId tenantId, UserId actorId, int days, CancellationToken cancellationToken)
+    {
+        var (allowed, onlyStaffOf) = await StockViewAsync(tenantId, actorId, cancellationToken);
+        if (!allowed) return (OrderResult.Forbidden, Array.Empty<ExpiringBatchDto>());
+        if (days < 0 || days > 3650) return (OrderResult.InvalidData, Array.Empty<ExpiringBatchDto>());
+        return (OrderResult.Success, await store.ListExpiringAsync(tenantId, onlyStaffOf, days, cancellationToken));
+    }
+
+    // Step 5.134: the movement report. from and to are Iraq days (inclusive); without from, the opening is zero.
+    public async Task<(OrderResult Result, IReadOnlyList<StockMovementRowDto> Rows)> ListMovementsAsync(TenantId tenantId, UserId actorId, DateOnly? from, DateOnly? to, CancellationToken cancellationToken)
+    {
+        var (allowed, onlyStaffOf) = await StockViewAsync(tenantId, actorId, cancellationToken);
+        if (!allowed) return (OrderResult.Forbidden, Array.Empty<StockMovementRowDto>());
+        if (from is not null && to is not null && from > to) return (OrderResult.InvalidData, Array.Empty<StockMovementRowDto>());
+        return (OrderResult.Success, await store.ListMovementsAsync(tenantId, onlyStaffOf, from, to, cancellationToken));
     }
 
     // The manager of warehouses sets any warehouse, a warehouse worker only his own.

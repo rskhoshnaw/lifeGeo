@@ -5726,6 +5726,163 @@ public class CustomerApiIntegrationTests
     // Plan step 5.59: a wholesaler warehouse is a customer of type wholesaler; a sales person is offered (and may order from) the warehouses of his cities only.
     // Plan step 5.60: goods move between warehouses in two steps (send, then confirm what arrived); damaged goods stay damaged; workers only work with their own warehouses.
     [SkippableFact]
+    public async Task StockMovementReport_ShowsOpeningInOutAndClosingPerWarehouseAndProduct()
+    {
+        // Plan step 5.134: the movement report of a warehouse: opening before the period, what came in, what went out, what is left
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        using var scope = factory.Services.CreateScope();
+        var orders = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Orders.IOrderStore>();
+
+        var t1 = new LifeDrop.Domain.Common.TenantId(Guid.NewGuid());
+        var manager = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var w1 = Guid.NewGuid();
+        var product = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1);
+                INSERT INTO warehouses (id, tenant_id, code, name) VALUES (@w1, @t1, 'W1', 'Main');
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p, @t1, 'P', 'Product', 'box', 'IQD', 1000);
+                SELECT stock_move(@t1, @w1, @p, 5, 'receive', @m, 'seed', NULL, 'A', DATE '2027-12-01', true, 'seed');
+                SELECT stock_move(@t1, @w1, @p, 4, 'receive', @m, 'seed', NULL, 'B', DATE '2027-03-01', true, 'seed');
+                SELECT stock_move(@t1, @w1, @p, -3, 'issue', @m, 'seed', NULL, NULL, NULL, false, 'seed');", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("m", manager.Value);
+            cmd.Parameters.AddWithValue("w1", w1);
+            cmd.Parameters.AddWithValue("p", product);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        // Everything happened today (Iraq time): all of it is the period, nothing is before it
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3));
+        var all = await orders.ListMovementsAsync(t1, null, null, null, CancellationToken.None);
+        Assert.Equal(new[] { (0m, 9m, -3m, 6m) }, all.Select(r => (r.Opening, r.In, r.Out, r.Closing)).ToArray());
+        Assert.Equal(("W1", "P"), (all[0].WarehouseCode, all[0].ProductCode));
+
+        // From tomorrow: today's movements are before the period, so the opening is 6 and nothing moved inside it
+        var later = await orders.ListMovementsAsync(t1, null, today.AddDays(1), null, CancellationToken.None);
+        Assert.Equal(new[] { (6m, 0m, 0m, 6m) }, later.Select(r => (r.Opening, r.In, r.Out, r.Closing)).ToArray());
+
+        // Today only: nothing before it, so the opening is zero and the day's movements are shown
+        var todayOnly = await orders.ListMovementsAsync(t1, null, today, today, CancellationToken.None);
+        Assert.Equal(new[] { (0m, 9m, -3m, 6m) }, todayOnly.Select(r => (r.Opening, r.In, r.Out, r.Closing)).ToArray());
+
+        // A period long ago has no movement and no opening: no row
+        var longAgo = await orders.ListMovementsAsync(t1, null, new DateOnly(2000, 1, 1), new DateOnly(2000, 1, 2), CancellationToken.None);
+        Assert.Empty(longAgo);
+
+    }
+
+    [SkippableFact]
+    public async Task ExpiringBatches_ListsWhatExpiresSoonestFirstAndLeavesOutTheNoExpiryStock()
+    {
+        // Plan step 5.135: the batches that expire within the chosen days (expired ones included, soonest first); no-expiry stock is left out
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        using var scope = factory.Services.CreateScope();
+        var orders = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Orders.IOrderStore>();
+
+        var t1 = new LifeDrop.Domain.Common.TenantId(Guid.NewGuid());
+        var manager = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var w1 = Guid.NewGuid();
+        var product = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1);
+                INSERT INTO warehouses (id, tenant_id, code, name) VALUES (@w1, @t1, 'W1', 'Main');
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p, @t1, 'P', 'Product', 'box', 'IQD', 1000);
+                SELECT stock_move(@t1, @w1, @p, 5, 'receive', @m, 'seed', NULL, 'A', (now() AT TIME ZONE 'Asia/Baghdad')::date + 30, true, 'seed');
+                SELECT stock_move(@t1, @w1, @p, 4, 'receive', @m, 'seed', NULL, 'B', (now() AT TIME ZONE 'Asia/Baghdad')::date + 200, true, 'seed');
+                SELECT stock_move(@t1, @w1, @p, 3, 'receive', @m, 'seed', NULL, 'C', (now() AT TIME ZONE 'Asia/Baghdad')::date - 1, true, 'seed');
+                SELECT stock_move(@t1, @w1, @p, 2, 'count', @m, 'seed', NULL, NULL, NULL, true, 'seed');", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("m", manager.Value);
+            cmd.Parameters.AddWithValue("w1", w1);
+            cmd.Parameters.AddWithValue("p", product);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        var within90 = await orders.ListExpiringAsync(t1, null, 90, CancellationToken.None);
+        Assert.Equal(new[] { ("C", -1, 3m), ("A", 30, 5m) }, within90.Select(r => (r.BatchNumber, r.DaysLeft, r.Quantity)).ToArray());
+        Assert.Equal(("W1", "P"), (within90[0].WarehouseCode, within90[0].ProductCode));
+
+        var within365 = await orders.ListExpiringAsync(t1, null, 365, CancellationToken.None);
+        Assert.Equal(new[] { "C", "A", "B" }, within365.Select(r => r.BatchNumber).ToArray());
+
+        var none = await orders.ListExpiringAsync(t1, null, 0, CancellationToken.None);
+        Assert.Equal(new[] { "C" }, none.Select(r => r.BatchNumber).ToArray());
+    }
+
+    [SkippableFact]
+    public async Task DailyCash_CountsSalesAndMoneyPerIraqDayAndLeavesOutCancelledAndVoided()
+    {
+        // Plan step 5.136: cash and credit sales, and money received and paid back, per Iraq day and currency
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        using var scope = factory.Services.CreateScope();
+        var orders = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Orders.IOrderStore>();
+
+        var t1 = new LifeDrop.Domain.Common.TenantId(Guid.NewGuid());
+        var manager = Guid.NewGuid();
+        var warehouse = Guid.NewGuid();
+        var customer = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1);
+                INSERT INTO warehouses (id, tenant_id, code, name) VALUES (@w, @t1, 'W1', 'Main');
+                INSERT INTO customers (id, tenant_id, type, code, name) VALUES (@c, @t1, 'Clinic', 'C001', 'Test Clinic');
+                INSERT INTO orders (id, tenant_id, number, customer_id, warehouse_id, created_by, status, currency, total, client_ref, finalized_at, payment_type, cancelled_at, cancel_reason) VALUES
+                    (gen_random_uuid(), @t1, 1, @c, @w, @m, 'placed', 'IQD', 1000, gen_random_uuid(), now(), 'cash', NULL, NULL),
+                    (gen_random_uuid(), @t1, 2, @c, @w, @m, 'placed', 'IQD', 500, gen_random_uuid(), now(), 'credit', NULL, NULL),
+                    (gen_random_uuid(), @t1, 3, @c, @w, @m, 'cancelled', 'IQD', 700, gen_random_uuid(), now(), 'cash', now(), 'test'),
+                    (gen_random_uuid(), @t1, 4, @c, @w, @m, 'placed', 'IQD', 900, gen_random_uuid(), NULL, 'cash', NULL, NULL);
+                INSERT INTO payments (tenant_id, number, customer_id, method, currency, amount, status, received_by, recorded_by, client_ref, direction, confirmed_by, confirmed_at, closed_reason, closed_by, closed_at) VALUES
+                    (@t1, 1, @c, 'cash', 'IQD', 300, 'collected', @m, @m, gen_random_uuid(), 'in', NULL, NULL, NULL, NULL, NULL),
+                    (@t1, 2, @c, 'other', 'IQD', 200, 'confirmed', @m, @m, gen_random_uuid(), 'in', @m, now(), NULL, NULL, NULL),
+                    (@t1, 3, @c, 'cash', 'IQD', 999, 'voided', @m, @m, gen_random_uuid(), 'in', NULL, NULL, 'test', @m, now()),
+                    (@t1, 4, @c, 'cash', 'IQD', 50, 'confirmed', @m, @m, gen_random_uuid(), 'out', @m, now(), NULL, NULL, NULL);", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("m", manager);
+            cmd.Parameters.AddWithValue("w", warehouse);
+            cmd.Parameters.AddWithValue("c", customer);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3));
+        var rows = await orders.DailyCashAsync(t1, today, today, CancellationToken.None);
+        Assert.Equal(new[] { (today, "IQD", 1000m, 500m, 500m, 50m) },
+            rows.Select(r => (r.Day, r.Currency, r.CashSales, r.CreditSales, r.Received, r.PaidOut)).ToArray());
+
+        // A day with nothing gives no row
+        var longAgo = await orders.DailyCashAsync(t1, new DateOnly(2000, 1, 1), new DateOnly(2000, 1, 2), CancellationToken.None);
+        Assert.Empty(longAgo);
+    }
+
+    [SkippableFact]
     public async Task Transfers_SendConfirmCancelBetweenWarehousesAndTheStockFollows()
     {
         var url = GetRequiredEnvVar("TEST_DATABASE_URL");
@@ -9913,6 +10070,19 @@ public class CustomerApiIntegrationTests
         Assert.Equal(new[] { "collected", "confirmed" }, confirmed.History!.Select(h => h.Status).ToArray());
         balance = (await client.GetFromJsonAsync<LifeDrop.Application.Payments.CustomerBalanceDto>($"/customers/{c1}/balance"))!;
         Assert.Equal((9000m, 0m, 5000m), (balance.Items[0].Confirmed, balance.Items[0].Collected, balance.Items[0].Balance));
+
+        // Statement (step 5.133): every ledger line in order; the running balance of a currency ends at the sum of its lines
+        As(rep);
+        var statement = (await client.GetFromJsonAsync<LifeDrop.Application.Payments.CustomerStatementDto>($"/customers/{c1}/statement"))!;
+        Assert.NotEmpty(statement.Lines);
+        Assert.All(statement.Lines.GroupBy(l => l.Currency), g => { decimal acc = 0; foreach (var line in g) { acc += line.Amount; Assert.Equal(acc, line.Running); } });
+        Assert.Equal(statement.Lines.OrderBy(l => l.At).Select(l => l.At).ToArray(), statement.Lines.Select(l => l.At).ToArray());
+        Assert.Equal(statement.Lines.Count, (await client.GetFromJsonAsync<LifeDrop.Application.Payments.CustomerStatementDto>($"/customers/{c1}/statement?to=2099-01-01"))!.Lines.Count);
+        Assert.Empty((await client.GetFromJsonAsync<LifeDrop.Application.Payments.CustomerStatementDto>($"/customers/{c1}/statement?from=2099-01-01"))!.Lines);
+        await AssertProblemAsync(await client.GetAsync($"/customers/{c1}/statement?from=2099-01-02&to=2099-01-01"), HttpStatusCode.BadRequest, "INVALID_DATA");
+        As(rep2);
+        await AssertProblemAsync(await client.GetAsync($"/customers/{c1}/statement"), HttpStatusCode.NotFound, "NOT_FOUND");
+        As(rep);
 
         // A visitor takes back only their own payment that is still collected, with a reason
         As(rep);

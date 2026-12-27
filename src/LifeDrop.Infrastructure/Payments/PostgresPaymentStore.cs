@@ -369,6 +369,37 @@ public sealed class PostgresPaymentStore(NpgsqlDataSource dataSource) : IPayment
         return items;
     }
 
+    public async Task<IReadOnlyList<StatementLineDto>> StatementAsync(TenantId tenantId, Guid customerId, DateOnly? from, DateOnly? to, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginAsync(connection, tenantId, null, cancellationToken);
+        // The running sum is over the whole ledger of the currency; the day filter only hides lines.
+        await using var command = new NpgsqlCommand("""
+            WITH lines AS (
+                SELECT created_at, currency, entry_kind, amount, order_id, payment_id, note, id,
+                       sum(amount) OVER (PARTITION BY currency ORDER BY created_at, id) AS running
+                FROM customer_ledger
+                WHERE tenant_id = @tenant AND customer_id = @customer)
+            SELECT created_at, currency, entry_kind, amount, running, order_id, payment_id, note
+            FROM lines
+            WHERE (@from::date IS NULL OR (created_at AT TIME ZONE 'Asia/Baghdad')::date >= @from::date)
+              AND (@to::date IS NULL OR (created_at AT TIME ZONE 'Asia/Baghdad')::date <= @to::date)
+            ORDER BY currency, created_at, id
+            """, connection, transaction);
+        command.Parameters.AddWithValue("tenant", tenantId.Value);
+        command.Parameters.AddWithValue("customer", customerId);
+        command.Parameters.Add(new NpgsqlParameter<DateTime?>("from", from?.ToDateTime(TimeOnly.MinValue)) { NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Date });
+        command.Parameters.Add(new NpgsqlParameter<DateTime?>("to", to?.ToDateTime(TimeOnly.MinValue)) { NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Date });
+        var lines = new List<StatementLineDto>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            lines.Add(new StatementLineDto(reader.GetFieldValue<DateTimeOffset>(0), reader.GetString(1), reader.GetString(2), reader.GetDecimal(3), reader.GetDecimal(4),
+                reader.IsDBNull(5) ? null : reader.GetGuid(5), reader.IsDBNull(6) ? null : reader.GetGuid(6), reader.IsDBNull(7) ? null : reader.GetString(7)));
+        }
+        return lines;
+    }
+
     private static async Task<string?> LockStatusAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, TenantId tenantId, Guid paymentId, CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand("SELECT status FROM payments WHERE tenant_id = @tenant AND id = @id FOR UPDATE", connection, transaction);

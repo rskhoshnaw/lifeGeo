@@ -1,0 +1,4 @@
+﻿source_id,date,customer_code,entry_kind,currency,amount,note
+EXAMPLE-0001,2026-01-15,CUST-EXAMPLE,invoice,IQD,10000.000,مثال فاکتور (نمونه، داده‌ی واقعی نیست)
+EXAMPLE-0002,2026-01-20,CUST-EXAMPLE,payment,IQD,4000.000,مثال پرداخت (نمونه)
+EXAMPLE-0003,2026-01-25,CUST-EXAMPLE,adjustment,USD,-5.000,مثال اصلاح به کاهش (نمونه)
