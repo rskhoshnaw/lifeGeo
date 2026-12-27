@@ -30049,7 +30049,8 @@
               "number",
               "string"
             ],
-            "format": "double"
+            "format": "double",
+            "default": 0
           },
           "balance": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
