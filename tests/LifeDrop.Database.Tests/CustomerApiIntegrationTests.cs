@@ -9914,6 +9914,19 @@ public class CustomerApiIntegrationTests
         balance = (await client.GetFromJsonAsync<LifeDrop.Application.Payments.CustomerBalanceDto>($"/customers/{c1}/balance"))!;
         Assert.Equal((9000m, 0m, 5000m), (balance.Items[0].Confirmed, balance.Items[0].Collected, balance.Items[0].Balance));
 
+        // Statement (step 5.133): every ledger line in order; the running balance of a currency ends at the sum of its lines
+        As(rep);
+        var statement = (await client.GetFromJsonAsync<LifeDrop.Application.Payments.CustomerStatementDto>($"/customers/{c1}/statement"))!;
+        Assert.NotEmpty(statement.Lines);
+        Assert.All(statement.Lines.GroupBy(l => l.Currency), g => { decimal acc = 0; foreach (var line in g) { acc += line.Amount; Assert.Equal(acc, line.Running); } });
+        Assert.Equal(statement.Lines.OrderBy(l => l.At).Select(l => l.At).ToArray(), statement.Lines.Select(l => l.At).ToArray());
+        Assert.Equal(statement.Lines.Count, (await client.GetFromJsonAsync<LifeDrop.Application.Payments.CustomerStatementDto>($"/customers/{c1}/statement?to=2099-01-01"))!.Lines.Count);
+        Assert.Empty((await client.GetFromJsonAsync<LifeDrop.Application.Payments.CustomerStatementDto>($"/customers/{c1}/statement?from=2099-01-01"))!.Lines);
+        await AssertProblemAsync(await client.GetAsync($"/customers/{c1}/statement?from=2099-01-02&to=2099-01-01"), HttpStatusCode.BadRequest, "INVALID_DATA");
+        As(rep2);
+        await AssertProblemAsync(await client.GetAsync($"/customers/{c1}/statement"), HttpStatusCode.NotFound, "NOT_FOUND");
+        As(rep);
+
         // A visitor takes back only their own payment that is still collected, with a reason
         As(rep);
         var third = (await (await Post("/payments", Cash(700m, Guid.NewGuid()))).Content.ReadFromJsonAsync<LifeDrop.Application.Payments.CreatedPaymentDto>())!;

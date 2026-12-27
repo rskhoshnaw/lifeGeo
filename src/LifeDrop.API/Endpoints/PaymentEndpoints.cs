@@ -94,6 +94,18 @@ public static class PaymentEndpoints
         }).RequireAuthorization()
             .WithName("GetCustomerBalance").WithTags("Payments").Produces<CustomerBalanceDto>(200)
             .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(429).ProducesProblem(503);
+
+        // The statement (step 5.133): the ledger lines of a customer, optional from/to days in Iraq time.
+        app.MapGet("/customers/{customerId:guid}/statement", async (Guid customerId, DateOnly? from, DateOnly? to, HttpContext context, PaymentService service, DatabaseSecurityState securityState,
+            CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole) return Unavailable();
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var (result, statement) = await service.StatementAsync(tenantId, actorId, customerId, from, to, cancellationToken);
+            return result == PaymentResult.Success ? Results.Ok(statement) : ToError(result);
+        }).RequireAuthorization()
+            .WithName("GetCustomerStatement").WithTags("Payments").Produces<CustomerStatementDto>(200)
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(429).ProducesProblem(503);
     }
 
     private static bool TryReadActor(HttpContext context, out TenantId tenantId, out UserId actorId)

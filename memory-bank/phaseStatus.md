@@ -298,3 +298,5 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 - 2026-12-27 5.131: migration 0097 backfills finalized invoices and counted payments into customer_ledger (per tenant, idempotent). Invoices included so the account is complete.
 - 2026-12-27 5.131 check: `OpenApiDocument_MatchesCommittedContract` and the full DB suite passed here on Linux (148/148, PostGIS 3.4); `Test-All.ps1` on Windows then passed (DB 149, unit 1187, panel 329, build). Row 5.131 closed.
 - 2026-12-27 5.132: migration 0098 (`stock_move` function + NOBATCH backfill): every change of counted stock (count, issue, delivery back, transfer out/in incl. cancel, return in, damage, write-off) writes `stock_movements` and the batches; goods leave first-expiry-first. API unchanged. Owner decisions open: invoice batch vs FEFO batch (5.126), receive document (not in the app).
+
+- 2026-12-27 5.133: customer statement `GET /customers/{id}/statement?from&to` (ledger lines with running balance per currency; same permission as balance; from after to = 400). Open: panel screen and CSV.

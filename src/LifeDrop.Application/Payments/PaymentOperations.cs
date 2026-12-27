@@ -39,6 +39,11 @@ public sealed record CreatedPaymentDto(Guid Id, string Number, string Status, bo
 public sealed record BalanceItemDto(string Currency, decimal Delivered, decimal Confirmed, decimal Collected, decimal Balance, decimal Returned = 0, decimal Refunded = 0);
 public sealed record CustomerBalanceDto(Guid CustomerId, IReadOnlyList<BalanceItemDto> Items);
 
+// The statement (step 5.133): every line of the customer's ledger in order, with the running balance of its currency after the line.
+// Kind is invoice, payment, return_credit, refund or adjustment; Amount is positive when the customer owes more, negative when they paid or were credited.
+public sealed record StatementLineDto(DateTimeOffset At, string Currency, string Kind, decimal Amount, decimal Running, Guid? OrderId, Guid? PaymentId, string? Note);
+public sealed record CustomerStatementDto(Guid CustomerId, IReadOnlyList<StatementLineDto> Lines);
+
 public enum PaymentResult { Success, Forbidden, NotFound, InvalidData, Conflict, RefundTooMuch }
 
 // How much of the payments a user may see: everything, a region (and the user's own), or only what the user recorded.
@@ -62,6 +67,8 @@ public interface IPaymentStore
     Task<(PaymentResult Result, CreatedPaymentDto? Payment)> CorrectAsync(TenantId tenantId, UserId actorId, Guid paymentId, NewPayment replacement, string reason,
         CancellationToken cancellationToken);
     Task<IReadOnlyList<BalanceItemDto>> BalanceAsync(TenantId tenantId, Guid customerId, CancellationToken cancellationToken);
+    // from and to are days in Iraq time (inclusive); the running balance counts every line, also the ones before from.
+    Task<IReadOnlyList<StatementLineDto>> StatementAsync(TenantId tenantId, Guid customerId, DateOnly? from, DateOnly? to, CancellationToken cancellationToken);
 }
 
 public sealed class PaymentService(IPaymentStore store, IPermissionStore permissions, ICustomerStore customers)
@@ -159,6 +166,16 @@ public sealed class PaymentService(IPaymentStore store, IPermissionStore permiss
         if (customerId == Guid.Empty) return (PaymentResult.InvalidData, null);
         if (await customers.GetByIdAsync(tenantId, new CustomerId(customerId), scope, cancellationToken) is null) return (PaymentResult.NotFound, null);
         return (PaymentResult.Success, new CustomerBalanceDto(customerId, await store.BalanceAsync(tenantId, customerId, cancellationToken)));
+    }
+
+    // The statement of a customer in the caller's area (same rule as the balance). from after to is refused.
+    public async Task<(PaymentResult Result, CustomerStatementDto? Statement)> StatementAsync(TenantId tenantId, UserId actorId, Guid customerId, DateOnly? from, DateOnly? to, CancellationToken cancellationToken)
+    {
+        var scope = await ScopeAsync(tenantId, actorId, PermissionKeys.PaymentsRead, cancellationToken) ?? await ScopeAsync(tenantId, actorId, PermissionKeys.PaymentsRecord, cancellationToken);
+        if (scope is null) return (PaymentResult.Forbidden, null);
+        if (customerId == Guid.Empty || (from is not null && to is not null && from > to)) return (PaymentResult.InvalidData, null);
+        if (await customers.GetByIdAsync(tenantId, new CustomerId(customerId), scope, cancellationToken) is null) return (PaymentResult.NotFound, null);
+        return (PaymentResult.Success, new CustomerStatementDto(customerId, await store.StatementAsync(tenantId, customerId, from, to, cancellationToken)));
     }
 
     // Everything for tenant-wide readers, the region for supervisors; a user who only records sees what they recorded.
