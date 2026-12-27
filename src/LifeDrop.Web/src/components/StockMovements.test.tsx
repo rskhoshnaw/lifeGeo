@@ -21,6 +21,16 @@ describe('stock movements (step 5.134)', () => {
     await waitFor(() => expect(warehouseMovements).toHaveBeenLastCalledWith('2026-12-27', ''))
   })
 
+  it('the CSV button saves the rows of the report', async () => {
+    const row: StockMovementRow = { warehouseId: 'w1', warehouseCode: 'W1', warehouseName: 'Main', productId: 'p1', productCode: 'P', productName: 'Product', unit: 'box', opening: 0, in: 9, out: -3, closing: 6 }
+    const admin = { warehouseMovements: vi.fn().mockResolvedValue([row]) } as unknown as AdminApi
+    const download = vi.spyOn(await import('./download.ts'), 'downloadText').mockImplementation(() => {})
+    render(<StockMovements admin={admin} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'CSV' }))
+    expect(download).toHaveBeenCalledWith('stock-movements-all-all.csv', expect.stringContaining('W1,Main,P,Product,box,0,9,-3,6'), 'text/csv;charset=utf-8')
+    download.mockRestore()
+  })
+
   it('says so when nothing moved', async () => {
     const admin = { warehouseMovements: vi.fn().mockResolvedValue([]) } as unknown as AdminApi
     render(<StockMovements admin={admin} />)
