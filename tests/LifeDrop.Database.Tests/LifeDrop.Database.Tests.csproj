@@ -113,6 +113,7 @@
     <None Include="../../db/migrations/0095_order_payments_index.sql" Link="0095_order_payments_index.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/migrations/0096_accounting_warehouse_ledgers.sql" Link="0096_accounting_warehouse_ledgers.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/migrations/0097_customer_ledger_backfill.sql" Link="0097_customer_ledger_backfill.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0098_stock_batches_fefo.sql" Link="0098_stock_batches_fefo.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/grants/lifedrop_app_grants.sql" Link="lifedrop_app_grants.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -7,7 +7,9 @@ using LifeDrop.Application.Catalog;
 using LifeDrop.Application.Orders;
 using LifeDrop.Application.Roles;
 using LifeDrop.Domain.Common;
+using LifeDrop.Infrastructure.Stock;
 using Npgsql;
+using NpgsqlTypes;
 
 namespace LifeDrop.Infrastructure.Orders;
 
@@ -344,24 +346,46 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
 
     public async Task<OrderResult> SetStockAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, decimal quantity, Guid? onlyStaffOf, CancellationToken cancellationToken)
     {
+        // A count is never negative (the application layer refuses it too); stock_move would only clamp it, so it is refused here.
+        if (quantity < 0) return OrderResult.InvalidData;
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await BeginAsync(connection, tenantId, actorId, cancellationToken);
-        await using (var upsert = new NpgsqlCommand("""
-            INSERT INTO warehouse_stock (tenant_id, warehouse_id, product_id, quantity, updated_by)
-            SELECT w.tenant_id, w.id, p.id, @qty, @actor FROM warehouses w JOIN products p ON p.tenant_id = w.tenant_id
+        // Plan step 5.132: the change goes through stock_move, so the batches and the history follow the count (a rise is a batch without a number, a fall leaves first-expiry-first).
+        await using (var allowed = new NpgsqlCommand("""
+            SELECT 1 FROM warehouses w JOIN products p ON p.tenant_id = w.tenant_id
             WHERE w.tenant_id = @tenant AND w.id = @warehouse AND w.status = 'active' AND w.kind = 'company' AND p.id = @product AND p.status = 'active'
               AND (@staff::uuid IS NULL OR EXISTS (SELECT 1 FROM warehouse_staff ws WHERE ws.tenant_id = w.tenant_id AND ws.warehouse_id = w.id AND ws.user_id = @staff))
-            ON CONFLICT (tenant_id, warehouse_id, product_id) DO UPDATE SET quantity = EXCLUDED.quantity, updated_at = now(), updated_by = EXCLUDED.updated_by
             """, connection, transaction))
         {
-            upsert.Parameters.AddWithValue("tenant", tenantId.Value);
-            upsert.Parameters.AddWithValue("warehouse", warehouseId);
-            upsert.Parameters.AddWithValue("product", productId);
-            upsert.Parameters.AddWithValue("actor", actorId.Value);
-            upsert.Parameters.Add(new NpgsqlParameter("qty", NpgsqlTypes.NpgsqlDbType.Numeric) { Value = quantity });
-            upsert.Parameters.Add(new NpgsqlParameter("staff", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)onlyStaffOf ?? DBNull.Value });
-            if (await upsert.ExecuteNonQueryAsync(cancellationToken) == 0) return OrderResult.NotFound;
+            allowed.Parameters.AddWithValue("tenant", tenantId.Value);
+            allowed.Parameters.AddWithValue("warehouse", warehouseId);
+            allowed.Parameters.AddWithValue("product", productId);
+            allowed.Parameters.Add(new NpgsqlParameter("staff", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)onlyStaffOf ?? DBNull.Value });
+            if (await allowed.ExecuteScalarAsync(cancellationToken) is null) return OrderResult.NotFound;
         }
+        await using (var create = new NpgsqlCommand("""
+            INSERT INTO warehouse_stock (tenant_id, warehouse_id, product_id, quantity, updated_by) VALUES (@tenant, @warehouse, @product, 0, @actor)
+            ON CONFLICT (tenant_id, warehouse_id, product_id) DO NOTHING
+            """, connection, transaction))
+        {
+            create.Parameters.AddWithValue("tenant", tenantId.Value);
+            create.Parameters.AddWithValue("warehouse", warehouseId);
+            create.Parameters.AddWithValue("product", productId);
+            create.Parameters.AddWithValue("actor", actorId.Value);
+            await create.ExecuteNonQueryAsync(cancellationToken);
+        }
+        decimal current;
+        await using (var lockRow = new NpgsqlCommand("""
+            SELECT quantity FROM warehouse_stock WHERE tenant_id = @tenant AND warehouse_id = @warehouse AND product_id = @product FOR UPDATE
+            """, connection, transaction))
+        {
+            lockRow.Parameters.AddWithValue("tenant", tenantId.Value);
+            lockRow.Parameters.AddWithValue("warehouse", warehouseId);
+            lockRow.Parameters.AddWithValue("product", productId);
+            current = (decimal)(await lockRow.ExecuteScalarAsync(cancellationToken))!;
+        }
+        await StockMoves.MoveAsync(connection, transaction, tenantId, actorId, warehouseId, productId, quantity - current, StockMoves.Kind.Count, create: true,
+            refType: "count", refId: null, batch: null, expiry: null, note: null, cancellationToken);
         await AuditAsync(connection, transaction, tenantId, actorId, "warehouse.stock_set", warehouseId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return OrderResult.Success;
@@ -388,8 +412,10 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
             current = found;
         }
         if (quantity > current) return OrderResult.Conflict;
+        // Plan step 5.132: the goods leave the counted stock first-expiry-first; "damaged" is kind damage, "expired" is kind writeoff.
+        await StockMoves.MoveAsync(connection, transaction, tenantId, actorId, warehouseId, productId, -quantity,
+            reason == "damaged" ? StockMoves.Kind.Damage : StockMoves.Kind.Writeoff, create: false, refType: "writeoff", refId: null, batch: null, expiry: null, note: note, cancellationToken);
         await using (var move = new NpgsqlCommand("""
-            UPDATE warehouse_stock SET quantity = quantity - @qty, updated_at = now(), updated_by = @actor WHERE tenant_id = @tenant AND warehouse_id = @warehouse AND product_id = @product;
             INSERT INTO warehouse_damaged_stock (tenant_id, warehouse_id, product_id, quantity, updated_by) VALUES (@tenant, @warehouse, @product, @qty, @actor)
             ON CONFLICT (tenant_id, warehouse_id, product_id) DO UPDATE SET quantity = warehouse_damaged_stock.quantity + EXCLUDED.quantity, updated_at = now(), updated_by = EXCLUDED.updated_by;
             INSERT INTO warehouse_writeoffs (tenant_id, warehouse_id, product_id, quantity, reason, note, created_by) VALUES (@tenant, @warehouse, @product, @qty, @reason, @note, @actor);
@@ -1117,16 +1143,13 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
             await update.ExecuteNonQueryAsync(cancellationToken);
         }
         // The goods leave the warehouse: what was prepared (else what was ordered) and the bonus come off its counted stock, never below zero. A product nobody counted there is left alone.
-        await using (var stock = new NpgsqlCommand("""
-            UPDATE warehouse_stock s SET quantity = greatest(0, s.quantity - i.q), updated_at = now(), updated_by = @actor
-            FROM (SELECT product_id, coalesce(prepared_quantity, quantity) + bonus_quantity AS q FROM order_items WHERE tenant_id = @tenant AND order_id = @id) i
-            WHERE s.tenant_id = @tenant AND s.product_id = i.product_id AND s.warehouse_id = (SELECT warehouse_id FROM orders WHERE tenant_id = @tenant AND id = @id)
-            """, connection, transaction))
+        // Plan step 5.132: the goods leave earliest-expiry-first (stock_move); the history names the order.
+        var orderWarehouse = await WarehouseOfOrderAsync(connection, transaction, tenantId, orderId, cancellationToken);
+        var issued = await QuantityByProductAsync(connection, transaction, tenantId, orderId, "coalesce(prepared_quantity, quantity) + bonus_quantity", cancellationToken);
+        foreach (var (product, quantity) in issued)
         {
-            stock.Parameters.AddWithValue("actor", actorId.Value);
-            stock.Parameters.AddWithValue("tenant", tenantId.Value);
-            stock.Parameters.AddWithValue("id", orderId);
-            await stock.ExecuteNonQueryAsync(cancellationToken);
+            await StockMoves.MoveAsync(connection, transaction, tenantId, actorId, orderWarehouse, product, -quantity, StockMoves.Kind.Issue, create: false,
+                refType: "order", refId: orderId, batch: null, expiry: null, note: null, cancellationToken);
         }
         await AddHistoryAsync(connection, transaction, tenantId, orderId, "handed_over", actorId, null, cancellationToken);
         await AuditAsync(connection, transaction, tenantId, actorId, "order.handed_over", orderId, cancellationToken);
@@ -1324,24 +1347,50 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
     // to the warehouse's counted stock, once. Orders handed over before this existed (stock_left_warehouse false) add nothing.
     private static async Task ReturnStockAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, TenantId tenantId, UserId actorId, Guid orderId, CancellationToken cancellationToken, bool includeBonus = false)
     {
-        await using (var back = new NpgsqlCommand("""
-            UPDATE warehouse_stock s SET quantity = s.quantity + i.q, updated_at = now(), updated_by = @actor
-            FROM (SELECT product_id, sum(coalesce(prepared_quantity, quantity) - coalesce(delivered_quantity, 0) + CASE WHEN @bonus THEN bonus_quantity ELSE 0 END) AS q FROM order_items WHERE tenant_id = @tenant AND order_id = @id GROUP BY product_id) i,
-                 orders o
-            WHERE o.tenant_id = @tenant AND o.id = @id AND o.stock_left_warehouse AND i.q > 0
-              AND s.tenant_id = @tenant AND s.product_id = i.product_id AND s.warehouse_id = o.warehouse_id
-            """, connection, transaction))
+        // Plan step 5.132: the goods go back into the batches they left in (stock_move, kind delivery_back).
+        await using (var left = new NpgsqlCommand("SELECT stock_left_warehouse FROM orders WHERE tenant_id = @tenant AND id = @id", connection, transaction))
         {
-            back.Parameters.AddWithValue("actor", actorId.Value);
-            back.Parameters.AddWithValue("bonus", includeBonus);   // a failed delivery brings the bonus back too; a short delivery leaves it with the customer
-            back.Parameters.AddWithValue("tenant", tenantId.Value);
-            back.Parameters.AddWithValue("id", orderId);
-            await back.ExecuteNonQueryAsync(cancellationToken);
+            left.Parameters.AddWithValue("tenant", tenantId.Value);
+            left.Parameters.AddWithValue("id", orderId);
+            if (await left.ExecuteScalarAsync(cancellationToken) is true)
+            {
+                var orderWarehouse = await WarehouseOfOrderAsync(connection, transaction, tenantId, orderId, cancellationToken);
+                var back = await QuantityByProductAsync(connection, transaction, tenantId, orderId,
+                    includeBonus ? "coalesce(prepared_quantity, quantity) - coalesce(delivered_quantity, 0) + bonus_quantity" : "coalesce(prepared_quantity, quantity) - coalesce(delivered_quantity, 0)",
+                    cancellationToken);
+                foreach (var (product, quantity) in back)
+                {
+                    if (quantity <= 0) continue;
+                    await StockMoves.ReturnFromSourceAsync(connection, transaction, tenantId, actorId, orderWarehouse, product, quantity, StockMoves.Kind.DeliveryBack,
+                        create: false, refType: "order", refId: orderId, sourceWarehouseId: orderWarehouse, sourceKind: StockMoves.Kind.Issue, sourceRefType: "order",
+                        sourceRefId: orderId, note: null, cancellationToken);
+                }
+            }
         }
         await using var done = new NpgsqlCommand("UPDATE orders SET stock_left_warehouse = false WHERE tenant_id = @tenant AND id = @id", connection, transaction);
         done.Parameters.AddWithValue("tenant", tenantId.Value);
         done.Parameters.AddWithValue("id", orderId);
         await done.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private static async Task<Guid> WarehouseOfOrderAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, TenantId tenantId, Guid orderId, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("SELECT warehouse_id FROM orders WHERE tenant_id = @tenant AND id = @id", connection, transaction);
+        command.Parameters.AddWithValue("tenant", tenantId.Value);
+        command.Parameters.AddWithValue("id", orderId);
+        return (Guid)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
+
+    // Sums one quantity expression (a constant SQL text from this file, never user input) per product of an order's lines.
+    private static async Task<List<(Guid Product, decimal Quantity)>> QuantityByProductAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, TenantId tenantId, Guid orderId, string expression, CancellationToken cancellationToken)
+    {
+        var result = new List<(Guid Product, decimal Quantity)>();
+        await using var command = new NpgsqlCommand($"SELECT product_id, sum({expression}) FROM order_items WHERE tenant_id = @tenant AND order_id = @id GROUP BY product_id ORDER BY product_id", connection, transaction);
+        command.Parameters.AddWithValue("tenant", tenantId.Value);
+        command.Parameters.AddWithValue("id", orderId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken)) result.Add((reader.GetGuid(0), reader.GetDecimal(1)));
+        return result;
     }
 
     public async Task<bool> HasPlacedOrderForVisitAsync(TenantId tenantId, Guid visitId, CancellationToken cancellationToken)

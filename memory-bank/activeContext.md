@@ -14,6 +14,7 @@ D1 explicit shift start/end, test target ≥90 % points and gap ≤5 min. D2 che
 
 ## How to work (agreed with the owner)
 - Reply in **Persian**, short. Times in Iraq local time (`Asia/Baghdad`).
+- Before saying something cannot be done ("نمی‌شود", "نداریم", "اجازه ندارم", "نمی‌توانم"), search the official docs and the technical forums, try it, and only then say it, with the evidence. Explanations for the owner: full Persian, with a short gloss of each technical term (the owner works by vibe coding). The owner asked for this on 2026-12-27.
 - Develop on the branch named in the session instructions (now `claude/quirky-bohr-3gxmj4`; `CLAUDE.md` may still show the old name); after a PR merges, reset it to `origin/main` and push with `git push --force-with-lease`.
 - Claude opens the PR **directly after the push** (standing owner instruction 2026-11-27: do not wait for the full database run; report its result later); the owner merges after CI is green. To save credit, Claude does **not** subscribe to PR events; the owner says "CI قرمز شد" if CI fails. Check the last PR's CI once at the start of each step.
 - Commits end with the Co-Authored-By / Claude-Session lines; no model names in commits or PRs.

@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using LifeDrop.Application.Returns;
 using LifeDrop.Domain.Common;
+using LifeDrop.Infrastructure.Stock;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -291,22 +292,36 @@ public sealed class PostgresReturnStore(NpgsqlDataSource dataSource) : IReturnSt
         {
             // Goods that go back are added to the sellable stock where that warehouse already counts the product; where it does not, nothing is added (stock_applied false) so a product nobody
             // counted does not become limited by a small return.
-            await using (var stock = new NpgsqlCommand("""
-                WITH applied AS (
-                    UPDATE warehouse_stock s SET quantity = s.quantity + i.quantity, updated_at = now(), updated_by = @actor
-                    FROM return_items i
-                    WHERE i.tenant_id = @tenant AND i.return_id = @id AND i.destination = 'warehouse' AND i.decision = 'approved'
-                      AND s.tenant_id = @tenant AND s.warehouse_id = @warehouse AND s.product_id = i.product_id
-                    RETURNING i.id)
-                UPDATE return_items i SET stock_applied = (i.id IN (SELECT id FROM applied))
-                WHERE i.tenant_id = @tenant AND i.return_id = @id AND i.destination = 'warehouse' AND i.decision = 'approved'
+            // Plan step 5.132: each approved line that the warehouse counts goes back through stock_move (kind return_in), into the batch it left the order in;
+            // stock_applied says whether it was added (not when the warehouse does not count the product).
+            var items = new List<(Guid Id, Guid Product, decimal Quantity)>();
+            await using (var read = new NpgsqlCommand("""
+                SELECT id, product_id, quantity FROM return_items
+                WHERE tenant_id = @tenant AND return_id = @id AND destination = 'warehouse' AND decision = 'approved' ORDER BY line_no
                 """, connection, transaction))
             {
-                stock.Parameters.AddWithValue("tenant", tenantId.Value);
-                stock.Parameters.AddWithValue("actor", actorId.Value);
-                stock.Parameters.AddWithValue("id", returnId);
-                stock.Parameters.AddWithValue("warehouse", warehouse);
-                await stock.ExecuteNonQueryAsync(cancellationToken);
+                read.Parameters.AddWithValue("tenant", tenantId.Value);
+                read.Parameters.AddWithValue("id", returnId);
+                await using var reader = await read.ExecuteReaderAsync(cancellationToken);
+                while (await reader.ReadAsync(cancellationToken)) items.Add((reader.GetGuid(0), reader.GetGuid(1), reader.GetDecimal(2)));
+            }
+            Guid? sourceOrder = null;
+            await using (var order = new NpgsqlCommand("SELECT order_id FROM returns WHERE tenant_id = @tenant AND id = @id", connection, transaction))
+            {
+                order.Parameters.AddWithValue("tenant", tenantId.Value);
+                order.Parameters.AddWithValue("id", returnId);
+                sourceOrder = await order.ExecuteScalarAsync(cancellationToken) as Guid?;
+            }
+            foreach (var item in items)
+            {
+                var moved = await StockMoves.ReturnFromSourceAsync(connection, transaction, tenantId, actorId, warehouse, item.Product, item.Quantity, StockMoves.Kind.ReturnIn,
+                    create: false, refType: "return", refId: returnId, sourceWarehouseId: warehouse, sourceKind: StockMoves.Kind.Issue, sourceRefType: "order",
+                    sourceRefId: sourceOrder, note: null, cancellationToken);
+                await using var applied = new NpgsqlCommand("UPDATE return_items SET stock_applied = @applied WHERE tenant_id = @tenant AND id = @id", connection, transaction);
+                applied.Parameters.AddWithValue("applied", moved != 0);
+                applied.Parameters.AddWithValue("tenant", tenantId.Value);
+                applied.Parameters.AddWithValue("id", item.Id);
+                await applied.ExecuteNonQueryAsync(cancellationToken);
             }
             // Damaged and expired goods are held apart in the same warehouse (never in the stock that can be sold).
             await using var damaged = new NpgsqlCommand("""

@@ -296,3 +296,5 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 - 2026-12-27 5.129: finalize writes the invoice difference into customer_ledger (invoice entries add up to the current total). Payments not yet in the ledger.
 - 2026-12-27 5.130: payments, refunds and void/correct reversals written into customer_ledger. Older payments not backfilled (owner decision pending).
 - 2026-12-27 5.131: migration 0097 backfills finalized invoices and counted payments into customer_ledger (per tenant, idempotent). Invoices included so the account is complete.
+- 2026-12-27 5.131 check: `OpenApiDocument_MatchesCommittedContract` and the full DB suite passed here on Linux (148/148, PostGIS 3.4); the owner's `Test-All.ps1` on Windows is still to run. Row 5.131 stays open until then.
+- 2026-12-27 5.132: migration 0098 (`stock_move` function + NOBATCH backfill): every change of counted stock (count, issue, delivery back, transfer out/in incl. cancel, return in, damage, write-off) writes `stock_movements` and the batches; goods leave first-expiry-first. API unchanged. Owner decisions open: invoice batch vs FEFO batch (5.126), receive document (not in the app).

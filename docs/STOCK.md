@@ -23,3 +23,12 @@
 
 ## Transfers between warehouses (5.60)
 Goods move from one company warehouse to another in two steps (send, confirm receipt); sellable and damaged goods keep their kind; a smaller quantity at arrival is written on the line; the sender can cancel before arrival. See the access matrix for the endpoints.
+
+## Batches, first-expiry-first and the history (5.132)
+- **Batch (دسته):** every counted unit sits in a batch: a batch number and its expiry day (`stock_batches`). The batches of a warehouse and product add up to `warehouse_stock`.
+- **FEFO (First Expired, First Out):** when goods leave, the batch with the earliest expiry day goes first (ties: batch number). A count that goes up puts the goods in a batch without number (`NOBATCH`, expiry 9999-12-31), which goes out last.
+- **History (`stock_movements`):** every change is a row with its kind (`count`, `issue`, `delivery_back`, `transfer_out`, `transfer_in`, `return_in`, `damage`, `writeoff`), its quantity, the balance after it, its batch and the document it belongs to.
+- **One function:** the program changes counted stock only through the SQL function `stock_move` (migration 0098). Do not write `warehouse_stock` directly.
+- **Back to the same batch:** goods that come back (failed or short delivery, transfer cancelled or received, customer return) go into the batch they left in; a return with no such source goes to `NOBATCH`.
+- **Open:** the batch typed on an invoice line (5.126) stays on the invoice, but the goods leave FEFO. Owner to confirm.
+- **Stock without a batch:** a counted quantity that no batch covers (a row written without batches) is first recorded as `NOBATCH` with an `adjust` movement, then the move applies. The history always adds up to `warehouse_stock`.
