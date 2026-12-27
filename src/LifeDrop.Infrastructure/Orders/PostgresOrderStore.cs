@@ -565,7 +565,7 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
 
     private const string OrderColumns = """
         o.id, o.number, o.customer_id, c.code, c.name, o.visit_id, o.warehouse_id, w.name, o.created_by, u.email, o.status, o.currency, o.total,
-        o.note, o.cancel_reason, o.created_at, o.driver_id, d.email, o.discount_percent, o.gross_total, o.finalized_at, fu.email
+        o.note, o.cancel_reason, o.created_at, o.driver_id, d.email, o.discount_percent, o.gross_total, o.finalized_at, fu.email, o.payment_type, o.invoice_number, o.invoice_year
         """;
 
     private const string OrderJoins = """
@@ -581,7 +581,8 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         reader.IsDBNull(5) ? null : reader.GetGuid(5), reader.GetGuid(6), reader.GetString(7), reader.GetGuid(8), reader.IsDBNull(9) ? null : reader.GetString(9),
         reader.GetString(10), reader.GetString(11), reader.GetDecimal(12), reader.IsDBNull(13) ? null : reader.GetString(13), reader.IsDBNull(14) ? null : reader.GetString(14),
         reader.GetFieldValue<DateTimeOffset>(15), Array.Empty<OrderLineDto>(), reader.IsDBNull(16) ? null : reader.GetGuid(16), reader.IsDBNull(17) ? null : reader.GetString(17),
-        DiscountPercent: reader.GetDecimal(18), GrossTotal: reader.IsDBNull(19) ? null : reader.GetDecimal(19), FinalizedAt: reader.IsDBNull(20) ? null : reader.GetFieldValue<DateTimeOffset>(20), FinalizedByEmail: reader.IsDBNull(21) ? null : reader.GetString(21));
+        DiscountPercent: reader.GetDecimal(18), GrossTotal: reader.IsDBNull(19) ? null : reader.GetDecimal(19), FinalizedAt: reader.IsDBNull(20) ? null : reader.GetFieldValue<DateTimeOffset>(20), FinalizedByEmail: reader.IsDBNull(21) ? null : reader.GetString(21),
+        PaymentType: reader.GetString(22), InvoiceNumber: reader.IsDBNull(23) ? null : reader.GetInt64(23), InvoiceYear: reader.IsDBNull(24) ? null : reader.GetInt32(24));
 
     public async Task<OrderDto?> GetAsync(TenantId tenantId, Guid orderId, AccessScope scope, CancellationToken cancellationToken)
     {
@@ -606,7 +607,7 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         var lines = new List<OrderLineDto>();
         await using (var items = new NpgsqlCommand("""
             SELECT line_no, product_id, product_code, product_name, unit, quantity, list_price, unit_price, line_total, discounts::text, prepared_quantity, shortage_reason, delivered_quantity, delivery_reason, bonus_quantity,
-                   (SELECT p.bonus_percent FROM products p WHERE p.tenant_id = order_items.tenant_id AND p.id = order_items.product_id)
+                   (SELECT p.bonus_percent FROM products p WHERE p.tenant_id = order_items.tenant_id AND p.id = order_items.product_id), batch_number, expiry_date
             FROM order_items WHERE tenant_id = @tenant AND order_id = @id ORDER BY line_no
             """, connection, transaction))
         {
@@ -619,7 +620,8 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
                     JsonSerializer.Deserialize<List<AppliedDiscountDto>>(reader.GetString(9), Json) ?? new List<AppliedDiscountDto>(),
                     reader.IsDBNull(10) ? null : reader.GetDecimal(10), reader.IsDBNull(11) ? null : reader.GetString(11),
                     reader.IsDBNull(12) ? null : reader.GetDecimal(12), reader.IsDBNull(13) ? null : reader.GetString(13), reader.GetDecimal(14),
-                    reader.IsDBNull(15) ? null : reader.GetDecimal(15)));
+                    reader.IsDBNull(15) ? null : reader.GetDecimal(15),
+                    reader.IsDBNull(16) ? null : reader.GetString(16), reader.IsDBNull(17) ? null : reader.GetFieldValue<DateOnly>(17)));
         }
         var history = new List<OrderHistoryDto>();
         await using (var steps = new NpgsqlCommand("""
@@ -948,19 +950,25 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
     }
 
     // Plan step 5.103. Not tied to a warehouse: the people with orders.finalize work for the whole company.
-    public async Task<OrderResult> FinalizeAsync(TenantId tenantId, UserId actorId, Guid orderId, decimal discountPercent, IReadOnlyList<FinalizeLineRequest> lines, CancellationToken cancellationToken)
+    public async Task<OrderResult> FinalizeAsync(TenantId tenantId, UserId actorId, Guid orderId, decimal discountPercent, IReadOnlyList<FinalizeLineRequest> lines, string? paymentType, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await BeginAsync(connection, tenantId, actorId, cancellationToken);
         string status, currency;
         decimal gross;
-        await using (var find = new NpgsqlCommand("SELECT status, currency, coalesce(gross_total, total) FROM orders WHERE tenant_id = @tenant AND id = @id FOR UPDATE", connection, transaction))
+        long? existingNumber;
+        int? existingYear;
+        Guid warehouseId;
+        await using (var find = new NpgsqlCommand("SELECT status, currency, coalesce(gross_total, total), invoice_number, invoice_year, warehouse_id FROM orders WHERE tenant_id = @tenant AND id = @id FOR UPDATE", connection, transaction))
         {
             find.Parameters.AddWithValue("tenant", tenantId.Value);
             find.Parameters.AddWithValue("id", orderId);
             await using var reader = await find.ExecuteReaderAsync(cancellationToken);
             if (!await reader.ReadAsync(cancellationToken)) return OrderResult.NotFound;
             (status, currency, gross) = (reader.GetString(0), reader.GetString(1), reader.GetDecimal(2));
+            existingNumber = reader.IsDBNull(3) ? null : reader.GetInt64(3);
+            existingYear = reader.IsDBNull(4) ? null : reader.GetInt32(4);
+            warehouseId = reader.GetGuid(5);
         }
         if (status is not ("placed" or "preparing")) return OrderResult.Conflict;
         var lineNos = new List<int>();
@@ -974,17 +982,35 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         if (lineNos.Count != lines.Count || lines.Any(l => !lineNos.Contains(l.LineNo!.Value))) return OrderResult.InvalidData;
         foreach (var line in lines)
         {
-            await using var update = new NpgsqlCommand("UPDATE order_items SET bonus_quantity = @bonus WHERE tenant_id = @tenant AND order_id = @id AND line_no = @line", connection, transaction);
+            await using var update = new NpgsqlCommand("UPDATE order_items SET bonus_quantity = @bonus, batch_number = @batch, expiry_date = @expiry WHERE tenant_id = @tenant AND order_id = @id AND line_no = @line", connection, transaction);
             update.Parameters.AddWithValue("bonus", line.Bonus!.Value);
+            update.Parameters.AddWithValue("batch", line.BatchNumber!);
+            update.Parameters.AddWithValue("expiry", line.ExpiryDate!.Value);
             update.Parameters.AddWithValue("tenant", tenantId.Value);
             update.Parameters.AddWithValue("id", orderId);
             update.Parameters.AddWithValue("line", line.LineNo!.Value);
             await update.ExecuteNonQueryAsync(cancellationToken);
         }
+        // The invoice number is given once: the next number of this warehouse's series for this year (the first is 10000), taken in one upsert row.
+        long? invoiceNumber = existingNumber;
+        int? invoiceYear = existingYear;
+        if (existingNumber is null)
+        {
+            await using (var year = new NpgsqlCommand("SELECT extract(year FROM (now() AT TIME ZONE 'Asia/Baghdad'))::int", connection, transaction))
+                invoiceYear = (int)(await year.ExecuteScalarAsync(cancellationToken))!;
+            await using var counter = new NpgsqlCommand("INSERT INTO invoice_counters (tenant_id, warehouse_id, year, last_number) VALUES (@tenant, @warehouse, @year, 10000) ON CONFLICT (tenant_id, warehouse_id, year) DO UPDATE SET last_number = invoice_counters.last_number + 1 RETURNING last_number", connection, transaction);
+            counter.Parameters.AddWithValue("tenant", tenantId.Value);
+            counter.Parameters.AddWithValue("warehouse", warehouseId);
+            counter.Parameters.AddWithValue("year", invoiceYear!.Value);
+            invoiceNumber = (long)(await counter.ExecuteScalarAsync(cancellationToken))!;
+        }
         // The total is the amount before the discount minus the percentage, in whole dinars or two decimals of a dollar.
         var net = decimal.Round(gross * (100m - discountPercent) / 100m, currency == "USD" ? 2 : 0, MidpointRounding.AwayFromZero);
-        await using (var order = new NpgsqlCommand("UPDATE orders SET gross_total = @gross, discount_percent = @percent, total = @net, finalized_at = now(), finalized_by = @actor WHERE tenant_id = @tenant AND id = @id", connection, transaction))
+        await using (var order = new NpgsqlCommand("UPDATE orders SET gross_total = @gross, discount_percent = @percent, total = @net, finalized_at = now(), finalized_by = @actor, payment_type = COALESCE(@payment, payment_type), invoice_number = COALESCE(invoice_number, @number), invoice_year = COALESCE(invoice_year, @year) WHERE tenant_id = @tenant AND id = @id", connection, transaction))
         {
+            order.Parameters.AddWithValue("payment", (object?)paymentType ?? DBNull.Value);
+            order.Parameters.AddWithValue("number", (object?)invoiceNumber ?? DBNull.Value);
+            order.Parameters.AddWithValue("year", (object?)invoiceYear ?? DBNull.Value);
             order.Parameters.AddWithValue("gross", gross);
             order.Parameters.AddWithValue("percent", discountPercent);
             order.Parameters.AddWithValue("net", net);

@@ -7623,7 +7623,7 @@ public class CustomerApiIntegrationTests
         }
         void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
         Task<HttpResponseMessage> Finalize(Guid order, decimal? percent, params (int Line, decimal Bonus)[] lines) =>
-            client.PostAsJsonAsync($"/orders/{order}/finalize", new { DiscountPercent = percent, Lines = lines.Select(l => new { LineNo = l.Line, Bonus = l.Bonus }).ToArray() });
+            client.PostAsJsonAsync($"/orders/{order}/finalize", new { DiscountPercent = percent, Lines = lines.Select(l => new { LineNo = l.Line, Bonus = l.Bonus, BatchNumber = $"B-{l.Line}", ExpiryDate = "2028-06-30" }).ToArray() });
         async Task<string> StockOfP1() => await ScalarAsync($"SELECT quantity::text FROM warehouse_stock WHERE warehouse_id = '{wa}' AND product_id = '{p1}'");
         async Task<string> ScalarAsync(string sql)
         {
@@ -7657,12 +7657,22 @@ public class CustomerApiIntegrationTests
         Assert.Equal((94500m, 105000m, 10m, "manager@t1"), (order.Total, order.GrossTotal, order.DiscountPercent, order.FinalizedByEmail));
         Assert.Equal(new[] { 5m, 0m }, order.Items.Select(l => l.Bonus).ToArray());
         Assert.NotNull(order.FinalizedAt);
+        // Step 5.101 (invoices): the first finalizing gives the invoice number (10000 is the first of the warehouse's series this year), the batch and expiry of each line, the payment type
+        Assert.Equal(10000L, order.InvoiceNumber);
+        Assert.Equal("credit", order.PaymentType);
+        Assert.Equal(new[] { "B-1", "B-2" }, order.Items.Select(l => l.BatchNumber!).ToArray());
+        Assert.Equal(new[] { new DateOnly(2028, 6, 30), new DateOnly(2028, 6, 30) }, order.Items.Select(l => l.ExpiryDate!.Value).ToArray());
+        // The next order of the same warehouse gets the next number
+        As(manager);
+        Assert.Equal(HttpStatusCode.NoContent, (await Finalize(o2, 0m, (1, 0m))).StatusCode);
+        Assert.Equal(10001L, (await client.GetFromJsonAsync<LifeDrop.Application.Orders.OrderDto>($"/orders/{o2}"))!.InvoiceNumber);
         // It can be changed again (the amount before the discount is not discounted twice): the accounts manager makes it 5%
         As(finance);
         Assert.Equal(HttpStatusCode.NoContent, (await Finalize(o1, 5m, (1, 6m), (2, 1m))).StatusCode);
         order = (await client.GetFromJsonAsync<LifeDrop.Application.Orders.OrderDto>($"/orders/{o1}"))!;
         Assert.Equal((99750m, 105000m, 5m), (order.Total, order.GrossTotal, order.DiscountPercent));
         Assert.Equal(new[] { 6m, 1m }, order.Items.Select(l => l.Bonus).ToArray());
+        Assert.Equal(10000L, order.InvoiceNumber);   // a new finalizing keeps the number
 
         // The central officer prepares it (the bonus is not a prepared quantity) and hands it over: the counted stock loses 10 + 6; the product nobody counted gives no error
         As(central);

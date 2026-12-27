@@ -28225,6 +28225,19 @@
               "string"
             ],
             "format": "double"
+          },
+          "batchNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expiryDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -28252,6 +28265,12 @@
             "items": {
               "$ref": "#/components/schemas/FinalizeLineRequest"
             }
+          },
+          "paymentType": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -30001,6 +30020,30 @@
               "null",
               "string"
             ]
+          },
+          "paymentType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "invoiceNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "invoiceYear": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -30185,6 +30228,19 @@
           },
           "bonusOverLimit": {
             "type": "boolean"
+          },
+          "batchNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expiryDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },

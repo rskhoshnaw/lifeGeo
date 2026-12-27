@@ -15595,6 +15595,62 @@
   "fa": "عمده‌فروش را انتخاب کنید",
   "tr": "Bir toptancı seçin"
  },
+ "web.finalize.batch": {
+  "en": "Batch",
+  "ckb": "دەستە",
+  "ar": "الدفعة",
+  "fa": "دسته",
+  "tr": "Parti"
+ },
+ "web.finalize.batchFor": {
+  "en": "Batch of {code}",
+  "ckb": "دەستەی {code}",
+  "ar": "دفعة {code}",
+  "fa": "دستهٔ {code}",
+  "tr": "{code} partisi"
+ },
+ "web.finalize.expiry": {
+  "en": "Expiry",
+  "ckb": "بەسەرچوون",
+  "ar": "الانتهاء",
+  "fa": "انقضا",
+  "tr": "Son kullanma"
+ },
+ "web.finalize.expiryFor": {
+  "en": "Expiry of {code}",
+  "ckb": "بەسەرچوونی {code}",
+  "ar": "انتهاء {code}",
+  "fa": "انقضای {code}",
+  "tr": "{code} son kullanma"
+ },
+ "web.finalize.payment": {
+  "en": "Payment",
+  "ckb": "پارەدان",
+  "ar": "الدفع",
+  "fa": "پرداخت",
+  "tr": "Ödeme"
+ },
+ "web.finalize.paymentCredit": {
+  "en": "Credit",
+  "ckb": "قەرز",
+  "ar": "آجل",
+  "fa": "نسیه",
+  "tr": "Veresiye"
+ },
+ "web.finalize.invoice": {
+  "en": "Invoice number {number} ({year})",
+  "ckb": "ژمارەی پسووڵە {number} ({year})",
+  "ar": "رقم الفاتورة {number} ({year})",
+  "fa": "شمارهٔ فاکتور {number} ({year})",
+  "tr": "Fatura numarası {number} ({year})"
+ },
+ "web.finalize.needBatch": {
+  "en": "Every line needs its batch and expiry day before saving.",
+  "ckb": "پێش پاشەکەوتکردن هەموو دێڕێک دەبێت دەستە و بەسەرچوونی هەبێت.",
+  "ar": "يجب إدخال الدفعة وتاريخ الانتهاء لكل سطر قبل الحفظ.",
+  "fa": "قبل از ذخیره، برای هر سطر دسته و تاریخ انقضا لازم است.",
+  "tr": "Kaydetmeden önce her satır için parti ve son kullanma tarihi gerekli."
+ },
  "web.finalize.title": {
   "en": "Check and finalize the order",
   "ckb": "داواکاری بپشکنە و جێگیری بکە",
