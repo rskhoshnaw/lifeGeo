@@ -295,3 +295,4 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 - 2026-12-27 5.128: tables stock_movements, stock_batches, customer_ledger (migration 0096, RLS, grants), docs/ERP-SCHEMA.md. No code writes them yet; next steps fill them.
 - 2026-12-27 5.129: finalize writes the invoice difference into customer_ledger (invoice entries add up to the current total). Payments not yet in the ledger.
 - 2026-12-27 5.130: payments, refunds and void/correct reversals written into customer_ledger. Older payments not backfilled (owner decision pending).
+- 2026-12-27 5.131: migration 0097 backfills finalized invoices and counted payments into customer_ledger (per tenant, idempotent). Invoices included so the account is complete.
