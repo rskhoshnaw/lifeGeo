@@ -109,6 +109,7 @@
     <None Include="../../db/migrations/0091_wholesaler_warehouses_follow_customers.sql" Link="0091_wholesaler_warehouses_follow_customers.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/migrations/0092_visit_form_note.sql" Link="0092_visit_form_note.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/migrations/0093_product_bonus_percent.sql" Link="0093_product_bonus_percent.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0094_invoice_numbers_batches.sql" Link="0094_invoice_numbers_batches.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/grants/lifedrop_app_grants.sql" Link="lifedrop_app_grants.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
