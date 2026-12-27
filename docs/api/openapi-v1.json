@@ -30022,10 +30022,8 @@
             ]
           },
           "paymentType": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string",
+            "default": "credit"
           },
           "invoiceNumber": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",

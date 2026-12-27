@@ -7674,10 +7674,9 @@ public class CustomerApiIntegrationTests
             await pay.OpenAsync();
             await using (var set = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t1::text, false)", pay)) { set.Parameters.AddWithValue("t1", t1); await set.ExecuteNonQueryAsync(); }
             await using var ins = new NpgsqlCommand("""
-                INSERT INTO payments (tenant_id, number, customer_id, order_id, method, currency, amount, status, received_by, recorded_by, confirmed_by, confirmed_at, client_ref) VALUES
-                    (@t1, 1, @cu, @o1, 'cash', 'IQD', 50000, 'confirmed', @m, @m, @m, now(), gen_random_uuid()),
-                    (@t1, 2, @cu, @o1, 'cash', 'IQD', 10000, 'voided', @m, @m, NULL, NULL, gen_random_uuid());
-                UPDATE payments SET closed_reason = 'typed twice', closed_by = @m, closed_at = now() WHERE tenant_id = @t1 AND number = 2;
+                INSERT INTO payments (tenant_id, number, customer_id, order_id, method, currency, amount, status, received_by, recorded_by, confirmed_by, confirmed_at, client_ref, closed_reason, closed_by, closed_at) VALUES
+                    (@t1, 1, @cu, @o1, 'cash', 'IQD', 50000, 'confirmed', @m, @m, @m, now(), gen_random_uuid(), NULL, NULL, NULL),
+                    (@t1, 2, @cu, @o1, 'cash', 'IQD', 10000, 'voided', @m, @m, NULL, NULL, gen_random_uuid(), 'typed twice', @m, now());
                 """, pay);
             ins.Parameters.AddWithValue("t1", t1); ins.Parameters.AddWithValue("cu", cu); ins.Parameters.AddWithValue("o1", o1); ins.Parameters.AddWithValue("m", manager);
             await ins.ExecuteNonQueryAsync();
