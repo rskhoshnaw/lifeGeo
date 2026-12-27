@@ -732,6 +732,20 @@ export interface CustomerStatement {
   customerId: string
   lines: StatementLine[]
 }
+// One batch that expires soon (step 5.135).
+export interface ExpiringBatchRow {
+  warehouseId: string
+  warehouseCode: string
+  warehouseName: string
+  productId: string
+  productCode: string
+  productName: string
+  unit: string
+  batchNumber: string
+  expiryDate: string
+  quantity: number
+  daysLeft: number
+}
 // One row of the warehouse movement report (step 5.134): balance before the period, in, out (negative) and the balance after it.
 export interface StockMovementRow {
   warehouseId: string
@@ -1762,6 +1776,8 @@ export class AdminApi {
     const query = new URLSearchParams(Object.entries({ from, to }).filter(([, value]) => value !== ''))
     return this.get<StockMovementRow[]>(`/warehouses/movements${query.size > 0 ? `?${query}` : ''}`)
   }
+  // Step 5.135: batches that expire within the days (default 90 on the server); expired ones have a negative daysLeft.
+  expiringBatches = (days: number) => this.get<ExpiringBatchRow[]>(`/warehouses/expiring?days=${days}`)
   customerStatement = (customerId: string) => this.get<CustomerStatement>(`/customers/${customerId}/statement`)
   // The specialised visit form of a visit (step 2.7); 404 when the rep has not filled one.
   visitDetails = (visitId: string) => this.get<VisitDetails>(`/visits/${visitId}/report/details`)

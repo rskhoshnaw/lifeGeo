@@ -105,6 +105,17 @@ public static class OrderEndpoints
             .WithName("ListWarehouseStock").WithTags("Warehouse").Produces<List<WarehouseStockDto>>(200)
             .ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
 
+        // Step 5.135: the batches that expire within the given days (default 90; expired ones are included).
+        app.MapGet("/warehouses/expiring", async (int? days, HttpContext context, OrderService service, DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole) return Unavailable();
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var (result, rows) = await service.ListExpiringAsync(tenantId, actorId, days ?? 90, cancellationToken);
+            return result == OrderResult.Success ? Results.Ok(rows) : ToError(result);
+        }).RequireAuthorization()
+            .WithName("ListExpiringBatches").WithTags("Warehouse").Produces<List<ExpiringBatchDto>>(200)
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
+
         // Step 5.134: the movements of the warehouses over a period (Iraq days, optional from and to).
         app.MapGet("/warehouses/movements", async (DateOnly? from, DateOnly? to, HttpContext context, OrderService service, DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
         {

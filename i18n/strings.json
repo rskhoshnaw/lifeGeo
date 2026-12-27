@@ -16501,5 +16501,11 @@
   "web.movements.closing": {"en": "Closing", "ckb": "کۆتایی", "ar": "الرصيد الأخير", "fa": "مانده‌ی آخر", "tr": "Kapanış"},
   "web.movements.warehouse": {"en": "Warehouse", "ckb": "کۆگا", "ar": "المستودع", "fa": "انبار", "tr": "Depo"},
   "web.movements.product": {"en": "Product", "ckb": "کاڵا", "ar": "المنتج", "fa": "کالا", "tr": "Ürün"},
-  "web.movements.none": {"en": "No movement in this period", "ckb": "لەم ماوەیەدا هیچ جووڵەیەک نییە", "ar": "لا حركة في هذه الفترة", "fa": "در این بازه حرکتی نیست", "tr": "Bu dönemde hareket yok"}
+  "web.movements.none": {"en": "No movement in this period", "ckb": "لەم ماوەیەدا هیچ جووڵەیەک نییە", "ar": "لا حركة في هذه الفترة", "fa": "در این بازه حرکتی نیست", "tr": "Bu dönemde hareket yok"},
+  "web.expiring.title": {"en": "Expiring stock", "ckb": "کاڵای نزیک بەسەرچوون", "ar": "المخزون القريب من الانتهاء", "fa": "کالای نزدیک انقضا", "tr": "Son kullanma tarihi yaklaşan stok"},
+  "web.expiring.days": {"en": "Within days", "ckb": "لە ماوەی ڕۆژ", "ar": "خلال أيام", "fa": "تا روز", "tr": "Gün içinde"},
+  "web.expiring.batch": {"en": "Batch", "ckb": "دەستە", "ar": "الدفعة", "fa": "دسته", "tr": "Parti"},
+  "web.expiring.expiry": {"en": "Expiry", "ckb": "بەسەرچوون", "ar": "الانتهاء", "fa": "انقضا", "tr": "Son kullanma"},
+  "web.expiring.left": {"en": "Days left", "ckb": "ڕۆژی ماوە", "ar": "الأيام المتبقية", "fa": "روز مانده", "tr": "Kalan gün"},
+  "web.expiring.none": {"en": "Nothing expires in this period", "ckb": "لەم ماوەیەدا هیچ کاڵایەک بەسەر ناچێت", "ar": "لا يوجد ما ينتهي في هذه الفترة", "fa": "در این بازه چیزی منقضی نمی‌شود", "tr": "Bu dönemde son kullanma tarihi dolan yok"}
 }

@@ -356,6 +356,34 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         return rows;
     }
 
+    public async Task<IReadOnlyList<ExpiringBatchDto>> ListExpiringAsync(TenantId tenantId, Guid? onlyStaffOf, int days, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginAsync(connection, tenantId, null, cancellationToken);
+        // Today is the Iraq day. The no-expiry batch (NOBATCH, 9999-12-31) is left out: it has no date to warn about.
+        await using var command = new NpgsqlCommand("""
+            SELECT w.id, w.code, w.name, p.id, p.code, p.name, p.unit, b.batch_number, b.expiry_date, b.quantity,
+                   (b.expiry_date - (now() AT TIME ZONE 'Asia/Baghdad')::date)::int AS days_left
+            FROM stock_batches b
+            JOIN warehouses w ON w.tenant_id = b.tenant_id AND w.id = b.warehouse_id AND w.status = 'active' AND w.kind = 'company'
+            JOIN products p ON p.tenant_id = b.tenant_id AND p.id = b.product_id
+            WHERE b.tenant_id = @tenant AND b.quantity > 0 AND b.expiry_date < DATE '9999-12-31'
+              AND b.expiry_date <= (now() AT TIME ZONE 'Asia/Baghdad')::date + @days::int
+              AND (@staff::uuid IS NULL OR EXISTS (SELECT 1 FROM warehouse_staff ws WHERE ws.tenant_id = w.tenant_id AND ws.warehouse_id = w.id AND ws.user_id = @staff))
+            ORDER BY b.expiry_date, w.code COLLATE "C", p.code COLLATE "C", b.batch_number COLLATE "C"
+            LIMIT 20000
+            """, connection, transaction);
+        command.Parameters.AddWithValue("tenant", tenantId.Value);
+        command.Parameters.AddWithValue("days", days);
+        command.Parameters.Add(new NpgsqlParameter("staff", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)onlyStaffOf ?? DBNull.Value });
+        var rows = new List<ExpiringBatchDto>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+            rows.Add(new ExpiringBatchDto(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetGuid(3), reader.GetString(4), reader.GetString(5), reader.GetString(6),
+                reader.GetString(7), reader.GetFieldValue<DateOnly>(8), reader.GetDecimal(9), reader.GetInt32(10)));
+        return rows;
+    }
+
     public async Task<IReadOnlyList<WarehouseStockDto>> ListStockAsync(TenantId tenantId, Guid? onlyStaffOf, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);

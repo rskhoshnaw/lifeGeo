@@ -5782,6 +5782,54 @@ public class CustomerApiIntegrationTests
     }
 
     [SkippableFact]
+    public async Task ExpiringBatches_ListsWhatExpiresSoonestFirstAndLeavesOutTheNoExpiryStock()
+    {
+        // Plan step 5.135: the batches that expire within the chosen days (expired ones included, soonest first); no-expiry stock is left out
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        using var scope = factory.Services.CreateScope();
+        var orders = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Orders.IOrderStore>();
+
+        var t1 = new LifeDrop.Domain.Common.TenantId(Guid.NewGuid());
+        var manager = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var w1 = Guid.NewGuid();
+        var product = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1);
+                INSERT INTO warehouses (id, tenant_id, code, name) VALUES (@w1, @t1, 'W1', 'Main');
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p, @t1, 'P', 'Product', 'box', 'IQD', 1000);
+                SELECT stock_move(@t1, @w1, @p, 5, 'receive', @m, 'seed', NULL, 'A', (now() AT TIME ZONE 'Asia/Baghdad')::date + 30, true, 'seed');
+                SELECT stock_move(@t1, @w1, @p, 4, 'receive', @m, 'seed', NULL, 'B', (now() AT TIME ZONE 'Asia/Baghdad')::date + 200, true, 'seed');
+                SELECT stock_move(@t1, @w1, @p, 3, 'receive', @m, 'seed', NULL, 'C', (now() AT TIME ZONE 'Asia/Baghdad')::date - 1, true, 'seed');
+                SELECT stock_move(@t1, @w1, @p, 2, 'count', @m, 'seed', NULL, NULL, NULL, true, 'seed');", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("m", manager.Value);
+            cmd.Parameters.AddWithValue("w1", w1);
+            cmd.Parameters.AddWithValue("p", product);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        var within90 = await orders.ListExpiringAsync(t1, null, 90, CancellationToken.None);
+        Assert.Equal(new[] { ("C", -1, 3m), ("A", 30, 5m) }, within90.Select(r => (r.BatchNumber, r.DaysLeft, r.Quantity)).ToArray());
+        Assert.Equal(("W1", "P"), (within90[0].WarehouseCode, within90[0].ProductCode));
+
+        var within365 = await orders.ListExpiringAsync(t1, null, 365, CancellationToken.None);
+        Assert.Equal(new[] { "C", "A", "B" }, within365.Select(r => r.BatchNumber).ToArray());
+
+        var none = await orders.ListExpiringAsync(t1, null, 0, CancellationToken.None);
+        Assert.Equal(new[] { "C" }, none.Select(r => r.BatchNumber).ToArray());
+    }
+
+    [SkippableFact]
     public async Task Transfers_SendConfirmCancelBetweenWarehousesAndTheStockFollows()
     {
         var url = GetRequiredEnvVar("TEST_DATABASE_URL");
