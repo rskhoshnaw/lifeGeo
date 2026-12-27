@@ -151,6 +151,7 @@ public partial class Program
         builder.Services.AddScoped<LifeDrop.Application.Customers.DoctorImport>();
         builder.Services.AddScoped<LifeDrop.Application.Accounting.ILegacyLedgerStore, LifeDrop.Infrastructure.Accounting.PostgresLegacyLedgerStore>();
         builder.Services.AddScoped<LifeDrop.Application.Accounting.LegacyLedgerImport>();
+        builder.Services.AddScoped<LifeDrop.Application.Accounting.LegacyReconcile>();
         builder.Services.AddScoped<LifeDrop.Application.Visits.PlanGenerator>();
         builder.Services.AddScoped<LifeDrop.Application.ClientErrors.IClientErrorStore, LifeDrop.Infrastructure.ClientErrors.PostgresClientErrorStore>();
         builder.Services.AddScoped<LifeDrop.Application.ClientErrors.ClientErrorReports>();

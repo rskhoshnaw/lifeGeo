@@ -5950,6 +5950,72 @@ public class CustomerApiIntegrationTests
         Assert.Equal(new[] { ("IQD", 750m), ("USD", -5m) }, await BalancesAsync(schemaBlock.ConnectionString, t1, customer));
     }
 
+    [SkippableFact]
+    public async Task LegacyReconcile_ComparesBeforeAndAfterTheImportWithTheOldBalances()
+    {
+        // Plan step 5.139: the ledger after the import against the old program's balances; read only; only the system admin
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        using var scope = factory.Services.CreateScope();
+        var import = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Accounting.LegacyLedgerImport>();
+        var reconcile = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Accounting.LegacyReconcile>();
+
+        var t1 = new LifeDrop.Domain.Common.TenantId(Guid.NewGuid());
+        var admin = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var clerk = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var customer = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO users (id, tenant_id) VALUES (@a, @t1), (@k, @t1);
+                INSERT INTO roles (id, tenant_id, name) VALUES (@r1, @t1, 'Owner'), (@r2, @t1, 'Clerk');
+                INSERT INTO role_permissions (tenant_id, role_id, permission_key) VALUES (@t1, @r1, 'system.admin'), (@t1, @r2, 'orders.read');
+                INSERT INTO user_roles (tenant_id, user_id, role_id) VALUES (@t1, @a, @r1), (@t1, @k, @r2);
+                INSERT INTO customers (id, tenant_id, type, code, name) VALUES (@c, @t1, 'Clinic', 'OLD-1', 'Old customer');
+                -- a row of our own that was there before the import: 200 IQD owed
+                INSERT INTO customer_ledger (tenant_id, customer_id, currency, entry_kind, amount) VALUES (@t1, @c, 'IQD', 'invoice', 200);", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("a", admin.Value);
+            cmd.Parameters.AddWithValue("k", clerk.Value);
+            cmd.Parameters.AddWithValue("r1", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("r2", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("c", customer);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        const string header = "source_id,date,customer_code,entry_kind,currency,amount,note";
+        var legacy = header + "\r\nINV-1,2026-01-10,OLD-1,invoice,IQD,1000,\r\nPAY-1,2026-01-11,OLD-1,payment,IQD,250,\r\nADJ-1,2026-01-13,OLD-1,adjustment,USD,-5,\r\n";
+        var (_, imported) = await import.ImportAsync(t1, admin, legacy, dryRun: false, CancellationToken.None);
+        Assert.Equal(3, imported!.ToImport);
+
+        const string balances = "customer_code,currency,expected_balance\r\nOLD-1,IQD,950\r\nOLD-1,USD,-4\r\nNEW-X,IQD,10\r\n";
+        var (forbidden, _) = await reconcile.ReconcileAsync(t1, clerk, balances, CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Accounting.LegacyImportOutcome.Forbidden, forbidden);
+
+        var (_, result) = await reconcile.ReconcileAsync(t1, admin, balances, CancellationToken.None);
+        var lines = result!.Lines.Select(l => (l.CustomerCode, l.Currency, l.Before, l.LegacyAdded, l.After, l.Expected, l.Difference, l.Status)).ToArray();
+        Assert.Equal(new (string, string, decimal, decimal, decimal, decimal?, decimal?, string)[]
+        {
+            ("NEW-X", "IQD", 0m, 0m, 0m, 10m, null, "unknown_customer"),
+            ("OLD-1", "IQD", 200m, 750m, 950m, 950m, 0m, "ok"),
+            ("OLD-1", "USD", 0m, -5m, -5m, -4m, -1m, "difference"),
+        }, lines);
+        Assert.Equal(2, result.Differences);
+
+        // The reconcile wrote nothing: the balances are the same after it
+        Assert.Equal(new[] { ("IQD", 950m), ("USD", -5m) }, await BalancesAsync(schemaBlock.ConnectionString, t1, customer));
+
+        var (_, bad) = await reconcile.ReconcileAsync(t1, admin, "customer_code,currency,expected_balance\r\nOLD-1,EUR,1\r\nOLD-1,IQD,x\r\n", CancellationToken.None);
+        Assert.Equal(new[] { 2, 3 }, bad!.Errors.Select(e => e.Line).ToArray());
+    }
+
     private static async Task<int> CountLedgerAsync(string connectionString, LifeDrop.Domain.Common.TenantId tenant, string where)
     {
         await using var conn = new NpgsqlConnection(connectionString);

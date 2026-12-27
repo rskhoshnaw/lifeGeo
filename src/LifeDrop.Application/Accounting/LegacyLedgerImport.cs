@@ -24,11 +24,20 @@ public interface ILegacyLedgerStore
 {
     Task<IReadOnlyDictionary<string, Guid>> FindCustomersAsync(TenantId tenantId, IReadOnlyCollection<string> codes, CancellationToken cancellationToken);
     Task<IReadOnlySet<string>> ExistingSourceIdsAsync(TenantId tenantId, IReadOnlyCollection<string> sourceIds, CancellationToken cancellationToken);
+    // Ledger totals per customer code and currency: Before = rows without a legacy source id, LegacyAdded = rows from the legacy import.
+    Task<IReadOnlyList<LegacyBalanceTotal>> BalanceTotalsAsync(TenantId tenantId, CancellationToken cancellationToken);
     // Writes all rows in one transaction, with one audit row for the import.
     Task InsertAsync(TenantId tenantId, UserId actorId, IReadOnlyList<LegacyLedgerInsert> rows, CancellationToken cancellationToken);
 }
 
 public enum LegacyImportOutcome { Success, Forbidden, InvalidData }
+
+public sealed record LegacyBalanceTotal(string CustomerCode, string Currency, decimal Before, decimal LegacyAdded);
+
+// Plan step 5.139: one customer and currency after the import. Status: ok | difference | no_expected | unknown_customer.
+public sealed record LegacyBalanceLine(string CustomerCode, string Currency, decimal Before, decimal LegacyAdded, decimal After, decimal? Expected, decimal? Difference, string Status);
+
+public sealed record LegacyReconcileResult(IReadOnlyList<LegacyBalanceLine> Lines, int Differences, IReadOnlyList<LegacyLedgerError> Errors);
 
 public sealed class LegacyLedgerImport(ILegacyLedgerStore store, IPermissionStore permissions)
 {

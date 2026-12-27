@@ -39,6 +39,26 @@ public sealed class PostgresLegacyLedgerStore(NpgsqlDataSource dataSource) : ILe
         return result;
     }
 
+    public async Task<IReadOnlyList<LegacyBalanceTotal>> BalanceTotalsAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginAsync(connection, tenantId, null, cancellationToken);
+        await using var command = new NpgsqlCommand("""
+            SELECT c.code, l.currency,
+                   coalesce(sum(l.amount) FILTER (WHERE l.legacy_source_id IS NULL), 0),
+                   coalesce(sum(l.amount) FILTER (WHERE l.legacy_source_id IS NOT NULL), 0)
+            FROM customer_ledger l
+            JOIN customers c ON c.tenant_id = l.tenant_id AND c.id = l.customer_id
+            WHERE l.tenant_id = @tenant
+            GROUP BY c.code, l.currency
+            """, connection, transaction);
+        command.Parameters.AddWithValue("tenant", tenantId.Value);
+        var result = new List<LegacyBalanceTotal>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken)) result.Add(new LegacyBalanceTotal(reader.GetString(0), reader.GetString(1), reader.GetDecimal(2), reader.GetDecimal(3)));
+        return result;
+    }
+
     public async Task InsertAsync(TenantId tenantId, UserId actorId, IReadOnlyList<LegacyLedgerInsert> rows, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
