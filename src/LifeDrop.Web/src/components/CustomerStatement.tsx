@@ -1,6 +1,8 @@
 import { useCallback } from 'react'
 import type { AdminApi } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
+import { downloadText } from './download.ts'
+import { statementCsv } from './statementCsv.ts'
 import { useLoad } from './useLoad.ts'
 
 // The statement of a customer (step 5.133): every ledger line in order, with the balance of its currency after each line.
@@ -11,9 +13,13 @@ export function CustomerStatement({ admin, customerId }: { admin: AdminApi; cust
   const statement = useLoad(useCallback(() => admin.customerStatement(customerId), [admin, customerId]))
   const lines = statement.data?.lines ?? []
   if (lines.length === 0) return null
+  const exportCsv = () => downloadText(`statement-${customerId}.csv`, statementCsv(lines, (kind) => t(`web.statement.kind.${kind}` as TextKey)), 'text/csv;charset=utf-8')
   return (
     <div className="mt-4 overflow-x-auto">
-      <h4 className="font-medium">{t('web.statement.title')}</h4>
+      <div className="flex items-center gap-3">
+        <h4 className="font-medium">{t('web.statement.title')}</h4>
+        <button type="button" className="text-sm underline" onClick={exportCsv}>CSV</button>
+      </div>
       <table className="w-full text-start text-sm">
         <thead>
           <tr className="border-b">
