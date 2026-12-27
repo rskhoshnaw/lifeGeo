@@ -3947,6 +3947,41 @@
   "fa": "انبار",
   "tr": "Depo"
  },
+ "web.invoice.status.unpaid": {
+  "en": "Unpaid",
+  "ckb": "پارە نەدراوە",
+  "ar": "غير مسدد",
+  "fa": "پرداخت‌نشده",
+  "tr": "Ödenmedi"
+ },
+ "web.invoice.status.partial": {
+  "en": "Partly paid",
+  "ckb": "بەشێک دراوە",
+  "ar": "مسدد جزئياً",
+  "fa": "پرداخت جزئی",
+  "tr": "Kısmen ödendi"
+ },
+ "web.invoice.status.paid": {
+  "en": "Paid",
+  "ckb": "دراوە",
+  "ar": "مسدد",
+  "fa": "پرداخت‌شده",
+  "tr": "Ödendi"
+ },
+ "web.invoice.paid": {
+  "en": "Paid",
+  "ckb": "دراو",
+  "ar": "المدفوع",
+  "fa": "پرداختی",
+  "tr": "Ödenen"
+ },
+ "web.invoice.balance": {
+  "en": "Balance",
+  "ckb": "ماوە",
+  "ar": "المتبقي",
+  "fa": "مانده",
+  "tr": "Bakiye"
+ },
  "web.orders.total": {
   "en": "Total",
   "ckb": "کۆ",
@@ -12459,6 +12494,27 @@
   "fa": "ناموجود",
   "tr": "mevcut değil"
  },
+ "web.catalog.bonusPercent": {
+  "en": "Bonus limit (% of the ordered quantity)",
+  "ckb": "سنووری بۆنس (٪ی ژمارەی داواکراو)",
+  "ar": "حد البونص (٪ من الكمية المطلوبة)",
+  "fa": "حد بونص (٪ از تعداد سفارش‌شده)",
+  "tr": "Bonus sınırı (sipariş miktarının %'si)"
+ },
+ "web.finalize.limit": {
+  "en": "Bonus limit {percent}%",
+  "ckb": "سنووری بۆنس {percent}٪",
+  "ar": "حد البونص {percent}٪",
+  "fa": "حد بونص {percent}٪",
+  "tr": "Bonus sınırı %{percent}"
+ },
+ "web.finalize.overLimit": {
+  "en": "More bonus than this product's limit",
+  "ckb": "بۆنسی زیاتر لە سنووری ئەم دەرمانە",
+  "ar": "البونص أكثر من حد هذا المنتج",
+  "fa": "بونص بیشتر از حد این کالاست",
+  "tr": "Bu ürünün bonus sınırından fazla bonus"
+ },
  "web.catalog.minStock": {
   "en": "Low-stock limit",
   "ckb": "سنووری کەمبوونەوە",
@@ -15573,6 +15629,62 @@
   "ar": "اختر مذخر",
   "fa": "عمده‌فروش را انتخاب کنید",
   "tr": "Bir toptancı seçin"
+ },
+ "web.finalize.batch": {
+  "en": "Batch",
+  "ckb": "دەستە",
+  "ar": "الدفعة",
+  "fa": "دسته",
+  "tr": "Parti"
+ },
+ "web.finalize.batchFor": {
+  "en": "Batch of {code}",
+  "ckb": "دەستەی {code}",
+  "ar": "دفعة {code}",
+  "fa": "دستهٔ {code}",
+  "tr": "{code} partisi"
+ },
+ "web.finalize.expiry": {
+  "en": "Expiry",
+  "ckb": "بەسەرچوون",
+  "ar": "الانتهاء",
+  "fa": "انقضا",
+  "tr": "Son kullanma"
+ },
+ "web.finalize.expiryFor": {
+  "en": "Expiry of {code}",
+  "ckb": "بەسەرچوونی {code}",
+  "ar": "انتهاء {code}",
+  "fa": "انقضای {code}",
+  "tr": "{code} son kullanma"
+ },
+ "web.finalize.payment": {
+  "en": "Payment",
+  "ckb": "پارەدان",
+  "ar": "الدفع",
+  "fa": "پرداخت",
+  "tr": "Ödeme"
+ },
+ "web.finalize.paymentCredit": {
+  "en": "Credit",
+  "ckb": "قەرز",
+  "ar": "آجل",
+  "fa": "نسیه",
+  "tr": "Veresiye"
+ },
+ "web.finalize.invoice": {
+  "en": "Invoice number {number} ({year})",
+  "ckb": "ژمارەی پسووڵە {number} ({year})",
+  "ar": "رقم الفاتورة {number} ({year})",
+  "fa": "شمارهٔ فاکتور {number} ({year})",
+  "tr": "Fatura numarası {number} ({year})"
+ },
+ "web.finalize.needBatch": {
+  "en": "Every line needs its batch and expiry day before saving.",
+  "ckb": "پێش پاشەکەوتکردن هەموو دێڕێک دەبێت دەستە و بەسەرچوونی هەبێت.",
+  "ar": "يجب إدخال الدفعة وتاريخ الانتهاء لكل سطر قبل الحفظ.",
+  "fa": "قبل از ذخیره، برای هر سطر دسته و تاریخ انقضا لازم است.",
+  "tr": "Kaydetmeden önce her satır için parti ve son kullanma tarihi gerekli."
  },
  "web.finalize.title": {
   "en": "Check and finalize the order",

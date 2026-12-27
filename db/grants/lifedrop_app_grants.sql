@@ -5,15 +5,15 @@
 -- audit_logs: SELECT/INSERT only; the append-only trigger also blocks UPDATE/DELETE/TRUNCATE.
 GRANT SELECT ON
     tenants, users, roles, role_permissions, user_roles, devices, refresh_tokens,
-    customers, audit_logs, visits, regions, teams, team_members, visit_reports, visit_location_events, visit_status_history, shifts, tracking_points, customer_visit_windows, places, notifications, products, city_prices, customer_discounts, warehouses, order_counters, orders, order_items, warehouse_staff, order_status_history, payment_counters, payments, sample_counters, sample_distributions, visit_report_details, follow_ups, alerts, shift_summaries, payment_history, push_tokens, platform_audit_logs, saved_reports, report_runs, form_fields, visit_custom_answers
+    customers, audit_logs, visits, regions, teams, team_members, visit_reports, visit_location_events, visit_status_history, shifts, tracking_points, customer_visit_windows, places, notifications, products, city_prices, customer_discounts, warehouses, order_counters, invoice_counters, orders, order_items, warehouse_staff, order_status_history, payment_counters, payments, sample_counters, sample_distributions, visit_report_details, follow_ups, alerts, shift_summaries, payment_history, push_tokens, platform_audit_logs, saved_reports, report_runs, form_fields, visit_custom_answers
 TO lifedrop_app;
 
 GRANT INSERT ON
     user_roles, audit_logs, auth_login_audit, devices, refresh_tokens,
-    customers, visits, regions, teams, team_members, visit_reports, visit_location_events, visit_status_history, shifts, tracking_points, customer_visit_windows, places, notifications, products, city_prices, customer_discounts, warehouses, order_counters, orders, order_items, warehouse_staff, order_status_history, payment_counters, payments, sample_counters, sample_distributions, visit_report_details, follow_ups, alerts, shift_summaries, payment_history, push_tokens
+    customers, visits, regions, teams, team_members, visit_reports, visit_location_events, visit_status_history, shifts, tracking_points, customer_visit_windows, places, notifications, products, city_prices, customer_discounts, warehouses, order_counters, invoice_counters, orders, order_items, warehouse_staff, order_status_history, payment_counters, payments, sample_counters, sample_distributions, visit_report_details, follow_ups, alerts, shift_summaries, payment_history, push_tokens
 TO lifedrop_app;
 
-GRANT UPDATE ON devices, refresh_tokens, visits, teams, team_members, customers, visit_reports, shifts, visit_location_events, places, notifications, products, city_prices, customer_discounts, warehouses, order_counters, orders, order_items, payment_counters, payments, sample_counters, sample_distributions, visit_report_details, follow_ups, alerts TO lifedrop_app;
+GRANT UPDATE ON devices, refresh_tokens, visits, teams, team_members, customers, visit_reports, shifts, visit_location_events, places, notifications, products, city_prices, customer_discounts, warehouses, order_counters, invoice_counters, orders, order_items, payment_counters, payments, sample_counters, sample_distributions, visit_report_details, follow_ups, alerts TO lifedrop_app;
 
 GRANT UPDATE ON push_tokens, saved_reports, form_fields, visit_custom_answers TO lifedrop_app;
 GRANT DELETE ON saved_reports, report_runs TO lifedrop_app;
@@ -82,3 +82,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON city_targets TO lifedrop_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON provinces TO lifedrop_app;
 -- Step 5.94: stock shortages reported in the field (reported, marked as solved).
 GRANT SELECT, INSERT, UPDATE ON stock_shortages TO lifedrop_app;
+-- Step 5.128: the stock history and the customer account. Both are append-only (rows are added, never changed or removed);
+-- stock_batches is the current quantity per batch and expiry, so it is updated.
+GRANT SELECT, INSERT ON stock_movements, customer_ledger TO lifedrop_app;
+GRANT SELECT, INSERT, UPDATE ON stock_batches TO lifedrop_app;

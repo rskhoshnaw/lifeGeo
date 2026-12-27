@@ -109,8 +109,10 @@ public class WarehouseStockStoreTests
             Assert.Equal((7m, 0m), (after["A"], after["B"]));   // A: 10 - 3 prepared; B: 3 - 9 ordered, not below zero
             Assert.Equal("0", await InTenant(connection, tenant, $"SELECT count(*) FROM warehouse_stock WHERE warehouse_id = '{w2}'"));   // the other warehouse is untouched
 
-            // Quantities cannot be negative, whatever the caller does.
-            await Assert.ThrowsAsync<PostgresException>(() => store.SetStockAsync(t, mgr, w1, a, -1m, null, CancellationToken.None));
+            // Quantities cannot be negative, whatever the caller does (plan step 5.132: refused as invalid data, nothing changes).
+            Assert.Equal(OrderResult.InvalidData, await store.SetStockAsync(t, mgr, w1, a, -1m, null, CancellationToken.None));
+            var unchanged = (await store.ListStockAsync(t, null, CancellationToken.None)).Where(r => r.WarehouseCode == "W1").ToDictionary(r => r.ProductCode, r => r.Quantity);
+            Assert.Equal((7m, 0m), (unchanged["A"], unchanged["B"]));
 
             // Cities: only a place of kind city counts.
             Assert.True(await store.CityExistsAsync(t, erbil, CancellationToken.None));

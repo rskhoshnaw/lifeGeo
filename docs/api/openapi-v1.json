@@ -28225,6 +28225,19 @@
               "string"
             ],
             "format": "double"
+          },
+          "batchNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expiryDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -28252,6 +28265,12 @@
             "items": {
               "$ref": "#/components/schemas/FinalizeLineRequest"
             }
+          },
+          "paymentType": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -30001,6 +30020,51 @@
               "null",
               "string"
             ]
+          },
+          "paymentType": {
+            "type": "string",
+            "default": "credit"
+          },
+          "invoiceNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "invoiceYear": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "paidAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double",
+            "default": 0
+          },
+          "balance": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "paymentStatus": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -30173,6 +30237,31 @@
             ],
             "format": "double",
             "default": 0
+          },
+          "bonusPercent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "batchNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expiryDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "bonusOverLimit": {
+            "type": "boolean"
           }
         }
       },
@@ -30927,6 +31016,15 @@
               "string"
             ],
             "format": "double"
+          },
+          "bonusPercent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -31059,6 +31157,15 @@
             "format": "double"
           },
           "reservedQty": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "bonusPercent": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "null",

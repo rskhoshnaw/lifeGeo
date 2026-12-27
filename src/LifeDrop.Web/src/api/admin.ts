@@ -329,6 +329,7 @@ export interface Product {
   available?: boolean
   minStock?: number | null
   reservedQty?: number | null
+  bonusPercent?: number | null   // owner request 2026-12-27: the bonus limit, % of the ordered quantity
 }
 export interface ProductDetails {
   specialty: string | null
@@ -339,6 +340,7 @@ export interface ProductDetails {
   scientificName?: string | null
   available?: boolean
   minStock?: number | null
+  bonusPercent?: number | null
 }
 export interface ProductInput {
   code?: string
@@ -577,6 +579,10 @@ export interface OrderLine {
   deliveredQuantity?: number | null
   deliveryReason?: string | null
   bonus?: number   // step 5.103: free units given with the line
+  bonusPercent?: number | null   // the product's bonus limit now (owner request 2026-12-27)
+  bonusOverLimit?: boolean       // the saved bonus is more than that limit: shown in red
+  batchNumber?: string | null    // step 5.101: the batch (دسته) and its expiry day, entered at finalizing
+  expiryDate?: string | null
 }
 export interface OrderStep {
   status: string
@@ -1184,6 +1190,14 @@ export interface Order {
   grossTotal?: number | null
   finalizedAt?: string | null
   finalizedByEmail?: string | null
+  // Step 5.101 (invoices): cash or credit; the invoice number (one series per warehouse and year from 10000, given once at the first finalizing).
+  paymentType?: 'cash' | 'credit'
+  invoiceNumber?: number | null
+  invoiceYear?: number | null
+  // Step 5.105: what is paid for this invoice (hand-linked payments, collected or confirmed), what is still owed and the status.
+  paidAmount?: number
+  balance?: number
+  paymentStatus?: 'unpaid' | 'partial' | 'paid'
 }
 export interface CreatedOrder {
   id: string
@@ -1748,7 +1762,8 @@ export class AdminApi {
   markReady = (id: string, lines: { lineNo: number; quantity: number; reason?: string | null }[]) => this.post(`/warehouse/orders/${id}/ready`, { lines })
   handOver = (id: string, driverId: string) => this.post(`/warehouse/orders/${id}/handover`, { driverId })
   // Step 5.103: check an order and fix the bonus of each line and the percentage discount (orders.finalize), while it is placed or preparing.
-  finalizeOrder = (id: string, discountPercent: number, lines: { lineNo: number; bonus: number }[]) => this.post(`/orders/${id}/finalize`, { discountPercent, lines })
+  finalizeOrder = (id: string, discountPercent: number, lines: { lineNo: number; bonus: number; batchNumber: string; expiryDate: string }[], paymentType: 'cash' | 'credit') =>
+    this.post(`/orders/${id}/finalize`, { discountPercent, lines, paymentType })
   drivers = () => this.get<Driver[]>('/warehouse/drivers')
   // Marketing messages (step 5.7): nothing is sent by the server; the user opens each WhatsApp chat and presses "sent".
   marketingTemplates = (includeInactive = false) => this.get<MarketingTemplate[]>(`/marketing/templates${includeInactive ? '?includeInactive=true' : ''}`)

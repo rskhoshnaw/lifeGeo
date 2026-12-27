@@ -5,6 +5,12 @@ export const productUnits = ['box', 'strip', 'bottle', 'vial', 'ampoule', 'tube'
 export type ProductUnit = (typeof productUnits)[number]
 export const unitLabel = (unit: string | null | undefined): string => (unit && (productUnits as readonly string[]).includes(unit) ? t(`web.unit.${unit}` as TextKey) : (unit ?? ''))
 
+// Bonus (free units) of a line against the product's bonus percentage (owner request 2026-12-27; the same rule as the server's BonusRules).
+// No percentage = no limit = never over. Used to show the line in red while it is typed and when it was saved.
+export function bonusOverLimit(bonus: number, quantity: number, percent: number | null | undefined): boolean {
+  return percent != null && Number.isFinite(bonus) && bonus > 0 && bonus * 100 > percent * quantity
+}
+
 // How close a product's expiry day is: expired (before today), soon (within 90 days, the limit of the stock warning) or fine.
 export type ExpiryStatus = 'none' | 'ok' | 'soon' | 'expired'
 

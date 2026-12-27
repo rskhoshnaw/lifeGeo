@@ -161,7 +161,7 @@ function OrderDetails({ admin, me, orderId, onChanged }: { admin: AdminApi; me: 
                   <td>
                     {money(l.quantity)} {unitLabel(l.unit)}
                   </td>
-                  <td>{(l.bonus ?? 0) > 0 ? `+${money(l.bonus!)}` : ''}</td>
+                  <td className={l.bonusOverLimit ? 'font-semibold text-red-700' : ''} title={l.bonusOverLimit ? t('web.finalize.overLimit') : undefined}>{(l.bonus ?? 0) > 0 ? `+${money(l.bonus!)}` : ''}</td>
                   <td>{money(l.unitPrice)}</td>
                   <td>{l.discounts.map(discountText).join(' ')}</td>
                   <td>{money(l.lineTotal)}</td>
@@ -175,6 +175,11 @@ function OrderDetails({ admin, me, orderId, onChanged }: { admin: AdminApi; me: 
             {t('web.orders.total')}: {money(o.total)} {o.currency}
             {(o.discountPercent ?? 0) > 0 && <span className="font-normal text-slate-600"> ({t('web.finalize.discountShown', { percent: o.discountPercent ?? 0, gross: money(o.grossTotal ?? o.total) })})</span>}
           </p>
+          {o.invoiceNumber != null && o.paymentStatus && (
+            <p className={o.paymentStatus === 'paid' ? 'text-emerald-700' : 'text-red-700'}>
+              {t(`web.invoice.status.${o.paymentStatus}` as TextKey)} · {t('web.invoice.paid')}: {money(o.paidAmount ?? 0)} · {t('web.invoice.balance')}: {money(o.balance ?? 0)} {o.currency}
+            </p>
+          )}
           {can(me, ...Permissions.finalizeOrders) && (o.status === 'placed' || o.status === 'preparing') && <FinalizeOrder key={`${o.id}-${o.finalizedAt ?? ''}`} admin={admin} order={o} onDone={() => { order.reload(); onChanged() }} />}
           {o.driverEmail && <p>{t('web.orders.driver')}: {o.driverEmail}</p>}
           {o.delivery?.receiverName && <p>{t('web.orders.receiver')}: {o.delivery.receiverName}{o.delivery.deliveryNote ? ` · ${o.delivery.deliveryNote}` : ''}</p>}

@@ -192,7 +192,13 @@ public class CustomerApiIntegrationTests
                 var m90 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0090_order_finalize.sql"));
                 var m91 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0091_wholesaler_warehouses_follow_customers.sql"));
                 var m92 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0092_visit_form_note.sql"));
-                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92;
+                var m93 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0093_product_bonus_percent.sql"));
+                var m94 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0094_invoice_numbers_batches.sql"));
+                var m95 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0095_order_payments_index.sql"));
+                var m96 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0096_accounting_warehouse_ledgers.sql"));
+                var m97 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0097_customer_ledger_backfill.sql"));
+                var m98 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0098_stock_batches_fefo.sql"));
+                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92 + m93 + m94 + m95 + m96 + m97 + m98;
             }
 
             await using (var cmd = new NpgsqlCommand(migrations, migrationConnection))
@@ -5542,6 +5548,181 @@ public class CustomerApiIntegrationTests
         Assert.Equal(HttpStatusCode.Created, (await Place(null, (tracked, 1m))).StatusCode);
     }
 
+    // Plan step 5.132: counted goods leave earliest-expiry-first (FEFO) whatever the batch number's alphabetical order; every change is in the history
+    // (stock_movements) and the batches add up to the warehouse's counted stock (stock_batches, warehouse_stock) after each step.
+    [SkippableFact]
+    public async Task StockBatches_GoodsLeaveFirstExpiryFirstAndEveryMoveIsInTheHistory()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        using var scope = factory.Services.CreateScope();
+        var orders = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Orders.IOrderStore>();
+        var transfers = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Transfers.ITransferStore>();
+
+        var t1 = new LifeDrop.Domain.Common.TenantId(Guid.NewGuid());
+        var manager = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var w1 = Guid.NewGuid();
+        var w2 = Guid.NewGuid();
+        var product = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1);
+                INSERT INTO warehouses (id, tenant_id, code, name) VALUES (@w1, @t1, 'W1', 'Main'), (@w2, @t1, 'W2', 'Second');
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p, @t1, 'P', 'Product', 'box', 'IQD', 1000);
+                -- the stock row exists at 0; then the goods come in as two batches: A-LATE expires last, Z-EARLY first (the alphabetical order is the opposite)
+                SELECT stock_move(@t1, @w1, @p, 5, 'receive', @m, 'seed', NULL, 'A-LATE', DATE '2027-12-01', true, 'seed');
+                SELECT stock_move(@t1, @w1, @p, 4, 'receive', @m, 'seed', NULL, 'Z-EARLY', DATE '2027-03-01', true, 'seed');", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("m", manager.Value);
+            cmd.Parameters.AddWithValue("w1", w1);
+            cmd.Parameters.AddWithValue("w2", w2);
+            cmd.Parameters.AddWithValue("p", product);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        async Task<NpgsqlConnection> TenantConnectionAsync()
+        {
+            var conn = new NpgsqlConnection(schemaBlock.ConnectionString);
+            await conn.OpenAsync();
+            await using var setup = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t, false)", conn);
+            setup.Parameters.AddWithValue("t", t1.Value.ToString());
+            await setup.ExecuteNonQueryAsync();
+            return conn;
+        }
+
+        async Task<string[]> Batches(Guid warehouse)
+        {
+            await using var conn = await TenantConnectionAsync();
+            await using var cmd = new NpgsqlCommand("""
+                SELECT batch_number || ':' || trim_scale(quantity) FROM stock_batches WHERE warehouse_id = @w AND product_id = @p AND quantity > 0 ORDER BY batch_number
+                """, conn);
+            cmd.Parameters.AddWithValue("w", warehouse);
+            cmd.Parameters.AddWithValue("p", product);
+            await using var reader = await cmd.ExecuteReaderAsync();
+            var list = new List<string>();
+            while (await reader.ReadAsync()) list.Add(reader.GetString(0));
+            return list.ToArray();
+        }
+        async Task<string[]> Movements(Guid transferOrWarehouse, string kind)
+        {
+            await using var conn = await TenantConnectionAsync();
+            await using var cmd = new NpgsqlCommand("""
+                SELECT batch_number || ':' || trim_scale(quantity) FROM stock_movements WHERE kind = @k AND (ref_id = @r OR warehouse_id = @r) AND product_id = @p
+                ORDER BY batch_number, quantity
+                """, conn);
+            cmd.Parameters.AddWithValue("k", kind);
+            cmd.Parameters.AddWithValue("r", transferOrWarehouse);
+            cmd.Parameters.AddWithValue("p", product);
+            await using var reader = await cmd.ExecuteReaderAsync();
+            var list = new List<string>();
+            while (await reader.ReadAsync()) list.Add(reader.GetString(0));
+            return list.ToArray();
+        }
+        // The batches of a warehouse add up to its counted stock, and the history of it adds up to the same figure.
+        async Task AssertLedgerAddsUp(Guid p)
+        {
+            await using var conn = await TenantConnectionAsync();
+            await using var cmd = new NpgsqlCommand("""
+                SELECT (SELECT coalesce(sum(b.quantity), 0) FROM stock_batches b WHERE b.warehouse_id = s.warehouse_id AND b.product_id = s.product_id),
+                       s.quantity,
+                       (SELECT coalesce(sum(m.quantity), 0) FROM stock_movements m WHERE m.warehouse_id = s.warehouse_id AND m.product_id = s.product_id)
+                FROM warehouse_stock s WHERE s.product_id = @p
+                """, conn);
+            cmd.Parameters.AddWithValue("p", p);
+            await using var reader = await cmd.ExecuteReaderAsync();
+            var rows = 0;
+            while (await reader.ReadAsync())
+            {
+                rows++;
+                Assert.Equal(reader.GetDecimal(1), reader.GetDecimal(0));
+                Assert.Equal(reader.GetDecimal(1), reader.GetDecimal(2));
+            }
+            Assert.True(rows >= 1);
+        }
+
+        await AssertLedgerAddsUp(product);
+        Assert.Equal(new[] { "A-LATE:5", "Z-EARLY:4" }, await Batches(w1));
+
+        // Send 6 to W2: 4 come from Z-EARLY (expires first), then 2 from A-LATE; a send of more than the sender holds is refused and changes nothing
+        var tooMuch = await transfers.CreateAsync(t1, manager, new LifeDrop.Application.Transfers.NewTransfer(w1, w2, Guid.NewGuid(), null,
+            [new LifeDrop.Application.Transfers.NewTransferLine(product, 10, "sellable")]), null, CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Transfers.TransferResult.TooMuch, tooMuch.Result);
+        Assert.Equal(new[] { "A-LATE:5", "Z-EARLY:4" }, await Batches(w1));
+
+        var first = await transfers.CreateAsync(t1, manager, new LifeDrop.Application.Transfers.NewTransfer(w1, w2, Guid.NewGuid(), null,
+            [new LifeDrop.Application.Transfers.NewTransferLine(product, 6, "sellable")]), null, CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Transfers.TransferResult.Success, first.Result);
+        var firstId = first.Created!.Id;
+        Assert.Equal(new[] { "A-LATE:-2", "Z-EARLY:-4" }, await Movements(firstId, "transfer_out"));
+        Assert.Equal(new[] { "A-LATE:3" }, await Batches(w1));
+        await AssertLedgerAddsUp(product);
+
+        // W2 confirms all 6: the same batches and expiry days arrive there
+        Assert.Equal(LifeDrop.Application.Transfers.TransferResult.Success,
+            await transfers.ReceiveAsync(t1, manager, firstId, null, new Dictionary<int, decimal> { [1] = 6m }, null, CancellationToken.None));
+        Assert.Equal(new[] { "A-LATE:2", "Z-EARLY:4" }, await Batches(w2));
+        Assert.Equal(new[] { "A-LATE:2", "Z-EARLY:4" }, await Movements(firstId, "transfer_in"));
+        await AssertLedgerAddsUp(product);
+
+        // A second send of 3 takes the 3 left in A-LATE; cancelling it gives them back to W1 in the same batch
+        var second = await transfers.CreateAsync(t1, manager, new LifeDrop.Application.Transfers.NewTransfer(w1, w2, Guid.NewGuid(), null,
+            [new LifeDrop.Application.Transfers.NewTransferLine(product, 3, "sellable")]), null, CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Transfers.TransferResult.Success, second.Result);
+        Assert.Equal(new string[0], await Batches(w1));
+        Assert.Equal(LifeDrop.Application.Transfers.TransferResult.Success,
+            await transfers.CancelAsync(t1, manager, second.Created!.Id, "cancelled", null, CancellationToken.None));
+        Assert.Equal(new[] { "A-LATE:3" }, await Batches(w1));
+        Assert.Equal(new[] { "A-LATE:3" }, await Movements(second.Created!.Id, "transfer_in"));
+        await AssertLedgerAddsUp(product);
+
+        // A count below the stock takes the difference first-expiry-first (A-LATE 3 -> 1); a count above it is a batch without a number, expiring last
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.Success,
+            await orders.SetStockAsync(t1, manager, w1, product, 1m, null, CancellationToken.None));
+        Assert.Equal(new[] { "A-LATE:1" }, await Batches(w1));
+        Assert.Equal(new[] { "A-LATE:-2" }, await Movements(w1, "count"));
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.Success,
+            await orders.SetStockAsync(t1, manager, w1, product, 3m, null, CancellationToken.None));
+        Assert.Equal(new[] { "A-LATE:1", "NOBATCH:2" }, await Batches(w1));
+        await AssertLedgerAddsUp(product);
+
+        // Expired goods written off leave first-expiry-first and sit in the damaged stock; "damaged" is its own kind of movement
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.Success,
+            await orders.WriteOffAsync(t1, manager, w1, product, 1m, "expired", "old lot", null, CancellationToken.None));
+        Assert.Equal(new[] { "NOBATCH:2" }, await Batches(w1));
+        Assert.Equal(new[] { "A-LATE:-1" }, await Movements(w1, "writeoff"));
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.Success,
+            await orders.WriteOffAsync(t1, manager, w1, product, 2m, "damaged", null, null, CancellationToken.None));
+        Assert.Equal(new string[0], await Batches(w1));
+        Assert.Equal(new[] { "NOBATCH:-2" }, await Movements(w1, "damage"));
+        await AssertLedgerAddsUp(product);
+
+        // A stock row written without batches: the first move records it as NOBATCH (an 'adjust' movement) and the goods leave with the rest
+        var plain = Guid.NewGuid();
+        await using (var conn = await TenantConnectionAsync())
+        {
+            await using var seed = new NpgsqlCommand("""
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p, @t, 'PLAIN', 'Plain', 'box', 'IQD', 1000);
+                INSERT INTO warehouse_stock (tenant_id, warehouse_id, product_id, quantity) VALUES (@t, @w, @p, 5);
+                """, conn);
+            seed.Parameters.AddWithValue("p", plain);
+            seed.Parameters.AddWithValue("t", t1.Value);
+            seed.Parameters.AddWithValue("w", w1);
+            await seed.ExecuteNonQueryAsync();
+        }
+        var plainSend = await transfers.CreateAsync(t1, manager, new LifeDrop.Application.Transfers.NewTransfer(w1, w2, Guid.NewGuid(), null,
+            [new LifeDrop.Application.Transfers.NewTransferLine(plain, 3, "sellable")]), null, CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Transfers.TransferResult.Success, plainSend.Result);
+        await AssertLedgerAddsUp(plain);
+    }
+
     // Plan step 5.59: a wholesaler warehouse is a customer of type wholesaler; a sales person is offered (and may order from) the warehouses of his cities only.
     // Plan step 5.60: goods move between warehouses in two steps (send, then confirm what arrived); damaged goods stay damaged; workers only work with their own warehouses.
     [SkippableFact]
@@ -6199,6 +6380,8 @@ public class CustomerApiIntegrationTests
         await AssertProblemAsync(await client.PostAsJsonAsync($"/payments/{refund.Id}/correct", new { Method = "cash", Currency = "IQD", Amount = 1m, Reason = "x" }), HttpStatusCode.Conflict, "CONFLICT");
         Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"/payments/{refund.Id}/void", new { Reason = "paid by mistake" })).StatusCode);
         Assert.Equal(-4500m, (await client.GetFromJsonAsync<LifeDrop.Application.Payments.CustomerBalanceDto>($"/customers/{c1}/balance"))!.Items.Single().Balance);
+        // Step 5.130: the customer's account holds the same payments: -5000 paid, +4000 +500 refunded, and the voided refund taken back out (-4000)
+        Assert.Equal(-4500m, Convert.ToDecimal(await Scalar($"SELECT coalesce(sum(amount), 0) FROM customer_ledger WHERE customer_id = '{c1}' AND payment_id IS NOT NULL")));
     }
 
     [SkippableFact]
@@ -7622,7 +7805,7 @@ public class CustomerApiIntegrationTests
         }
         void As(Guid user) => client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
         Task<HttpResponseMessage> Finalize(Guid order, decimal? percent, params (int Line, decimal Bonus)[] lines) =>
-            client.PostAsJsonAsync($"/orders/{order}/finalize", new { DiscountPercent = percent, Lines = lines.Select(l => new { LineNo = l.Line, Bonus = l.Bonus }).ToArray() });
+            client.PostAsJsonAsync($"/orders/{order}/finalize", new { DiscountPercent = percent, Lines = lines.Select(l => new { LineNo = l.Line, Bonus = l.Bonus, BatchNumber = $"B-{l.Line}", ExpiryDate = "2028-06-30" }).ToArray() });
         async Task<string> StockOfP1() => await ScalarAsync($"SELECT quantity::text FROM warehouse_stock WHERE warehouse_id = '{wa}' AND product_id = '{p1}'");
         async Task<string> ScalarAsync(string sql)
         {
@@ -7656,12 +7839,49 @@ public class CustomerApiIntegrationTests
         Assert.Equal((94500m, 105000m, 10m, "manager@t1"), (order.Total, order.GrossTotal, order.DiscountPercent, order.FinalizedByEmail));
         Assert.Equal(new[] { 5m, 0m }, order.Items.Select(l => l.Bonus).ToArray());
         Assert.NotNull(order.FinalizedAt);
+        // Step 5.101 (invoices): the first finalizing gives the invoice number (10000 is the first of the warehouse's series this year), the batch and expiry of each line, the payment type
+        Assert.Equal(10000L, order.InvoiceNumber);
+        Assert.Equal("credit", order.PaymentType);
+        Assert.Equal(new[] { "B-1", "B-2" }, order.Items.Select(l => l.BatchNumber!).ToArray());
+        Assert.Equal(new[] { new DateOnly(2028, 6, 30), new DateOnly(2028, 6, 30) }, order.Items.Select(l => l.ExpiryDate!.Value).ToArray());
+        // Step 5.105: what is paid for the invoice = its linked incoming payments that are confirmed (a voided one does not count)
+        await using (var pay = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await pay.OpenAsync();
+            await using (var set = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t1::text, false)", pay)) { set.Parameters.AddWithValue("t1", t1); await set.ExecuteNonQueryAsync(); }
+            await using var ins = new NpgsqlCommand("""
+                INSERT INTO payments (tenant_id, number, customer_id, order_id, method, currency, amount, status, received_by, recorded_by, confirmed_by, confirmed_at, client_ref, closed_reason, closed_by, closed_at) VALUES
+                    (@t1, 1, @cu, @o1, 'cash', 'IQD', 50000, 'confirmed', @m, @m, @m, now(), gen_random_uuid(), NULL, NULL, NULL),
+                    (@t1, 2, @cu, @o1, 'cash', 'IQD', 10000, 'voided', @m, @m, NULL, NULL, gen_random_uuid(), 'typed twice', @m, now());
+                """, pay);
+            ins.Parameters.AddWithValue("t1", t1); ins.Parameters.AddWithValue("cu", cu); ins.Parameters.AddWithValue("o1", o1); ins.Parameters.AddWithValue("m", manager);
+            await ins.ExecuteNonQueryAsync();
+        }
+        order = (await client.GetFromJsonAsync<LifeDrop.Application.Orders.OrderDto>($"/orders/{o1}"))!;
+        Assert.Equal((50000m, 44500m, "partial"), (order.PaidAmount, order.Balance, order.PaymentStatus));
+
+        // The next order of the same warehouse gets the next number
+        As(manager);
+        Assert.Equal(HttpStatusCode.NoContent, (await Finalize(o2, 0m, (1, 0m))).StatusCode);
+        Assert.Equal(10001L, (await client.GetFromJsonAsync<LifeDrop.Application.Orders.OrderDto>($"/orders/{o2}"))!.InvoiceNumber);
         // It can be changed again (the amount before the discount is not discounted twice): the accounts manager makes it 5%
         As(finance);
         Assert.Equal(HttpStatusCode.NoContent, (await Finalize(o1, 5m, (1, 6m), (2, 1m))).StatusCode);
         order = (await client.GetFromJsonAsync<LifeDrop.Application.Orders.OrderDto>($"/orders/{o1}"))!;
         Assert.Equal((99750m, 105000m, 5m), (order.Total, order.GrossTotal, order.DiscountPercent));
         Assert.Equal(new[] { 6m, 1m }, order.Items.Select(l => l.Bonus).ToArray());
+        Assert.Equal(10000L, order.InvoiceNumber);   // a new finalizing keeps the number
+        // Step 5.128: the customer's account has the invoice at its current total (the first finalizing 94500 and the difference 5250 since)
+        await using (var led = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await led.OpenAsync();
+            await using (var set = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t1::text, false)", led)) { set.Parameters.AddWithValue("t1", t1); await set.ExecuteNonQueryAsync(); }
+            await using var sum = new NpgsqlCommand("SELECT coalesce(sum(amount), 0), count(*) FROM customer_ledger WHERE tenant_id = @t1 AND order_id = @o1 AND entry_kind = 'invoice'", led);
+            sum.Parameters.AddWithValue("t1", t1); sum.Parameters.AddWithValue("o1", o1);
+            await using var rdr = await sum.ExecuteReaderAsync();
+            await rdr.ReadAsync();
+            Assert.Equal((99750m, 2L), (rdr.GetDecimal(0), rdr.GetInt64(1)));
+        }
 
         // The central officer prepares it (the bonus is not a prepared quantity) and hands it over: the counted stock loses 10 + 6; the product nobody counted gives no error
         As(central);

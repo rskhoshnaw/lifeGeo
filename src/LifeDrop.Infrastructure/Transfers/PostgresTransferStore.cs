@@ -1,6 +1,7 @@
 using System.Globalization;
 using LifeDrop.Application.Transfers;
 using LifeDrop.Domain.Common;
+using LifeDrop.Infrastructure.Stock;
 using Npgsql;
 
 namespace LifeDrop.Infrastructure.Transfers;
@@ -77,18 +78,29 @@ public sealed class PostgresTransferStore(NpgsqlDataSource dataSource) : ITransf
         {
             lineNo++;
             // The goods leave the sender now; a quantity the sender does not hold is refused (everything is rolled back).
-            var table = line.Bucket == "damaged" ? "warehouse_damaged_stock" : "warehouse_stock";
-            await using (var take = new NpgsqlCommand($"""
-                UPDATE {table} SET quantity = quantity - @quantity, updated_at = now(), updated_by = @actor
-                WHERE tenant_id = @tenant AND warehouse_id = @from AND product_id = @product AND quantity >= @quantity
-                """, connection, transaction))
+            // Plan step 5.132: counted (sellable) goods leave through stock_move, first-expiry-first, and the history names the transfer.
+            if (line.Bucket == "damaged")
             {
+                await using var take = new NpgsqlCommand("""
+                    UPDATE warehouse_damaged_stock SET quantity = quantity - @quantity, updated_at = now(), updated_by = @actor
+                    WHERE tenant_id = @tenant AND warehouse_id = @from AND product_id = @product AND quantity >= @quantity
+                    """, connection, transaction);
                 take.Parameters.AddWithValue("tenant", tenantId.Value);
                 take.Parameters.AddWithValue("actor", actorId.Value);
                 take.Parameters.AddWithValue("from", transfer.FromWarehouseId);
                 take.Parameters.AddWithValue("product", line.ProductId);
                 take.Parameters.AddWithValue("quantity", line.Quantity);
                 if (await take.ExecuteNonQueryAsync(cancellationToken) == 0)
+                {
+                    var known = await ProductExistsAsync(connection, transaction, tenantId, line.ProductId, cancellationToken);
+                    return (known ? TransferResult.TooMuch : TransferResult.InvalidData, null);
+                }
+            }
+            else
+            {
+                var moved = await StockMoves.MoveAsync(connection, transaction, tenantId, actorId, transfer.FromWarehouseId, line.ProductId, -line.Quantity,
+                    StockMoves.Kind.TransferOut, create: false, refType: "transfer", refId: id, batch: null, expiry: null, note: null, cancellationToken);
+                if (moved != -line.Quantity)
                 {
                     var known = await ProductExistsAsync(connection, transaction, tenantId, line.ProductId, cancellationToken);
                     return (known ? TransferResult.TooMuch : TransferResult.InvalidData, null);
@@ -264,7 +276,7 @@ public sealed class PostgresTransferStore(NpgsqlDataSource dataSource) : ITransf
                 await set.ExecuteNonQueryAsync(cancellationToken);
             }
             if (arrived == 0) continue;
-            await AddStockAsync(connection, transaction, tenantId, actorId, to, line.Product, line.Bucket, arrived, cancellationToken);
+            await AddStockAsync(connection, transaction, tenantId, actorId, to, from, transferId, line.Product, line.Bucket, arrived, cancellationToken);
         }
         await CloseAsync(connection, transaction, tenantId, actorId, transferId, "received", note, cancellationToken);
         await AuditAsync(connection, transaction, tenantId, actorId, "transfer.received", transferId, cancellationToken);
@@ -288,7 +300,7 @@ public sealed class PostgresTransferStore(NpgsqlDataSource dataSource) : ITransf
             await using var reader = await read.ExecuteReaderAsync(cancellationToken);
             while (await reader.ReadAsync(cancellationToken)) lines.Add((reader.GetGuid(0), reader.GetString(1), reader.GetDecimal(2)));
         }
-        foreach (var line in lines) await AddStockAsync(connection, transaction, tenantId, actorId, from, line.Product, line.Bucket, line.Quantity, cancellationToken);
+        foreach (var line in lines) await AddStockAsync(connection, transaction, tenantId, actorId, from, from, transferId, line.Product, line.Bucket, line.Quantity, cancellationToken);
         await CloseAsync(connection, transaction, tenantId, actorId, transferId, "cancelled", note, cancellationToken);
         await AuditAsync(connection, transaction, tenantId, actorId, "transfer.cancelled", transferId, cancellationToken);
         await NotifyAsync(connection, transaction, tenantId, actorId, "transfer.cancelled", transferId, to, null, cancellationToken);
@@ -323,12 +335,20 @@ public sealed class PostgresTransferStore(NpgsqlDataSource dataSource) : ITransf
         await notify.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    private static async Task AddStockAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, string bucket, decimal quantity, CancellationToken cancellationToken)
+    // Counted goods go back as the batches they were sent in (kind transfer_in); damaged goods are added to the damaged stock as before.
+    private static async Task AddStockAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, TenantId tenantId, UserId actorId, Guid warehouseId, Guid sourceWarehouseId,
+        Guid transferId, Guid productId, string bucket, decimal quantity, CancellationToken cancellationToken)
     {
-        var table = bucket == "damaged" ? "warehouse_damaged_stock" : "warehouse_stock";
-        await using var add = new NpgsqlCommand($"""
-            INSERT INTO {table} (tenant_id, warehouse_id, product_id, quantity, updated_by) VALUES (@tenant, @warehouse, @product, @quantity, @actor)
-            ON CONFLICT (tenant_id, warehouse_id, product_id) DO UPDATE SET quantity = {table}.quantity + EXCLUDED.quantity, updated_at = now(), updated_by = EXCLUDED.updated_by
+        if (bucket != "damaged")
+        {
+            await StockMoves.ReturnFromSourceAsync(connection, transaction, tenantId, actorId, warehouseId, productId, quantity, StockMoves.Kind.TransferIn, create: true,
+                refType: "transfer", refId: transferId, sourceWarehouseId: sourceWarehouseId, sourceKind: StockMoves.Kind.TransferOut, sourceRefType: "transfer",
+                sourceRefId: transferId, note: null, cancellationToken);
+            return;
+        }
+        await using var add = new NpgsqlCommand("""
+            INSERT INTO warehouse_damaged_stock (tenant_id, warehouse_id, product_id, quantity, updated_by) VALUES (@tenant, @warehouse, @product, @quantity, @actor)
+            ON CONFLICT (tenant_id, warehouse_id, product_id) DO UPDATE SET quantity = warehouse_damaged_stock.quantity + EXCLUDED.quantity, updated_at = now(), updated_by = EXCLUDED.updated_by
             """, connection, transaction);
         add.Parameters.AddWithValue("tenant", tenantId.Value);
         add.Parameters.AddWithValue("warehouse", warehouseId);

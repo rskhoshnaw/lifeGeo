@@ -49,8 +49,9 @@ public sealed record CancelOrderRequest(string? Reason);
 
 // Plan step 5.103: checking and finalizing an order. DiscountPercent 0-100 (two decimals) off the whole order; Lines: the bonus (free units, 0 up to a million, three decimals) of each line,
 // every line of the order exactly once. Allowed while the order is placed or preparing.
-public sealed record FinalizeLineRequest(int? LineNo, decimal? Bonus);
-public sealed record FinalizeOrderRequest(decimal? DiscountPercent, IReadOnlyList<FinalizeLineRequest>? Lines);
+// Plan step 5.101: every line also gets its batch (دسته, 1-40 characters) and its expiry day; PaymentType (cash | credit) is optional (null keeps it).
+public sealed record FinalizeLineRequest(int? LineNo, decimal? Bonus, string? BatchNumber = null, DateOnly? ExpiryDate = null);
+public sealed record FinalizeOrderRequest(decimal? DiscountPercent, IReadOnlyList<FinalizeLineRequest>? Lines, string? PaymentType = null);
 
 public sealed record OrderLineDto(int LineNo, Guid ProductId, string ProductCode, string ProductName, string Unit, decimal Quantity,
     decimal ListPrice, decimal UnitPrice, decimal LineTotal, IReadOnlyList<AppliedDiscountDto> Discounts,
@@ -59,7 +60,14 @@ public sealed record OrderLineDto(int LineNo, Guid ProductId, string ProductCode
     // Delivery (plan step 2.4): what the driver really handed over and why it was less than prepared.
     decimal? DeliveredQuantity = null, string? DeliveryReason = null,
     // Plan step 5.103: free units given with the line (the bonus); they go to the customer in addition to Quantity.
-    decimal Bonus = 0);
+    decimal Bonus = 0,
+    // Owner request 2026-12-27: the product's bonus percentage now (null = no limit); the line is marked when the bonus is over it.
+    decimal? BonusPercent = null,
+    // Plan step 5.101 (invoices): the batch (دسته) and its expiry day, entered by the warehouse manager at finalizing; null for an order not finalized yet.
+    string? BatchNumber = null, DateOnly? ExpiryDate = null)
+{
+    public bool BonusOverLimit => BonusRules.IsOverLimit(Bonus, Quantity, BonusPercent);
+}
 
 // One step of an order: the status it moved to, who did it (email) and when. Note: the cancel reason.
 public sealed record OrderHistoryDto(string Status, string? ActorEmail, string? Note, DateTimeOffset At,
@@ -78,7 +86,22 @@ public sealed record OrderDto(Guid Id, string Number, Guid CustomerId, string Cu
     // Plan step 4.42: the prices are hidden from this reader (every amount is 0).
     bool PricesHidden = false,
     // Plan step 5.103: a percentage off the whole order (Total is the net amount then, GrossTotal the amount before it, null until the order is finalized) and who finalized it.
-    decimal DiscountPercent = 0, decimal? GrossTotal = null, DateTimeOffset? FinalizedAt = null, string? FinalizedByEmail = null);
+    decimal DiscountPercent = 0, decimal? GrossTotal = null, DateTimeOffset? FinalizedAt = null, string? FinalizedByEmail = null,
+    // Plan step 5.101 (invoices): cash or credit, and the invoice number (one series per warehouse and year from 10000; given at the first finalizing, never changed).
+    string PaymentType = "credit", long? InvoiceNumber = null, int? InvoiceYear = null,
+    // Plan step 5.105: what the customer has paid for this invoice by hand-linked payments (collected or confirmed, same currency).
+    decimal PaidAmount = 0)
+{
+    // What is still owed (Total is the net amount). Status: unpaid, partial or paid.
+    public decimal Balance => Total - PaidAmount;
+    public string PaymentStatus => InvoicePayment.StatusOf(Total, PaidAmount);
+}
+
+// Plan step 5.105: the payment status of an invoice from its net total and what was paid for it.
+public static class InvoicePayment
+{
+    public static string StatusOf(decimal total, decimal paid) => paid <= 0 ? "unpaid" : paid >= total ? "paid" : "partial";
+}
 
 // Replayed: the same ClientRef was sent before and the order that exists is returned.
 // VisitDetached: an order saved without internet whose visit was cancelled or failed by the time it arrived is placed without the visit (plan step 2.13).
@@ -172,7 +195,7 @@ public interface IOrderStore
     // Conflict: the order is in another status. InvalidData: the lines do not match, a quantity is out of range or a reason is missing, or the driver is not a driver.
     Task<OrderResult> StartPreparingAsync(TenantId tenantId, UserId actorId, Guid orderId, CancellationToken cancellationToken);
     // Plan step 5.103. NotFound: no such order; Conflict: not placed or preparing any more; InvalidData: the lines are not exactly the lines of the order.
-    Task<OrderResult> FinalizeAsync(TenantId tenantId, UserId actorId, Guid orderId, decimal discountPercent, IReadOnlyList<FinalizeLineRequest> lines, CancellationToken cancellationToken) => throw new NotSupportedException();
+    Task<OrderResult> FinalizeAsync(TenantId tenantId, UserId actorId, Guid orderId, decimal discountPercent, IReadOnlyList<FinalizeLineRequest> lines, string? paymentType, CancellationToken cancellationToken) => throw new NotSupportedException();
     Task<OrderResult> MarkReadyAsync(TenantId tenantId, UserId actorId, Guid orderId, IReadOnlyList<PreparedLineRequest> lines, CancellationToken cancellationToken);
     Task<OrderResult> HandOverAsync(TenantId tenantId, UserId actorId, Guid orderId, Guid driverId, CancellationToken cancellationToken);
 
@@ -534,10 +557,14 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
         if (tenantId.IsEmpty || actorId.IsEmpty || await ScopeAsync(tenantId, actorId, PermissionKeys.OrdersFinalize, cancellationToken) is null) return OrderResult.Forbidden;
         var lines = request?.Lines;
         if (orderId == Guid.Empty || request?.DiscountPercent is not { } percent || percent < 0 || percent > 100 || decimal.Round(percent, 2) != percent ||
-            lines is null || lines.Count is 0 or > MaxLines || lines.Any(l => l.LineNo is null or < 1 || l.Bonus is null or < 0 or > MaxQuantity || decimal.Round(l.Bonus.Value, 3) != l.Bonus) ||
+            lines is null || lines.Count is 0 or > MaxLines || lines.Any(l => l.LineNo is null or < 1 || l.Bonus is null or < 0 or > MaxQuantity || decimal.Round(l.Bonus.Value, 3) != l.Bonus ||
+                l.BatchNumber is null || l.BatchNumber.Trim().Length is 0 or > 40 || l.ExpiryDate is null) ||
+            request.PaymentType is not null && request.PaymentType is not ("cash" or "credit") ||
             lines.Select(l => l.LineNo).Distinct().Count() != lines.Count)
             return OrderResult.InvalidData;
-        return await store.FinalizeAsync(tenantId, actorId, orderId, percent, lines, cancellationToken);
+        // The batch is kept trimmed; the other checks are above.
+        var cleanLines = lines.Select(l => new FinalizeLineRequest(l.LineNo, l.Bonus, l.BatchNumber!.Trim(), l.ExpiryDate)).ToList();
+        return await store.FinalizeAsync(tenantId, actorId, orderId, percent, cleanLines, request.PaymentType, cancellationToken);
     }
 
     public async Task<OrderResult> StartPreparingAsync(TenantId tenantId, UserId actorId, Guid orderId, CancellationToken cancellationToken)

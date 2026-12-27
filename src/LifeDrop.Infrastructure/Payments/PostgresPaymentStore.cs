@@ -137,6 +137,20 @@ public sealed class PostgresPaymentStore(NpgsqlDataSource dataSource) : IPayment
             await insert.ExecuteNonQueryAsync(cancellationToken);
         }
         await HistoryAsync(connection, transaction, tenantId, actorId, id, status, replaces is null ? null : "correction", cancellationToken);
+        // Step 5.130: a payment that counts (collected or confirmed) is written into the customer's account: money in is a payment (credit, negative),
+        // money out is a refund (the customer owes more, positive).
+        await using (var ledger = new NpgsqlCommand("""
+            INSERT INTO customer_ledger (tenant_id, customer_id, currency, entry_kind, amount, order_id, payment_id, note, created_by)
+            SELECT tenant_id, customer_id, currency, CASE WHEN direction = 'in' THEN 'payment' ELSE 'refund' END,
+                CASE WHEN direction = 'in' THEN -amount ELSE amount END, order_id, id, 'payment ' || number, @actor
+            FROM payments WHERE tenant_id = @tenant AND id = @id AND status IN ('collected', 'confirmed')
+            """, connection, transaction))
+        {
+            ledger.Parameters.AddWithValue("tenant", tenantId.Value);
+            ledger.Parameters.AddWithValue("id", id);
+            ledger.Parameters.AddWithValue("actor", actorId.Value);
+            await ledger.ExecuteNonQueryAsync(cancellationToken);
+        }
         return new CreatedPaymentDto(id, FormatNumber(number), status, false);
     }
 
@@ -378,6 +392,22 @@ public sealed class PostgresPaymentStore(NpgsqlDataSource dataSource) : IPayment
             await update.ExecuteNonQueryAsync(cancellationToken);
         }
         await HistoryAsync(connection, transaction, tenantId, actorId, paymentId, status, reason, cancellationToken);
+        // Step 5.130: a voided or superseded payment is taken back out of the customer's account with one reversing row. The sum makes it
+        // idempotent: a payment that is already reversed (or never counted) adds nothing.
+        await using (var reverse = new NpgsqlCommand("""
+            INSERT INTO customer_ledger (tenant_id, customer_id, currency, entry_kind, amount, order_id, payment_id, note, created_by)
+            SELECT l.tenant_id, l.customer_id, l.currency, 'adjustment', -r.total, l.order_id, @id, 'reversal of payment ' || @reason, @actor
+            FROM (SELECT tenant_id, customer_id, currency, order_id FROM customer_ledger WHERE tenant_id = @tenant AND payment_id = @id LIMIT 1) l
+            CROSS JOIN LATERAL (SELECT coalesce(sum(amount), 0) AS total FROM customer_ledger WHERE tenant_id = @tenant AND payment_id = @id) r
+            WHERE r.total <> 0
+            """, connection, transaction))
+        {
+            reverse.Parameters.AddWithValue("tenant", tenantId.Value);
+            reverse.Parameters.AddWithValue("id", paymentId);
+            reverse.Parameters.AddWithValue("reason", status);
+            reverse.Parameters.AddWithValue("actor", actorId.Value);
+            await reverse.ExecuteNonQueryAsync(cancellationToken);
+        }
     }
 
     private static async Task<NpgsqlTransaction> BeginAsync(NpgsqlConnection connection, TenantId tenantId, UserId? actorId, CancellationToken cancellationToken)

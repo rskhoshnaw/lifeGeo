@@ -108,6 +108,12 @@
     <None Include="../../db/migrations/0090_order_finalize.sql" Link="0090_order_finalize.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/migrations/0091_wholesaler_warehouses_follow_customers.sql" Link="0091_wholesaler_warehouses_follow_customers.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/migrations/0092_visit_form_note.sql" Link="0092_visit_form_note.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0093_product_bonus_percent.sql" Link="0093_product_bonus_percent.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0094_invoice_numbers_batches.sql" Link="0094_invoice_numbers_batches.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0095_order_payments_index.sql" Link="0095_order_payments_index.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0096_accounting_warehouse_ledgers.sql" Link="0096_accounting_warehouse_ledgers.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0097_customer_ledger_backfill.sql" Link="0097_customer_ledger_backfill.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0098_stock_batches_fefo.sql" Link="0098_stock_batches_fefo.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/grants/lifedrop_app_grants.sql" Link="lifedrop_app_grants.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
