@@ -6203,6 +6203,8 @@ public class CustomerApiIntegrationTests
         await AssertProblemAsync(await client.PostAsJsonAsync($"/payments/{refund.Id}/correct", new { Method = "cash", Currency = "IQD", Amount = 1m, Reason = "x" }), HttpStatusCode.Conflict, "CONFLICT");
         Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"/payments/{refund.Id}/void", new { Reason = "paid by mistake" })).StatusCode);
         Assert.Equal(-4500m, (await client.GetFromJsonAsync<LifeDrop.Application.Payments.CustomerBalanceDto>($"/customers/{c1}/balance"))!.Items.Single().Balance);
+        // Step 5.130: the customer's account holds the same payments: -5000 paid, +4000 +500 refunded, and the voided refund taken back out (-4000)
+        Assert.Equal(-4500m, Convert.ToDecimal(await Scalar($"SELECT coalesce(sum(amount), 0) FROM customer_ledger WHERE customer_id = '{c1}' AND payment_id IS NOT NULL")));
     }
 
     [SkippableFact]
