@@ -3947,6 +3947,41 @@
   "fa": "انبار",
   "tr": "Depo"
  },
+ "web.invoice.status.unpaid": {
+  "en": "Unpaid",
+  "ckb": "پارە نەدراوە",
+  "ar": "غير مسدد",
+  "fa": "پرداخت‌نشده",
+  "tr": "Ödenmedi"
+ },
+ "web.invoice.status.partial": {
+  "en": "Partly paid",
+  "ckb": "بەشێک دراوە",
+  "ar": "مسدد جزئياً",
+  "fa": "پرداخت جزئی",
+  "tr": "Kısmen ödendi"
+ },
+ "web.invoice.status.paid": {
+  "en": "Paid",
+  "ckb": "دراوە",
+  "ar": "مسدد",
+  "fa": "پرداخت‌شده",
+  "tr": "Ödendi"
+ },
+ "web.invoice.paid": {
+  "en": "Paid",
+  "ckb": "دراو",
+  "ar": "المدفوع",
+  "fa": "پرداختی",
+  "tr": "Ödenen"
+ },
+ "web.invoice.balance": {
+  "en": "Balance",
+  "ckb": "ماوە",
+  "ar": "المتبقي",
+  "fa": "مانده",
+  "tr": "Bakiye"
+ },
  "web.orders.total": {
   "en": "Total",
   "ckb": "کۆ",

@@ -88,7 +88,20 @@ public sealed record OrderDto(Guid Id, string Number, Guid CustomerId, string Cu
     // Plan step 5.103: a percentage off the whole order (Total is the net amount then, GrossTotal the amount before it, null until the order is finalized) and who finalized it.
     decimal DiscountPercent = 0, decimal? GrossTotal = null, DateTimeOffset? FinalizedAt = null, string? FinalizedByEmail = null,
     // Plan step 5.101 (invoices): cash or credit, and the invoice number (one series per warehouse and year from 10000; given at the first finalizing, never changed).
-    string PaymentType = "credit", long? InvoiceNumber = null, int? InvoiceYear = null);
+    string PaymentType = "credit", long? InvoiceNumber = null, int? InvoiceYear = null,
+    // Plan step 5.105: what the customer has paid for this invoice by hand-linked payments (collected or confirmed, same currency).
+    decimal PaidAmount = 0)
+{
+    // What is still owed (Total is the net amount). Status: unpaid, partial or paid.
+    public decimal Balance => Total - PaidAmount;
+    public string PaymentStatus => InvoicePayment.StatusOf(Total, PaidAmount);
+}
+
+// Plan step 5.105: the payment status of an invoice from its net total and what was paid for it.
+public static class InvoicePayment
+{
+    public static string StatusOf(decimal total, decimal paid) => paid <= 0 ? "unpaid" : paid >= total ? "paid" : "partial";
+}
 
 // Replayed: the same ClientRef was sent before and the order that exists is returned.
 // VisitDetached: an order saved without internet whose visit was cancelled or failed by the time it arrived is placed without the visit (plan step 2.13).

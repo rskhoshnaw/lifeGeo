@@ -1194,6 +1194,10 @@ export interface Order {
   paymentType?: 'cash' | 'credit'
   invoiceNumber?: number | null
   invoiceYear?: number | null
+  // Step 5.105: what is paid for this invoice (hand-linked payments, collected or confirmed), what is still owed and the status.
+  paidAmount?: number
+  balance?: number
+  paymentStatus?: 'unpaid' | 'partial' | 'paid'
 }
 export interface CreatedOrder {
   id: string

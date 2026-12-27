@@ -565,7 +565,8 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
 
     private const string OrderColumns = """
         o.id, o.number, o.customer_id, c.code, c.name, o.visit_id, o.warehouse_id, w.name, o.created_by, u.email, o.status, o.currency, o.total,
-        o.note, o.cancel_reason, o.created_at, o.driver_id, d.email, o.discount_percent, o.gross_total, o.finalized_at, fu.email, o.payment_type, o.invoice_number, o.invoice_year
+        o.note, o.cancel_reason, o.created_at, o.driver_id, d.email, o.discount_percent, o.gross_total, o.finalized_at, fu.email, o.payment_type, o.invoice_number, o.invoice_year,
+        (SELECT coalesce(sum(p.amount), 0) FROM payments p WHERE p.tenant_id = o.tenant_id AND p.order_id = o.id AND p.direction = 'in' AND p.status IN ('collected', 'confirmed') AND p.currency = o.currency)
         """;
 
     private const string OrderJoins = """
@@ -582,7 +583,8 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         reader.GetString(10), reader.GetString(11), reader.GetDecimal(12), reader.IsDBNull(13) ? null : reader.GetString(13), reader.IsDBNull(14) ? null : reader.GetString(14),
         reader.GetFieldValue<DateTimeOffset>(15), Array.Empty<OrderLineDto>(), reader.IsDBNull(16) ? null : reader.GetGuid(16), reader.IsDBNull(17) ? null : reader.GetString(17),
         DiscountPercent: reader.GetDecimal(18), GrossTotal: reader.IsDBNull(19) ? null : reader.GetDecimal(19), FinalizedAt: reader.IsDBNull(20) ? null : reader.GetFieldValue<DateTimeOffset>(20), FinalizedByEmail: reader.IsDBNull(21) ? null : reader.GetString(21),
-        PaymentType: reader.GetString(22), InvoiceNumber: reader.IsDBNull(23) ? null : reader.GetInt64(23), InvoiceYear: reader.IsDBNull(24) ? null : reader.GetInt32(24));
+        PaymentType: reader.GetString(22), InvoiceNumber: reader.IsDBNull(23) ? null : reader.GetInt64(23), InvoiceYear: reader.IsDBNull(24) ? null : reader.GetInt32(24),
+        PaidAmount: reader.GetDecimal(25));
 
     public async Task<OrderDto?> GetAsync(TenantId tenantId, Guid orderId, AccessScope scope, CancellationToken cancellationToken)
     {

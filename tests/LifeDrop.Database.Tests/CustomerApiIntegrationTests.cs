@@ -194,7 +194,8 @@ public class CustomerApiIntegrationTests
                 var m92 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0092_visit_form_note.sql"));
                 var m93 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0093_product_bonus_percent.sql"));
                 var m94 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0094_invoice_numbers_batches.sql"));
-                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92 + m93 + m94;
+                var m95 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0095_order_payments_index.sql"));
+                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92 + m93 + m94 + m95;
             }
 
             await using (var cmd = new NpgsqlCommand(migrations, migrationConnection))
@@ -7663,6 +7664,23 @@ public class CustomerApiIntegrationTests
         Assert.Equal("credit", order.PaymentType);
         Assert.Equal(new[] { "B-1", "B-2" }, order.Items.Select(l => l.BatchNumber!).ToArray());
         Assert.Equal(new[] { new DateOnly(2028, 6, 30), new DateOnly(2028, 6, 30) }, order.Items.Select(l => l.ExpiryDate!.Value).ToArray());
+        // Step 5.105: what is paid for the invoice = its linked incoming payments that are confirmed (a voided one does not count)
+        await using (var pay = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await pay.OpenAsync();
+            await using (var set = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t1::text, false)", pay)) { set.Parameters.AddWithValue("t1", t1); await set.ExecuteNonQueryAsync(); }
+            await using var ins = new NpgsqlCommand("""
+                INSERT INTO payments (tenant_id, number, customer_id, order_id, method, currency, amount, status, received_by, recorded_by, confirmed_by, confirmed_at, client_ref) VALUES
+                    (@t1, 1, @cu, @o1, 'cash', 'IQD', 50000, 'confirmed', @m, @m, @m, now(), gen_random_uuid()),
+                    (@t1, 2, @cu, @o1, 'cash', 'IQD', 10000, 'voided', @m, @m, NULL, NULL, gen_random_uuid());
+                UPDATE payments SET closed_reason = 'typed twice', closed_by = @m, closed_at = now() WHERE tenant_id = @t1 AND number = 2;
+                """, pay);
+            ins.Parameters.AddWithValue("t1", t1); ins.Parameters.AddWithValue("cu", cu); ins.Parameters.AddWithValue("o1", o1); ins.Parameters.AddWithValue("m", manager);
+            await ins.ExecuteNonQueryAsync();
+        }
+        order = (await client.GetFromJsonAsync<LifeDrop.Application.Orders.OrderDto>($"/orders/{o1}"))!;
+        Assert.Equal((50000m, 44500m, "partial"), (order.PaidAmount, order.Balance, order.PaymentStatus));
+
         // The next order of the same warehouse gets the next number
         As(manager);
         Assert.Equal(HttpStatusCode.NoContent, (await Finalize(o2, 0m, (1, 0m))).StatusCode);
