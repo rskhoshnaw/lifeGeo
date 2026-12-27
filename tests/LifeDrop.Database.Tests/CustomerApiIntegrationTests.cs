@@ -6114,6 +6114,66 @@ public class CustomerApiIntegrationTests
         Assert.Equal(LifeDrop.Application.Orders.OrderResult.Success, plainHandover);
     }
 
+    [SkippableFact]
+    public async Task IntakePolicy_RequireBatchWarehouseTakesTrackedGoodsOnlyWithBatchAndExpiry()
+    {
+        // Plan step 5.140b: in a require_batch warehouse a count that adds a product that tracks expiry needs its batch and expiry day; taking stock out and other warehouses need nothing
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        using var scope = factory.Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Orders.OrderService>();
+
+        var t1 = new LifeDrop.Domain.Common.TenantId(Guid.NewGuid());
+        var manager = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var strict = Guid.NewGuid();
+        var lenient = Guid.NewGuid();
+        var product = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1);
+                INSERT INTO roles (id, tenant_id, name) VALUES (@r, @t1, 'Manager');
+                INSERT INTO role_permissions (tenant_id, role_id, permission_key) VALUES (@t1, @r, 'warehouses.manage');
+                INSERT INTO user_roles (tenant_id, user_id, role_id) VALUES (@t1, @m, @r);
+                INSERT INTO warehouses (id, tenant_id, code, name, intake_policy) VALUES (@strict, @t1, 'S1', 'Strict', 'require_batch'), (@lenient, @t1, 'L1', 'Lenient', 'manager_approval');
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price, tracks_expiry) VALUES (@p, @t1, 'P', 'Product', 'box', 'IQD', 1000, true);", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("m", manager.Value);
+            cmd.Parameters.AddWithValue("r", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("strict", strict);
+            cmd.Parameters.AddWithValue("lenient", lenient);
+            cmd.Parameters.AddWithValue("p", product);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        var expiry = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3)).AddDays(60);
+
+        // The strict warehouse refuses goods without a batch, and a batch without its expiry day
+        var noBatch = await service.SetStockAsync(t1, manager, strict, product, new LifeDrop.Application.Orders.SetStockRequest(5), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.InvalidData, noBatch);
+        var batchOnly = await service.SetStockAsync(t1, manager, strict, product, new LifeDrop.Application.Orders.SetStockRequest(5, "B-1"), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.InvalidData, batchOnly);
+        Assert.Empty(await BatchesAsync(schemaBlock.ConnectionString, t1, strict, product));
+
+        // With the batch and the expiry day the goods come in; taking stock out needs no batch
+        var withBatch = await service.SetStockAsync(t1, manager, strict, product, new LifeDrop.Application.Orders.SetStockRequest(5, "B-1", expiry), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.Success, withBatch);
+        Assert.Equal(new[] { ("B-1", 5m) }, await BatchesAsync(schemaBlock.ConnectionString, t1, strict, product));
+        var down = await service.SetStockAsync(t1, manager, strict, product, new LifeDrop.Application.Orders.SetStockRequest(3), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.Success, down);
+
+        // The other warehouse keeps its own policy: goods without a batch are accepted and wait for the manager's approval later
+        var lenientIn = await service.SetStockAsync(t1, manager, lenient, product, new LifeDrop.Application.Orders.SetStockRequest(4), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.Success, lenientIn);
+    }
+
+
     private static async Task<(string Batch, decimal Quantity)[]> BatchesAsync(string connectionString, LifeDrop.Domain.Common.TenantId tenant, Guid warehouse, Guid product)
     {
         await using var conn = new NpgsqlConnection(connectionString);

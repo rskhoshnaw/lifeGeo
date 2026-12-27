@@ -47,7 +47,8 @@ public sealed record WarehouseStockDto(Guid WarehouseId, string WarehouseCode, s
     // Plan step 5.56: damaged and expired goods held apart in this warehouse (not part of Quantity).
     decimal Damaged = 0);
 
-public sealed record SetStockRequest(decimal? Quantity);
+// Plan step 5.140b: a count that adds stock may name the batch and its expiry day; the warehouse's intake policy decides whether they are required.
+public sealed record SetStockRequest(decimal? Quantity, string? BatchNumber = null, DateOnly? ExpiryDate = null);
 // Moves sellable stock into the damaged/expired goods of the warehouse (plan step 5.56). Reason: expired | damaged.
 public sealed record WriteOffRequest(decimal? Quantity, string? Reason, string? Note);
 // Kind is chosen when the warehouse is created (company when empty) and cannot be changed later: orders may already follow its rules.
@@ -176,7 +177,7 @@ public interface IOrderStore
     Task<IReadOnlyList<ExpiringBatchDto>> ListExpiringAsync(TenantId tenantId, Guid? onlyStaffOf, int days, CancellationToken cancellationToken);
     Task<IReadOnlyList<DailyCashRowDto>> DailyCashAsync(TenantId tenantId, DateOnly from, DateOnly to, CancellationToken cancellationToken);
     // Sets the quantity (an upsert). NotFound: no such active warehouse or product, or (with onlyStaffOf) the user does not work in that warehouse. Audit warehouse.stock_set.
-    Task<OrderResult> SetStockAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, decimal quantity, Guid? onlyStaffOf, CancellationToken cancellationToken);
+    Task<OrderResult> SetStockAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, decimal quantity, Guid? onlyStaffOf, CancellationToken cancellationToken, string? batchNumber = null, DateOnly? expiryDate = null);
     // Plan step 5.56. Write-off: sellable stock -> damaged/expired goods of the warehouse (NotFound: no such warehouse/product/stock, or not the user's warehouse; Conflict: more than the stock; audit
     // warehouse.write_off). Set: the damaged/expired figure after the goods were thrown away (an upsert; audit warehouse.damaged_set).
     Task<OrderResult> WriteOffAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, decimal quantity, string reason, string? note, Guid? onlyStaffOf, CancellationToken cancellationToken) =>
@@ -361,7 +362,11 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
         var manager = await ScopeAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken) is not null || await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseCentral, cancellationToken) is not null;   // step 5.102: the central officer too
         if (!manager && await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseWork, cancellationToken) is null) return OrderResult.Forbidden;
         if (warehouseId == Guid.Empty || productId == Guid.Empty || request.Quantity is not { } quantity || quantity < 0 || quantity > MaxStock || decimal.Round(quantity, 3) != quantity) return OrderResult.InvalidData;
-        return await store.SetStockAsync(tenantId, actorId, warehouseId, productId, quantity, manager ? null : actorId.Value, cancellationToken);
+        var batch = string.IsNullOrWhiteSpace(request.BatchNumber) ? null : request.BatchNumber.Trim();
+        if (batch is not null && batch.Length > 40) return OrderResult.InvalidData;
+        // A batch and its expiry day come together.
+        if ((batch is null) != (request.ExpiryDate is null)) return OrderResult.InvalidData;
+        return await store.SetStockAsync(tenantId, actorId, warehouseId, productId, quantity, manager ? null : actorId.Value, cancellationToken, batch, request.ExpiryDate);
     }
 
     public async Task<OrderResult> WriteOffAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, WriteOffRequest request, CancellationToken cancellationToken)

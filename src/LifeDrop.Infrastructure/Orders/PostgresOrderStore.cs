@@ -466,7 +466,7 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         return items;
     }
 
-    public async Task<OrderResult> SetStockAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, decimal quantity, Guid? onlyStaffOf, CancellationToken cancellationToken)
+    public async Task<OrderResult> SetStockAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, decimal quantity, Guid? onlyStaffOf, CancellationToken cancellationToken, string? batchNumber = null, DateOnly? expiryDate = null)
     {
         // A count is never negative (the application layer refuses it too); stock_move would only clamp it, so it is refused here.
         if (quantity < 0) return OrderResult.InvalidData;
@@ -506,8 +506,20 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
             lockRow.Parameters.AddWithValue("product", productId);
             current = (decimal)(await lockRow.ExecuteScalarAsync(cancellationToken))!;
         }
+        // Plan step 5.140b: a warehouse with the require_batch policy takes in a product that tracks expiry only with its batch and expiry day.
+        if (quantity > current)
+        {
+            await using var policy = new NpgsqlCommand(@"SELECT w.intake_policy, p.tracks_expiry FROM warehouses w JOIN products p ON p.tenant_id = w.tenant_id AND p.id = @product WHERE w.tenant_id = @tenant AND w.id = @warehouse", connection, transaction);
+            policy.Parameters.AddWithValue("tenant", tenantId.Value);
+            policy.Parameters.AddWithValue("warehouse", warehouseId);
+            policy.Parameters.AddWithValue("product", productId);
+            await using var read = await policy.ExecuteReaderAsync(cancellationToken);
+            var requireBatch = await read.ReadAsync(cancellationToken) && read.GetString(0) == "require_batch" && read.GetBoolean(1);
+            await read.CloseAsync();
+            if (requireBatch && batchNumber is null) return OrderResult.InvalidData;
+        }
         await StockMoves.MoveAsync(connection, transaction, tenantId, actorId, warehouseId, productId, quantity - current, StockMoves.Kind.Count, create: true,
-            refType: "count", refId: null, batch: null, expiry: null, note: null, cancellationToken);
+            refType: "count", refId: null, batch: batchNumber, expiry: expiryDate, note: null, cancellationToken);
         await AuditAsync(connection, transaction, tenantId, actorId, "warehouse.stock_set", warehouseId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return OrderResult.Success;
