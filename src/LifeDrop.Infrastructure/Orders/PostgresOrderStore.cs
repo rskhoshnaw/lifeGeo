@@ -1021,6 +1021,21 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
             order.Parameters.AddWithValue("id", orderId);
             await order.ExecuteNonQueryAsync(cancellationToken);
         }
+        // Step 5.128: the customer's account gets the invoice. A new finalizing (a changed discount or lines) adds only the difference, so the
+        // invoice entries of an order always add up to its current total. Nothing is written when there is no difference.
+        await using (var ledger = new NpgsqlCommand("""
+            INSERT INTO customer_ledger (tenant_id, customer_id, currency, entry_kind, amount, order_id, note, created_by)
+            SELECT o.tenant_id, o.customer_id, o.currency, 'invoice', d.delta, o.id, 'invoice', @actor
+            FROM orders o
+            CROSS JOIN LATERAL (SELECT o.total - coalesce((SELECT sum(l.amount) FROM customer_ledger l WHERE l.tenant_id = o.tenant_id AND l.order_id = o.id AND l.entry_kind = 'invoice'), 0) AS delta) d
+            WHERE o.tenant_id = @tenant AND o.id = @id AND d.delta <> 0
+            """, connection, transaction))
+        {
+            ledger.Parameters.AddWithValue("actor", actorId.Value);
+            ledger.Parameters.AddWithValue("tenant", tenantId.Value);
+            ledger.Parameters.AddWithValue("id", orderId);
+            await ledger.ExecuteNonQueryAsync(cancellationToken);
+        }
         await AuditAsync(connection, transaction, tenantId, actorId, "order.finalized", orderId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return OrderResult.Success;

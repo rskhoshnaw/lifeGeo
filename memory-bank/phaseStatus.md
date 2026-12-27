@@ -293,3 +293,4 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 - 2026-12-27 5.126: finalize takes batch + expiry per line, payment type; invoice number once per warehouse and year from 10000 (migration 0094, invoice_counters). Web tests green (329), C#/DB NOT compiled here. Open: printing, wholesaler invoices, expiry in the past check.
 - 2026-12-27 5.127: invoice payment status from hand-linked payments (OrderDto paidAmount/balance/paymentStatus; migration 0095 index only). Decision: collected+confirmed count. Open: customer statement, daily/monthly report by cash/credit, CSV columns, print (last, owner).
 - 2026-12-27 5.128: tables stock_movements, stock_batches, customer_ledger (migration 0096, RLS, grants), docs/ERP-SCHEMA.md. No code writes them yet; next steps fill them.
+- 2026-12-27 5.129: finalize writes the invoice difference into customer_ledger (invoice entries add up to the current total). Payments not yet in the ledger.

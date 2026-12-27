@@ -7693,6 +7693,17 @@ public class CustomerApiIntegrationTests
         Assert.Equal((99750m, 105000m, 5m), (order.Total, order.GrossTotal, order.DiscountPercent));
         Assert.Equal(new[] { 6m, 1m }, order.Items.Select(l => l.Bonus).ToArray());
         Assert.Equal(10000L, order.InvoiceNumber);   // a new finalizing keeps the number
+        // Step 5.128: the customer's account has the invoice at its current total (the first finalizing 94500 and the difference 5250 since)
+        await using (var led = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await led.OpenAsync();
+            await using (var set = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t1::text, false)", led)) { set.Parameters.AddWithValue("t1", t1); await set.ExecuteNonQueryAsync(); }
+            await using var sum = new NpgsqlCommand("SELECT coalesce(sum(amount), 0), count(*) FROM customer_ledger WHERE tenant_id = @t1 AND order_id = @o1 AND entry_kind = 'invoice'", led);
+            sum.Parameters.AddWithValue("t1", t1); sum.Parameters.AddWithValue("o1", o1);
+            await using var rdr = await sum.ExecuteReaderAsync();
+            await rdr.ReadAsync();
+            Assert.Equal((99750m, 2L), (rdr.GetDecimal(0), rdr.GetInt64(1)));
+        }
 
         // The central officer prepares it (the bonus is not a prepared quantity) and hands it over: the counted stock loses 10 + 6; the product nobody counted gives no error
         As(central);
