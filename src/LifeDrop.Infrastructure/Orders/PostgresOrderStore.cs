@@ -356,6 +356,59 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         return rows;
     }
 
+    public async Task<IReadOnlyList<DailyCashRowDto>> DailyCashAsync(TenantId tenantId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        // Each figure is grouped by its Iraq day and currency. Sales count on the day they were finalized; payments on the day they were recorded.
+        var days = new SortedDictionary<(DateOnly Day, string Currency), (decimal Cash, decimal Credit, decimal Received, decimal PaidOut)>(
+            Comparer<(DateOnly Day, string Currency)>.Create((a, b) => a.Day != b.Day ? a.Day.CompareTo(b.Day) : string.CompareOrdinal(a.Currency, b.Currency)));
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginAsync(connection, tenantId, null, cancellationToken);
+        await using (var sales = new NpgsqlCommand("""
+            SELECT (o.finalized_at AT TIME ZONE 'Asia/Baghdad')::date, o.currency, o.payment_type, sum(coalesce(o.gross_total, o.total))
+            FROM orders o
+            WHERE o.tenant_id = @tenant AND o.finalized_at IS NOT NULL AND o.status <> 'cancelled'
+              AND (o.finalized_at AT TIME ZONE 'Asia/Baghdad')::date BETWEEN @from::date AND @to::date
+            GROUP BY 1, 2, 3
+            """, connection, transaction))
+        {
+            sales.Parameters.AddWithValue("tenant", tenantId.Value);
+            sales.Parameters.Add(new NpgsqlParameter<DateTime>("from", from.ToDateTime(TimeOnly.MinValue)) { NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Date });
+            sales.Parameters.Add(new NpgsqlParameter<DateTime>("to", to.ToDateTime(TimeOnly.MinValue)) { NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Date });
+            await using var reader = await sales.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                var key = (reader.GetFieldValue<DateOnly>(0), reader.GetString(1));
+                var entry = days.GetValueOrDefault(key);
+                var amount = reader.GetDecimal(3);
+                if (reader.GetString(2) == "cash") entry.Cash += amount; else entry.Credit += amount;
+                days[key] = entry;
+            }
+        }
+        await using (var money = new NpgsqlCommand("""
+            SELECT (p.created_at AT TIME ZONE 'Asia/Baghdad')::date, p.currency, p.direction, sum(p.amount)
+            FROM payments p
+            WHERE p.tenant_id = @tenant
+              AND ((p.direction = 'in' AND p.status IN ('collected', 'confirmed')) OR (p.direction = 'out' AND p.status = 'confirmed'))
+              AND (p.created_at AT TIME ZONE 'Asia/Baghdad')::date BETWEEN @from::date AND @to::date
+            GROUP BY 1, 2, 3
+            """, connection, transaction))
+        {
+            money.Parameters.AddWithValue("tenant", tenantId.Value);
+            money.Parameters.Add(new NpgsqlParameter<DateTime>("from", from.ToDateTime(TimeOnly.MinValue)) { NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Date });
+            money.Parameters.Add(new NpgsqlParameter<DateTime>("to", to.ToDateTime(TimeOnly.MinValue)) { NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Date });
+            await using var reader = await money.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                var key = (reader.GetFieldValue<DateOnly>(0), reader.GetString(1));
+                var entry = days.GetValueOrDefault(key);
+                var amount = reader.GetDecimal(3);
+                if (reader.GetString(2) == "in") entry.Received += amount; else entry.PaidOut += amount;
+                days[key] = entry;
+            }
+        }
+        return days.Select(kv => new DailyCashRowDto(kv.Key.Day, kv.Key.Currency, kv.Value.Cash, kv.Value.Credit, kv.Value.Received, kv.Value.PaidOut)).ToList();
+    }
+
     public async Task<IReadOnlyList<ExpiringBatchDto>> ListExpiringAsync(TenantId tenantId, Guid? onlyStaffOf, int days, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);

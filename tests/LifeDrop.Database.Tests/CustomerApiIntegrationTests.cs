@@ -5830,6 +5830,59 @@ public class CustomerApiIntegrationTests
     }
 
     [SkippableFact]
+    public async Task DailyCash_CountsSalesAndMoneyPerIraqDayAndLeavesOutCancelledAndVoided()
+    {
+        // Plan step 5.136: cash and credit sales, and money received and paid back, per Iraq day and currency
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        using var scope = factory.Services.CreateScope();
+        var orders = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Orders.IOrderStore>();
+
+        var t1 = new LifeDrop.Domain.Common.TenantId(Guid.NewGuid());
+        var manager = Guid.NewGuid();
+        var warehouse = Guid.NewGuid();
+        var customer = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1);
+                INSERT INTO warehouses (id, tenant_id, code, name) VALUES (@w, @t1, 'W1', 'Main');
+                INSERT INTO customers (id, tenant_id, type, code, name) VALUES (@c, @t1, 'Clinic', 'C001', 'Test Clinic');
+                INSERT INTO orders (id, tenant_id, number, customer_id, warehouse_id, created_by, status, currency, total, client_ref, finalized_at, payment_type, cancelled_at, cancel_reason) VALUES
+                    (gen_random_uuid(), @t1, 1, @c, @w, @m, 'placed', 'IQD', 1000, gen_random_uuid(), now(), 'cash', NULL, NULL),
+                    (gen_random_uuid(), @t1, 2, @c, @w, @m, 'placed', 'IQD', 500, gen_random_uuid(), now(), 'credit', NULL, NULL),
+                    (gen_random_uuid(), @t1, 3, @c, @w, @m, 'cancelled', 'IQD', 700, gen_random_uuid(), now(), 'cash', now(), 'test'),
+                    (gen_random_uuid(), @t1, 4, @c, @w, @m, 'placed', 'IQD', 900, gen_random_uuid(), NULL, 'cash', NULL, NULL);
+                INSERT INTO payments (tenant_id, number, customer_id, method, currency, amount, status, received_by, recorded_by, client_ref, direction, confirmed_by, confirmed_at, closed_reason, closed_by, closed_at) VALUES
+                    (@t1, 1, @c, 'cash', 'IQD', 300, 'collected', @m, @m, gen_random_uuid(), 'in', NULL, NULL, NULL, NULL, NULL),
+                    (@t1, 2, @c, 'other', 'IQD', 200, 'confirmed', @m, @m, gen_random_uuid(), 'in', @m, now(), NULL, NULL, NULL),
+                    (@t1, 3, @c, 'cash', 'IQD', 999, 'voided', @m, @m, gen_random_uuid(), 'in', NULL, NULL, 'test', @m, now()),
+                    (@t1, 4, @c, 'cash', 'IQD', 50, 'confirmed', @m, @m, gen_random_uuid(), 'out', @m, now(), NULL, NULL, NULL);", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("m", manager);
+            cmd.Parameters.AddWithValue("w", warehouse);
+            cmd.Parameters.AddWithValue("c", customer);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3));
+        var rows = await orders.DailyCashAsync(t1, today, today, CancellationToken.None);
+        Assert.Equal(new[] { (today, "IQD", 1000m, 500m, 500m, 50m) },
+            rows.Select(r => (r.Day, r.Currency, r.CashSales, r.CreditSales, r.Received, r.PaidOut)).ToArray());
+
+        // A day with nothing gives no row
+        var longAgo = await orders.DailyCashAsync(t1, new DateOnly(2000, 1, 1), new DateOnly(2000, 1, 2), CancellationToken.None);
+        Assert.Empty(longAgo);
+    }
+
+    [SkippableFact]
     public async Task Transfers_SendConfirmCancelBetweenWarehousesAndTheStockFollows()
     {
         var url = GetRequiredEnvVar("TEST_DATABASE_URL");

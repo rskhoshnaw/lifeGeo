@@ -36,6 +36,9 @@ public sealed record StockMovementRowDto(Guid WarehouseId, string WarehouseCode,
 public sealed record ExpiringBatchDto(Guid WarehouseId, string WarehouseCode, string WarehouseName, Guid ProductId, string ProductCode, string ProductName, string Unit,
     string BatchNumber, DateOnly ExpiryDate, decimal Quantity, int DaysLeft);
 
+// Step 5.136: one Iraq day and currency of the cash and credit report: sales for cash and on credit (finalized, not cancelled), money received, money paid back.
+public sealed record DailyCashRowDto(DateOnly Day, string Currency, decimal CashSales, decimal CreditSales, decimal Received, decimal PaidOut);
+
 public sealed record WarehouseStockDto(Guid WarehouseId, string WarehouseCode, string WarehouseName, Guid? CityId, string? CityName, Guid ProductId, string ProductCode, string ProductName, string Unit, decimal Quantity, bool Counted = true, DateOnly? ExpiryDate = null, decimal? MinStock = null,
     // What the open orders of this warehouse (placed, preparing, ready) will take; Quantity - Reserved is what is free.
     decimal Reserved = 0,
@@ -170,6 +173,7 @@ public interface IOrderStore
     Task<IReadOnlyList<WarehouseStockDto>> ListStockAsync(TenantId tenantId, Guid? onlyStaffOf, CancellationToken cancellationToken);
     Task<IReadOnlyList<StockMovementRowDto>> ListMovementsAsync(TenantId tenantId, Guid? onlyStaffOf, DateOnly? from, DateOnly? to, CancellationToken cancellationToken);
     Task<IReadOnlyList<ExpiringBatchDto>> ListExpiringAsync(TenantId tenantId, Guid? onlyStaffOf, int days, CancellationToken cancellationToken);
+    Task<IReadOnlyList<DailyCashRowDto>> DailyCashAsync(TenantId tenantId, DateOnly from, DateOnly to, CancellationToken cancellationToken);
     // Sets the quantity (an upsert). NotFound: no such active warehouse or product, or (with onlyStaffOf) the user does not work in that warehouse. Audit warehouse.stock_set.
     Task<OrderResult> SetStockAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, decimal quantity, Guid? onlyStaffOf, CancellationToken cancellationToken);
     // Plan step 5.56. Write-off: sellable stock -> damaged/expired goods of the warehouse (NotFound: no such warehouse/product/stock, or not the user's warehouse; Conflict: more than the stock; audit
@@ -319,6 +323,15 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
         var (allowed, onlyStaffOf) = await StockViewAsync(tenantId, actorId, cancellationToken);
         if (!allowed) return (OrderResult.Forbidden, Array.Empty<WarehouseStockDto>());
         return (OrderResult.Success, await store.ListStockAsync(tenantId, onlyStaffOf, cancellationToken));
+    }
+
+    // Step 5.136: the cash and credit report for the company (ReportsRead); the period is at most a year.
+    public async Task<(OrderResult Result, IReadOnlyList<DailyCashRowDto> Rows)> DailyCashAsync(TenantId tenantId, UserId actorId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        if (tenantId.IsEmpty || actorId.IsEmpty) return (OrderResult.Forbidden, Array.Empty<DailyCashRowDto>());
+        if (await ScopeAsync(tenantId, actorId, PermissionKeys.ReportsRead, cancellationToken) is null) return (OrderResult.Forbidden, Array.Empty<DailyCashRowDto>());
+        if (from > to || to.DayNumber - from.DayNumber > 366) return (OrderResult.InvalidData, Array.Empty<DailyCashRowDto>());
+        return (OrderResult.Success, await store.DailyCashAsync(tenantId, from, to, cancellationToken));
     }
 
     // Step 5.135: the batches that expire within the given days (0 to 3650), soonest first.

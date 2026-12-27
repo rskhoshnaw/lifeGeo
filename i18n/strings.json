@@ -16507,5 +16507,13 @@
   "web.expiring.batch": {"en": "Batch", "ckb": "دەستە", "ar": "الدفعة", "fa": "دسته", "tr": "Parti"},
   "web.expiring.expiry": {"en": "Expiry", "ckb": "بەسەرچوون", "ar": "الانتهاء", "fa": "انقضا", "tr": "Son kullanma"},
   "web.expiring.left": {"en": "Days left", "ckb": "ڕۆژی ماوە", "ar": "الأيام المتبقية", "fa": "روز مانده", "tr": "Kalan gün"},
-  "web.expiring.none": {"en": "Nothing expires in this period", "ckb": "لەم ماوەیەدا هیچ کاڵایەک بەسەر ناچێت", "ar": "لا يوجد ما ينتهي في هذه الفترة", "fa": "در این بازه چیزی منقضی نمی‌شود", "tr": "Bu dönemde son kullanma tarihi dolan yok"}
+  "web.expiring.none": {"en": "Nothing expires in this period", "ckb": "لەم ماوەیەدا هیچ کاڵایەک بەسەر ناچێت", "ar": "لا يوجد ما ينتهي في هذه الفترة", "fa": "در این بازه چیزی منقضی نمی‌شود", "tr": "Bu dönemde son kullanma tarihi dolan yok"},
+  "web.daily.title": {"en": "Daily cash and credit", "ckb": "کاش و قەرزی ڕۆژانە", "ar": "النقد والآجل اليومي", "fa": "گزارش روزانهٔ نقد و قرض", "tr": "Günlük nakit ve veresiye"},
+  "web.daily.day": {"en": "Day", "ckb": "ڕۆژ", "ar": "اليوم", "fa": "روز", "tr": "Gün"},
+  "web.daily.currency": {"en": "Currency", "ckb": "دراو", "ar": "العملة", "fa": "ارز", "tr": "Para birimi"},
+  "web.daily.cashSales": {"en": "Cash sales", "ckb": "فرۆشتنی نەقد", "ar": "مبيعات نقدية", "fa": "فروش نقدی", "tr": "Nakit satış"},
+  "web.daily.creditSales": {"en": "Credit sales", "ckb": "فرۆشتنی قەرز", "ar": "مبيعات آجلة", "fa": "فروش نسیه", "tr": "Veresiye satış"},
+  "web.daily.received": {"en": "Received", "ckb": "وەرگیراو", "ar": "المقبوض", "fa": "دریافتی", "tr": "Tahsilat"},
+  "web.daily.paidOut": {"en": "Paid back", "ckb": "گەڕاوە", "ar": "المدفوع", "fa": "بازپرداخت", "tr": "İade"},
+  "web.daily.none": {"en": "No sales or payments in this period", "ckb": "لەم ماوەیەدا هیچ فرۆشتن یان پارەدانێک نییە", "ar": "لا مبيعات أو دفعات في هذه الفترة", "fa": "در این بازه فروش یا پرداختی نیست", "tr": "Bu dönemde satış veya ödeme yok"}
 }

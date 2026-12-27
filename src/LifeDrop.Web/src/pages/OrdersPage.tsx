@@ -7,6 +7,7 @@ import { useAction, useLoad } from '../components/useLoad.ts'
 import { WarehouseStock } from '../components/WarehouseStock.tsx'
 import { StockMovements } from '../components/StockMovements.tsx'
 import { ExpiringStock } from '../components/ExpiringStock.tsx'
+import { DailyCash } from '../components/DailyCash.tsx'
 import { StockShortages } from '../components/StockShortages.tsx'
 import { FinalizeOrder } from '../components/FinalizeOrder.tsx'
 import { unitLabel } from './productView.ts'
@@ -115,6 +116,7 @@ export function WarehousesPage({ admin, me }: { admin: AdminApi; me: Me }) {
       {can(me, ...Permissions.manageWarehouses, ...Permissions.reports) && <WarehouseStock admin={admin} canEdit={can(me, ...Permissions.manageWarehouses)} />}
       {can(me, ...Permissions.manageWarehouses, ...Permissions.reports) && <StockMovements admin={admin} />}
       {can(me, ...Permissions.manageWarehouses, ...Permissions.reports) && <ExpiringStock admin={admin} />}
+      {can(me, ...Permissions.reports) && <DailyCash admin={admin} />}
     </section>
   )
 }

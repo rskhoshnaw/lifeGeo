@@ -732,6 +732,15 @@ export interface CustomerStatement {
   customerId: string
   lines: StatementLine[]
 }
+// One day and currency of the cash and credit report (step 5.136).
+export interface DailyCashRow {
+  day: string
+  currency: string
+  cashSales: number
+  creditSales: number
+  received: number
+  paidOut: number
+}
 // One batch that expires soon (step 5.135).
 export interface ExpiringBatchRow {
   warehouseId: string
@@ -1776,6 +1785,8 @@ export class AdminApi {
     const query = new URLSearchParams(Object.entries({ from, to }).filter(([, value]) => value !== ''))
     return this.get<StockMovementRow[]>(`/warehouses/movements${query.size > 0 ? `?${query}` : ''}`)
   }
+  // Step 5.136: cash and credit sales, money received and paid back, per Iraq day and currency (from and to are yyyy-mm-dd).
+  dailyCash = (from: string, to: string) => this.get<DailyCashRow[]>(`/reports/daily-cash?${new URLSearchParams({ from, to })}`)
   // Step 5.135: batches that expire within the days (default 90 on the server); expired ones have a negative daysLeft.
   expiringBatches = (days: number) => this.get<ExpiringBatchRow[]>(`/warehouses/expiring?days=${days}`)
   customerStatement = (customerId: string) => this.get<CustomerStatement>(`/customers/${customerId}/statement`)
