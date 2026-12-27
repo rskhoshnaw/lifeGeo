@@ -29254,6 +29254,12 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "approveUnbatched": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },

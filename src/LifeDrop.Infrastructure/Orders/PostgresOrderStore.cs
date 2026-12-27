@@ -1246,7 +1246,7 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         return OrderResult.Success;
     }
 
-    public async Task<OrderResult> HandOverAsync(TenantId tenantId, UserId actorId, Guid orderId, Guid driverId, CancellationToken cancellationToken)
+    public async Task<OrderResult> HandOverAsync(TenantId tenantId, UserId actorId, Guid orderId, Guid driverId, CancellationToken cancellationToken, bool approveUnbatched = false)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await BeginAsync(connection, tenantId, actorId, cancellationToken);
@@ -1257,6 +1257,16 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
             SELECT 1 FROM user_roles ur JOIN roles r ON r.tenant_id = ur.tenant_id AND r.id = ur.role_id
             WHERE ur.tenant_id = @tenant AND ur.user_id = @id AND r.name = 'Driver'
             """, tenantId, driverId, cancellationToken)) return OrderResult.InvalidData;
+        // Plan step 5.140: goods without an expiry date and without a batch leave only when the manager approved it (the approval is written on the stock movement).
+        var orderWarehouse = await WarehouseOfOrderAsync(connection, transaction, tenantId, orderId, cancellationToken);
+        var issued = await QuantityByProductAsync(connection, transaction, tenantId, orderId, "coalesce(prepared_quantity, quantity) + bonus_quantity", cancellationToken);
+        var unbatched = new HashSet<Guid>();
+        foreach (var (product, quantity) in issued)
+        {
+            var dated = await DatedQuantityAsync(connection, transaction, tenantId, orderWarehouse, product, cancellationToken);
+            if (quantity > dated) unbatched.Add(product);
+        }
+        if (unbatched.Count > 0 && !approveUnbatched) return OrderResult.UnbatchedApprovalRequired;
         await using (var update = new NpgsqlCommand("UPDATE orders SET status = 'handed_over', stock_left_warehouse = true, driver_id = @driver WHERE tenant_id = @tenant AND id = @id", connection, transaction))
         {
             update.Parameters.AddWithValue("driver", driverId);
@@ -1266,12 +1276,11 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         }
         // The goods leave the warehouse: what was prepared (else what was ordered) and the bonus come off its counted stock, never below zero. A product nobody counted there is left alone.
         // Plan step 5.132: the goods leave earliest-expiry-first (stock_move); the history names the order.
-        var orderWarehouse = await WarehouseOfOrderAsync(connection, transaction, tenantId, orderId, cancellationToken);
-        var issued = await QuantityByProductAsync(connection, transaction, tenantId, orderId, "coalesce(prepared_quantity, quantity) + bonus_quantity", cancellationToken);
         foreach (var (product, quantity) in issued)
         {
+            var note = unbatched.Contains(product) ? $"unbatched stock approved by {actorId.Value}" : null;
             await StockMoves.MoveAsync(connection, transaction, tenantId, actorId, orderWarehouse, product, -quantity, StockMoves.Kind.Issue, create: false,
-                refType: "order", refId: orderId, batch: null, expiry: null, note: null, cancellationToken);
+                refType: "order", refId: orderId, batch: null, expiry: null, note: note, cancellationToken);
         }
         await AddHistoryAsync(connection, transaction, tenantId, orderId, "handed_over", actorId, null, cancellationToken);
         await AuditAsync(connection, transaction, tenantId, actorId, "order.handed_over", orderId, cancellationToken);
@@ -1504,6 +1513,20 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
     }
 
     // Sums one quantity expression (a constant SQL text from this file, never user input) per product of an order's lines.
+    // Plan step 5.140: the quantity of a product in a warehouse that has an expiry date (every batch except NOBATCH).
+    private static async Task<decimal> DatedQuantityAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, TenantId tenantId, Guid warehouseId, Guid productId, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("""
+            SELECT coalesce(sum(quantity), 0) FROM stock_batches
+            WHERE tenant_id = @tenant AND warehouse_id = @warehouse AND product_id = @product AND batch_number <> @nobatch AND quantity > 0
+            """, connection, transaction);
+        command.Parameters.AddWithValue("tenant", tenantId.Value);
+        command.Parameters.AddWithValue("warehouse", warehouseId);
+        command.Parameters.AddWithValue("product", productId);
+        command.Parameters.AddWithValue("nobatch", StockMoves.NoBatch);
+        return (decimal)(await command.ExecuteScalarAsync(cancellationToken) ?? 0m);
+    }
+
     private static async Task<List<(Guid Product, decimal Quantity)>> QuantityByProductAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, TenantId tenantId, Guid orderId, string expression, CancellationToken cancellationToken)
     {
         var result = new List<(Guid Product, decimal Quantity)>();

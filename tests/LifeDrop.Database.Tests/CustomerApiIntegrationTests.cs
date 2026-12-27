@@ -6016,6 +6016,105 @@ public class CustomerApiIntegrationTests
         Assert.Equal(new[] { 2, 3 }, bad!.Errors.Select(e => e.Line).ToArray());
     }
 
+    [SkippableFact]
+    public async Task Handover_UnbatchedStockLeavesOnlyWithAManagersApproval()
+    {
+        // Plan step 5.140: goods with no expiry date and no batch (NOBATCH) leave only after the warehouse manager or the sales manager approved it
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        using var scope = factory.Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Orders.OrderService>();
+
+        var t1 = new LifeDrop.Domain.Common.TenantId(Guid.NewGuid());
+        var manager = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var clerk = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var driver = Guid.NewGuid();
+        var warehouse = Guid.NewGuid();
+        var product = Guid.NewGuid();
+        var customer = Guid.NewGuid();
+        var order = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1), (@k, @t1), (@d, @t1);
+                INSERT INTO roles (id, tenant_id, name) VALUES (@r1, @t1, 'Manager'), (@r2, @t1, 'Clerk'), (@r3, @t1, 'Driver');
+                INSERT INTO role_permissions (tenant_id, role_id, permission_key) VALUES (@t1, @r1, 'warehouses.manage'), (@t1, @r1, 'warehouse.work'), (@t1, @r2, 'warehouse.work');
+                INSERT INTO user_roles (tenant_id, user_id, role_id) VALUES (@t1, @m, @r1), (@t1, @k, @r2), (@t1, @d, @r3);
+                INSERT INTO warehouses (id, tenant_id, code, name) VALUES (@w, @t1, 'W1', 'Main');
+                INSERT INTO warehouse_staff (tenant_id, warehouse_id, user_id) VALUES (@t1, @w, @m), (@t1, @w, @k);
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p, @t1, 'P', 'Product', 'box', 'IQD', 1000);
+                INSERT INTO customers (id, tenant_id, type, code, name) VALUES (@c, @t1, 'Clinic', 'C001', 'Clinic');
+                -- stock: 3 with an expiry date, 10 without one (no batch)
+                SELECT stock_move(@t1, @w, @p, 3, 'receive', @m, 'seed', NULL, 'B1', (now() AT TIME ZONE 'Asia/Baghdad')::date + 30, true, 'seed');
+                SELECT stock_move(@t1, @w, @p, 10, 'receive', @m, 'seed', NULL, NULL, NULL, true, 'seed');
+                INSERT INTO orders (id, tenant_id, number, customer_id, warehouse_id, created_by, status, currency, total, client_ref, cancelled_at, cancel_reason) VALUES
+                    (@o, @t1, 1, @c, @w, @m, 'ready', 'IQD', 5000, gen_random_uuid(), NULL, NULL);
+                INSERT INTO order_items (tenant_id, order_id, line_no, product_id, product_code, product_name, unit, quantity, list_price, unit_price, line_total, prepared_quantity) VALUES
+                    (@t1, @o, 1, @p, 'P', 'Product', 'box', 5, 1000, 1000, 5000, 5);", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("m", manager.Value);
+            cmd.Parameters.AddWithValue("k", clerk.Value);
+            cmd.Parameters.AddWithValue("d", driver);
+            cmd.Parameters.AddWithValue("r1", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("r2", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("r3", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("w", warehouse);
+            cmd.Parameters.AddWithValue("p", product);
+            cmd.Parameters.AddWithValue("c", customer);
+            cmd.Parameters.AddWithValue("o", order);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        // 5 are needed: 3 with a date and 2 without one. Without the approval nothing leaves.
+        var refused = await service.HandOverAsync(t1, clerk, order, new LifeDrop.Application.Orders.HandOverRequest(driver), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.UnbatchedApprovalRequired, refused);
+        Assert.Equal(new[] { ("B1", 3m), ("NOBATCH", 10m) }, await BatchesAsync(schemaBlock.ConnectionString, t1, warehouse, product));
+
+        // A clerk cannot approve it
+        var clerkApproves = await service.HandOverAsync(t1, clerk, order, new LifeDrop.Application.Orders.HandOverRequest(driver, ApproveUnbatched: true), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.Forbidden, clerkApproves);
+
+        // The manager approves: the dated batch goes first, the approval is in the stock history
+        var approved = await service.HandOverAsync(t1, manager, order, new LifeDrop.Application.Orders.HandOverRequest(driver, ApproveUnbatched: true), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.Success, approved);
+        Assert.Equal(new[] { ("B1", 0m), ("NOBATCH", 8m) }, await BatchesAsync(schemaBlock.ConnectionString, t1, warehouse, product));
+        Assert.Contains("unbatched stock approved by " + manager.Value, await MovementNotesAsync(schemaBlock.ConnectionString, t1, order));
+    }
+
+    private static async Task<(string Batch, decimal Quantity)[]> BatchesAsync(string connectionString, LifeDrop.Domain.Common.TenantId tenant, Guid warehouse, Guid product)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.OpenAsync();
+        await using (var set = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t, false)", conn)) { set.Parameters.AddWithValue("t", tenant.Value.ToString()); await set.ExecuteNonQueryAsync(); }
+        await using var cmd = new NpgsqlCommand("SELECT batch_number, quantity FROM stock_batches WHERE warehouse_id = @w AND product_id = @p ORDER BY batch_number", conn);
+        cmd.Parameters.AddWithValue("w", warehouse);
+        cmd.Parameters.AddWithValue("p", product);
+        var rows = new List<(string, decimal)>();
+        await using var reader = await cmd.ExecuteReaderAsync();
+        while (await reader.ReadAsync()) rows.Add((reader.GetString(0), reader.GetDecimal(1)));
+        return rows.ToArray();
+    }
+
+    private static async Task<string[]> MovementNotesAsync(string connectionString, LifeDrop.Domain.Common.TenantId tenant, Guid order)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.OpenAsync();
+        await using (var set = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t, false)", conn)) { set.Parameters.AddWithValue("t", tenant.Value.ToString()); await set.ExecuteNonQueryAsync(); }
+        await using var cmd = new NpgsqlCommand("SELECT coalesce(note, '') FROM stock_movements WHERE ref_id = @o", conn);
+        cmd.Parameters.AddWithValue("o", order);
+        var rows = new List<string>();
+        await using var reader = await cmd.ExecuteReaderAsync();
+        while (await reader.ReadAsync()) rows.Add(reader.GetString(0));
+        return rows.ToArray();
+    }
+
     private static async Task<int> CountLedgerAsync(string connectionString, LifeDrop.Domain.Common.TenantId tenant, string where)
     {
         await using var conn = new NpgsqlConnection(connectionString);

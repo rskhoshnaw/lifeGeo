@@ -121,7 +121,7 @@ public sealed record CreatedOrderDto(Guid Id, string Number, string Currency, de
     IReadOnlyList<string>? StockWarnings = null);
 
 // OutOfStock (plan step 4.41): a product whose stock is tracked has less than the order asks for; nothing is taken.
-public enum OrderResult { Success, Forbidden, NotFound, InvalidData, CurrencyMismatch, CustomerNotApproved, Conflict, GpsMocked, OutOfStock, WarehouseNotAllowed, NoCityWarehouse }
+public enum OrderResult { Success, Forbidden, NotFound, InvalidData, CurrencyMismatch, CustomerNotApproved, Conflict, GpsMocked, OutOfStock, WarehouseNotAllowed, NoCityWarehouse, UnbatchedApprovalRequired }
 
 // Delivery (plan step 2.4). Location: what the phone knows about where it is (all optional; a fake position is refused).
 public sealed record DeliveryLocation(double? Latitude, double? Longitude, double? AccuracyMeters = null, bool IsMocked = false);
@@ -133,7 +133,8 @@ public sealed record FailDeliveryRequest(string? Reason, DeliveryLocation? Locat
 // Warehouse work (plan step 2.3). Quantity: what was really prepared (0 up to the ordered quantity); Reason: needed when it is less.
 public sealed record PreparedLineRequest(int? LineNo, decimal? Quantity, string? Reason = null);
 public sealed record MarkReadyRequest(IReadOnlyList<PreparedLineRequest>? Lines);
-public sealed record HandOverRequest(Guid? DriverId);
+// Plan step 5.140: ApproveUnbatched lets the goods that have no expiry date and no batch (NOBATCH) leave; only the warehouse manager or the sales manager may send it.
+public sealed record HandOverRequest(Guid? DriverId, bool? ApproveUnbatched = null);
 public sealed record StaffMemberDto(Guid UserId, string? Email);
 public sealed record AddStaffRequest(Guid? UserId);
 // WarehouseIds: the warehouses the driver is staff of (plan step 5.102: the list for an order shows the drivers of its warehouse first).
@@ -211,7 +212,7 @@ public interface IOrderStore
     // Plan step 5.103. NotFound: no such order; Conflict: not placed or preparing any more; InvalidData: the lines are not exactly the lines of the order.
     Task<OrderResult> FinalizeAsync(TenantId tenantId, UserId actorId, Guid orderId, decimal discountPercent, IReadOnlyList<FinalizeLineRequest> lines, string? paymentType, CancellationToken cancellationToken) => throw new NotSupportedException();
     Task<OrderResult> MarkReadyAsync(TenantId tenantId, UserId actorId, Guid orderId, IReadOnlyList<PreparedLineRequest> lines, CancellationToken cancellationToken);
-    Task<OrderResult> HandOverAsync(TenantId tenantId, UserId actorId, Guid orderId, Guid driverId, CancellationToken cancellationToken);
+    Task<OrderResult> HandOverAsync(TenantId tenantId, UserId actorId, Guid orderId, Guid driverId, CancellationToken cancellationToken, bool approveUnbatched = false);
 
     // Delivery by the driver (plan step 2.4): only the orders assigned to the actor (else NotFound). Status null = the open ones (handed_over, picked_up,
     // on_the_way). pickup: handed_over -> picked_up; depart: picked_up -> on_the_way; deliver: on_the_way -> delivered with the delivered quantity of every
@@ -638,7 +639,10 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
     {
         if (await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseWork, cancellationToken) is null) return OrderResult.Forbidden;
         if (orderId == Guid.Empty || request.DriverId is null || request.DriverId == Guid.Empty) return OrderResult.InvalidData;
-        return await store.HandOverAsync(tenantId, actorId, orderId, request.DriverId.Value, cancellationToken);
+        var approve = request.ApproveUnbatched == true;
+        if (approve && await ScopeAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken) is null
+            && await ScopeAsync(tenantId, actorId, PermissionKeys.OrdersAnyWarehouse, cancellationToken) is null) return OrderResult.Forbidden;
+        return await store.HandOverAsync(tenantId, actorId, orderId, request.DriverId.Value, cancellationToken, approve);
     }
 
     // ---- Delivery by the driver (plan step 2.4): needs delivery.work and only the orders assigned to the user ----

@@ -427,6 +427,7 @@ public static class OrderEndpoints
         OrderResult.NotFound => ApiErrors.Problem(StatusCodes.Status404NotFound, ApiErrors.NotFound),
         OrderResult.CustomerNotApproved => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.CustomerNotApproved),
         OrderResult.OutOfStock => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.OutOfStock),
+        OrderResult.UnbatchedApprovalRequired => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.UnbatchedApprovalRequired),
         OrderResult.WarehouseNotAllowed => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.WarehouseNotAllowed),
         OrderResult.NoCityWarehouse => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.NoCityWarehouse),
         OrderResult.Conflict => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.Conflict),
