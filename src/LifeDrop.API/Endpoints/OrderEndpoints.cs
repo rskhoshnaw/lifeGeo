@@ -105,6 +105,17 @@ public static class OrderEndpoints
             .WithName("ListWarehouseStock").WithTags("Warehouse").Produces<List<WarehouseStockDto>>(200)
             .ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
 
+        // Step 5.134: the movements of the warehouses over a period (Iraq days, optional from and to).
+        app.MapGet("/warehouses/movements", async (DateOnly? from, DateOnly? to, HttpContext context, OrderService service, DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole) return Unavailable();
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var (result, rows) = await service.ListMovementsAsync(tenantId, actorId, from, to, cancellationToken);
+            return result == OrderResult.Success ? Results.Ok(rows) : ToError(result);
+        }).RequireAuthorization()
+            .WithName("ListWarehouseMovements").WithTags("Warehouse").Produces<List<StockMovementRowDto>>(200)
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
+
         app.MapPut("/warehouses/{warehouseId:guid}/stock/{productId:guid}", async (Guid warehouseId, Guid productId, SetStockRequest request, HttpContext context, OrderService service,
             DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
         {

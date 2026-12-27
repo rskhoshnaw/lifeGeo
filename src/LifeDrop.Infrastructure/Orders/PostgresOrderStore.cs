@@ -315,6 +315,47 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         return await ExistsAsync(connection, transaction, "SELECT 1 FROM places WHERE tenant_id = @tenant AND id = @id AND kind = 'city' AND merged_into IS NULL", tenantId, cityId, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<StockMovementRowDto>> ListMovementsAsync(TenantId tenantId, Guid? onlyStaffOf, DateOnly? from, DateOnly? to, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginAsync(connection, tenantId, null, cancellationToken);
+        // A movement's day is its Iraq day. Opening = everything before from; In and Out = the movements of the period.
+        await using var command = new NpgsqlCommand("""
+            WITH days AS (
+                SELECT m.warehouse_id, m.product_id, m.quantity, (m.created_at AT TIME ZONE 'Asia/Baghdad')::date AS day
+                FROM stock_movements m
+                WHERE m.tenant_id = @tenant
+                  AND (@staff::uuid IS NULL OR EXISTS (SELECT 1 FROM warehouse_staff ws WHERE ws.tenant_id = m.tenant_id AND ws.warehouse_id = m.warehouse_id AND ws.user_id = @staff)))
+            SELECT w.id, w.code, w.name, p.id, p.code, p.name, p.unit,
+                   coalesce(sum(d.quantity) FILTER (WHERE @from::date IS NOT NULL AND d.day < @from::date), 0) AS opening,
+                   coalesce(sum(d.quantity) FILTER (WHERE d.quantity > 0 AND (@from::date IS NULL OR d.day >= @from::date) AND (@to::date IS NULL OR d.day <= @to::date)), 0) AS incoming,
+                   coalesce(sum(d.quantity) FILTER (WHERE d.quantity < 0 AND (@from::date IS NULL OR d.day >= @from::date) AND (@to::date IS NULL OR d.day <= @to::date)), 0) AS outgoing
+            FROM days d
+            JOIN warehouses w ON w.tenant_id = @tenant AND w.id = d.warehouse_id
+            JOIN products p ON p.tenant_id = @tenant AND p.id = d.product_id
+            GROUP BY w.id, w.code, w.name, p.id, p.code, p.name, p.unit
+            HAVING coalesce(sum(d.quantity) FILTER (WHERE @from::date IS NOT NULL AND d.day < @from::date), 0) <> 0
+                OR count(*) FILTER (WHERE (@from::date IS NULL OR d.day >= @from::date) AND (@to::date IS NULL OR d.day <= @to::date)) > 0
+            ORDER BY w.code COLLATE "C", p.code COLLATE "C"
+            LIMIT 20000
+            """, connection, transaction);
+        command.Parameters.AddWithValue("tenant", tenantId.Value);
+        command.Parameters.Add(new NpgsqlParameter("staff", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)onlyStaffOf ?? DBNull.Value });
+        command.Parameters.Add(new NpgsqlParameter<DateTime?>("from", from?.ToDateTime(TimeOnly.MinValue)) { NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Date });
+        command.Parameters.Add(new NpgsqlParameter<DateTime?>("to", to?.ToDateTime(TimeOnly.MinValue)) { NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Date });
+        var rows = new List<StockMovementRowDto>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            var opening = reader.GetDecimal(7);
+            var incoming = reader.GetDecimal(8);
+            var outgoing = reader.GetDecimal(9);
+            rows.Add(new StockMovementRowDto(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetGuid(3), reader.GetString(4), reader.GetString(5), reader.GetString(6),
+                opening, incoming, outgoing, opening + incoming + outgoing));
+        }
+        return rows;
+    }
+
     public async Task<IReadOnlyList<WarehouseStockDto>> ListStockAsync(TenantId tenantId, Guid? onlyStaffOf, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);

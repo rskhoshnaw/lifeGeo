@@ -5726,6 +5726,62 @@ public class CustomerApiIntegrationTests
     // Plan step 5.59: a wholesaler warehouse is a customer of type wholesaler; a sales person is offered (and may order from) the warehouses of his cities only.
     // Plan step 5.60: goods move between warehouses in two steps (send, then confirm what arrived); damaged goods stay damaged; workers only work with their own warehouses.
     [SkippableFact]
+    public async Task StockMovementReport_ShowsOpeningInOutAndClosingPerWarehouseAndProduct()
+    {
+        // Plan step 5.134: the movement report of a warehouse: opening before the period, what came in, what went out, what is left
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        using var scope = factory.Services.CreateScope();
+        var orders = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Orders.IOrderStore>();
+
+        var t1 = new LifeDrop.Domain.Common.TenantId(Guid.NewGuid());
+        var manager = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var w1 = Guid.NewGuid();
+        var product = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1);
+                INSERT INTO warehouses (id, tenant_id, code, name) VALUES (@w1, @t1, 'W1', 'Main');
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p, @t1, 'P', 'Product', 'box', 'IQD', 1000);
+                SELECT stock_move(@t1, @w1, @p, 5, 'receive', @m, 'seed', NULL, 'A', DATE '2027-12-01', true, 'seed');
+                SELECT stock_move(@t1, @w1, @p, 4, 'receive', @m, 'seed', NULL, 'B', DATE '2027-03-01', true, 'seed');
+                SELECT stock_move(@t1, @w1, @p, -3, 'issue', @m, 'seed', NULL, NULL, NULL, false, 'seed');", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("m", manager.Value);
+            cmd.Parameters.AddWithValue("w1", w1);
+            cmd.Parameters.AddWithValue("p", product);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        // Everything happened today (Iraq time): all of it is the period, nothing is before it
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3));
+        var all = await orders.ListMovementsAsync(t1, null, null, null, CancellationToken.None);
+        Assert.Equal(new[] { (0m, 9m, -3m, 6m) }, all.Select(r => (r.Opening, r.In, r.Out, r.Closing)).ToArray());
+        Assert.Equal(("W1", "P"), (all[0].WarehouseCode, all[0].ProductCode));
+
+        // From tomorrow: today's movements are before the period, so the opening is 6 and nothing moved inside it
+        var later = await orders.ListMovementsAsync(t1, null, today.AddDays(1), null, CancellationToken.None);
+        Assert.Equal(new[] { (6m, 0m, 0m, 6m) }, later.Select(r => (r.Opening, r.In, r.Out, r.Closing)).ToArray());
+
+        // Today only: nothing before it, so the opening is zero and the day's movements are shown
+        var todayOnly = await orders.ListMovementsAsync(t1, null, today, today, CancellationToken.None);
+        Assert.Equal(new[] { (0m, 9m, -3m, 6m) }, todayOnly.Select(r => (r.Opening, r.In, r.Out, r.Closing)).ToArray());
+
+        // A period long ago has no movement and no opening: no row
+        var longAgo = await orders.ListMovementsAsync(t1, null, new DateOnly(2000, 1, 1), new DateOnly(2000, 1, 2), CancellationToken.None);
+        Assert.Empty(longAgo);
+
+    }
+
+    [SkippableFact]
     public async Task Transfers_SendConfirmCancelBetweenWarehousesAndTheStockFollows()
     {
         var url = GetRequiredEnvVar("TEST_DATABASE_URL");
