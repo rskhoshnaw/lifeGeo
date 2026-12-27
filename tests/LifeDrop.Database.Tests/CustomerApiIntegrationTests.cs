@@ -6972,6 +6972,8 @@ public class CustomerApiIntegrationTests
         Assert.Equal(new[] { "rejected", "approved" }, partial.Items.Select(i => i.Decision).ToArray());
         Assert.Equal((12m, 2m), ((await Row(p1)).Quantity, (await Row(p1)).Damaged));                          // the rejected damaged line was not put in the warehouse
         Assert.Equal(0m, await Balance());                                                                   // 5000 delivered - 2500 - 2000 - 500 approved
+        // Plan step 5.142: every approved return is in the account as a return_credit row, so the credits add up to the approved returns
+        Assert.Equal(0m, Convert.ToDecimal(await Scalar($"SELECT (SELECT coalesce(sum(amount), 0) FROM customer_ledger WHERE customer_id = '{c1}' AND entry_kind = 'return_credit') + (SELECT coalesce(sum(total), 0) FROM returns WHERE customer_id = '{c1}' AND status = 'approved')")));
 
         // Writing sellable stock off into the damaged goods (expired or damaged), and the figure after the goods were thrown away
         As(manager);
@@ -8555,6 +8557,12 @@ public class CustomerApiIntegrationTests
         Assert.Equal(HttpStatusCode.NoContent, (await Finalize(o2, 0m, (1, 2m))).StatusCode);
         Assert.Equal(10000m, (await client.GetFromJsonAsync<LifeDrop.Application.Orders.OrderDto>($"/orders/{o2}"))!.Total);   // 0% changes nothing
         Assert.Equal("3.000", await ScalarAsync($"SELECT coalesce(sum(oi.quantity + oi.bonus_quantity), 0)::text FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.id = '{o2}'"));
+
+        // Plan step 5.142: cancelling the finalized order takes its invoice back out of the customer's account (the reversal is an adjustment with a note)
+        As(manager);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"/orders/{o2}/cancel", new { Reason = "finalized by mistake" })).StatusCode);
+        Assert.Equal(0m, decimal.Parse(await ScalarAsync($"SELECT coalesce(sum(amount), 0)::text FROM customer_ledger WHERE order_id = '{o2}' AND entry_kind IN ('invoice', 'adjustment')")));
+        Assert.Equal("order cancelled", await ScalarAsync($"SELECT note FROM customer_ledger WHERE order_id = '{o2}' AND entry_kind = 'adjustment'"));
     }
 
     [SkippableFact]

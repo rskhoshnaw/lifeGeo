@@ -877,6 +877,19 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
             await update.ExecuteNonQueryAsync(cancellationToken);
         }
         // Nothing is given back here: an order takes stock from its warehouse only at the hand-over, and a cancelled order has not reached it (plan step 5.53).
+        // Plan step 5.142: an order that was already finalized had its invoice in the customer's account; the cancel takes the invoice back (an adjustment with a note).
+        await using (var reverse = new NpgsqlCommand("""
+            INSERT INTO customer_ledger (tenant_id, customer_id, currency, entry_kind, amount, order_id, note, created_by)
+            SELECT o.tenant_id, o.customer_id, o.currency, 'adjustment', -s.total, o.id, 'order cancelled', @actor
+            FROM orders o CROSS JOIN LATERAL (SELECT coalesce(sum(l.amount), 0) AS total FROM customer_ledger l WHERE l.tenant_id = o.tenant_id AND l.order_id = o.id AND l.entry_kind = 'invoice') s
+            WHERE o.tenant_id = @tenant AND o.id = @id AND s.total <> 0
+            """, connection, transaction))
+        {
+            reverse.Parameters.AddWithValue("actor", actorId.Value);
+            reverse.Parameters.AddWithValue("tenant", tenantId.Value);
+            reverse.Parameters.AddWithValue("id", orderId);
+            await reverse.ExecuteNonQueryAsync(cancellationToken);
+        }
         await AddHistoryAsync(connection, transaction, tenantId, orderId, "cancelled", actorId, reason, cancellationToken);
         await AuditAsync(connection, transaction, tenantId, actorId, "order.cancelled", orderId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);

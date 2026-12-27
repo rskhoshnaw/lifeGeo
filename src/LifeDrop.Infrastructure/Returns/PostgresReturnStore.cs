@@ -339,6 +339,18 @@ public sealed class PostgresReturnStore(NpgsqlDataSource dataSource) : IReturnSt
             damaged.Parameters.AddWithValue("warehouse", warehouse);
             await damaged.ExecuteNonQueryAsync(cancellationToken);
         }
+        // Plan step 5.142: an approved return gives the customer credit in the account (a return_credit row, negative = in the customer's favour).
+        await using (var credit = new NpgsqlCommand("""
+            INSERT INTO customer_ledger (tenant_id, customer_id, currency, entry_kind, amount, order_id, note, created_by)
+            SELECT tenant_id, customer_id, currency, 'return_credit', -total, order_id, 'return approved', @actor
+            FROM returns WHERE tenant_id = @tenant AND id = @id AND total > 0
+            """, connection, transaction))
+        {
+            credit.Parameters.AddWithValue("actor", actorId.Value);
+            credit.Parameters.AddWithValue("tenant", tenantId.Value);
+            credit.Parameters.AddWithValue("id", returnId);
+            await credit.ExecuteNonQueryAsync(cancellationToken);
+        }
         await DecideAsync(connection, transaction, tenantId, actorId, returnId, "approved", note, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return ReturnResult.Success;
