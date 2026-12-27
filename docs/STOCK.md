@@ -30,5 +30,5 @@ Goods move from one company warehouse to another in two steps (send, confirm rec
 - **History (`stock_movements`):** every change is a row with its kind (`count`, `issue`, `delivery_back`, `transfer_out`, `transfer_in`, `return_in`, `damage`, `writeoff`), its quantity, the balance after it, its batch and the document it belongs to.
 - **One function:** the program changes counted stock only through the SQL function `stock_move` (migration 0098). Do not write `warehouse_stock` directly.
 - **Back to the same batch:** goods that come back (failed or short delivery, transfer cancelled or received, customer return) go into the batch they left in; a return with no such source goes to `NOBATCH`.
-- **Open:** the batch typed on an invoice line (5.126) stays on the invoice, but the goods leave FEFO. Owner to confirm.
+- **Decided by the owner (2026-12-27):** the batch typed on an invoice line (5.126) stays on the invoice; the goods still leave FEFO.
 - **Stock without a batch:** a counted quantity that no batch covers (a row written without batches) is first recorded as `NOBATCH` with an `adjust` movement, then the move applies. The history always adds up to `warehouse_stock`.
