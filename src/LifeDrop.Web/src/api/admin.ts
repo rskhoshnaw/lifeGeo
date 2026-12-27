@@ -717,6 +717,21 @@ export interface CustomerBalance {
   customerId: string
   items: BalanceItem[]
 }
+// One line of a customer's statement (step 5.133); running is the balance of its currency after the line.
+export interface StatementLine {
+  at: string
+  currency: string
+  kind: 'invoice' | 'payment' | 'return_credit' | 'refund' | 'adjustment'
+  amount: number
+  running: number
+  orderId: string | null
+  paymentId: string | null
+  note: string | null
+}
+export interface CustomerStatement {
+  customerId: string
+  lines: StatementLine[]
+}
 export interface VisitDetails {
   visitId: string
   visitType: string
@@ -1728,6 +1743,7 @@ export class AdminApi {
   correctPayment = (id: string, fix: { orderId: string | null; method: string; currency: string; amount: number; reference: string | null; note: string | null; reason: string }) =>
     this.post(`/payments/${id}/correct`, fix)
   customerBalance = (customerId: string) => this.get<CustomerBalance>(`/customers/${customerId}/balance`)
+  customerStatement = (customerId: string) => this.get<CustomerStatement>(`/customers/${customerId}/statement`)
   // The specialised visit form of a visit (step 2.7); 404 when the rep has not filled one.
   visitDetails = (visitId: string) => this.get<VisitDetails>(`/visits/${visitId}/report/details`)
   // Follow-ups (step 2.8): a reminder for a customer with a due day and one responsible user.

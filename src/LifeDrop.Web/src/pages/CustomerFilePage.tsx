@@ -4,6 +4,7 @@ import { Badge, type Tone } from '../components/Badge.tsx'
 import { useLoad } from '../components/useLoad.ts'
 import { CustomerDetailsEditor } from '../components/CustomerDetailsEditor.tsx'
 import { CustomerProfileEditor } from '../components/CustomerProfileEditor.tsx'
+import { CustomerStatement } from '../components/CustomerStatement.tsx'
 import { VisitWindowsEditor } from '../components/VisitWindowsEditor.tsx'
 import { NewFollowUp } from './FollowUpsPage.tsx'
 import { NewOrderForm } from './OrdersPage.tsx'
@@ -176,6 +177,7 @@ export function CustomerFilePage({ admin, customerId, me }: { admin: AdminApi; c
             ))}
           </ul>
         )}
+        <CustomerStatement admin={admin} customerId={customerId} />
         {payments.data && payments.data.length === 0 && none()}
         {payments.data && payments.data.length > 0 && (
           <div className="overflow-x-auto">

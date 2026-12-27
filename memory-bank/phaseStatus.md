@@ -301,3 +301,4 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 
 - 2026-12-27 5.133: customer statement `GET /customers/{id}/statement?from&to` (ledger lines with running balance per currency; same permission as balance; from after to = 400). Open: panel screen and CSV.
 - 2026-12-27 5.133 check: DB tests with Auth__RefreshReplayGraceSeconds=0 (as in CI and Test-All.ps1) -> 145 passed, 4 skipped, 0 failed. The role test failure seen earlier came from running without that variable, not from the code.
+- 2026-12-27 5.133 panel: statement table on the customer file (under payments), texts in i18n/strings.json (web.statement.*); panel 331 tests, lint, typecheck, build pass. CSV still open.
