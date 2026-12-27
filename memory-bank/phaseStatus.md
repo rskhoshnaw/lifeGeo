@@ -300,3 +300,4 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 - 2026-12-27 5.132: migration 0098 (`stock_move` function + NOBATCH backfill): every change of counted stock (count, issue, delivery back, transfer out/in incl. cancel, return in, damage, write-off) writes `stock_movements` and the batches; goods leave first-expiry-first. API unchanged. Owner decisions open: invoice batch vs FEFO batch (5.126), receive document (not in the app).
 
 - 2026-12-27 5.133: customer statement `GET /customers/{id}/statement?from&to` (ledger lines with running balance per currency; same permission as balance; from after to = 400). Open: panel screen and CSV.
+- 2026-12-27 5.133 check: DB tests with Auth__RefreshReplayGraceSeconds=0 (as in CI and Test-All.ps1) -> 145 passed, 4 skipped, 0 failed. The role test failure seen earlier came from running without that variable, not from the code.
