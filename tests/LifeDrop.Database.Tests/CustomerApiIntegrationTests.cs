@@ -198,7 +198,8 @@ public class CustomerApiIntegrationTests
                 var m96 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0096_accounting_warehouse_ledgers.sql"));
                 var m97 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0097_customer_ledger_backfill.sql"));
                 var m98 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0098_stock_batches_fefo.sql"));
-                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92 + m93 + m94 + m95 + m96 + m97 + m98;
+                var m99 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0099_legacy_ledger_import.sql"));
+                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92 + m93 + m94 + m95 + m96 + m97 + m98 + m99;
             }
 
             await using (var cmd = new NpgsqlCommand(migrations, migrationConnection))
@@ -5880,6 +5881,95 @@ public class CustomerApiIntegrationTests
         // A day with nothing gives no row
         var longAgo = await orders.DailyCashAsync(t1, new DateOnly(2000, 1, 1), new DateOnly(2000, 1, 2), CancellationToken.None);
         Assert.Empty(longAgo);
+    }
+
+    [SkippableFact]
+    public async Task LegacyLedgerImport_OnlyAdminsImportOnceAndNothingIsWrittenOnAnError()
+    {
+        // Plan step 5.138: old invoices and payments go into the customer ledger from a file; dry run writes nothing; a second send adds nothing
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        using var scope = factory.Services.CreateScope();
+        var import = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Accounting.LegacyLedgerImport>();
+
+        var t1 = new LifeDrop.Domain.Common.TenantId(Guid.NewGuid());
+        var admin = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var clerk = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var customer = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO users (id, tenant_id) VALUES (@a, @t1), (@k, @t1);
+                INSERT INTO roles (id, tenant_id, name) VALUES (@r1, @t1, 'Owner'), (@r2, @t1, 'Clerk');
+                INSERT INTO role_permissions (tenant_id, role_id, permission_key) VALUES (@t1, @r1, 'system.admin'), (@t1, @r2, 'orders.read');
+                INSERT INTO user_roles (tenant_id, user_id, role_id) VALUES (@t1, @a, @r1), (@t1, @k, @r2);
+                INSERT INTO customers (id, tenant_id, type, code, name) VALUES (@c, @t1, 'Clinic', 'OLD-1', 'Old customer');", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("a", admin.Value);
+            cmd.Parameters.AddWithValue("k", clerk.Value);
+            cmd.Parameters.AddWithValue("r1", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("r2", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("c", customer);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        const string header = "source_id,date,customer_code,entry_kind,currency,amount,note";
+        var good = header + "\r\nINV-1,2026-01-10,OLD-1,invoice,IQD,1000,\"فاکتور, یک\"\r\nPAY-1,2026-01-11,OLD-1,payment,IQD,300,\r\nREF-1,2026-01-12,OLD-1,refund,IQD,50,\r\nADJ-1,2026-01-13,OLD-1,adjustment,USD,-5,\r\n";
+
+        var (forbidden, _) = await import.ImportAsync(t1, clerk, good, dryRun: false, CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Accounting.LegacyImportOutcome.Forbidden, forbidden);
+
+        var (_, dry) = await import.ImportAsync(t1, admin, good, dryRun: true, CancellationToken.None);
+        Assert.Equal((4, 0), (dry!.ToImport, dry.AlreadyImported));
+        Assert.Equal(0, await CountLedgerAsync(schemaBlock.ConnectionString, t1, "legacy_source_id IS NOT NULL"));
+
+        var (_, real) = await import.ImportAsync(t1, admin, good, dryRun: false, CancellationToken.None);
+        Assert.Equal((4, 0), (real!.ToImport, real.AlreadyImported));
+        // Balance per currency: invoice +1000 and refund +50 owed; payment -300; adjustment -5 USD
+        Assert.Equal(new[] { ("IQD", 750m), ("USD", -5m) }, await BalancesAsync(schemaBlock.ConnectionString, t1, customer));
+
+        var (_, again) = await import.ImportAsync(t1, admin, good, dryRun: false, CancellationToken.None);
+        Assert.Equal((0, 4), (again!.ToImport, again.AlreadyImported));
+        Assert.Equal(new[] { ("IQD", 750m), ("USD", -5m) }, await BalancesAsync(schemaBlock.ConnectionString, t1, customer));
+
+        // A wrong row (bad amount, or a customer code that is not in the company) rejects the whole file: nothing is written
+        var badAmount = header + "\r\nNEW-1,2026-02-01,OLD-1,invoice,IQD,10,\r\nNEW-3,2026-02-01,OLD-1,invoice,IQD,ten,\r\n";
+        var (_, rejected) = await import.ImportAsync(t1, admin, badAmount, dryRun: false, CancellationToken.None);
+        Assert.Equal(new[] { 3 }, rejected!.Errors.Select(e => e.Line).ToArray());
+        var unknownCustomer = header + "\r\nNEW-1,2026-02-01,OLD-1,invoice,IQD,10,\r\nNEW-2,2026-02-01,NOBODY,invoice,IQD,10,\r\n";
+        var (_, rejectedCustomer) = await import.ImportAsync(t1, admin, unknownCustomer, dryRun: false, CancellationToken.None);
+        Assert.Equal(new[] { 3 }, rejectedCustomer!.Errors.Select(e => e.Line).ToArray());
+        Assert.Contains("NOBODY", rejectedCustomer.Errors[0].Message);
+        Assert.Equal(new[] { ("IQD", 750m), ("USD", -5m) }, await BalancesAsync(schemaBlock.ConnectionString, t1, customer));
+    }
+
+    private static async Task<int> CountLedgerAsync(string connectionString, LifeDrop.Domain.Common.TenantId tenant, string where)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.OpenAsync();
+        await using (var set = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t, false)", conn)) { set.Parameters.AddWithValue("t", tenant.Value.ToString()); await set.ExecuteNonQueryAsync(); }
+        await using var cmd = new NpgsqlCommand($"SELECT count(*) FROM customer_ledger WHERE {where}", conn);
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync());
+    }
+
+    private static async Task<(string Currency, decimal Balance)[]> BalancesAsync(string connectionString, LifeDrop.Domain.Common.TenantId tenant, Guid customer)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.OpenAsync();
+        await using (var set = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t, false)", conn)) { set.Parameters.AddWithValue("t", tenant.Value.ToString()); await set.ExecuteNonQueryAsync(); }
+        await using var cmd = new NpgsqlCommand("SELECT currency, sum(amount) FROM customer_ledger WHERE customer_id = @c GROUP BY currency ORDER BY currency", conn);
+        cmd.Parameters.AddWithValue("c", customer);
+        var rows = new List<(string, decimal)>();
+        await using var reader = await cmd.ExecuteReaderAsync();
+        while (await reader.ReadAsync()) rows.Add((reader.GetString(0), reader.GetDecimal(1)));
+        return rows.ToArray();
     }
 
     [SkippableFact]
