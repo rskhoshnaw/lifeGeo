@@ -5,6 +5,7 @@ import { AdminApi, can, errorMessage, iraqToday, Permissions, type Customer, typ
 import { t, type TextKey } from '../i18n.ts'
 import { useAction, useLoad } from '../components/useLoad.ts'
 import { WarehouseStock } from '../components/WarehouseStock.tsx'
+import { StockMovements } from '../components/StockMovements.tsx'
 import { StockShortages } from '../components/StockShortages.tsx'
 import { FinalizeOrder } from '../components/FinalizeOrder.tsx'
 import { unitLabel } from './productView.ts'
@@ -111,6 +112,7 @@ export function WarehousesPage({ admin, me }: { admin: AdminApi; me: Me }) {
       {can(me, ...Permissions.manageWarehouses) && <Warehouses admin={admin} />}
       {can(me, ...Permissions.manageWarehouses) && <StockShortages admin={admin} />}
       {can(me, ...Permissions.manageWarehouses, ...Permissions.reports) && <WarehouseStock admin={admin} canEdit={can(me, ...Permissions.manageWarehouses)} />}
+      {can(me, ...Permissions.manageWarehouses, ...Permissions.reports) && <StockMovements admin={admin} />}
     </section>
   )
 }

@@ -304,3 +304,4 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 - 2026-12-27 5.133 panel: statement table on the customer file (under payments), texts in i18n/strings.json (web.statement.*); panel 331 tests, lint, typecheck, build pass. CSV still open.
 - 2026-12-27 5.133 CSV: statement download from the customer file (statementCsv.ts; ISO time, plain amounts). Panel tests, lint, typecheck, build pass.
 - 2026-12-27 5.134: warehouse movement report `GET /warehouses/movements?from&to` (opening, in, out, closing per warehouse and product; same permission as the stock list). Open: panel and CSV.
+- 2026-12-27 5.134 panel: movement table under the warehouse stock on the orders page, with from/to days. Panel 334 tests, lint, typecheck, build pass. CSV open.

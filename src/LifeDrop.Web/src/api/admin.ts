@@ -732,6 +732,20 @@ export interface CustomerStatement {
   customerId: string
   lines: StatementLine[]
 }
+// One row of the warehouse movement report (step 5.134): balance before the period, in, out (negative) and the balance after it.
+export interface StockMovementRow {
+  warehouseId: string
+  warehouseCode: string
+  warehouseName: string
+  productId: string
+  productCode: string
+  productName: string
+  unit: string
+  opening: number
+  in: number
+  out: number
+  closing: number
+}
 export interface VisitDetails {
   visitId: string
   visitType: string
@@ -1743,6 +1757,11 @@ export class AdminApi {
   correctPayment = (id: string, fix: { orderId: string | null; method: string; currency: string; amount: number; reference: string | null; note: string | null; reason: string }) =>
     this.post(`/payments/${id}/correct`, fix)
   customerBalance = (customerId: string) => this.get<CustomerBalance>(`/customers/${customerId}/balance`)
+  // from and to are Iraq days (yyyy-mm-dd); without them the report has no opening.
+  warehouseMovements = (from: string, to: string) => {
+    const query = new URLSearchParams(Object.entries({ from, to }).filter(([, value]) => value !== ''))
+    return this.get<StockMovementRow[]>(`/warehouses/movements${query.size > 0 ? `?${query}` : ''}`)
+  }
   customerStatement = (customerId: string) => this.get<CustomerStatement>(`/customers/${customerId}/statement`)
   // The specialised visit form of a visit (step 2.7); 404 when the rep has not filled one.
   visitDetails = (visitId: string) => this.get<VisitDetails>(`/visits/${visitId}/report/details`)

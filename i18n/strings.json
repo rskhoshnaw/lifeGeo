@@ -16491,5 +16491,15 @@
   "web.statement.kind.return_credit": {"en": "Return credit", "ckb": "گەڕاندنەوە", "ar": "رصيد مرتجع", "fa": "بستانکاری مرجوعی", "tr": "İade alacağı"},
   "web.statement.kind.refund": {"en": "Refund", "ckb": "گەڕاندنەوەی پارە", "ar": "استرداد", "fa": "بازپرداخت", "tr": "İade"},
   "web.statement.kind.adjustment": {"en": "Adjustment", "ckb": "ڕاستکردنەوە", "ar": "تسوية", "fa": "تعدیل", "tr": "Düzeltme"},
-  "web.statement.none": {"en": "No lines yet", "ckb": "هێشتا هیچ دێڕێک نییە", "ar": "لا توجد حركات بعد", "fa": "هنوز ردیفی نیست", "tr": "Henüz satır yok"}
+  "web.statement.none": {"en": "No lines yet", "ckb": "هێشتا هیچ دێڕێک نییە", "ar": "لا توجد حركات بعد", "fa": "هنوز ردیفی نیست", "tr": "Henüz satır yok"},
+  "web.movements.title": {"en": "Stock movements", "ckb": "جووڵەی کۆگا", "ar": "حركة المخزون", "fa": "گردش انبار", "tr": "Stok hareketleri"},
+  "web.movements.from": {"en": "From", "ckb": "لە", "ar": "من", "fa": "از", "tr": "Başlangıç"},
+  "web.movements.to": {"en": "To", "ckb": "بۆ", "ar": "إلى", "fa": "تا", "tr": "Bitiş"},
+  "web.movements.opening": {"en": "Opening", "ckb": "سەرەتا", "ar": "الرصيد الأول", "fa": "مانده‌ی اول", "tr": "Açılış"},
+  "web.movements.incoming": {"en": "In", "ckb": "هاتوو", "ar": "وارد", "fa": "ورودی", "tr": "Giriş"},
+  "web.movements.outgoing": {"en": "Out", "ckb": "دەرچوو", "ar": "صادر", "fa": "خروجی", "tr": "Çıkış"},
+  "web.movements.closing": {"en": "Closing", "ckb": "کۆتایی", "ar": "الرصيد الأخير", "fa": "مانده‌ی آخر", "tr": "Kapanış"},
+  "web.movements.warehouse": {"en": "Warehouse", "ckb": "کۆگا", "ar": "المستودع", "fa": "انبار", "tr": "Depo"},
+  "web.movements.product": {"en": "Product", "ckb": "کاڵا", "ar": "المنتج", "fa": "کالا", "tr": "Ürün"},
+  "web.movements.none": {"en": "No movement in this period", "ckb": "لەم ماوەیەدا هیچ جووڵەیەک نییە", "ar": "لا حركة في هذه الفترة", "fa": "در این بازه حرکتی نیست", "tr": "Bu dönemde hareket yok"}
 }
