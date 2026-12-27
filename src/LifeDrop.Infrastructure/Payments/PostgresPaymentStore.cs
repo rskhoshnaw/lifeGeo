@@ -329,29 +329,29 @@ public sealed class PostgresPaymentStore(NpgsqlDataSource dataSource) : IPayment
         return (PaymentResult.Success, created);
     }
 
+    // Plan step 5.142b: the balance is read from the customer's account (customer_ledger), the same table the statement reads.
+    // Delivered is the invoiced amount (the finalized totals; an order is finalized before it leaves the warehouse); Returned and Refunded are the
+    // ledger's return credits and refunds; Confirmed and Collected stay the payments by status, which the account does not split.
     public async Task<IReadOnlyList<BalanceItemDto>> BalanceAsync(TenantId tenantId, Guid customerId, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await BeginAsync(connection, tenantId, null, cancellationToken);
         await using var command = new NpgsqlCommand("""
-            WITH delivered AS (
-                SELECT o.currency, sum(i.delivered_quantity * i.unit_price) AS value
-                FROM orders o JOIN order_items i ON i.tenant_id = o.tenant_id AND i.order_id = o.id
-                WHERE o.tenant_id = @tenant AND o.customer_id = @customer AND o.status = 'delivered'
-                GROUP BY o.currency),
+            WITH account AS (
+                SELECT currency,
+                       sum(amount) AS balance,
+                       coalesce(sum(amount) FILTER (WHERE entry_kind = 'invoice' OR (entry_kind = 'adjustment' AND note IN ('delivery settled', 'delivery failed'))), 0) AS invoiced,
+                       coalesce(-sum(amount) FILTER (WHERE entry_kind = 'return_credit'), 0) AS returned,
+                       coalesce(sum(amount) FILTER (WHERE entry_kind = 'refund'), 0) AS refunded
+                FROM customer_ledger WHERE tenant_id = @tenant AND customer_id = @customer GROUP BY currency),
             paid AS (
                 SELECT currency,
                        sum(amount) FILTER (WHERE status = 'confirmed' AND direction = 'in') AS confirmed,
-                       sum(amount) FILTER (WHERE status = 'collected' AND direction = 'in') AS collected,
-                       sum(amount) FILTER (WHERE status = 'confirmed' AND direction = 'out') AS refunded
-                FROM payments WHERE tenant_id = @tenant AND customer_id = @customer GROUP BY currency),
-            returned AS (
-                SELECT currency, sum(total) AS value FROM returns WHERE tenant_id = @tenant AND customer_id = @customer AND status = 'approved' GROUP BY currency),
-            money AS (
-                SELECT coalesce(d.currency, p.currency) AS currency, coalesce(d.value, 0) AS delivered, coalesce(p.confirmed, 0) AS confirmed, coalesce(p.collected, 0) AS collected, coalesce(p.refunded, 0) AS refunded
-                FROM delivered d FULL OUTER JOIN paid p ON p.currency = d.currency)
-            SELECT coalesce(m.currency, r.currency), coalesce(m.delivered, 0), coalesce(m.confirmed, 0), coalesce(m.collected, 0), coalesce(r.value, 0), coalesce(m.refunded, 0)
-            FROM money m FULL OUTER JOIN returned r ON r.currency = m.currency
+                       sum(amount) FILTER (WHERE status = 'collected' AND direction = 'in') AS collected
+                FROM payments WHERE tenant_id = @tenant AND customer_id = @customer GROUP BY currency)
+            SELECT coalesce(a.currency, p.currency), coalesce(a.invoiced, 0), coalesce(p.confirmed, 0), coalesce(p.collected, 0),
+                   coalesce(a.balance, 0), coalesce(a.returned, 0), coalesce(a.refunded, 0)
+            FROM account a FULL OUTER JOIN paid p ON p.currency = a.currency
             ORDER BY 1
             """, connection, transaction);
         command.Parameters.AddWithValue("tenant", tenantId.Value);
@@ -359,13 +359,7 @@ public sealed class PostgresPaymentStore(NpgsqlDataSource dataSource) : IPayment
         var items = new List<BalanceItemDto>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
-        {
-            var delivered = reader.GetDecimal(1);
-            var confirmed = reader.GetDecimal(2);
-            var returned = reader.GetDecimal(4);
-            var refunded = reader.GetDecimal(5);
-            items.Add(new BalanceItemDto(reader.GetString(0), delivered, confirmed, reader.GetDecimal(3), delivered - returned - confirmed + refunded, returned, refunded));
-        }
+            items.Add(new BalanceItemDto(reader.GetString(0), reader.GetDecimal(1), reader.GetDecimal(2), reader.GetDecimal(3), reader.GetDecimal(4), reader.GetDecimal(5), reader.GetDecimal(6)));
         return items;
     }
 

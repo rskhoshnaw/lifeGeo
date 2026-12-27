@@ -712,6 +712,9 @@ TV role (step 5.11, migration 0064): the default role `TvDisplay` (whole company
 | `GET /products/expiry-flags` | `warehouses.manage` | Step 5.140c: list of products with `tracksExpiry` |
 | `PUT /products/{productId}/tracks-expiry` | `warehouses.manage` | Body `{tracksExpiry}`; changes only this flag |
 | `PUT /warehouses/{warehouseId}` (body `intakePolicy`) | `warehouses.manage` | Step 5.140c: `manager_approval` (default) or `require_batch`; omitted keeps the current value |
+| (rule) hand-over needs a finalized order (step 5.142b) | `POST /warehouse/orders/{orderId}/handover` | 409 `NOT_FINALIZED` when the order was not finalized; nothing is written |
+| (rule) delivery settles the account (step 5.142b) | `POST /deliveries/{orderId}/deliver`, `POST /deliveries/{orderId}/fail` | Adds an adjustment with note `delivery settled` or `delivery failed` when the delivered value differs from the invoice |
+| `GET /customers/{id}/balance` (step 5.142b) | `payments.read` family | Now read from the customer account (customer_ledger) |
 | (rule) return approve (step 5.142) | `POST /returns/{id}/approve` | An approved return also writes a `return_credit` ledger row (negative = credit to the customer) | — |
 | (rule) order cancel of a finalized order (step 5.142) | `POST /orders/{id}/cancel` | Writes an `adjustment` with note `order cancelled` that takes back the invoice entries of the order | — |
 | (rule) transfer receive into a `require_batch` warehouse (step 5.140d) | `POST /transfers/{transferId}/receive` | A tracked product arriving in a require_batch warehouse must have a batch for every unit; otherwise 400 INVALID_DATA and nothing is written | — |
@@ -745,7 +748,7 @@ Leaving a team (removed, or moved to another team) clears the leadership. Data s
 | `POST /orders` | A product counted in the order's warehouse: an order for more than free (stock − open orders there) is placed with `stockWarnings` (product codes); the old single figure is not touched. Other products: the old figure, 409 `OUT_OF_STOCK` when short. |
 | `POST /orders/{id}/cancel` | Gives the old figure back only for lines that took it. |
 | `POST /warehouse/orders/{id}/handover` | Takes the goods off the warehouse stock (and marks the order). |
-| `POST /deliveries/{id}/deliver`, `POST /deliveries/{id}/fail` | A failed delivery gives all of them back to the warehouse stock, a short delivery the difference; once; not for orders handed over before 5.42. |
+| `POST /deliveries/{orderId}/deliver`, `POST /deliveries/{orderId}/fail` | A failed delivery gives all of them back to the warehouse stock, a short delivery the difference; once; not for orders handed over before 5.42. |
 | `GET /warehouses/stock` | Rows also carry `reserved` and `photoKey` (step 5.51, null without a photo). |
 
 

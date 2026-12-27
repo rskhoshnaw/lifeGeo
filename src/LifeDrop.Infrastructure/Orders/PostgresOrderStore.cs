@@ -881,7 +881,7 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         await using (var reverse = new NpgsqlCommand("""
             INSERT INTO customer_ledger (tenant_id, customer_id, currency, entry_kind, amount, order_id, note, created_by)
             SELECT o.tenant_id, o.customer_id, o.currency, 'adjustment', -s.total, o.id, 'order cancelled', @actor
-            FROM orders o CROSS JOIN LATERAL (SELECT coalesce(sum(l.amount), 0) AS total FROM customer_ledger l WHERE l.tenant_id = o.tenant_id AND l.order_id = o.id AND l.entry_kind = 'invoice') s
+            FROM orders o CROSS JOIN LATERAL (SELECT coalesce(sum(l.amount), 0) AS total FROM customer_ledger l WHERE l.tenant_id = o.tenant_id AND l.order_id = o.id AND l.entry_kind IN ('invoice', 'adjustment')) s
             WHERE o.tenant_id = @tenant AND o.id = @id AND s.total <> 0
             """, connection, transaction))
         {
@@ -1279,6 +1279,13 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         var status = await LockForWarehouseAsync(connection, transaction, tenantId, actorId, orderId, cancellationToken);
         if (status is null) return OrderResult.NotFound;
         if (status != "ready") return OrderResult.Conflict;
+        // Plan step 5.142b: the order is finalized (its invoice is in the account) before it leaves the warehouse.
+        await using (var finalized = new NpgsqlCommand("SELECT finalized_at IS NOT NULL FROM orders WHERE tenant_id = @tenant AND id = @id", connection, transaction))
+        {
+            finalized.Parameters.AddWithValue("tenant", tenantId.Value);
+            finalized.Parameters.AddWithValue("id", orderId);
+            if (await finalized.ExecuteScalarAsync(cancellationToken) is not true) return OrderResult.NotFinalized;
+        }
         if (!await ExistsAsync(connection, transaction, """
             SELECT 1 FROM user_roles ur JOIN roles r ON r.tenant_id = ur.tenant_id AND r.id = ur.role_id
             WHERE ur.tenant_id = @tenant AND ur.user_id = @id AND r.name = 'Driver'
@@ -1474,11 +1481,36 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
             await order.ExecuteNonQueryAsync(cancellationToken);
         }
         if (shortage) await ReturnStockAsync(connection, transaction, tenantId, actorId, orderId, cancellationToken);
+        await SettleAccountAsync(connection, transaction, tenantId, actorId, orderId, delivered: true, cancellationToken);
         await AddHistoryAsync(connection, transaction, tenantId, orderId, "delivered", actorId, shortage ? "shortage" : null, cancellationToken, location);
         await AuditAsync(connection, transaction, tenantId, actorId, "order.delivered", orderId, cancellationToken);
         if (shortage) await AuditAsync(connection, transaction, tenantId, actorId, "order.delivery_shortage", orderId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return OrderResult.Success;
+    }
+
+    // Plan step 5.142b: the account follows the delivery. A delivered order is worth what was delivered (its finalized total, pro rata to the quantities
+    // delivered); a failed delivery is worth nothing. The difference goes into the account as an adjustment with a note saying why.
+    public const string DeliverySettledNote = "delivery settled";
+    public const string DeliveryFailedNote = "delivery failed";
+    private static async Task SettleAccountAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, TenantId tenantId, UserId actorId, Guid orderId, bool delivered, CancellationToken cancellationToken)
+    {
+        await using var settle = new NpgsqlCommand("""
+            INSERT INTO customer_ledger (tenant_id, customer_id, currency, entry_kind, amount, order_id, note, created_by)
+            SELECT o.tenant_id, o.customer_id, o.currency, 'adjustment', d.target - d.booked, o.id, @note, @actor
+            FROM orders o CROSS JOIN LATERAL (
+                SELECT CASE WHEN @delivered THEN (SELECT CASE WHEN sum(i.quantity * i.unit_price) > 0
+                        THEN round(o.total * coalesce(sum(i.delivered_quantity * i.unit_price), 0) / sum(i.quantity * i.unit_price), 3) ELSE o.total END
+                    FROM order_items i WHERE i.tenant_id = o.tenant_id AND i.order_id = o.id) ELSE 0 END AS target,
+                coalesce((SELECT sum(l.amount) FROM customer_ledger l WHERE l.tenant_id = o.tenant_id AND l.order_id = o.id AND l.entry_kind IN ('invoice', 'adjustment')), 0) AS booked) d
+            WHERE o.tenant_id = @tenant AND o.id = @id AND d.target - d.booked <> 0
+            """, connection, transaction);
+        settle.Parameters.AddWithValue("delivered", delivered);
+        settle.Parameters.AddWithValue("note", delivered ? DeliverySettledNote : DeliveryFailedNote);
+        settle.Parameters.AddWithValue("actor", actorId.Value);
+        settle.Parameters.AddWithValue("tenant", tenantId.Value);
+        settle.Parameters.AddWithValue("id", orderId);
+        await settle.ExecuteNonQueryAsync(cancellationToken);
     }
 
     public async Task<OrderResult> FailDeliveryAsync(TenantId tenantId, UserId actorId, Guid orderId, string reason, DeliveryLocation? location, CancellationToken cancellationToken)
@@ -1496,6 +1528,7 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
             await update.ExecuteNonQueryAsync(cancellationToken);
         }
         await ReturnStockAsync(connection, transaction, tenantId, actorId, orderId, cancellationToken, includeBonus: true);
+        await SettleAccountAsync(connection, transaction, tenantId, actorId, orderId, delivered: false, cancellationToken);
         await AddHistoryAsync(connection, transaction, tenantId, orderId, "delivery_failed", actorId, reason, cancellationToken, location);
         await AuditAsync(connection, transaction, tenantId, actorId, "order.delivery_failed", orderId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);

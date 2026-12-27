@@ -6074,6 +6074,7 @@ public class CustomerApiIntegrationTests
         }
 
         // 5 are needed: 3 with a date and 2 without one. Without the approval nothing leaves.
+        await MarkFinalizedAsync(schemaBlock.ConnectionString, t1, order);
         var refused = await service.HandOverAsync(t1, clerk, order, new LifeDrop.Application.Orders.HandOverRequest(driver), CancellationToken.None);
         Assert.Equal(LifeDrop.Application.Orders.OrderResult.UnbatchedApprovalRequired, refused);
         Assert.Equal(new[] { ("B1", 3m), ("NOBATCH", 10m) }, await BatchesAsync(schemaBlock.ConnectionString, t1, warehouse, product));
@@ -6110,6 +6111,7 @@ public class CustomerApiIntegrationTests
             cmd.Parameters.AddWithValue("po", plainOrder);
             await cmd.ExecuteNonQueryAsync();
         }
+        await MarkFinalizedAsync(schemaBlock.ConnectionString, t1, plainOrder);
         var plainHandover = await service.HandOverAsync(t1, clerk, plainOrder, new LifeDrop.Application.Orders.HandOverRequest(driver), CancellationToken.None);
         Assert.Equal(LifeDrop.Application.Orders.OrderResult.Success, plainHandover);
     }
@@ -6325,6 +6327,90 @@ public class CustomerApiIntegrationTests
         Assert.Equal(LifeDrop.Application.Transfers.TransferResult.Success,
             await transfers.ReceiveAsync(t1, manager, untracked.Created!.Id, null, new Dictionary<int, decimal>(), null, CancellationToken.None));
         Assert.Equal(new[] { "NOBATCH:2" }, await Batches(strict, plain));
+    }
+
+
+    // Plan step 5.142b: a hand-over needs a finalized order. Tests about stock or delivery mark the order finalized the way the finalize step does
+    // (its totals and its invoice in the account), without going through the finalize rules; the finalize rules have their own tests.
+    private static async Task MarkFinalizedAsync(string connectionString, Guid tenant, Guid order)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.OpenAsync();
+        await using (var tenantCmd = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t, false)", conn)) { tenantCmd.Parameters.AddWithValue("t", tenant.ToString()); await tenantCmd.ExecuteNonQueryAsync(); }
+        await using var cmd = new NpgsqlCommand(@"
+            UPDATE orders SET finalized_at = coalesce(finalized_at, now()), finalized_by = coalesce(finalized_by, (SELECT id FROM users WHERE tenant_id = @t ORDER BY id LIMIT 1)),
+                gross_total = coalesce(gross_total, total), discount_percent = coalesce(discount_percent, 0)
+            WHERE tenant_id = @t AND id = @id;
+            INSERT INTO customer_ledger (tenant_id, customer_id, currency, entry_kind, amount, order_id, note, created_by)
+            SELECT o.tenant_id, o.customer_id, o.currency, 'invoice', o.total, o.id, 'invoice', (SELECT id FROM users WHERE tenant_id = @t ORDER BY id LIMIT 1)
+            FROM orders o WHERE o.tenant_id = @t AND o.id = @id AND o.total <> 0 AND NOT EXISTS (SELECT 1 FROM customer_ledger l WHERE l.tenant_id = o.tenant_id AND l.order_id = o.id AND l.entry_kind = 'invoice')", conn);
+        cmd.Parameters.AddWithValue("t", tenant);
+        cmd.Parameters.AddWithValue("id", order);
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+    private static Task MarkFinalizedAsync(string connectionString, LifeDrop.Domain.Common.TenantId tenant, Guid order) => MarkFinalizedAsync(connectionString, tenant.Value, order);
+
+    [SkippableFact]
+    public async Task Handover_NeedsAFinalizedOrderAndTheInvoiceIsInTheAccountFirst()
+    {
+        // Plan step 5.142b: a ready order that was not finalized does not leave the warehouse (NOT_FINALIZED, nothing written); once finalized it does
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        using var scope = factory.Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Orders.OrderService>();
+
+        var t1 = new LifeDrop.Domain.Common.TenantId(Guid.NewGuid());
+        var manager = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var driver = Guid.NewGuid();
+        var warehouse = Guid.NewGuid();
+        var customer = Guid.NewGuid();
+        var order = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO users (id, tenant_id, email) VALUES (@m, @t1, 'm@t1'), (@d, @t1, 'd@t1');
+                INSERT INTO user_roles (tenant_id, user_id, role_id) SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'WarehouseManager';
+                INSERT INTO user_roles (tenant_id, user_id, role_id) SELECT @t1, @d, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver';
+                INSERT INTO warehouses (id, tenant_id, code, name, kind) VALUES (@w, @t1, 'W', 'Main', 'company');
+                INSERT INTO customers (id, tenant_id, type, code, name) VALUES (@c, @t1, 'Pharmacy', 'C-1', 'Shifa');
+                INSERT INTO warehouse_staff (tenant_id, warehouse_id, user_id) VALUES (@t1, @w, @m);
+                INSERT INTO orders (id, tenant_id, number, customer_id, warehouse_id, created_by, status, currency, total, client_ref) VALUES (@o, @t1, 1, @c, @w, @m, 'ready', 'IQD', 1000, gen_random_uuid());", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("m", manager.Value);
+            cmd.Parameters.AddWithValue("d", driver);
+            cmd.Parameters.AddWithValue("w", warehouse);
+            cmd.Parameters.AddWithValue("c", customer);
+            cmd.Parameters.AddWithValue("o", order);
+            cmd.Parameters.AddWithValue("r", Guid.NewGuid());
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        var early = await service.HandOverAsync(t1, manager, order, new LifeDrop.Application.Orders.HandOverRequest(driver), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.NotFinalized, early);
+        Assert.Equal(0L, Convert.ToInt64(await ScalarOnlyAsync(schemaBlock.ConnectionString, t1, $"SELECT count(*) FROM customer_ledger WHERE order_id = '{order}'")));
+        Assert.Equal("ready", await ScalarOnlyAsync(schemaBlock.ConnectionString, t1, $"SELECT status FROM orders WHERE id = '{order}'"));
+
+        await MarkFinalizedAsync(schemaBlock.ConnectionString, t1, order);
+        var late = await service.HandOverAsync(t1, manager, order, new LifeDrop.Application.Orders.HandOverRequest(driver), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.Success, late);
+        Assert.Equal(1000m, Convert.ToDecimal(await ScalarOnlyAsync(schemaBlock.ConnectionString, t1, $"SELECT coalesce(sum(amount), 0) FROM customer_ledger WHERE order_id = '{order}' AND entry_kind = 'invoice'")));
+    }
+
+    private static async Task<object?> ScalarOnlyAsync(string connectionString, LifeDrop.Domain.Common.TenantId tenant, string sql)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.OpenAsync();
+        await using (var set = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t, false)", conn)) { set.Parameters.AddWithValue("t", tenant.Value.ToString()); await set.ExecuteNonQueryAsync(); }
+        await using var cmd = new NpgsqlCommand(sql, conn);
+        return await cmd.ExecuteScalarAsync();
     }
 
 
@@ -6855,6 +6941,7 @@ public class CustomerApiIntegrationTests
         }
         async Task<decimal> Balance() { As(manager); var b = (await client.GetFromJsonAsync<LifeDrop.Application.Payments.CustomerBalanceDto>($"/customers/{c1}/balance"))!; return b.Items.Single().Balance; }
 
+        await MarkFinalizedAsync(schemaBlock.ConnectionString, t1, order);   // the seeded delivered order was finalized (its invoice is in the account)
         // The rep asks for goods back against the delivered order: the damaged goods go "damaged" by default, the other reason goes back to the warehouse; prices are the order's
         As(rep);
         var first = Guid.NewGuid();
@@ -7378,6 +7465,7 @@ public class CustomerApiIntegrationTests
         Assert.Equal(new[] { "placed", "preparing", "ready" }, ready.History!.Select(h => h.Status).ToArray());
 
         // Hand over: only to a driver, only when ready
+        await MarkFinalizedAsync(schemaBlock.ConnectionString, t1, order1.Id);
         await AssertProblemAsync(await Post($"/warehouse/orders/{order1.Id}/handover", new { DriverId = rep }), HttpStatusCode.BadRequest, "INVALID_DATA");
         await AssertProblemAsync(await Post($"/warehouse/orders/{order1.Id}/handover", new { DriverId = Guid.NewGuid() }), HttpStatusCode.BadRequest, "INVALID_DATA");
         await AssertProblemAsync(await Post($"/warehouse/orders/{order1.Id}/handover", new { }), HttpStatusCode.BadRequest, "INVALID_DATA");
@@ -8408,6 +8496,7 @@ public class CustomerApiIntegrationTests
         // The drivers carry the warehouses they are staff of, so the list for an order can show the drivers of its city first
         var drivers = (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.DriverDto>>("/warehouse/drivers"))!.OrderBy(d => d.Email).ToList();
         Assert.Equal(new[] { "driverA@t1:1:True", "driverB@t1:1:False" }, drivers.Select(d => $"{d.Email}:{d.WarehouseIds!.Count}:{d.WarehouseIds.Contains(wa)}").ToArray());
+        await MarkFinalizedAsync(schemaBlock.ConnectionString, t1, o2);
         Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"/warehouse/orders/{o2}/handover", new { DriverId = driverB })).StatusCode);
         Assert.Equal("handed_over", (await client.GetFromJsonAsync<LifeDrop.Application.Orders.OrderDto>($"/warehouse/orders/{o2}"))!.Status);
         // Someone without either permission is refused
@@ -8544,6 +8633,7 @@ public class CustomerApiIntegrationTests
         Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"/warehouse/orders/{o1}/ready", new { Lines = new[] { new { LineNo = 1, Quantity = 10m }, new { LineNo = 2, Quantity = 5m } } })).StatusCode);
         await AssertProblemAsync(await Finalize(o1, 0m, (1, 0m), (2, 0m)), HttpStatusCode.Conflict, "CONFLICT");        // from "ready" on it is fixed
         Assert.Equal("100.000", await StockOfP1());                                                                      // nothing leaves before the hand-over
+        await MarkFinalizedAsync(schemaBlock.ConnectionString, t1, o1);
         Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"/warehouse/orders/{o1}/handover", new { DriverId = driver })).StatusCode);
         Assert.Equal("84.000", await StockOfP1());                                                                       // 100 - 10 ordered - 6 bonus
         Assert.Equal("0", await ScalarAsync($"SELECT count(*) FROM warehouse_stock WHERE product_id = '{p2}'"));         // P2 was never counted: still not (no error, no negative row)
@@ -10475,6 +10565,7 @@ public class CustomerApiIntegrationTests
         As(worker);
         Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{orderId}/start")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{orderId}/ready", new { Lines = new object[] { new { LineNo = 1, Quantity = 10m }, new { LineNo = 2, Quantity = 3m, Reason = "stock" } } })).StatusCode);
+        await MarkFinalizedAsync(schemaBlock.ConnectionString, t1, orderId);
         Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{orderId}/handover", new { DriverId = driver })).StatusCode);
         As(driver);
         Assert.Equal(HttpStatusCode.NoContent, (await Post($"/deliveries/{orderId}/pickup")).StatusCode);
@@ -10556,9 +10647,9 @@ public class CustomerApiIntegrationTests
         Assert.Equal(new[] { fib.Id }, (await client.GetFromJsonAsync<List<LifeDrop.Application.Payments.PaymentDto>>("/payments?status=confirmed"))!.Select(p => p.Id).ToArray());
         await AssertProblemAsync(await client.GetAsync("/payments?status=weird"), HttpStatusCode.BadRequest, "INVALID_DATA");
 
-        // Balance: delivered 14000; the cash is only collected, so 4000 is confirmed
+        // Balance: delivered 14000; 4000 is confirmed and 5000 only collected. The account counts the collected cash too (step 5.130), so the balance is 14000 - 4000 - 5000
         var balance = (await client.GetFromJsonAsync<LifeDrop.Application.Payments.CustomerBalanceDto>($"/customers/{c1}/balance"))!;
-        Assert.Equal(new[] { ("IQD", 14000m, 4000m, 5000m, 10000m) }, balance.Items.Select(i => (i.Currency, i.Delivered, i.Confirmed, i.Collected, i.Balance)).ToArray());
+        Assert.Equal(new[] { ("IQD", 14000m, 4000m, 5000m, 5000m) }, balance.Items.Select(i => (i.Currency, i.Delivered, i.Confirmed, i.Collected, i.Balance)).ToArray());
 
         // Confirming: only the finance manager, only a collected payment
         As(rep);
@@ -10689,6 +10780,7 @@ public class CustomerApiIntegrationTests
             As(worker);
             Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{id}/start")).StatusCode);
             Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{id}/ready", new { Lines = new object[] { new { LineNo = 1, Quantity = 10m }, new { LineNo = 2, Quantity = 3m, Reason = "stock" } } })).StatusCode);
+            await MarkFinalizedAsync(schemaBlock.ConnectionString, t1, id);
             Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{id}/handover", new { DriverId = driver })).StatusCode);
             return id;
         }
@@ -10850,6 +10942,7 @@ public class CustomerApiIntegrationTests
             As(worker);
             Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{id}/start")).StatusCode);
             Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{id}/ready", new { Lines = prepared })).StatusCode);
+            await MarkFinalizedAsync(schemaBlock.ConnectionString, t1, id);
             Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{id}/handover", new { DriverId = driver })).StatusCode);
             return id;
         }
@@ -11099,6 +11192,7 @@ public class CustomerApiIntegrationTests
         As(t1, worker);
         Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{orderId}/start")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{orderId}/ready", new { Lines = new object[] { new { LineNo = 1, Quantity = 10m }, new { LineNo = 2, Quantity = 3m, Reason = "stock" } } })).StatusCode);
+        await MarkFinalizedAsync(schemaBlock.ConnectionString, t1, orderId);
         Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{orderId}/handover", new { DriverId = driver })).StatusCode);
 
         // 3. Delivery: only the assigned driver

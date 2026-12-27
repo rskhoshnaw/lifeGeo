@@ -107,7 +107,7 @@ public class StockFollowsWarehousesStoreTests
 
             // Hand over the 4 of the first order: they leave W1 (10 -> 6); the delivery fails: they come back (6 -> 10), once.
             var staff = new UserId(officer);
-            await InTenant(connection, tenant, $"UPDATE orders SET status = 'ready' WHERE id = '{first.Id}'");
+            await InTenant(connection, tenant, $"UPDATE orders SET status = 'ready', finalized_at = now(), finalized_by = '{manager}', gross_total = total WHERE id = '{first.Id}'");
             Assert.Equal(OrderResult.Success, await orders.HandOverAsync(t, staff, first.Id, driver, CancellationToken.None));
             async Task<decimal> W1Stock() => (await orders.ListStockAsync(t, null, CancellationToken.None)).Single(r => r.WarehouseCode == "W1" && r.ProductCode == "A").Quantity;
             Assert.Equal(6m, await W1Stock());
@@ -118,7 +118,7 @@ public class StockFollowsWarehousesStoreTests
             // A short delivery gives back only the difference: 5 handed over, 3 delivered, 2 come back.
             var (r3, third) = await orders.CreateAsync(t, repId, Order(w1, (a, "A", 5m)), CancellationToken.None);
             Assert.Equal(OrderResult.Success, r3);
-            await InTenant(connection, tenant, $"UPDATE orders SET status = 'ready' WHERE id = '{third!.Id}'");
+            await InTenant(connection, tenant, $"UPDATE orders SET status = 'ready', finalized_at = now(), finalized_by = '{manager}', gross_total = total WHERE id = '{third!.Id}'");
             Assert.Equal(OrderResult.Success, await orders.HandOverAsync(t, staff, third.Id, driver, CancellationToken.None));
             Assert.Equal(5m, await W1Stock());
             await InTenant(connection, tenant, $"UPDATE orders SET status = 'on_the_way' WHERE id = '{third.Id}'");
