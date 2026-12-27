@@ -46,7 +46,7 @@ public sealed class PostgresSessionStore(NpgsqlDataSource dataSource, TimeSpan? 
         Guid tokenId, familyId, tenantId, userId;
         Guid? deviceId;
         DateTime expires;
-        DateTime? revoked;
+        DateTimeOffset? revoked;
         Guid? replacedBy;
         await using (var lookup = new NpgsqlCommand("""
             SELECT id,family_id,tenant_id,user_id,device_id,expires_at,revoked_at,replaced_by_id
@@ -62,10 +62,11 @@ public sealed class PostgresSessionStore(NpgsqlDataSource dataSource, TimeSpan? 
             userId = reader.GetGuid(3);
             deviceId = reader.IsDBNull(4) ? null : reader.GetGuid(4);
             expires = reader.GetDateTime(5);
-            revoked = reader.IsDBNull(6) ? null : reader.GetDateTime(6);
+            revoked = reader.IsDBNull(6) ? null : reader.GetFieldValue<DateTimeOffset>(6);
             replacedBy = reader.IsDBNull(7) ? null : reader.GetGuid(7);
         }
-        var graceReplay = revoked.HasValue && replacedBy.HasValue && DateTime.UtcNow - revoked.Value.ToUniversalTime() <= ReplayGrace;
+        // Both sides are absolute instants (DateTimeOffset), so the local time zone of the machine cannot change the grace window.
+        var graceReplay = revoked.HasValue && replacedBy.HasValue && DateTimeOffset.UtcNow - revoked.Value <= ReplayGrace;
         if (revoked.HasValue && !graceReplay)
         {
             if (replacedBy.HasValue)
