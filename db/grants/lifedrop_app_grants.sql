@@ -82,3 +82,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON city_targets TO lifedrop_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON provinces TO lifedrop_app;
 -- Step 5.94: stock shortages reported in the field (reported, marked as solved).
 GRANT SELECT, INSERT, UPDATE ON stock_shortages TO lifedrop_app;
+-- Step 5.128: the stock history and the customer account. Both are append-only (rows are added, never changed or removed);
+-- stock_batches is the current quantity per batch and expiry, so it is updated.
+GRANT SELECT, INSERT ON stock_movements, customer_ledger TO lifedrop_app;
+GRANT SELECT, INSERT, UPDATE ON stock_batches TO lifedrop_app;
