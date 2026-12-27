@@ -307,3 +307,4 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 - 2026-12-27 5.134 panel: movement table under the warehouse stock on the orders page, with from/to days. Panel 334 tests, lint, typecheck, build pass. CSV open.
 - 2026-12-27 5.134 CSV: movement report download (movementsCsv.ts). Panel checks pass. Step 5.134 complete except the owner's Windows run.
 - 2026-12-27 5.135: expiring-stock report `GET /warehouses/expiring?days` (batches with stock within N days, expired included; no-expiry stock excluded), panel table on the orders page. DB test + mutation (day limit removed → fails) pass. CSV open.
+- 2026-12-27 5.135 CSV: expiring-stock download (expiringCsv.ts). Panel checks pass. Step 5.135 complete except the owner's Windows run.

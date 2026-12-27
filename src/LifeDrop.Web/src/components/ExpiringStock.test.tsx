@@ -21,6 +21,16 @@ describe('expiring stock (step 5.135)', () => {
     await waitFor(() => expect(expiringBatches).toHaveBeenLastCalledWith(365))
   })
 
+  it('the CSV button saves the batches of the report', async () => {
+    const row: ExpiringBatchRow = { warehouseId: 'w1', warehouseCode: 'W1', warehouseName: 'Main', productId: 'p1', productCode: 'P', productName: 'Product', unit: 'box', batchNumber: 'A', expiryDate: '2027-01-26', quantity: 5, daysLeft: 30 }
+    const admin = { expiringBatches: vi.fn().mockResolvedValue([row]) } as unknown as AdminApi
+    const download = vi.spyOn(await import('./download.ts'), 'downloadText').mockImplementation(() => {})
+    render(<ExpiringStock admin={admin} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'CSV' }))
+    expect(download).toHaveBeenCalledWith('expiring-stock-90-days.csv', expect.stringContaining('W1,Main,P,Product,box,A,2027-01-26,30,5'), 'text/csv;charset=utf-8')
+    download.mockRestore()
+  })
+
   it('says so when nothing expires in the period', async () => {
     const admin = { expiringBatches: vi.fn().mockResolvedValue([]) } as unknown as AdminApi
     render(<ExpiringStock admin={admin} />)

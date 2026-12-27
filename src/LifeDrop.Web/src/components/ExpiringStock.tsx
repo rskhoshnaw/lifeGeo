@@ -1,6 +1,8 @@
 import { useCallback, useState } from 'react'
 import type { AdminApi } from '../api/admin.ts'
 import { t } from '../i18n.ts'
+import { downloadText } from './download.ts'
+import { expiringCsv } from './expiringCsv.ts'
 import { useLoad } from './useLoad.ts'
 
 // Batches that expire within the chosen days (step 5.135), soonest first; the expired ones are shown with a negative number of days left.
@@ -11,7 +13,12 @@ export function ExpiringStock({ admin }: { admin: AdminApi }) {
   const rows = useLoad(useCallback(() => admin.expiringBatches(days), [admin, days]))
   return (
     <section className="mt-6">
-      <h3 className="font-semibold">{t('web.expiring.title')}</h3>
+      <div className="flex items-center gap-3">
+        <h3 className="font-semibold">{t('web.expiring.title')}</h3>
+        {rows.data && rows.data.length > 0 && (
+          <button type="button" className="text-sm underline" onClick={() => downloadText(`expiring-stock-${days}-days.csv`, expiringCsv(rows.data ?? []), 'text/csv;charset=utf-8')}>CSV</button>
+        )}
+      </div>
       <label className="mt-2 grid w-fit gap-1 text-sm">{t('web.expiring.days')}
         <input type="number" min={0} max={3650} className="w-28 rounded border px-2 py-1" value={days} onChange={(e) => setDays(Math.max(0, Math.min(3650, Number(e.target.value) || 0)))} />
       </label>
