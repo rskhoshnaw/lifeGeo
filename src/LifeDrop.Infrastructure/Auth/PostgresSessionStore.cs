@@ -48,12 +48,17 @@ public sealed class PostgresSessionStore(NpgsqlDataSource dataSource, TimeSpan? 
         DateTime expires;
         DateTimeOffset? revoked;
         Guid? replacedBy;
+        bool graceReplay;
         await using (var lookup = new NpgsqlCommand("""
-            SELECT id,family_id,tenant_id,user_id,device_id,expires_at,revoked_at,replaced_by_id
+            SELECT id,family_id,tenant_id,user_id,device_id,expires_at,revoked_at,replaced_by_id,
+                coalesce(revoked_at IS NOT NULL AND replaced_by_id IS NOT NULL AND now() - revoked_at <= @grace, false)
             FROM refresh_tokens WHERE token_hash=@hash FOR UPDATE
             """, connection, transaction))
         {
             lookup.Parameters.AddWithValue("hash", TokenHash(request.RefreshToken));
+            // The grace window is judged by the database clock (now()) against revoked_at, which the database also wrote: one clock, so the
+            // clock of the application server or of a Docker VM cannot change the answer.
+            lookup.Parameters.AddWithValue("grace", ReplayGrace);
             await using var reader = await lookup.ExecuteReaderAsync(cancellationToken);
             if (!await reader.ReadAsync(cancellationToken)) return null;
             tokenId = reader.GetGuid(0);
@@ -64,9 +69,8 @@ public sealed class PostgresSessionStore(NpgsqlDataSource dataSource, TimeSpan? 
             expires = reader.GetDateTime(5);
             revoked = reader.IsDBNull(6) ? null : reader.GetFieldValue<DateTimeOffset>(6);
             replacedBy = reader.IsDBNull(7) ? null : reader.GetGuid(7);
+            graceReplay = reader.GetBoolean(8);
         }
-        // Both sides are absolute instants (DateTimeOffset), so the local time zone of the machine cannot change the grace window.
-        var graceReplay = revoked.HasValue && replacedBy.HasValue && DateTimeOffset.UtcNow - revoked.Value <= ReplayGrace;
         if (revoked.HasValue && !graceReplay)
         {
             if (replacedBy.HasValue)

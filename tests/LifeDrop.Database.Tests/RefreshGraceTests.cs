@@ -75,16 +75,7 @@ public class RefreshGraceTests
             var strict = new PostgresSessionStore(dataSource, TimeSpan.Zero);
             var s1 = await strict.IssueAsync(identity, null, CancellationToken.None);
             Assert.NotNull(await strict.RotateAsync(new RefreshRequest(s1.RefreshToken), CancellationToken.None));
-            // Diagnostic (temporary): the times that decide the grace window, shown when the replay is not refused.
-            await using (var rows = new NpgsqlCommand("SELECT revoked_at, now(), replaced_by_id IS NOT NULL, created_at, expires_at FROM refresh_tokens WHERE family_id = @f ORDER BY created_at", connection))
-            {
-                rows.Parameters.AddWithValue("f", s1.Identity.FamilyId);
-                await using var rd = await rows.ExecuteReaderAsync();
-                var info = new List<string>();
-                while (await rd.ReadAsync()) info.Add($"revoked={rd.GetValue(0)} dbNow={rd.GetValue(1)} replaced={rd.GetValue(2)} created={rd.GetValue(3)} utcNow={DateTime.UtcNow:O}");
-                var replay = await strict.RotateAsync(new RefreshRequest(s1.RefreshToken), CancellationToken.None);
-                Assert.True(replay is null, string.Join(" | ", info));
-            }
+            Assert.Null(await strict.RotateAsync(new RefreshRequest(s1.RefreshToken), CancellationToken.None));
         }
         finally
         {
