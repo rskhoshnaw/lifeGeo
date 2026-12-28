@@ -261,11 +261,11 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       {me && !fileOf && tab === 'visits' && <VisitsPage key={run} admin={admin} me={me} startNew={isNew('visits')} />}
       {me && !fileOf && tab === 'places' && <PlacesPage admin={admin} />}
       {me && !fileOf && tab === 'catalog' && <CatalogPage key={run} admin={admin} me={me} startNew={isNew('catalog')} openId={opened('catalog')} />}
-      {me && !fileOf && tab === 'orders' && <OrdersPage key={run} admin={admin} me={me} startNew={isNew('orders')} openId={opened('orders')} />}
+      {me && !fileOf && tab === 'orders' && <OrdersPage key={run} admin={admin} me={me} company={account.tenantCode} startNew={isNew('orders')} openId={opened('orders')} />}
       {me && !fileOf && tab === 'warehouses' && <WarehousesPage admin={admin} me={me} />}
       {me && !fileOf && tab === 'payments' && <PaymentsPage key={run} admin={admin} me={me} startNew={isNew('payments')} />}
       {me && !fileOf && tab === 'cash' && <section className="p-6"><DailyCash admin={admin} /></section>}
-      {me && !fileOf && tab === 'returns' && <ReturnsPage key={run} admin={admin} me={me} startNew={isNew('returns')} />}
+      {me && !fileOf && tab === 'returns' && <ReturnsPage key={run} admin={admin} me={me} company={account.tenantCode} startNew={isNew('returns')} />}
       {me && !fileOf && tab === 'transfers' && <TransfersPage key={run} admin={admin} startNew={isNew('transfers')} />}
       {me && !fileOf && tab === 'samples' && <SamplesPage key={run} admin={admin} me={me} startNew={isNew('samples')} />}
       {me && !fileOf && tab === 'followups' && <FollowUpsPage key={run} admin={admin} me={me} startNew={isNew('followups')} />}

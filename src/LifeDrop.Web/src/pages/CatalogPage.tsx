@@ -1,17 +1,23 @@
 import { AddButton, PageHead, Status } from '../components/PageHead.tsx'
-import { FormModal } from '../components/Modal.tsx'
+import { FormModal, Modal } from '../components/Modal.tsx'
 import { Field } from '../components/Field.tsx'
 import { ask } from '../components/ask.tsx'
-import { LoadState } from '../components/states.tsx'
+import { Download, LayoutGrid, Pill, Rows3 } from 'lucide-react'
+import { Badge } from '../components/Badge.tsx'
+import { EmptyState, LoadState } from '../components/states.tsx'
+import { BulkBar, SelectAll, useSelection } from '../components/selection.tsx'
+import { downloadCsv } from '../lib/downloadCsv.ts'
 import { compressImage } from '../lib/compressImage.ts'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { moneyProblemKey, parseMoney } from './moneyInput.ts'
 import { AdminApi, can, doctorSpecialties, Permissions, type CityPrice, type CustomerDiscount, type Me, type Place, type Product, type ProductInput } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
-import { expiryStatus, filterProducts, productUnits, unitLabel, type ProductFilters, type ProductUnit } from './productView.ts'
+import { expiryStatus, filterProducts, isLow, productUnits, unitLabel, type ProductFilters, type ProductUnit } from './productView.ts'
 import { useAction, useLoad } from '../components/useLoad.ts'
 
 const money = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 3 })
+
+const noFilters: ProductFilters = { text: '', specialty: '', manufacturer: '', stock: '', expiry: '' }
 
 const askLastDay = async (title: string, target: string) => (await ask({ title, confirm: t('web.catalog.endRule'), fields: [{ label: t('web.ask.lastDay', { target }), type: 'date', required: true }] }))?.[0]
 
@@ -24,7 +30,7 @@ export function CatalogPage({ admin, me, startNew = false, openId = null }: { ad
   const [editing, setEditing] = useState<Product | 'new' | null>(startNew ? 'new' : null)
   const [newCount, setNewCount] = useState(0)   // a new key empties the form after "Save and new product"
   const [view, setView] = useState<'gallery' | 'table'>('gallery')
-  const [filters, setFilters] = useState<ProductFilters>({ text: '', specialty: '', manufacturer: '', stock: '' })
+  const [filters, setFilters] = useState<ProductFilters>(noFilters)
   // The product whose details are open, as an id: the details have Previous / Next over the products on screen (owner request 2026-11-27)
   const [detailsId, setDetailsId] = useState<string | null>(openId)
   const [rulesFor, setRulesFor] = useState<Product | null>(null)
@@ -49,36 +55,47 @@ export function CatalogPage({ admin, me, startNew = false, openId = null }: { ad
 
   const makers = [...new Set((products.data ?? []).map((p) => p.manufacturer?.trim()).filter((m): m is string => !!m))].sort((a, b) => a.localeCompare(b))
   const shown = filterProducts(products.data ?? [], filters)
+  const filtered = shown.length < (products.data?.length ?? 0)
+  const clearFilters = () => { setFilters(noFilters); setSearch('') }
+  const selection = useSelection(shown.map((p) => p.id))
+  const chosen = shown.filter((p) => selection.has(p.id))
   const detailsIndex = detailsId ? shown.findIndex((p) => p.id === detailsId) : -1
 
   return (
     <section className="space-y-6 p-6">
-      <PageHead title={t('web.catalog.title')}>
+      <PageHead title={t('web.catalog.title')} badge={products.data && <Badge>{filtered ? t('web.catalog.countOf', { count: shown.length, total: products.data.length }) : t('web.catalog.count', { count: shown.length })}</Badge>}>
+        {shown.length > 0 && <button type="button" className="tool-button" onClick={() => exportProducts(shown)}><Download className="size-4" aria-hidden="true" />CSV</button>}
         {canManage && <AddButton label={t('web.catalog.newProduct')} onClick={() => setEditing('new')} />}
       </PageHead>
       <div className="toolbar">
-        <Field><input aria-label={t('web.catalog.search')} className="rounded border px-2 py-1 text-sm" value={search} onChange={(e) => setSearch(e.target.value)} /></Field>
-        <Field><select aria-label={t('web.catalog.specialty')} className="rounded border px-2 py-1 text-sm" value={filters.specialty} onChange={(e) => setFilters({ ...filters, specialty: e.target.value })}>
+        <Field wide><input type="search" aria-label={t('web.catalog.search')} value={search} onChange={(e) => setSearch(e.target.value)} /></Field>
+        <Field><select aria-label={t('web.catalog.specialty')} value={filters.specialty} onChange={(e) => setFilters({ ...filters, specialty: e.target.value })}>
           <option value="">{t('web.catalog.allSpecialties')}</option>
           {doctorSpecialties.map((x) => (
             <option key={x} value={x}>{t(`specialty.${x}` as TextKey)}</option>
           ))}
         </select></Field>
-        <Field><select aria-label={t('web.catalog.manufacturer')} className="rounded border px-2 py-1 text-sm" value={filters.manufacturer} onChange={(e) => setFilters({ ...filters, manufacturer: e.target.value })}>
+        <Field><select aria-label={t('web.catalog.manufacturer')} value={filters.manufacturer} onChange={(e) => setFilters({ ...filters, manufacturer: e.target.value })}>
           <option value="">{t('web.catalog.allManufacturers')}</option>
           {makers.map((m) => (
             <option key={m} value={m}>{m}</option>
           ))}
         </select></Field>
-        <Field><select aria-label={t('web.catalog.stock')} className="rounded border px-2 py-1 text-sm" value={filters.stock} onChange={(e) => setFilters({ ...filters, stock: e.target.value as ProductFilters['stock'] })}>
+        <Field><select aria-label={t('web.catalog.stock')} value={filters.stock} onChange={(e) => setFilters({ ...filters, stock: e.target.value as ProductFilters['stock'] })}>
           <option value="">{t('web.catalog.allStock')}</option>
           <option value="in">{t('web.catalog.inStock')}</option>
+          <option value="low">{t('web.stock.low')}</option>
           <option value="out">{t('web.catalog.outOfStock')}</option>
         </select></Field>
-        <div className="inline-flex overflow-hidden rounded border text-sm" role="group">
+        <Field><select aria-label={t('web.catalog.expiry')} value={filters.expiry} onChange={(e) => setFilters({ ...filters, expiry: e.target.value as ProductFilters['expiry'] })}>
+          <option value="">{t('web.export.any')}</option>
+          <option value="soon">{t('web.stock.expiring')}</option>
+          <option value="expired">{t('web.catalog.expired')}</option>
+        </select></Field>
+        <div className="segments" role="group">
           {(['gallery', 'table'] as const).map((v) => (
-            <button key={v} type="button" aria-pressed={view === v} className={`px-3 py-1 ${view === v ? 'bg-slate-800 text-white' : ''}`} onClick={() => setView(v)}>
-              {t(`web.catalog.${v}`)}
+            <button key={v} type="button" aria-pressed={view === v} className="flex items-center gap-1.5" onClick={() => setView(v)}>
+              {v === 'gallery' ? <LayoutGrid className="size-4" aria-hidden="true" /> : <Rows3 className="size-4" aria-hidden="true" />}{t(`web.catalog.${v}`)}
             </button>
           ))}
         </div>
@@ -108,47 +125,35 @@ export function CatalogPage({ admin, me, startNew = false, openId = null }: { ad
       )}
       {quick.error && <p role="alert" className="text-sm text-red-700">{quick.error}</p>}
       <LoadState load={products} />
-      {products.data && view === 'gallery' && (
-        <>
-          {shown.length === 0 && <p className="text-sm text-slate-500">{t('web.catalog.noResults')}</p>}
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {shown.map((p) => {
-              const status = expiryStatus(p.expiryDate)
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  aria-label={p.name}
-                  onClick={() => setDetailsId(p.id)}
-                  className={`group overflow-hidden rounded-xl border bg-white text-center shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${p.status === 'inactive' || p.available === false ? 'opacity-60' : ''}`}
-                >
-                  <ProductPhoto admin={admin} product={p} className="h-40 w-full" />
-                  <div className="space-y-0.5 p-3">
-                    <div className="line-clamp-2 min-h-10 text-sm font-semibold">{p.name}</div>
-                    <div className="min-h-4 truncate text-xs italic text-slate-500">{p.scientificName ?? ''}</div>
-                    <div className={`min-h-4 text-xs ${status === 'expired' ? 'font-semibold text-red-600' : status === 'soon' ? 'text-orange-600' : 'text-slate-500'}`}>
-                      {p.expiryDate ? `${status === 'expired' ? `${t('web.catalog.expired')} · ` : `${t('web.catalog.expiry')}: `}${p.expiryDate.slice(0, 10)}` : ''}
-                    </div>
-                    <div className="pt-1 text-base font-bold text-rose-600">
-                      {money(p.basePrice)} {p.currency}
-                    </div>
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-        </>
+      {products.data && shown.length === 0 && <EmptyState text={t('web.catalog.noResults')} action={filtered || search ? { label: t('web.state.clearFilters'), onClick: clearFilters } : undefined} />}
+      {shown.length > 0 && view === 'gallery' && (
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          {shown.map((p) => (
+            <button key={p.id} type="button" aria-label={p.name} onClick={() => setDetailsId(p.id)} className={`panel flex flex-col overflow-hidden text-start transition hover:-translate-y-0.5 hover:shadow-md ${p.status === 'inactive' || p.available === false ? 'opacity-60' : ''}`}>
+              <ProductPhoto admin={admin} product={p} className="h-36 w-full" />
+              <div className="flex w-full flex-1 flex-col gap-1.5 p-3">
+                <span className="text-xs text-slate-600"><bdi>{p.code}</bdi></span>
+                <span className="line-clamp-2 text-sm font-semibold">{p.name}</span>
+                {p.scientificName && <span className="truncate text-xs text-slate-600"><bdi>{p.scientificName}</bdi></span>}
+                <span className="flex flex-wrap gap-1"><StockBadge product={p} /><ExpiryBadge product={p} /></span>
+                <span className="mt-auto pt-1 text-base font-bold text-brand-700">{money(p.basePrice)} {p.currency}</span>
+              </div>
+            </button>
+          ))}
+        </div>
       )}
-      {products.data && view === 'table' && (
+      {shown.length > 0 && view === 'table' && (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
+              <th className="tick-cell"><SelectAll ids={shown.map((p) => p.id)} ticked={selection.ticked} onChange={selection.set} /></th>
               <th className="py-2">{t('web.catalog.code')}</th>
               <th>{t('web.catalog.name')}</th>
               <th>{t('web.catalog.unit')}</th>
               <th>{t('web.catalog.basePrice')}</th>
               <th>{t('web.catalog.specialty')}</th>
               <th>{t('web.catalog.stock')}</th>
+              <th>{t('web.catalog.expiry')}</th>
               <th>{t('web.catalog.status')}</th>
               <th />
             </tr>
@@ -156,29 +161,31 @@ export function CatalogPage({ admin, me, startNew = false, openId = null }: { ad
           <tbody>
             {shown.map((p) => (
               <tr key={p.id} className="border-b">
-                <td className="py-2">
-                  {p.photoKey && <img src={admin.productPhotoUrl(p.photoKey)} alt="" className="me-2 inline h-8 w-8 rounded border bg-slate-100 object-contain" />}
+                <td className="tick-cell"><input type="checkbox" aria-label={t('web.bulk.tick', { name: p.code })} checked={selection.has(p.id)} onChange={() => selection.toggle(p.id)} /></td>
+                <td className="py-2 whitespace-nowrap">
+                  {p.photoKey && <img src={admin.productPhotoUrl(p.photoKey)} alt="" className="me-2 inline h-9 w-9 rounded border bg-slate-100 object-contain" />}
                   {p.code}
                 </td>
-                <td>{p.name}</td>
+                <td className="min-w-44"><button type="button" className="text-start font-medium hover:text-brand-700" onClick={() => setDetailsId(p.id)}>{p.name}</button>{p.manufacturer && <div className="text-xs text-slate-600">{p.manufacturer}</div>}</td>
                 <td>{unitLabel(p.unit)}</td>
                 <td>
                   {money(p.basePrice)} {p.currency}
                 </td>
                 <td>{p.specialty ? t(`specialty.${p.specialty}` as TextKey) : ''}</td>
-                <td>{p.stockQty == null ? '' : p.inStock ? `${t('web.catalog.inStock')} (${money(p.stockQty)})` : t('web.catalog.outOfStock')}</td>
+                <td><StockBadge product={p} />{(p.reservedQty ?? 0) > 0 && <div className="mt-1 text-xs text-slate-600">{t('web.catalog.reserved', { count: money(p.reservedQty!) })}</div>}</td>
+                <td className="whitespace-nowrap">{p.expiryDate ? <><div>{p.expiryDate.slice(0, 10)}</div><ExpiryBadge product={p} short /></> : '—'}</td>
                 <td><Status value={p.status}>{t(`web.catalog.${p.status}`)}</Status>{p.available === false && <em> · {t('web.catalog.unavailable')}</em>}</td>
-                <td className="space-x-2 text-end">
+                <td className="space-x-2 text-end whitespace-nowrap">
                   {canManage && (
                     <>
-                      <button className="rounded border px-2 py-1" aria-label={t('web.catalog.editProduct', { code: p.code })} onClick={() => setEditing(p)}>
+                      <button className="tool-button" aria-label={t('web.catalog.editProduct', { code: p.code })} onClick={() => setEditing(p)}>
                         {t('web.places.edit')}
                       </button>
-                      <button className="rounded border px-2 py-1" aria-label={`${t('web.catalog.changePrice')} ${p.code}`} disabled={quick.busy} onClick={() => void changePrice(p)}>
+                      <button className="tool-button" aria-label={`${t('web.catalog.changePrice')} ${p.code}`} disabled={quick.busy} onClick={() => void changePrice(p)}>
                         {t('web.catalog.changePrice')}
                       </button>
                       <button
-                        className="rounded border px-2 py-1"
+                        className="tool-button"
                         aria-label={`${p.status === 'active' ? t('web.catalog.deactivate') : t('web.catalog.activate')} ${p.code}`}
                         disabled={quick.busy}
                         onClick={() => void quick.run(() => admin.updateProduct(p.id, asInput(p, { status: p.status === 'active' ? 'inactive' : 'active' })))}
@@ -187,7 +194,7 @@ export function CatalogPage({ admin, me, startNew = false, openId = null }: { ad
                       </button>
                     </>
                   )}
-                  <button className="rounded border px-2 py-1" aria-label={t('web.catalog.cityPricesFor', { code: p.code })} onClick={() => setRulesFor(p)}>
+                  <button className="tool-button" aria-label={t('web.catalog.cityPricesFor', { code: p.code })} onClick={() => setRulesFor(p)}>
                     {t('web.catalog.cityPrices')}
                   </button>
                 </td>
@@ -196,11 +203,15 @@ export function CatalogPage({ admin, me, startNew = false, openId = null }: { ad
           </tbody>
         </table></div>
       )}
+      <BulkBar count={view === 'table' ? chosen.length : 0} onClear={selection.clear}>
+        <button className="tool-button" onClick={() => exportProducts(chosen)}><Download className="size-4" aria-hidden="true" />{t('web.bulk.csv')}</button>
+      </BulkBar>
       {detailsIndex >= 0 && (
         <ProductDetails
           admin={admin}
           product={shown[detailsIndex]!}
           canManage={canManage}
+          seesStock={can(me, ...Permissions.manageWarehouses, ...Permissions.reports)}
           position={{ index: detailsIndex, count: shown.length }}
           onMove={(delta) => setDetailsId(shown[(detailsIndex + delta + shown.length) % shown.length]!.id)}
           onClose={() => setDetailsId(null)}
@@ -224,12 +235,12 @@ function ProductPhoto({ admin, product, className }: { admin: AdminApi; product:
   return product.photoKey ? (
     <img src={admin.productPhotoUrl(product.photoKey)} alt="" loading="lazy" className={`${className} bg-slate-100 object-contain`} />
   ) : (
-    <div aria-hidden className={`${className} flex items-center justify-center bg-slate-100 text-4xl opacity-60`}>💊</div>
+    <div aria-hidden className={`${className} flex items-center justify-center bg-slate-100 text-slate-500`}><Pill className="size-10" strokeWidth={1.25} /></div>
   )
 }
 
 // Everything entered for one product, opened from the gallery card.
-function ProductDetails({ admin, product: p, canManage, position, onMove, onClose, onEdit }: { admin: AdminApi; product: Product; canManage: boolean; position: { index: number; count: number }; onMove: (delta: number) => void; onClose: () => void; onEdit: () => void }) {
+function ProductDetails({ admin, product: p, canManage, seesStock, position, onMove, onClose, onEdit }: { admin: AdminApi; product: Product; canManage: boolean; seesStock: boolean; position: { index: number; count: number }; onMove: (delta: number) => void; onClose: () => void; onEdit: () => void }) {
   // The arrow keys also move (in a right-to-left page the left arrow is "next"); Escape closes.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -257,42 +268,76 @@ function ProductDetails({ admin, product: p, canManage, position, onMove, onClos
     [t('web.catalog.notes'), p.notes],
   ]
   return (
-    <div role="dialog" aria-modal="true" aria-label={t('web.catalog.details')} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
-      <div className="max-h-full w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
-        <ProductPhoto admin={admin} product={p} className="h-64 w-full" />
-        <div className="space-y-1 p-5 text-center">
-          <h3 className="text-xl font-semibold">{p.name}</h3>
-          {p.scientificName && <p className="italic text-slate-500">{p.scientificName}</p>}
-          <p className="pb-2 text-2xl font-bold text-rose-600">
-            {money(p.basePrice)} {p.currency} / {unitLabel(p.unit)}
-          </p>
+    <Modal label={t('web.catalog.details')} title={p.name} wide onClose={onClose}>
+      <div className="grid gap-6 p-5 md:grid-cols-[16rem_minmax(0,1fr)]">
+        <div className="space-y-3">
+          <ProductPhoto admin={admin} product={p} className="h-56 w-full rounded-lg" />
+          <p className="text-2xl font-bold text-brand-700">{money(p.basePrice)} {p.currency} <span className="text-sm font-normal text-slate-600">/ {unitLabel(p.unit)}</span></p>
+          <div className="flex flex-wrap gap-1"><StockBadge product={p} /><ExpiryBadge product={p} /></div>
+        </div>
+        <div className="min-w-0 space-y-5">
+          {p.scientificName && <p className="text-slate-600"><bdi>{p.scientificName}</bdi></p>}
           <dl className="divide-y text-sm">
             {rows.filter(([, v]) => !!v).map(([label, value, color]) => (
               <div key={label} className="flex gap-3 py-2">
-                <dt className="w-1/3 text-slate-500">{label}</dt>
+                <dt className="w-1/3 text-slate-600">{label}</dt>
                 <dd className={`w-2/3 whitespace-pre-wrap ${color ?? ''}`}>{value}</dd>
               </div>
             ))}
           </dl>
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-3">
-            {position.count > 1 && (
-              <>
-                <button type="button" className="rounded border px-3 py-1 text-sm" aria-label={t('web.catalog.previous')} onClick={() => onMove(-1)}>‹ {t('web.catalog.previous')}</button>
-                <span className="text-xs text-slate-500">{position.index + 1} / {position.count}</span>
-                <button type="button" className="rounded border px-3 py-1 text-sm" aria-label={t('web.catalog.next')} onClick={() => onMove(1)}>{t('web.catalog.next')} ›</button>
-              </>
-            )}
-            {canManage && (
-              <button type="button" className="rounded border px-3 py-1 text-sm" onClick={onEdit}>
-                {t('web.places.edit')}
-              </button>
-            )}
-            <button type="button" className="rounded bg-slate-800 px-3 py-1 text-sm text-white" onClick={onClose}>
-              {t('web.catalog.close')}
-            </button>
-          </div>
+          {seesStock && <ProductStock key={p.id} admin={admin} productId={p.id} />}
         </div>
       </div>
+      <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t bg-white px-5 py-3">
+        {position.count > 1 && (
+          <>
+            <button type="button" className="tool-button" aria-label={t('web.catalog.previous')} onClick={() => onMove(-1)}>‹ {t('web.catalog.previous')}</button>
+            <span className="text-xs text-slate-600">{position.index + 1} / {position.count}</span>
+            <button type="button" className="tool-button" aria-label={t('web.catalog.next')} onClick={() => onMove(1)}>{t('web.catalog.next')} ›</button>
+          </>
+        )}
+        {canManage && <button type="button" className="tool-button bg-brand-700 ms-auto" onClick={onEdit}>{t('web.places.edit')}</button>}
+      </div>
+    </Modal>
+  )
+}
+
+const exportProducts = (rows: Product[]) => downloadCsv('products.csv', [['code', 'name', 'scientific_name', 'specialty', 'manufacturer', 'unit', 'price', 'currency', 'stock', 'reserved', 'min_stock', 'expiry', 'status'],
+  ...rows.map((p) => [p.code, p.name, p.scientificName, p.specialty, p.manufacturer, p.unit, p.basePrice, p.currency, p.stockQty, p.reservedQty, p.minStock, p.expiryDate?.slice(0, 10), p.status])])
+
+function StockBadge({ product: p }: { product: Product }) {
+  if (p.stockQty == null) return null
+  return p.inStock ? <Badge tone={isLow(p) ? 'warn' : 'good'}>{t(isLow(p) ? 'web.stock.low' : 'web.catalog.inStock')} ({money(p.stockQty)})</Badge> : <Badge tone="bad">{t('web.catalog.outOfStock')}</Badge>
+}
+
+// The date is in the badge, unless it already stands beside it (`short`).
+function ExpiryBadge({ product: p, short = false }: { product: Product; short?: boolean }) {
+  const status = expiryStatus(p.expiryDate)
+  if (status === 'none' || (short && status === 'ok')) return null
+  const text = t(status === 'expired' ? 'web.catalog.expired' : status === 'soon' ? 'web.catalog.expiresSoon' : 'web.catalog.expiry')
+  return <Badge tone={status === 'expired' ? 'bad' : status === 'soon' ? 'warn' : 'neutral'}>{text}{short ? '' : <> <bdi>{p.expiryDate!.slice(0, 10)}</bdi></>}</Badge>
+}
+
+// Where the product lies and in which batches; only for who may read the stock pages, as the same lists are shown there.
+function ProductStock({ admin, productId }: { admin: AdminApi; productId: string }) {
+  const stock = useLoad(useCallback(() => admin.warehouseStock().then((rows) => rows.filter((r) => r.productId === productId && r.counted)), [admin, productId]))
+  const batches = useLoad(useCallback(() => admin.expiringBatches(3650).then((rows) => rows.filter((r) => r.productId === productId)), [admin, productId]))
+  return (
+    <div className="space-y-4 text-sm">
+      <h4 className="font-semibold">{t('web.stock.title')}</h4>
+      <LoadState load={stock} empty={t('web.stock.none')} />
+      {stock.data && stock.data.length > 0 && (
+        <div className="table-scroll"><table className="w-full text-start">
+          <thead><tr className="border-b"><th>{t('web.stock.warehouse')}</th><th>{t('web.catalog.stock')}</th><th>{t('web.catalog.reservedTitle')}</th><th>{t('web.stock.damaged')}</th></tr></thead>
+          <tbody>{stock.data.map((r) => <tr key={r.warehouseId} className="border-b"><td>{r.warehouseName}</td><td className="font-semibold">{money(r.quantity)}</td><td>{money(r.reserved ?? 0)}</td><td>{money(r.damaged ?? 0)}</td></tr>)}</tbody>
+        </table></div>
+      )}
+      {batches.data && batches.data.length > 0 && (
+        <div className="table-scroll"><table className="w-full text-start">
+          <thead><tr className="border-b"><th>{t('web.expiring.batch')}</th><th>{t('web.expiring.expiry')}</th><th>{t('web.stock.warehouse')}</th><th>{t('web.catalog.stock')}</th></tr></thead>
+          <tbody>{batches.data.map((r) => <tr key={`${r.warehouseId}-${r.batchNumber}-${r.expiryDate}`} className={`border-b ${r.daysLeft < 0 ? 'text-red-700' : ''}`}><td><bdi>{r.batchNumber}</bdi></td><td className="whitespace-nowrap">{r.expiryDate}</td><td>{r.warehouseName}</td><td className="font-semibold">{money(r.quantity)}</td></tr>)}</tbody>
+        </table></div>
+      )}
     </div>
   )
 }

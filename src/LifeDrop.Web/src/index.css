@@ -683,7 +683,10 @@
   main :where(select, input[type="text"], input[type="search"], input[type="email"]) { max-width: 100%; }
 }
 
+#print-copy { display: none; }
+
 @media print {
+  #print-copy { display: block; }
   nav, aside, header { display: none !important; }
   /* Printing (or saving as PDF) the visit report alone (plan step 5.119). */
   body.print-visits main section :not(.print-area, .print-area *, :has(.print-area)) { display: none !important; }
@@ -695,6 +698,10 @@
   body.print-document :is(.no-print, footer:not(.a4-sheet footer)) { display: none !important; }
   html:has(body.print-document), body.print-document { background: #fff !important; color-scheme: light !important; }
   body.print-document main section { padding: 0; }
+  /* The sheets of a print window are printed from a copy beside the page (printCopies). */
+  body.print-copy > :not(#print-copy) { display: none !important; }
+  html:has(body.print-copy), body.print-copy { background: #fff !important; color-scheme: light !important; }
+  #print-copy .a4-sheet + .a4-sheet { break-before: page; }
   .a4-sheet { page: document; width: auto; min-height: 0; padding: 0; border: 0; box-shadow: none; print-color-adjust: exact; }
 }
 

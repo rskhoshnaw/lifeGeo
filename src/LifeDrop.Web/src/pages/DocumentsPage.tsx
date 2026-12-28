@@ -2,11 +2,11 @@ import { useCallback, useState } from 'react'
 import { Printer } from 'lucide-react'
 import { can, errorMessage, iraqToday, Permissions, type AdminApi, type Customer, type CustomerReturn, type Me, type Order, type Payment } from '../api/admin.ts'
 import { CustomerPicker } from '../components/CustomerPicker.tsx'
+import { DocumentSheet } from '../components/DocumentSheet.tsx'
 import { creditSheet, deliverySheet, invoiceSheet, paymentSheet, statementSheet, type DocSheet } from '../components/documentData.ts'
 import { Field } from '../components/Field.tsx'
 import { Block, EmptyTable, NotYet, OpenForm, PlannedForm, PlannedHead, TabbedView } from '../components/Planned.tsx'
 import { forms, type FormDef } from '../components/plannedForms.ts'
-import { Logo } from '../components/Shell.tsx'
 import { printDocument } from '../components/printDocument.ts'
 import { useLoad } from '../components/useLoad.ts'
 import { t, type TextKey } from '../i18n.ts'
@@ -65,7 +65,7 @@ function RealDocument({ kind, admin, company }: { kind: Exclude<Kind, 'purchase'
         {chosen && sheet.error && <p role="alert" className="text-sm text-red-700">{sheet.error}</p>}
         {!chosen && <p className="panel p-8 text-center text-sm text-slate-600">{t('web.soon.chooseDocument')}</p>}
       </div>
-      {doc && <Sheet doc={doc} company={company} />}
+      {doc && <DocumentSheet doc={doc} company={company} />}
     </div>
   )
 }
@@ -113,29 +113,4 @@ async function readPage(kind: 'invoice' | 'delivery' | 'payment' | 'credit', adm
   if (kind === 'payment') return pages((before?: Payment) => admin.payments('', before), async (x) => paymentSheet(x))
   if (kind === 'credit') return pages((before?: CustomerReturn) => admin.returns('approved', undefined, before), async (x) => creditSheet(x))
   return pages((before?: Order) => admin.orders(before), async (x) => (kind === 'invoice' ? invoiceSheet : deliverySheet)(await admin.order(x.id)))   // the list has no lines
-}
-
-// One A4 page. It stays white with dark ink in every theme, because it is paper.
-function Sheet({ doc, company }: { doc: DocSheet; company: string }) {
-  return (
-    <div className="overflow-x-auto">
-      <article className="a4-sheet" aria-label={`${doc.title} ${doc.number}`}>
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b pb-5">
-          <div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-md bg-hero text-hero-ink [--logo-dot:var(--color-hero)]"><Logo className="size-7" /></span><strong className="text-lg">{company}</strong></div>
-          <div className="text-end"><h3 className="text-xl font-bold">{doc.title}</h3><div className="font-semibold"><bdi>{doc.number}</bdi></div><div className="text-sm"><bdi>{doc.date}</bdi></div></div>
-        </div>
-        {doc.warning && <p className="border px-3 py-2 text-sm font-semibold">{doc.warning}</p>}
-        <dl className="grid gap-x-8 gap-y-3 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-2">
-          {([[t('web.payments.customer'), doc.party], ...doc.refs] as [string, string][]).map(([label, value]) => <div key={label}><dt className="text-xs text-slate-600">{label}</dt><dd className="font-medium"><bdi>{value}</bdi></dd></div>)}
-        </dl>
-        <div className="table-scroll"><table className="w-full text-sm">
-          <thead><tr>{doc.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
-          <tbody>{doc.rows.map((row, i) => <tr key={i}>{row.map((cell, j) => <td key={j}>{cell}</td>)}</tr>)}</tbody>
-        </table></div>
-        {doc.totals.length > 0 && <dl className="ms-auto w-full max-w-xs space-y-1.5 rounded-lg bg-slate-50 p-4 text-sm">{doc.totals.map(([label, value]) => <div key={label} className="flex justify-between gap-4 last:font-bold"><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
-        {doc.note && <p className="text-sm">{t('web.payments.note')}: {doc.note}</p>}
-        <footer className="mt-auto grid grid-cols-2 gap-10 pt-12 text-sm">{doc.signatures.map((s) => <div key={s} className="border-t pt-2">{s}</div>)}</footer>
-      </article>
-    </div>
-  )
 }

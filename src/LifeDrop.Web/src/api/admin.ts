@@ -1774,8 +1774,8 @@ export class AdminApi {
   writeOffStock = (warehouseId: string, productId: string, quantity: number, reason: 'expired' | 'damaged', note: string | null) =>
     this.post(`/warehouses/${warehouseId}/stock/${productId}/write-off`, { quantity, reason, note })
   setDamagedStock = (warehouseId: string, productId: string, quantity: number) => this.send('PUT', `/warehouses/${warehouseId}/damaged/${productId}`, { quantity })
-  orders = (before?: Order) =>
-    this.get<Order[]>(before ? `/orders?limit=50&before=${encodeURIComponent(before.createdAt)}&beforeId=${before.id}` : '/orders?limit=50')
+  orders = (before?: Order, filter: { status?: string; customerId?: string } = {}) =>
+    this.get<Order[]>(`/orders?limit=50${filter.status ? `&status=${filter.status}` : ''}${filter.customerId ? `&customerId=${filter.customerId}` : ''}${before ? `&before=${encodeURIComponent(before.createdAt)}&beforeId=${before.id}` : ''}`)
   // The newest 100, for the search of the top bar (the server cannot search orders by text).
   latestOrders = () => this.get<Order[]>('/orders?limit=100')
   order = (id: string) => this.get<Order>(`/orders/${id}`)
