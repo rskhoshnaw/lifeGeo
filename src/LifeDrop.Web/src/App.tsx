@@ -282,7 +282,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       {me && !fileOf && !refused && tab === 'orders' && <OrdersPage key={run} admin={admin} me={me} company={account.tenantCode} startNew={isNew('orders')} openId={opened('orders')} />}
       {me && !fileOf && !refused && tab === 'warehouses' && <WarehousesPage admin={admin} me={me} />}
       {me && !fileOf && !refused && tab === 'payments' && <PaymentsPage key={run} admin={admin} me={me} startNew={isNew('payments')} />}
-      {me && !fileOf && !refused && tab === 'cash' && <section className="p-6"><DailyCash admin={admin} /></section>}
+      {me && !fileOf && !refused && tab === 'cash' && <DailyCash admin={admin} page />}
       {me && !fileOf && !refused && tab === 'returns' && <ReturnsPage key={run} admin={admin} me={me} company={account.tenantCode} startNew={isNew('returns')} />}
       {me && !fileOf && !refused && tab === 'transfers' && <TransfersPage key={run} admin={admin} startNew={isNew('transfers')} />}
       {me && !fileOf && !refused && tab === 'samples' && <SamplesPage key={run} admin={admin} me={me} startNew={isNew('samples')} />}

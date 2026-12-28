@@ -58,7 +58,7 @@ export function AccountingPage({ admin, me, pages, onOpen }: { admin: AdminApi; 
             <Block title={t('web.soon.bankAccounts')} hint={t('web.soon.bankHint')} end={<div className="flex flex-wrap gap-2 text-sm"><OpenForm form={forms.bankAccount} onOpen={setForm} /><OpenForm form={forms.reconcile} onOpen={setForm} /></div>}>
               <EmptyTable label={t('web.soon.bankAccounts')} columns={['web.soon.accountName', 'web.soon.bank', 'web.daily.currency', 'web.statement.balance', 'web.soon.lastReconciled']} />
             </Block>
-            {cash && <div className="panel p-5 [&>section]:mt-0"><DailyCash admin={admin} /></div>}
+            {cash && <div className="panel p-5"><DailyCash admin={admin} /></div>}
           </>
         )}
         {tab === 'cheques' && (
