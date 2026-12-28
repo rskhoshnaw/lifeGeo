@@ -1,5 +1,6 @@
 import { useCallback, useState, type FormEvent } from 'react'
-import { can, iraqToday, Permissions, type AccountingSettings, type AdminApi, type ExchangeRate, type Me } from '../api/admin.ts'
+import { can, iraqToday, Permissions, type AccountingSettings, type AdminApi, type ExchangeRate, type FiscalPeriod, type Me } from '../api/admin.ts'
+import { ask } from '../components/ask.tsx'
 import { Badge } from '../components/Badge.tsx'
 import { Field } from '../components/Field.tsx'
 import { FormModal } from '../components/Modal.tsx'
@@ -148,9 +149,26 @@ function FiscalYear({ admin, manage }: { admin: AdminApi; manage: boolean }) {
   const now = Number(iraqToday().slice(0, 4))
   const [year, setYear] = useState(now)
   const periods = useLoad(useCallback(() => admin.fiscalPeriods(year), [admin, year]))
-  const action = useAction(periods.reload)
+  const events = useLoad(useCallback(() => admin.periodEvents(year), [admin, year]))
+  const action = useAction(() => { periods.reload(); events.reload() })
   // While another year is loading the old rows are still there: they are not shown under the new year.
   const rows = periods.data?.filter((p) => p.year === year) ?? []
+  const history = events.data?.filter((e) => e.year === year) ?? []
+  // The one month that can change next in each direction; the server also knows the months of the other years and has the last word.
+  const today = iraqToday()
+  const toClose = rows.find((p) => p.status === 'open')
+  const toReopen = [...rows].reverse().find((p) => p.status === 'closed')
+
+  async function change(period: FiscalPeriod, close: boolean) {
+    // A reader without the drafts still may close: the count is only a reminder.
+    const drafts = close ? await admin.journalDrafts().then((all) => all.filter((d) => d.date >= period.startsOn && d.date <= period.endsOn).length, () => 0) : 0
+    const values = await ask({
+      title: t(close ? 'web.acc.closeOf' : 'web.acc.reopenOf', { month: period.month, year: period.year }), confirm: t(close ? 'web.acc.close' : 'web.acc.reopen'), danger: true,
+      text: close && <>{t('web.acc.closeText')}{drafts > 0 && <strong className="block text-amber-800">{t('web.acc.closeDrafts', { count: drafts })}</strong>}</>,
+      fields: [{ label: t('web.ask.reason'), required: true, multiline: true, maxLength: 300 }],
+    })
+    if (values) void action.run(() => admin.setPeriod(period.id, close, values[0]!))
+  }
   return (
     <Block title={t('web.soon.fiscalYear')} hint={t('web.acc.yearHint')}
       end={<Field><select aria-label={t('web.soon.fiscalYear')} value={year} onChange={(e) => setYear(Number(e.target.value))}>{[now + 1, now, now - 1].map((y) => <option key={y} value={y}>{y}</option>)}</select></Field>}>
@@ -164,13 +182,31 @@ function FiscalYear({ admin, manage }: { admin: AdminApi; manage: boolean }) {
       )}
       {rows.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm" aria-label={t('web.soon.fiscalYear')}>
-          <thead><tr><th>{t('web.acc.month')}</th><th>{t('web.acc.periodState')}</th><th>{t('web.acc.from')}</th><th>{t('web.acc.to')}</th></tr></thead>
+          <thead><tr><th>{t('web.acc.month')}</th><th>{t('web.acc.periodState')}</th>{manage && <th />}<th>{t('web.acc.from')}</th><th>{t('web.acc.to')}</th></tr></thead>
           <tbody>{rows.map((p) => (
             <tr key={p.id}>
-              <td>{p.month}</td><td><Badge tone={p.status === 'open' ? 'good' : 'neutral'}>{t(`web.acc.period.${p.status}`)}</Badge></td><td><bdi dir="ltr" className="whitespace-nowrap">{p.startsOn}</bdi></td><td><bdi dir="ltr" className="whitespace-nowrap">{p.endsOn}</bdi></td>
+              <td>{p.month}</td><td><Badge tone={p.status === 'open' ? 'good' : 'neutral'}>{t(`web.acc.period.${p.status}`)}</Badge></td>
+              {manage && <td>
+                {p === toClose && p.endsOn < today && <button className="tool-button" disabled={action.busy} onClick={() => void change(p, true)}>{t('web.acc.close')}</button>}
+                {p === toReopen && <button className="tool-button" disabled={action.busy} onClick={() => void change(p, false)}>{t('web.acc.reopen')}</button>}
+              </td>}
+              <td><bdi dir="ltr" className="whitespace-nowrap">{p.startsOn}</bdi></td><td><bdi dir="ltr" className="whitespace-nowrap">{p.endsOn}</bdi></td>
             </tr>
           ))}</tbody>
         </table></div>
+      )}
+      {rows.length > 0 && <p className="text-sm text-slate-600">{t('web.acc.orderHint')}</p>}
+      {events.error && <LoadFailed message={events.error} onRetry={events.reload} />}
+      {history.length > 0 && (
+        <div className="space-y-2">
+          <h4 className="font-semibold">{t('web.acc.history')}</h4>
+          <ul className="space-y-2 text-sm">{history.map((e) => (
+            <li key={e.id} className="border-b pb-2">
+              <span className="flex flex-wrap items-center gap-2">{t('web.acc.month')} {e.month}<Badge tone={e.action === 'closed' ? 'neutral' : 'warn'}>{t(`web.acc.event.${e.action}`)}</Badge><span>{e.reason}</span></span>
+              <span className="text-slate-600"><bdi dir="ltr">{e.actor ?? '—'}</bdi> · {iraqTime().format(new Date(e.at))}</span>
+            </li>
+          ))}</ul>
+        </div>
       )}
     </Block>
   )

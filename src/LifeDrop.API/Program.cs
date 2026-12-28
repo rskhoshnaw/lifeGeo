@@ -165,6 +165,8 @@ public partial class Program
         builder.Services.AddScoped<LifeDrop.Application.Accounting.AccountingFoundation>();
         builder.Services.AddScoped<LifeDrop.Application.Accounting.IGeneralLedgerStore, LifeDrop.Infrastructure.Accounting.PostgresGeneralLedgerStore>();
         builder.Services.AddScoped<LifeDrop.Application.Accounting.GeneralLedger>();
+        builder.Services.AddScoped<LifeDrop.Application.Accounting.ILedgerReportStore, LifeDrop.Infrastructure.Accounting.PostgresLedgerReportStore>();
+        builder.Services.AddScoped<LifeDrop.Application.Accounting.LedgerReports>();
         builder.Services.AddScoped<LifeDrop.Application.Customers.ICustomerHistoryStore, LifeDrop.Infrastructure.Customers.PostgresCustomerHistoryStore>();
         builder.Services.AddScoped<LifeDrop.Application.Customers.CustomerHistory>();
         builder.Services.AddScoped<LifeDrop.Application.Customers.ICustomerInsightsStore, LifeDrop.Infrastructure.Customers.PostgresCustomerInsightsStore>();   // step 5.88/5.89
@@ -851,6 +853,7 @@ public partial class Program
         LifeDrop.API.Endpoints.TargetEndpoints.MapTargetEndpoints(app);
         LifeDrop.API.Endpoints.AccountingEndpoints.MapAccountingEndpoints(app);
         LifeDrop.API.Endpoints.LedgerEndpoints.MapLedgerEndpoints(app);
+        LifeDrop.API.Endpoints.LedgerReportEndpoints.MapLedgerReportEndpoints(app);
         LifeDrop.API.Endpoints.SessionEndpoints.MapSessionEndpoints(app);
         LifeDrop.API.Endpoints.AuditEndpoints.MapAuditEndpoints(app);
         LifeDrop.API.Endpoints.ClientErrorEndpoints.MapClientErrorEndpoints(app);

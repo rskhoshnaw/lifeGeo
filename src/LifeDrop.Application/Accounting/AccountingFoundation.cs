@@ -18,7 +18,7 @@ public sealed record AddExchangeRateRequest(DateOnly Date, decimal Rate, string?
 public sealed record FiscalPeriodDto(Guid Id, int Year, int Month, DateOnly StartsOn, DateOnly EndsOn, string Status);
 public sealed record CreateFiscalYearRequest(int Year);
 
-public enum AccountingResult { Success, Forbidden, NotFound, InvalidData, Conflict }
+public enum AccountingResult { Success, Forbidden, NotFound, InvalidData, Conflict, PeriodOrder }
 
 public interface IAccountingFoundationStore
 {
@@ -29,7 +29,8 @@ public interface IAccountingFoundationStore
     Task<long> AddRateAsync(TenantId tenantId, UserId actorId, AddExchangeRateRequest rate, CancellationToken cancellationToken);
     Task<IReadOnlyList<FiscalPeriodDto>> ListPeriodsAsync(TenantId tenantId, int year, CancellationToken cancellationToken);
     // The twelve open months of the year; a year that exists is left as it is.
-    Task CreateYearAsync(TenantId tenantId, UserId actorId, int year, CancellationToken cancellationToken);
+    // False: a later month is closed already.
+    Task<bool> CreateYearAsync(TenantId tenantId, UserId actorId, int year, CancellationToken cancellationToken);
 }
 
 public sealed class AccountingFoundation(IAccountingFoundationStore store, IPermissionStore permissions, TimeProvider clock)
@@ -82,13 +83,12 @@ public sealed class AccountingFoundation(IAccountingFoundationStore store, IPerm
         return (AccountingResult.Success, await store.ListPeriodsAsync(tenantId, year, cancellationToken));
     }
 
-    // From the first year the system can hold up to next year.
+    // From the first year the system can hold up to next year; not before a closed month (step 5.149).
     public async Task<AccountingResult> CreateYearAsync(TenantId tenantId, UserId actorId, CreateFiscalYearRequest? request, CancellationToken cancellationToken)
     {
         if (!await MayAsync(tenantId, actorId, manage: true, cancellationToken)) return AccountingResult.Forbidden;
         if (request is null || request.Year < FirstYear || request.Year > IraqCalendar.Today(clock).Year + 1) return AccountingResult.InvalidData;
-        await store.CreateYearAsync(tenantId, actorId, request.Year, cancellationToken);
-        return AccountingResult.Success;
+        return await store.CreateYearAsync(tenantId, actorId, request.Year, cancellationToken) ? AccountingResult.Success : AccountingResult.PeriodOrder;
     }
 
     private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();

@@ -119,6 +119,7 @@
     <None Include="../../db/migrations/0101_account_backfill_delivery.sql" Link="0101_account_backfill_delivery.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/migrations/0102_accounting_foundation.sql" Link="0102_accounting_foundation.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/migrations/0103_general_ledger.sql" Link="0103_general_ledger.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0104_period_closing.sql" Link="0104_period_closing.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/grants/lifedrop_app_grants.sql" Link="lifedrop_app_grants.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

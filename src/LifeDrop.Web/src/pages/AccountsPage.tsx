@@ -10,7 +10,7 @@ import { useAction, useLoad } from '../components/useLoad.ts'
 import { t } from '../i18n.ts'
 
 /** The chart of accounts (plan step 5.148): the accounts of the program and the ones the finance manager adds below its groups. */
-export function AccountsPage({ admin, me }: { admin: AdminApi; me: Me }) {
+export function AccountsPage({ admin, me, onLedger }: { admin: AdminApi; me: Me; onLedger: (accountId: string) => void }) {
   const manage = can(me, ...Permissions.manageFinance)
   const list = useLoad(useCallback(() => admin.glAccounts(), [admin]))
   const [editing, setEditing] = useState<GlAccount | 'new' | null>(null)
@@ -26,7 +26,7 @@ export function AccountsPage({ admin, me }: { admin: AdminApi; me: Me }) {
       {list.data && rows.length === 0 && <EmptyState text={t('web.gl.accountNone')} action={{ label: t('web.state.clearFilters'), onClick: () => setText('') }} />}
       {rows.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm" aria-label={t('web.tab.accounts')}>
-          <thead><tr><th>{t('web.gl.name')}</th><th className="max-sm:hidden">{t('web.gl.type')}</th><th className="max-sm:hidden">{t('web.daily.currency')}</th><th>{t('web.payments.status')}</th>{manage && <th />}</tr></thead>
+          <thead><tr><th>{t('web.gl.name')}</th><th className="max-sm:hidden">{t('web.gl.type')}</th><th className="max-sm:hidden">{t('web.daily.currency')}</th><th>{t('web.payments.status')}</th><th /></tr></thead>
           <tbody>{rows.map(({ account: a, depth }) => (
             <tr key={a.id} className={a.isGroup ? 'font-semibold' : ''}>
               <td style={{ paddingInlineStart: `${0.75 + (wanted ? 0 : depth) * 1.5}rem` }}>{accountLabel(a)}</td>
@@ -36,7 +36,10 @@ export function AccountsPage({ admin, me }: { admin: AdminApi; me: Me }) {
                 {a.isGroup && <Badge tone="info">{t('web.gl.group')}</Badge>}
                 {!a.manualPosting && <Badge>{t('web.gl.programOnly')}</Badge>}
               </span></td>
-              {manage && <td><button className="tool-button" aria-label={t('web.gl.editAccount', { code: a.code })} onClick={() => setEditing(a)}>{t('web.gl.edit')}</button></td>}
+              <td><span className="flex flex-wrap gap-1">
+                <button className="tool-button" aria-label={t('web.gl.openLedger', { code: a.code })} onClick={() => onLedger(a.id)}>{t('web.gl.ledger')}</button>
+                {manage && <button className="tool-button" aria-label={t('web.gl.editAccount', { code: a.code })} onClick={() => setEditing(a)}>{t('web.gl.edit')}</button>}
+              </span></td>
             </tr>
           ))}</tbody>
         </table></div>

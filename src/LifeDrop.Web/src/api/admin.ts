@@ -212,6 +212,16 @@ export interface JournalEntry {
 export interface JournalLine { lineNo: number; accountId: string; accountCode: string; accountName: string | null; accountSystemKey: string | null; debit: number; credit: number; currency: string; amount: number; rate: number; note: string | null }
 export interface JournalDetail { entry: JournalEntry; lines: JournalLine[] }
 export const journalPageSize = 50
+// Step 5.149: a balance is debit minus credit; above zero it stands on the debit side.
+export interface LedgerRow {
+  lineId: number; entryId: string; number: string; kind: JournalKind; date: string; description: string | null; note: string | null; accountCode: string; accountName: string | null; accountSystemKey: string | null
+  debit: number; credit: number; currency: string; amount: number; balance: number
+}
+export interface AccountLedger { account: GlAccount; opening: number; debit: number; credit: number; closing: number; rows: LedgerRow[] }
+export const ledgerPageSize = 100
+export interface TrialBalanceRow { accountId: string; code: string; name: string | null; systemKey: string | null; type: GlAccountType; opening: number; debit: number; credit: number; closing: number }
+export interface TrialBalanceReport { from: string; to: string; rows: TrialBalanceRow[]; totals: { openingDebit: number; openingCredit: number; debit: number; credit: number; closingDebit: number; closingCredit: number } }
+export interface PeriodEvent { id: number; year: number; month: number; action: 'closed' | 'reopened'; reason: string; actor: string | null; at: string }
 
 // Accounting (step 5.147): the legal company, dinars for one dollar and the months of a financial year.
 export interface AccountingCompany { legalName: string; phone: string | null; city: string | null; address: string | null; taxNumber: string | null; baseCurrency: string }
@@ -1641,6 +1651,8 @@ export function errorMessage(error: unknown): string {
       if (error.code === 'REFUND_TOO_MUCH') return t('web.error.refundTooMuch')
       if (error.code === 'JOURNAL_NOT_BALANCED') return t('web.error.journalNotBalanced')
       if (error.code === 'PERIOD_NOT_OPEN') return t('web.error.periodNotOpen')
+      if (error.code === 'PERIOD_NOT_FINISHED') return t('web.error.periodNotFinished')
+      if (error.code === 'PERIOD_ORDER') return t('web.error.periodOrder')
       if (error.code === 'NO_EXCHANGE_RATE') return t('web.gl.rateMissing')
       if (error.code === 'ACCOUNT_NOT_ALLOWED') return t('web.error.accountNotAllowed')
       if (error.code === 'ALREADY_REVERSED') return t('web.error.alreadyReversed')
@@ -1860,6 +1872,11 @@ export class AdminApi {
   addExchangeRate = (date: string, rate: number, note: string | null) => this.postJson<{ id: number }>('/accounting/exchange-rates', { date, rate, note })
   fiscalPeriods = (year: number) => this.get<FiscalPeriod[]>(`/accounting/periods?year=${year}`)
   createFiscalYear = (year: number) => this.post('/accounting/fiscal-years', { year })
+  setPeriod = (id: string, closed: boolean, reason: string) => this.post(`/accounting/periods/${id}/${closed ? 'close' : 'reopen'}`, { reason })
+  periodEvents = (year: number) => this.get<PeriodEvent[]>(`/accounting/period-events?year=${year}`)
+  accountLedger = (accountId: string, from: string, to: string, after?: number) =>
+    this.get<AccountLedger>(`/accounting/ledger?accountId=${accountId}&from=${from}&to=${to}&limit=${ledgerPageSize}${after ? `&after=${after}` : ''}`)
+  trialBalance = (from: string, to: string) => this.get<TrialBalanceReport>(`/reports/trial-balance?from=${from}&to=${to}`)
   glAccounts = () => this.get<GlAccount[]>('/accounting/accounts')
   createGlAccount = (account: { code: string; name: string; parentId: string; isGroup: boolean; currency: string | null }) => this.postJson<{ id: string }>('/accounting/accounts', account)
   updateGlAccount = (id: string, name: string | null, isActive: boolean) => this.send('PUT', `/accounting/accounts/${id}`, { name, isActive })

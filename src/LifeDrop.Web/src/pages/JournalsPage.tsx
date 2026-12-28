@@ -102,7 +102,7 @@ function Links({ entry, onOpen }: { entry: JournalEntry; onOpen?: (id: string) =
   return onOpen ? <button className="text-brand-800 underline" onClick={() => onOpen(other[0])}>{other[1]}</button> : <Badge tone={entry.reversedById ? 'warn' : 'info'}>{other[1]}</Badge>
 }
 
-function EntryWindow({ admin, id, mayPost, onOpen, onClose, onReversed }: { admin: AdminApi; id: string; mayPost: boolean; onOpen: (id: string) => void; onClose: () => void; onReversed: (number: string) => void }) {
+export function EntryWindow({ admin, id, mayPost, onOpen, onClose, onReversed }: { admin: AdminApi; id: string; mayPost: boolean; onOpen: (id: string) => void; onClose: () => void; onReversed: (number: string) => void }) {
   const load = useLoad(useCallback(() => admin.journal(id), [admin, id]))
   const action = useAction()
   const entry = load.data?.entry

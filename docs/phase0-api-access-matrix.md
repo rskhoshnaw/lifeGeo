@@ -933,3 +933,15 @@ All rows: valid access token, whole-company data scope, own company from the tok
 | `GET /accounting/journals?from=&to=&q=&before=&limit=` | Read | Newest first, 50 by default, 1-200; `before` = `seq` of the last row read; `q` in number, description, reference. | — |
 | `GET /accounting/journals/{id}` | Read | The entry with its lines, debit and credit in the base currency, original amount and rate. | — |
 | `POST /accounting/journals/{id}/reverse` | `finance.post` | `{date, reason}`: a new entry with the sides exchanged. Once, only an entry written by hand, not before its day. | `accounting.entry_reversed` |
+
+## Closing a month, ledger and trial balance (step 5.149)
+
+Read = `finance.read`, `finance.post` or `finance.manage`. Amounts are in the base currency; a balance is debit minus credit. New error codes: `PERIOD_NOT_FINISHED` (409), `PERIOD_ORDER` (409). `POST /accounting/fiscal-years` answers `PERIOD_ORDER` for a year before a closed month.
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `POST /accounting/periods/{id}/close` | `finance.manage` | `{reason}`, 1-300 characters. Only a month that is over (Iraq time) and with no open month before it. Closing a closed month again: 204, no second event. | `accounting.period_closed` |
+| `POST /accounting/periods/{id}/reopen` | `finance.manage` | `{reason}`. Only when no later month is closed. | `accounting.period_reopened` |
+| `GET /accounting/period-events?year=` | Read | Who closed or reopened, when and why; newest first, at most 200. | — |
+| `GET /accounting/ledger?accountId=&from=&to=&after=&limit=` | Read | Opening, sums and closing of the whole time; lines by day with the balance after each, 100 by default, 1-500; `after` = `lineId` of the last row read. A group holds every account below it. | — |
+| `GET /reports/trial-balance?from=&to=` | Read | Every account that has an entry up to `to`, with the totals of both sides. | — |

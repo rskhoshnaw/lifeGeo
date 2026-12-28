@@ -51,7 +51,7 @@ public static class AccountingEndpoints
             if (Refused(context, securityState, out var tenantId, out var actorId) is { } refused) return refused;
             var result = await accounting.CreateYearAsync(tenantId, actorId, request, cancellationToken);
             return result == AccountingResult.Success ? Results.NoContent() : ToError(result);
-        }).WithName("CreateFiscalYear").Describe().Produces(204).ProducesProblem(400);
+        }).WithName("CreateFiscalYear").Describe().Produces(204).ProducesProblem(400).ProducesProblem(409);
     }
 
     // What every accounting route has: a signed-in user, its group in the contract and the answers that do not depend on the route.
@@ -72,6 +72,7 @@ public static class AccountingEndpoints
     {
         AccountingResult.InvalidData => ApiErrors.Problem(StatusCodes.Status400BadRequest, ApiErrors.InvalidData),
         AccountingResult.NotFound => ApiErrors.Problem(StatusCodes.Status404NotFound, ApiErrors.NotFound),
+        AccountingResult.PeriodOrder => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.PeriodOrder),
         AccountingResult.Conflict => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.Conflict),
         _ => Results.Forbid()
     };

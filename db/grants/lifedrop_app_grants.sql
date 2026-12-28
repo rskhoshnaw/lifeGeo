@@ -95,3 +95,5 @@ GRANT SELECT, INSERT ON journal_entries, journal_lines TO lifedrop_app;
 GRANT SELECT, INSERT, UPDATE ON gl_accounts, document_counters TO lifedrop_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON journal_drafts TO lifedrop_app;
 GRANT UPDATE ON fiscal_periods TO lifedrop_app;
+-- Step 5.149: the history of closing and reopening a month is only added to.
+GRANT SELECT, INSERT ON fiscal_period_events TO lifedrop_app;
