@@ -164,3 +164,34 @@ describe('theme like the device (step 5.144)', () => {
     applyTheme({ palette: 'current', mode: 'light' })
   })
 })
+
+describe('the address of the open page (design guide 2.4)', () => {
+  it('stays on the page after a reload, goes back with the browser and names the page in the title', async () => {
+    window.history.replaceState(null, '', '#/orders')
+    const { user } = open(['orders.read', 'returns.read'], { '/orders?limit=50': [], '/returns?limit=50': [], '/returns?limit=50&status=requested': [] })
+    expect(await screen.findByRole('heading', { name: 'Orders' })).toBeInTheDocument()
+    expect(document.title).toBe('Orders · LifeDrop')
+    await user.click(screen.getByRole('button', { name: 'Returns' }))
+    expect(window.location.hash).toBe('#/returns')
+    expect(await screen.findByRole('heading', { name: 'Customer returns' })).toBeInTheDocument()
+    window.history.back()
+    expect(await screen.findByRole('heading', { name: 'Orders' })).toBeInTheDocument()
+  })
+
+  it('refuses a page that the role does not include, and does not ask the server for it', async () => {
+    window.history.replaceState(null, '', '#/payments')
+    const { calls } = open(['orders.read'])
+    expect(await screen.findByText('Your role does not include this. Ask your manager if you need it.')).toBeInTheDocument()
+    expect(calls.filter((c) => c.includes('/payments'))).toEqual([])
+  })
+
+  it('shows in the system overview only the pages of the role as buttons', async () => {
+    window.history.replaceState(null, '', '#/systemOverview')
+    const { user } = open(['user.manageroles', 'orders.read'], { '/orders?limit=50': [] })
+    const row = await screen.findByRole('row', { name: /^Sales/ })
+    expect(within(row).queryByRole('button', { name: 'Returns' })).not.toBeInTheDocument()
+    expect(within(row).getByText('Returns')).toBeInTheDocument()
+    await user.click(within(row).getByRole('button', { name: 'Orders' }))
+    expect(window.location.hash).toBe('#/orders')
+  })
+})

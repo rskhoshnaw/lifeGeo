@@ -31,6 +31,7 @@ const money = (value: number) => value.toLocaleString('en-US', { maximumFraction
 const discountText = (d: { kind: 'percent' | 'amount'; value: number }) => (d.kind === 'percent' ? `-${money(d.value)}%` : `-${money(d.value)}`)
 
 const orderStatuses: Order['status'][] = ['placed', 'preparing', 'ready', 'handed_over', 'picked_up', 'on_the_way', 'delivered', 'delivery_failed', 'cancelled']
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 const issues = 'issues'
 export interface OrderFilters { text: string; seller: string; driver: string; payment: string; from: string; to: string }
 const noFilters: OrderFilters = { text: '', seller: '', driver: '', payment: '', from: '', to: '' }
@@ -138,7 +139,7 @@ export function OrdersPage({ admin, me, company = '', startNew = false, openId =
         {can(me, ...Permissions.createOrders) && <AddButton label={t('web.orders.new')} onClick={() => { setPlaced(null); setCreating(true) }} />}
       </PageHead>
       <Tabs name="orders" label={t('web.orders.status')} value={tab} onChange={(id) => { setTab(id); startOver() }} items={[
-        { id: '', label: t('web.returns.all') }, ...orderStatuses.map((s) => ({ id: s, label: t(`web.orders.status.${s}` as TextKey) })), { id: issues, label: t('web.issues.title') },
+        { id: '', label: t('web.returns.all') }, ...orderStatuses.map((s) => ({ id: s, label: capital(t(`web.orders.status.${s}` as TextKey)) })), { id: issues, label: t('web.issues.title') },
       ]} />
       {placed && <p role="status" className="tile text-sm text-green-800">{placed}</p>}
       <BulkResultNote result={bulk} />

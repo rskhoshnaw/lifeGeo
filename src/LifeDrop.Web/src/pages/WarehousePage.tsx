@@ -78,6 +78,7 @@ export function WarehousePage({ admin, me }: { admin: AdminApi; me?: Me }) {
           <WorkOrder key={open} admin={admin} me={me} orderId={open} onChanged={orders.reload} />
         </FormModal>
       )}
+      <h3 className="text-lg font-semibold">{t('web.issues.title')}</h3>
       <DeliveryIssues admin={admin} />
       <h3 className="text-lg font-semibold">{t('web.stock.title')}</h3>
       <WarehouseStock admin={admin} canEdit />

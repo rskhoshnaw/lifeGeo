@@ -36,7 +36,7 @@ export function SystemOverviewPage({ pages, onOpen }: { pages: string[]; onOpen:
   return (
     <section className="space-y-6 p-6">
       <PageHead title={t('web.tab.systemOverview')} note={t('web.overview.note')} />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <KpiCard label={t('web.overview.pages')} icon={LayoutGrid} tone="good" value={ofAll(working.length, all.length)} start={t('web.overview.pagesHint')} />
         <KpiCard label={t('web.soon.tag')} icon={Construction} tone="info" value={all.length - working.length} start={t('web.overview.plannedHint')} />
         <KpiCard label={t('web.overview.flows')} icon={Workflow} tone="brand" value={ofAll(steps.filter((s) => s.works).length, steps.length)} start={t('web.overview.flowsHint')} />
