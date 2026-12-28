@@ -706,8 +706,9 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         }
         await AddHistoryAsync(connection, transaction, tenantId, id, "placed", actorId, null, cancellationToken);
         await AuditAsync(connection, transaction, tenantId, actorId, "order.created", id, cancellationToken);
+        var credit = await CreditWarningsAsync(connection, transaction, tenantId, order, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return (OrderResult.Success, new CreatedOrderDto(id, FormatNumber(number), order.Currency, order.Total, false, StockWarnings: warnings.Count > 0 ? warnings : null));
+        return (OrderResult.Success, new CreatedOrderDto(id, FormatNumber(number), order.Currency, order.Total, false, StockWarnings: warnings.Count > 0 ? warnings : null, CreditWarnings: credit.Count > 0 ? credit : null));
     }
 
     // Tenant: all; region: the customers of the region, the ones the user owns and the orders the user placed; own: the user's own orders and customers.
@@ -1341,6 +1342,24 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
     }
 
     // The step of an order; a driver's step also keeps the phone's position and its distance to the customer (when both are known).
+    private static async Task<List<string>> CreditWarningsAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, TenantId tenantId, NewOrder order, CancellationToken cancellationToken)
+    {
+        // Most customers have no terms, and then nothing is counted.
+        await using var command = new NpgsqlCommand("""
+            SELECT coalesce(bool_or(s.currency = @currency AND s.balance + s.open_orders > s.credit_limit), false), coalesce(bool_or(s.overdue > 0), false)
+            FROM customer_credit_terms t CROSS JOIN LATERAL customer_credit_state(t.tenant_id, t.customer_id) s WHERE t.tenant_id = @tenant AND t.customer_id = @customer
+            """, connection, transaction);
+        command.Parameters.AddWithValue("tenant", tenantId.Value);
+        command.Parameters.AddWithValue("customer", order.CustomerId);
+        command.Parameters.AddWithValue("currency", order.Currency);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        await reader.ReadAsync(cancellationToken);
+        var found = new List<string>();
+        if (reader.GetBoolean(0)) found.Add("over_limit");
+        if (reader.GetBoolean(1)) found.Add("overdue");
+        return found;
+    }
+
     private static async Task AddHistoryAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, TenantId tenantId, Guid orderId, string status, UserId actorId, string? note,
         CancellationToken cancellationToken, DeliveryLocation? location = null)
     {

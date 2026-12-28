@@ -108,6 +108,8 @@ GRANT SELECT, INSERT, UPDATE ON suppliers, purchase_orders TO lifedrop_app;
 -- Step 5.163: the queue of approvals; a decision is only added.
 GRANT SELECT, INSERT, UPDATE ON approval_rules, approval_requests TO lifedrop_app;
 GRANT SELECT, INSERT ON approval_decisions TO lifedrop_app;
+-- Step 5.164: credit terms of the customers.
+GRANT SELECT, INSERT, UPDATE ON customer_credit_terms TO lifedrop_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON purchase_order_items TO lifedrop_app;
 GRANT SELECT, INSERT ON supplier_ledger, purchase_order_events, goods_receipts, goods_receipt_items TO lifedrop_app;
 -- Steps 5.154-5.157: costs of the goods, bills, payments and returns of suppliers. product_costs is a running value; everything else is only added (a payment is decided once).

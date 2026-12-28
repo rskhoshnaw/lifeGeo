@@ -119,7 +119,9 @@ public static class InvoicePayment
 // VisitDetached: an order saved without internet whose visit was cancelled or failed by the time it arrived is placed without the visit (plan step 2.13).
 public sealed record CreatedOrderDto(Guid Id, string Number, string Currency, decimal Total, bool Replayed, bool VisitDetached = false, bool PricesHidden = false,
     // Codes of the products whose quantity is more than the warehouse has free (its stock minus the open orders); the order is placed anyway (owner request 2026-11-13).
-    IReadOnlyList<string>? StockWarnings = null);
+    IReadOnlyList<string>? StockWarnings = null,
+    // Plan step 5.164: over_limit (with this order he owes more than his credit limit), overdue (an invoice of his is late). The order is placed anyway.
+    IReadOnlyList<string>? CreditWarnings = null);
 
 // OutOfStock (plan step 4.41): a product whose stock is tracked has less than the order asks for; nothing is taken.
 public enum OrderResult { Success, Forbidden, NotFound, InvalidData, CurrencyMismatch, CustomerNotApproved, Conflict, GpsMocked, OutOfStock, WarehouseNotAllowed, NoCityWarehouse, UnbatchedApprovalRequired, NotFinalized }

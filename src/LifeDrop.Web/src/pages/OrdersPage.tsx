@@ -25,6 +25,7 @@ import { StockMovements } from '../components/StockMovements.tsx'
 import { ExpiringStock } from '../components/ExpiringStock.tsx'
 import { ExpiryFlags } from '../components/ExpiryFlags.tsx'
 import { StockShortages } from '../components/StockShortages.tsx'
+import { CreditWarning, useCredit } from '../components/CustomerCredit.tsx'
 import { FinalizeOrder } from '../components/FinalizeOrder.tsx'
 import { unitLabel } from './productView.ts'
 
@@ -345,6 +346,7 @@ function OrderDetails({ admin, me, orderId, onChanged, onPrint }: { admin: Admin
               {t(`web.invoice.status.${o.paymentStatus}` as TextKey)} · {t('web.invoice.paid')}: {money(o.paidAmount ?? 0)} · {t('web.invoice.balance')}: {money(o.balance ?? 0)} {o.currency}
             </p>
           )}
+          {can(me, ...Permissions.finalizeOrders) && (o.status === 'placed' || o.status === 'preparing') && <OrderCredit admin={admin} customerId={o.customerId} currency={o.currency} />}
           {can(me, ...Permissions.finalizeOrders) && (o.status === 'placed' || o.status === 'preparing') && <FinalizeOrder key={`${o.id}-${o.finalizedAt ?? ''}`} admin={admin} order={o} onDone={() => { order.reload(); onChanged() }} />}
           <OrderRelated admin={admin} me={me} order={o} />
           {o.delivery?.failureReason && <p className="text-red-700">{t('web.orders.failure', { reason: o.delivery.failureReason })}</p>}
@@ -367,6 +369,11 @@ function OrderDetails({ admin, me, orderId, onChanged, onPrint }: { admin: Admin
       )}
     </div>
   )
+}
+
+/** Before an invoice is made: is the customer over the limit or late? The order itself is counted already. */
+function OrderCredit({ admin, customerId, currency }: { admin: AdminApi; customerId: string; currency: string }) {
+  return <CreditWarning credit={useCredit(admin, customerId).data} currency={currency} />
 }
 
 interface Line {
@@ -397,6 +404,7 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
   const [clientRef, setClientRef] = useState(() => crypto.randomUUID())
   const prices = useLoad(useCallback(() => (customer ? admin.customerPrices(customer, iraqToday()) : Promise.resolve(null)), [admin, customer]))
   const suggestion = useLoad(useCallback(async () => { try { return customer ? await admin.suggestedOrder(customer) : null } catch { return null } }, [admin, customer]))   // step 5.89
+  const credit = useCredit(admin, customer || undefined)
   const action = useAction()
   const priceOf = (id: string): EffectivePrice | undefined => prices.data?.find((p) => p.productId === id)
   const approved = (customers.data ?? []).filter((c) => c.approvalStatus === 'approved')
@@ -431,7 +439,8 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
     )
     if (!created) return
     const placedText = t('web.orders.placed', { number: created.number, total: `${money(created.total)} ${created.currency}` })
-    onPlaced(created.stockWarnings?.length ? `${placedText} ${t('web.orders.stockWarning', { products: created.stockWarnings.join(', ') })}` : placedText)
+    onPlaced([placedText, created.stockWarnings?.length && t('web.orders.stockWarning', { products: created.stockWarnings.join(', ') }),
+      created.creditWarnings?.includes('over_limit') && t('web.credit.placedOver'), created.creditWarnings?.includes('overdue') && t('web.credit.placedLate')].filter(Boolean).join(' '))
     setLines([])
     setNote('')
     setClientRef(crypto.randomUUID())
@@ -523,6 +532,7 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
           <p className="font-semibold">
             {t('web.orders.total')}: {money(total)} {currency}
           </p>
+          <CreditWarning credit={credit.data} currency={currency} more={total} />
           {mixed && <p role="alert" className="text-red-700">{t('web.orders.mixedCurrency')}</p>}
           <Field wide><input aria-label={t('web.orders.note')} maxLength={500} className="w-full rounded border px-2 py-1" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
           <button className="bg-brand-700 px-4 py-2 text-white" disabled={!ready || action.busy} onClick={() => void place()}>

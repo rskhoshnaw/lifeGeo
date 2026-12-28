@@ -18415,5 +18415,20 @@
   "web.approve.none": {"en": "Nothing here.", "ckb": "هیچ شتێک لێرە نییە.", "ar": "لا شيء هنا.", "fa": "چیزی اینجا نیست.", "tr": "Burada bir şey yok."},
   "web.approve.waiting.purchase_order": {"en": "Purchase order", "ckb": "داواکاری کڕین", "ar": "أمر شراء", "fa": "سفارش خرید", "tr": "Satın alma siparişi"},
   "web.approve.waiting.supplier_payment": {"en": "Payment to a supplier", "ckb": "پارەدان بە دابینکەر", "ar": "دفعة لمورّد", "fa": "پرداخت به تأمین‌کننده", "tr": "Tedarikçiye ödeme"},
-  "web.buy.event.first_approval": {"en": "First approval", "ckb": "پەسەندکردنی یەکەم", "ar": "الموافقة الأولى", "fa": "تأیید اول", "tr": "İlk onay"}
+  "web.buy.event.first_approval": {"en": "First approval", "ckb": "پەسەندکردنی یەکەم", "ar": "الموافقة الأولى", "fa": "تأیید اول", "tr": "İlk onay"},
+  "web.credit.title": {"en": "Credit", "ckb": "متمانە", "ar": "الائتمان", "fa": "اعتبار", "tr": "Kredi"},
+  "web.credit.limit": {"en": "Credit limit", "ckb": "سنووری متمانە", "ar": "حد الائتمان", "fa": "سقف اعتبار", "tr": "Kredi limiti"},
+  "web.credit.none": {"en": "No limit", "ckb": "بێ سنوور", "ar": "بلا حد", "fa": "بدون سقف", "tr": "Limit yok"},
+  "web.credit.left": {"en": "{amount} left", "ckb": "{amount} ماوە", "ar": "المتبقي {amount}", "fa": "{amount} باقی است", "tr": "{amount} kaldı"},
+  "web.credit.isOver": {"en": "Over the limit", "ckb": "لە سنوور تێپەڕیوە", "ar": "تجاوز الحد", "fa": "بیشتر از سقف", "tr": "Limit aşıldı"},
+  "web.credit.openOrders": {"en": "Orders without an invoice yet", "ckb": "داواکاری کە هێشتا پسوولەی نییە", "ar": "طلبات بلا فاتورة بعد", "fa": "سفارش‌هایی که هنوز فاکتور ندارند", "tr": "Henüz faturası olmayan siparişler"},
+  "web.credit.days": {"en": "Days to pay", "ckb": "ڕۆژەکانی پارەدان", "ar": "مهلة الدفع بالأيام", "fa": "مهلت پرداخت (روز)", "tr": "Ödeme süresi (gün)"},
+  "web.credit.dayCount": {"en": "{count} days", "ckb": "{count} ڕۆژ", "ar": "{count} يومًا", "fa": "{count} روز", "tr": "{count} gün"},
+  "web.credit.noDays": {"en": "Not agreed", "ckb": "ڕێک نەکەوتوون", "ar": "غير متفق عليها", "fa": "تعیین نشده", "tr": "Belirlenmedi"},
+  "web.credit.change": {"en": "Change the credit terms", "ckb": "گۆڕینی مەرجەکانی متمانە", "ar": "تغيير شروط الائتمان", "fa": "تغییر شرایط اعتبار", "tr": "Kredi koşullarını değiştir"},
+  "web.credit.hint": {"en": "The program only warns; it stops no order. Empty = no limit, 0 = cash only.", "ckb": "بەرنامەکە تەنها ئاگادار دەکاتەوە؛ هیچ داواکارییەک ناوەستێنێت. بەتاڵ = بێ سنوور، 0 = تەنها کاش.", "ar": "البرنامج ينبّه فقط ولا يوقف أي طلب. فارغ = بلا حد، 0 = نقدًا فقط.", "fa": "برنامه فقط هشدار می‌دهد و هیچ سفارشی را نگه نمی‌دارد. خالی = بدون سقف، 0 = فقط نقد.", "tr": "Program yalnızca uyarır, hiçbir siparişi durdurmaz. Boş = limit yok, 0 = yalnızca peşin."},
+  "web.credit.over": {"en": "With open orders the customer owes {owes}; the limit is {limit}.", "ckb": "لەگەڵ داواکارییە کراوەکان کڕیار {owes} قەرزارە؛ سنوورەکە {limit}ە.", "ar": "مع الطلبات المفتوحة يدين العميل بـ {owes}؛ الحد هو {limit}.", "fa": "با سفارش‌های باز، بدهی مشتری {owes} می‌شود؛ سقف {limit} است.", "tr": "Açık siparişlerle müşterinin borcu {owes}; limit {limit}."},
+  "web.credit.late": {"en": "{amount} is overdue since {date}.", "ckb": "{amount} لە {date}ەوە دواکەوتووە.", "ar": "{amount} متأخرة منذ {date}.", "fa": "{amount} از تاریخ {date} عقب افتاده است.", "tr": "{amount} {date} tarihinden beri gecikmiş."},
+  "web.credit.placedOver": {"en": "The customer is now over the credit limit.", "ckb": "کڕیار ئێستا لە سنووری متمانە تێپەڕیوە.", "ar": "تجاوز العميل الآن حد الائتمان.", "fa": "بدهی مشتری حالا بیشتر از سقف اعتبار است.", "tr": "Müşteri artık kredi limitini aştı."},
+  "web.credit.placedLate": {"en": "The customer has overdue invoices.", "ckb": "کڕیار پسوولەی دواکەوتووی هەیە.", "ar": "لدى العميل فواتير متأخرة.", "fa": "مشتری فاکتور عقب‌افتاده دارد.", "tr": "Müşterinin gecikmiş faturaları var."}
 }

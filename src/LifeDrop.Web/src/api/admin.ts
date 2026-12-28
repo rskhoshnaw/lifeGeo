@@ -308,6 +308,11 @@ export interface SupplierReturnItem { productCode: string; productName: string; 
 export interface SupplierReturnInput { id: string; receiptId: string; date: string; reason: string; note: string | null; items: { receiptItemId: string; quantity: number; damaged: number; unitPrice: number }[] }
 export interface ReverseInput { id: string; date: string; reason: string }
 export interface ProductCost { productId: string; code: string; name: string; unit: string; quantity: number; average: number | null; value: number | null; lastPurchase: number | null; lastPurchaseDate: string | null }
+// Step 5.164: it only warns. A limit of null = no limit; overdue only when days were agreed.
+export interface CustomerCredit {
+  limitIqd: number | null; limitUsd: number | null; paymentDays: number | null; updatedBy: string | null; updatedAt: string | null
+  currencies: { currency: string; balance: number; openOrders: number; overdue: number; oldestDue: string | null; limit: number | null; overLimit: boolean }[]
+}
 export type ApprovalKind = 'purchase_order' | 'supplier_payment'
 export interface Approval {
   id: string; seq: number; kind: ApprovalKind; documentId: string; number: string; supplierName: string; amount: number; currency: string; baseAmount: number | null; levels: number
@@ -1407,6 +1412,7 @@ export interface CreatedOrder {
   total: number
   replayed: boolean
   stockWarnings?: string[] | null
+  creditWarnings?: ('over_limit' | 'overdue')[] | null
 }
 export interface NewOrderInput {
   customerId: string
@@ -2038,6 +2044,8 @@ export class AdminApi {
   createSupplierBill = (bill: SupplierBillInput) => this.post('/supplier-bills', bill)
   supplierPayments = (filter: { supplierId?: string; status?: string } = {}, before?: number) => this.get<SupplierPayment[]>(`/supplier-payments${listQuery({ ...filter, before })}`)
   createSupplierPayment = (payment: SupplierPaymentInput) => this.post('/supplier-payments', payment)
+  customerCredit = (customerId: string) => this.get<CustomerCredit>(`/customers/${customerId}/credit`)
+  setCustomerCredit = (customerId: string, terms: { limitIqd: number | null; limitUsd: number | null; paymentDays: number | null }) => this.send('PUT', `/customers/${customerId}/credit`, terms)
   approvals = (filter: { status?: string; kind?: string } = {}, before?: number) => this.get<Approval[]>(`/approvals${listQuery({ ...filter, before })}`)
   approvalSummary = () => this.get<ApprovalSummary>('/approvals/summary')
   decideApproval = (id: string, decision: 'approved' | 'rejected', note: string | null) => this.post(`/approvals/${id}/decision`, { decision, note })

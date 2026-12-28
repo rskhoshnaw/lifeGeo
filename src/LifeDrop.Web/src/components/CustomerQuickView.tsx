@@ -4,6 +4,7 @@ import { t, type TextKey } from '../i18n.ts'
 import { ApprovalBadge, Avatar, BalanceLines, PriorityBadge } from './customerParts.tsx'
 import { money, newestOrders, placeText, typeLabel, when } from './customerText.ts'
 import { CustomerPosition } from './CustomerPosition.tsx'
+import { CreditWarning, useCredit } from './CustomerCredit.tsx'
 import { Modal } from './Modal.tsx'
 import { WhatsAppButton } from './WhatsAppButton.tsx'
 import { useLoad } from './useLoad.ts'
@@ -20,11 +21,12 @@ function Block({ title, error, children }: { title: string; error: string | null
 }
 
 // One customer beside the list, without leaving it (design guide 4.6): the balance, who and where, the last orders and payments, the position, and the doors to everything else.
-// Each part is read alone, so a part this reader may not see says so and the rest still shows. The design's credit limit does not exist in the product and is not drawn.
+// Each part is read alone, so a part this reader may not see says so and the rest still shows. The credit limit is shown as a warning when it is passed (step 5.164).
 export function CustomerQuickView({ admin, customer: c, fileHref, canMove, actions, onAction, onClose }: {
   admin: AdminApi; customer: Customer; fileHref: string; canMove: boolean; actions: CustomerPanel[]; onAction: (panel: CustomerPanel) => void; onClose: () => void
 }) {
   const balance = useLoad(useCallback(() => admin.customerBalance(c.id), [admin, c.id]))
+  const credit = useCredit(admin, c.id)
   const history = useLoad(useCallback(() => admin.customerHistory(c.id), [admin, c.id]))
   const payments = useLoad(useCallback(() => admin.customerPayments(c.id), [admin, c.id]))
   const orders = newestOrders(history.data?.orders).slice(0, 3)
@@ -53,7 +55,7 @@ export function CustomerQuickView({ admin, customer: c, fileHref, canMove, actio
     >
       <div className="dash space-y-4 p-5 text-sm">
         <div className="flex flex-wrap gap-2"><ApprovalBadge status={c.approvalStatus} /><PriorityBadge priority={c.priority} /></div>
-        <Block title={t('web.payments.balance')} error={balance.error}>{balance.data ? <BalanceLines items={balance.data.items} /> : '…'}</Block>
+        <Block title={t('web.payments.balance')} error={balance.error}>{balance.data ? <BalanceLines items={balance.data.items} /> : '…'}<CreditWarning credit={credit.data} /></Block>
         <Block title={t('web.c360.info')} error={null}>
           <dl className="space-y-1.5">
             {rows.filter(([, value]) => value).map(([label, value]) => (

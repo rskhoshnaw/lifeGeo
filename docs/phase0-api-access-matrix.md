@@ -1046,3 +1046,12 @@ Read = `finance.approve` or `costs.read`. The decision routes of purchase orders
 | `POST /approvals/{id}/decision` | `finance.approve` | `{decision: approved or rejected, note}`; a refusal needs a note. With two levels the second person has to be another one; the same person again changes nothing. | `purchasing.order_first_approval`, `purchasing.payment_first_approval`, or as the document itself |
 | `GET /approval-rules` | Read | One level unless the rule says otherwise; also how many people may approve. | — |
 | `PUT /approval-rules/{kind}` | `finance.manage` | `{secondLevel, aboveIqd}`; null = always. Refused with fewer than two approvers (`WRONG_STATE`). For documents sent after it. | `approvals.rule_changed` |
+
+## Credit terms of a customer (step 5.164)
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `GET /customers/{id}/credit` | like `/customers/{id}/balance` (own area) | Per currency: balance, orders without an invoice, overdue with its oldest day, limit. Overdue only when days were agreed. | — |
+| `PUT /customers/{id}/credit` | `finance.manage` | `{limitIqd, limitUsd, paymentDays}`; null = no limit, 0 = cash only, days 0 to 365. | `customer.credit_changed` |
+
+`POST /orders` answers `creditWarnings` (`over_limit`, `overdue`) next to `stockWarnings`; the order is placed anyway.

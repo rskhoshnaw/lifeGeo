@@ -19,6 +19,7 @@ import { RecordForm } from './PaymentsPage.tsx'
 import { NewSample } from './SamplesPage.tsx'
 import { NewReturnForm, ReturnLinesTable, ReturnPhotos } from './ReturnsPage.tsx'
 import { t, type TextKey } from '../i18n.ts'
+import { CreditTerms, useCredit } from '../components/CustomerCredit.tsx'
 import { unitLabel } from './productView.ts'
 
 // The address of a customer's file; it opens in its own tab (owner request 2026-11-26) and works after a reload because it lives in the address bar.
@@ -46,6 +47,8 @@ export function CustomerFilePage({ admin, customerId, me, onBack }: { admin: Adm
   const history = useLoad(useCallback(() => admin.customerHistory(customerId), [admin, customerId]))
   const payments = useLoad(useCallback(() => admin.customerPayments(customerId), [admin, customerId]))
   const balance = useLoad(useCallback(() => admin.customerBalance(customerId), [admin, customerId]))
+  const [creditVersion, setCreditVersion] = useState(0)
+  const credit = useCredit(admin, customerId, creditVersion)
   const samples = useLoad(useCallback(() => admin.customerSamples(customerId), [admin, customerId]))
   const followUps = useLoad(useCallback(() => admin.customerFollowUps(customerId), [admin, customerId]))
   const returns = useLoad(useCallback(() => admin.returns('', customerId), [admin, customerId]))
@@ -73,6 +76,7 @@ export function CustomerFilePage({ admin, customerId, me, onBack }: { admin: Adm
     setPanel(null)
     setEditing(false)
     setVersion((v) => v + 1)
+    setCreditVersion((v) => v + 1)
     customer.reload()
     history.reload()
     payments.reload()
@@ -180,6 +184,7 @@ export function CustomerFilePage({ admin, customerId, me, onBack }: { admin: Adm
           </Section>
         </div>
         <div className="min-w-0 space-y-5 lg:col-span-5">
+          {credit.data && <Section title={t('web.credit.title')} error={null}><CreditTerms admin={admin} customerId={c.id} credit={credit.data} mayChange={can(me, ...Permissions.manageFinance)} onChanged={() => setCreditVersion((v) => v + 1)} /></Section>}
           <Info customer={c} />
           <Section title={t('web.customers.locationTitle')} error={null}><CustomerPosition key={version} admin={admin} customerId={c.id} canMove={canMove} /></Section>
         </div>
