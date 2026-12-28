@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { AdminApi, type VisitImpact } from '../api/admin.ts'
 import { t } from '../i18n.ts'
+import { Field } from './Field.tsx'
+import { Card, Share } from './PageHead.tsx'
 
 // Do visits lead to orders? (plan step 5.98) For the days and filters of the report above: per visitor the completed visits, the ones whose window after the visit is over and the share of those
 // followed by an order of the customer. A recent visit is not counted until its window is over. A quiet note when the report cannot be loaded.
@@ -23,21 +25,16 @@ export function VisitImpactReport({ admin, filter }: { admin: AdminApi; filter: 
 
   const rate = (r: { rate: number | null }) => (r.rate === null ? '—' : `${r.rate}%`)
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-3">
-        <h3 className="font-medium">{t('web.impact.title')}</h3>
-        <label className="flex items-center gap-1 text-sm">
-          {t('web.impact.window')}
-          <select aria-label={t('web.impact.window')} className="rounded border px-2 py-1" value={days} onChange={(e) => setDays(Number(e.target.value))}>
-            {[7, 14, 30].map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
-        </label>
+    <Card title={t('web.impact.title')} note={t('web.impact.note', { days })}>
+      <div className="flex flex-wrap">
+        <Field><select aria-label={t('web.impact.window')} value={days} onChange={(e) => setDays(Number(e.target.value))}>
+          {[7, 14, 30].map((d) => (
+            <option key={d} value={d}>
+              {d}
+            </option>
+          ))}
+        </select></Field>
       </div>
-      <p className="text-xs text-slate-600">{t('web.impact.note', { days })}</p>
       {failed && <p className="text-sm text-slate-600">{t('web.impact.failed')}</p>}
       {report && report.rows.length === 0 && <p className="text-sm text-slate-600">{t('web.impact.none')}</p>}
       {report && report.rows.length > 0 && (
@@ -58,12 +55,12 @@ export function VisitImpactReport({ admin, filter }: { admin: AdminApi; filter: 
                 <td>{r.completed}</td>
                 <td>{r.matured}</td>
                 <td>{r.withOrder}</td>
-                <td>{rate(r)}</td>
+                <td>{rate(r)}{r.rate !== null && <Share value={r.rate} of={100} />}</td>
               </tr>
             ))}
           </tbody>
         </table></div>
       )}
-    </div>
+    </Card>
   )
 }

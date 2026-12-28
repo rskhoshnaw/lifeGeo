@@ -1,6 +1,8 @@
+import { Download } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AdminApi, type VisitCounts } from '../api/admin.ts'
 import { t } from '../i18n.ts'
+import { Card } from './PageHead.tsx'
 import { downloadText } from './download.ts'
 import { csvCell } from './reportCsv.ts'
 
@@ -29,16 +31,15 @@ export function VisitCountsReport({ admin, filter }: { admin: AdminApi; filter: 
   }, [admin, filter.from, filter.to, filter.regionId, filter.teamId, filter.customerType])
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-3">
-        <h3 className="font-medium">{t('web.visitCounts.title')}</h3>
-        {report && report.rows.length > 0 && (
-          <button className="rounded border px-3 py-1 text-sm" onClick={() => downloadText(`visit-counts-${report.from}-${report.to}.csv`, visitCountsCsv(report), 'text/csv;charset=utf-8')}>
-            {t('web.visitCounts.excel')}
-          </button>
-        )}
-      </div>
-      <p className="text-xs text-slate-600">{t('web.visitCounts.note')}</p>
+    <Card
+      title={t('web.visitCounts.title')}
+      note={t('web.visitCounts.note')}
+      actions={report && report.rows.length > 0 && (
+        <button className="tool-button" onClick={() => downloadText(`visit-counts-${report.from}-${report.to}.csv`, visitCountsCsv(report), 'text/csv;charset=utf-8')}>
+          <Download className="size-4" aria-hidden="true" />{t('web.visitCounts.excel')}
+        </button>
+      )}
+    >
       {failed && <p className="text-sm text-slate-600">{t('web.visitCounts.failed')}</p>}
       {report && report.rows.length === 0 && <p className="text-sm text-slate-600">{t('web.visitCounts.none')}</p>}
       {report && report.rows.length > 0 && (
@@ -69,6 +70,6 @@ export function VisitCountsReport({ admin, filter }: { admin: AdminApi; filter: 
           </table></div>
         </>
       )}
-    </div>
+    </Card>
   )
 }
