@@ -1,3 +1,4 @@
+import { iraqTime } from './when.ts'
 import { useState } from 'react'
 import { AdminApi, type Order } from '../api/admin.ts'
 import { t } from '../i18n.ts'
@@ -99,7 +100,7 @@ export function FinalizeOrder({ admin, order, onDone }: { admin: AdminApi; order
       >
         {t('web.finalize.save')}
       </button>
-      {order.finalizedByEmail && <p className="text-slate-600">{t('web.finalize.by', { email: order.finalizedByEmail, at: (order.finalizedAt ?? '').slice(0, 16).replace('T', ' ') })}</p>}
+      {order.finalizedByEmail && <p className="text-slate-600">{t('web.finalize.by', { email: order.finalizedByEmail, at: order.finalizedAt ? iraqTime().format(new Date(order.finalizedAt)) : '' })}</p>}
     </div>
   )
 }

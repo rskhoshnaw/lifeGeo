@@ -1,3 +1,4 @@
+import { unitLabel } from '../pages/productView.ts'
 import { LoadState } from './states.tsx'
 import { Download } from 'lucide-react'
 import { useCallback, useState } from 'react'
@@ -40,7 +41,7 @@ export function ExpiringStock({ admin }: { admin: AdminApi }) {
               {rows.data.map((r) => (
                 <tr key={`${r.warehouseId}-${r.productId}-${r.batchNumber}-${r.expiryDate}`} className={`border-b ${r.daysLeft < 0 ? 'text-red-700' : ''}`}>
                   <td className="py-1">{r.warehouseCode} {r.warehouseName}</td>
-                  <td className="min-w-40">{r.productCode} {r.productName} ({r.unit})</td>
+                  <td className="min-w-40">{r.productCode} {r.productName} ({unitLabel(r.unit)})</td>
                   <td>{r.batchNumber}</td>
                   <td className="whitespace-nowrap">{r.expiryDate}</td>
                   <td><bdi dir="ltr">{r.daysLeft}</bdi></td>

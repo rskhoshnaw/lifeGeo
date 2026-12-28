@@ -12,6 +12,7 @@ describe('expiring stock (step 5.135)', () => {
     const admin = { expiringBatches } as unknown as AdminApi
     render(<ExpiringStock admin={admin} />)
     expect(await screen.findByText('2027-01-26')).toBeTruthy()
+    expect(screen.getByText('P Product (Box)')).toBeTruthy()
     expect(screen.getByText('30')).toBeTruthy()
     expect(expiringBatches).toHaveBeenLastCalledWith(90)
 
