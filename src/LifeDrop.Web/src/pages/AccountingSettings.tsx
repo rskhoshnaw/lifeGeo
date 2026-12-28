@@ -164,11 +164,10 @@ function FiscalYear({ admin, manage }: { admin: AdminApi; manage: boolean }) {
       )}
       {rows.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm" aria-label={t('web.soon.fiscalYear')}>
-          <thead><tr><th>{t('web.acc.month')}</th><th>{t('web.acc.from')}</th><th>{t('web.acc.to')}</th><th>{t('web.acc.periodState')}</th></tr></thead>
+          <thead><tr><th>{t('web.acc.month')}</th><th>{t('web.acc.periodState')}</th><th>{t('web.acc.from')}</th><th>{t('web.acc.to')}</th></tr></thead>
           <tbody>{rows.map((p) => (
             <tr key={p.id}>
-              <td>{p.month}</td><td><bdi dir="ltr" className="whitespace-nowrap">{p.startsOn}</bdi></td><td><bdi dir="ltr" className="whitespace-nowrap">{p.endsOn}</bdi></td>
-              <td><Badge tone={p.status === 'open' ? 'good' : 'neutral'}>{t(`web.acc.period.${p.status}`)}</Badge></td>
+              <td>{p.month}</td><td><Badge tone={p.status === 'open' ? 'good' : 'neutral'}>{t(`web.acc.period.${p.status}`)}</Badge></td><td><bdi dir="ltr" className="whitespace-nowrap">{p.startsOn}</bdi></td><td><bdi dir="ltr" className="whitespace-nowrap">{p.endsOn}</bdi></td>
             </tr>
           ))}</tbody>
         </table></div>
