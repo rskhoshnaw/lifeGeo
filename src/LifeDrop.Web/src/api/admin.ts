@@ -604,6 +604,10 @@ export interface DeliveryInfo {
   receiverName: string | null
   deliveryNote: string | null
   failureReason: string | null
+  phone?: string | null
+  address?: string | null
+  latitude?: number | null
+  longitude?: number | null
 }
 export interface StaffMember {
   userId: string
@@ -1259,6 +1263,7 @@ export interface Order {
   paidAmount?: number
   balance?: number
   paymentStatus?: 'unpaid' | 'partial' | 'paid'
+  pricesHidden?: boolean   // step 4.42: every amount is 0 for this reader
 }
 export interface CreatedOrder {
   id: string
@@ -1567,6 +1572,7 @@ export const Permissions = {
   routeHistory: ['tracking.read'],
   returns: ['returns.read', 'returns.create', 'returns.approve'],
   approveReturns: ['returns.approve'],
+  deliveryWork: ['delivery.work'],
   createReturns: ['returns.create'],
   reports: ['reports.read'],
   feedback: ['feedback.manage'],
@@ -1768,8 +1774,10 @@ export class AdminApi {
   writeOffStock = (warehouseId: string, productId: string, quantity: number, reason: 'expired' | 'damaged', note: string | null) =>
     this.post(`/warehouses/${warehouseId}/stock/${productId}/write-off`, { quantity, reason, note })
   setDamagedStock = (warehouseId: string, productId: string, quantity: number) => this.send('PUT', `/warehouses/${warehouseId}/damaged/${productId}`, { quantity })
-  orders = (before?: Order) =>
-    this.get<Order[]>(before ? `/orders?limit=50&before=${encodeURIComponent(before.createdAt)}&beforeId=${before.id}` : '/orders?limit=50')
+  orders = (before?: Order, filter: { status?: string; customerId?: string } = {}) =>
+    this.get<Order[]>(`/orders?limit=50${filter.status ? `&status=${filter.status}` : ''}${filter.customerId ? `&customerId=${filter.customerId}` : ''}${before ? `&before=${encodeURIComponent(before.createdAt)}&beforeId=${before.id}` : ''}`)
+  // The newest 100, for the search of the top bar (the server cannot search orders by text).
+  latestOrders = () => this.get<Order[]>('/orders?limit=100')
   order = (id: string) => this.get<Order>(`/orders/${id}`)
   // Plan step 5.104: orders delivered short or not delivered in the last N days (warehouse officer: own warehouses; managers: their scope).
   deliveryIssues = (days = 30) => this.get<Order[]>(`/orders/delivery-issues?days=${days}`)
@@ -1841,6 +1849,11 @@ export class AdminApi {
   // Step 5.103: check an order and fix the bonus of each line and the percentage discount (orders.finalize), while it is placed or preparing.
   finalizeOrder = (id: string, discountPercent: number, lines: { lineNo: number; bonus: number; batchNumber: string; expiryDate: string }[], paymentType: 'cash' | 'credit') =>
     this.post(`/orders/${id}/finalize`, { discountPercent, lines, paymentType })
+  // The signed-in driver's own open orders (step 2.4; the phone app uses the same routes).
+  deliveries = () => this.get<Order[]>('/deliveries?limit=50')
+  delivery = (id: string) => this.get<Order>(`/deliveries/${id}`)
+  // The public card of the company; only its name is read here.
+  companyCard = (code: string) => this.get<{ name: string }>(`/company-config/${encodeURIComponent(code.toLowerCase())}`)
   drivers = () => this.get<Driver[]>('/warehouse/drivers')
   // Marketing messages (step 5.7): nothing is sent by the server; the user opens each WhatsApp chat and presses "sent".
   marketingTemplates = (includeInactive = false) => this.get<MarketingTemplate[]>(`/marketing/templates${includeInactive ? '?includeInactive=true' : ''}`)

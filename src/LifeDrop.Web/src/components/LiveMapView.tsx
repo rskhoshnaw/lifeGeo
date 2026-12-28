@@ -5,17 +5,19 @@ import { circlePolygon } from '../api/geo.ts'
 import { t } from '../i18n.ts'
 
 import { loadMapLibre, mapStyle } from './mapStyle.ts'
+import { initials, pin, shortName } from './mapPins.ts'
 import { customerDotColor, customerProperties } from './customerColors.ts'
 
 type MapLibre = typeof import('maplibre-gl')
 const updateTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Baghdad', hour: '2-digit', minute: '2-digit' })
 
-// Markers for entries with a position: green when live, grey when the last point is older than 5 minutes.
+// Markers for entries with a position: a round pin with the person's letters, green ring when live, amber when the last contact is too old. The names show when the map is close enough to read them.
 // Popups use plain text only (no HTML from the server).
-// Zoom buttons (+ and −) are on the map; with `large` (the TV screen) the map fills its parent and the buttons are big enough for a remote or a touch screen.
+// Zoom buttons (+ and −) are on the map; with `large` (the TV screen) or `fill` (the live map page) the map fills its parent; with `large` the buttons are big enough for a remote or a touch screen.
 // The map frames all people only until someone moves or zooms it: the 30-second refresh must not undo the zoom the user chose.
+// `fitCustomers` (the places page): the map frames the customers each time they change.
 // `focus` (a user id and a counter that changes at every click) flies to that person, zooms in and opens the name; the person stays in view through the refreshes.
-export function LiveMapView({ entries, customers = [], large = false, focus = null }: { entries: LiveMapEntry[]; customers?: MapCustomer[]; large?: boolean; focus?: { userId: string; seq: number } | null }) {
+export function LiveMapView({ entries, customers = [], large = false, fill = false, focus = null, fitCustomers = false }: { entries: LiveMapEntry[]; customers?: MapCustomer[]; large?: boolean; fill?: boolean; focus?: { userId: string; seq: number } | null; fitCustomers?: boolean }) {
   const container = useRef<HTMLDivElement>(null)
   const markers = useRef<Marker[]>([])
   const userMoved = useRef(false)
@@ -28,7 +30,11 @@ export function LiveMapView({ entries, customers = [], large = false, focus = nu
     void loadMapLibre().then((lib) => {
       if (disposed || !container.current) return
       map = new lib.Map({ container: container.current, style: mapStyle(), center: [44.0, 36.19], zoom: 6 })
-      map.addControl(new lib.NavigationControl({ showCompass: false }), 'top-right')
+      // On the full page the filters lie over the top of the map, so the buttons go to the bottom, away from the card of the chosen person.
+      map.addControl(new lib.NavigationControl({ showCompass: false }), !fill ? 'top-right' : document.documentElement.dir === 'rtl' ? 'bottom-left' : 'bottom-right')
+      const names = () => container.current?.classList.toggle('map-names', map!.getZoom() >= 11)
+      map.on('zoom', names)
+      names()
       map.on('movestart', (e) => {
         if ((e as { originalEvent?: unknown }).originalEvent) userMoved.current = true   // a drag, wheel, touch or the + / − buttons (not our own fitBounds)
       })
@@ -38,7 +44,7 @@ export function LiveMapView({ entries, customers = [], large = false, focus = nu
       disposed = true
       map?.remove()
     }
-  }, [])
+  }, [fill])
 
   useEffect(() => {
     if (!loaded) return
@@ -47,7 +53,7 @@ export function LiveMapView({ entries, customers = [], large = false, focus = nu
     byUser.current.clear()
     const located = entries.filter((e) => e.latitude !== null && e.longitude !== null)
     markers.current = located.map((e) => {
-      const marker = new lib.Marker({ color: e.isLive ? '#16a34a' : '#94a3b8' })
+      const marker = new lib.Marker({ element: pin(initials(e.email, e.userId), e.isLive ? 'live' : 'stale', shortName(e.email, e.userId)), anchor: 'top', offset: [0, -20] })
         .setLngLat([e.longitude!, e.latitude!])
         .setPopup(new lib.Popup().setText(`${e.email ?? e.userId}${e.deviceLabel ? ` · ${e.deviceLabel}` : ''}${e.isLive ? '' : t('web.map.notLive')}${e.accuracyMeters !== null ? ` · ±${Math.round(e.accuracyMeters)} m` : ''}${e.lastUpdateAt ? ` · ${updateTime.format(new Date(e.lastUpdateAt))}` : ''}`))
         .addTo(map)
@@ -111,7 +117,12 @@ export function LiveMapView({ entries, customers = [], large = false, focus = nu
     }
     if (map.loaded()) apply()
     else map.once('load', apply)
-  }, [loaded, customers])
+    if (fitCustomers && customers.length > 0) {
+      const bounds = new loaded.lib.LngLatBounds()
+      customers.forEach((c) => bounds.extend([c.longitude, c.latitude]))
+      map.fitBounds(bounds, { padding: 50, maxZoom: 15, duration: 0 })
+    }
+  }, [loaded, customers, fitCustomers])
 
-  return <div ref={container} className={`${large ? 'h-full min-h-96 tv-map' : 'h-96'} w-full rounded border`} aria-label={t('web.map.title')} />
+  return <div ref={container} className={`${large ? 'h-full min-h-96 tv-map rounded border' : fill ? 'h-full' : 'h-96 rounded border'} w-full`} aria-label={t('web.map.title')} />
 }

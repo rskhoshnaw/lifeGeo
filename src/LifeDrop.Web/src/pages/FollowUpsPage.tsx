@@ -1,6 +1,8 @@
 import { AddButton, PageHead, Status } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { Field } from '../components/Field.tsx'
+import { askReason } from '../components/ask.tsx'
+import { LoadState } from '../components/states.tsx'
 import { useCallback, useState, type FormEvent } from 'react'
 import { AdminApi, can, iraqToday, Permissions, type FollowUp, type Me } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
@@ -10,21 +12,21 @@ const filters = ['', 'pending', 'in_progress', 'completed', 'cancelled']
 
 // Follow-ups (plan step 2.8): reminders for customers with a due day and one responsible user. Reps change the status in the app; here everybody sees the list
 // they may read, makes a new one, and managers cancel or give one to somebody else in their area. "Overdue" is worked out by the server.
-export function FollowUpsPage({ admin, me }: { admin: AdminApi; me: Me }) {
+export function FollowUpsPage({ admin, me, startNew = false }: { admin: AdminApi; me: Me; startNew?: boolean }) {
   const [status, setStatus] = useState('')
   const [overdueOnly, setOverdueOnly] = useState(false)
   const list = useLoad(useCallback(() => admin.followUps(status, overdueOnly), [admin, status, overdueOnly]))
   const manage = can(me, ...Permissions.manageFollowUps)
   const users = useLoad(useCallback(() => (manage ? admin.users().catch(() => []) : Promise.resolve([])), [admin, manage]))
   const [edit, setEdit] = useState<{ of: FollowUp; subject: string; due: string; assignee: string } | null>(null)
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState(startNew)
   const action = useAction(() => {
     setEdit(null)
     list.reload()
   })
 
-  function cancel(f: FollowUp) {
-    const reason = window.prompt(t('web.followups.reasonPrompt'))?.trim()
+  async function cancel(f: FollowUp) {
+    const reason = await askReason(t('web.followups.cancelAction', { subject: f.subject }), t('web.followups.reasonPrompt'), { confirm: t('web.ask.cancelIt') })
     if (reason) void action.run(() => admin.cancelFollowUp(f.id, reason))
   }
 
@@ -46,7 +48,7 @@ export function FollowUpsPage({ admin, me }: { admin: AdminApi; me: Me }) {
           {t('web.followups.overdueOnly')}
         </label>
       </div>
-      {(list.error || action.error) && <p role="alert" className="text-sm text-red-700">{list.error ?? action.error}</p>}
+      {action.error && <p role="alert" className="text-sm text-red-700">{action.error}</p>}
       {creating && (
         <FormModal title={t('web.c360.newFollowUp')} wide onClose={() => setCreating(false)}>
           <NewFollowUp admin={admin} manage={manage} users={users.data ?? []} onCreated={() => { setCreating(false); list.reload() }} />
@@ -75,7 +77,7 @@ export function FollowUpsPage({ admin, me }: { admin: AdminApi; me: Me }) {
           </div>
         </FormModal>
       )}
-      {list.data?.length === 0 && <p className="text-slate-600">{t('web.followups.none')}</p>}
+      <LoadState load={list} empty={t('web.followups.none')} action={status || overdueOnly ? { label: t('web.state.clearFilters'), onClick: () => { setStatus(''); setOverdueOnly(false) } } : undefined} />
       {list.data && list.data.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
@@ -158,7 +160,7 @@ export function NewFollowUp({ admin, manage, users, onCreated, fixedCustomer }: 
       <h3 className="font-semibold">{t('web.followups.new')}</h3>
       {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <Field><select aria-label={t('web.followups.customer')} className="rounded border px-2 py-1" disabled={!!fixedCustomer} value={customer} onChange={(e) => setCustomer(e.target.value)}>
+        <Field><select aria-label={t('web.followups.customer')} required className="rounded border px-2 py-1" disabled={!!fixedCustomer} value={customer} onChange={(e) => setCustomer(e.target.value)}>
           {!fixedCustomer && <option value="">{t('web.followups.chooseCustomer')}</option>}
           {(fixedCustomer ? [fixedCustomer] : (customers.data ?? [])).map((c) => (
             <option key={c.id} value={c.id}>
@@ -166,7 +168,7 @@ export function NewFollowUp({ admin, manage, users, onCreated, fixedCustomer }: 
             </option>
           ))}
         </select></Field>
-        <Field wide><input aria-label={t('web.followups.subject')} className="w-64 rounded border px-2 py-1" maxLength={200} value={subject} onChange={(e) => setSubject(e.target.value)} /></Field>
+        <Field wide><input aria-label={t('web.followups.subject')} required className="w-64 rounded border px-2 py-1" maxLength={200} value={subject} onChange={(e) => setSubject(e.target.value)} /></Field>
         <Field><input type="date" aria-label={t('web.followups.due')} className="rounded border px-2 py-1" min={iraqToday()} value={due} onChange={(e) => e.target.value && setDue(e.target.value)} /></Field>
         {manage && (
           <Field><select aria-label={t('web.followups.chooseAssignee')} className="rounded border px-2 py-1" value={assignee} onChange={(e) => setAssignee(e.target.value)}>

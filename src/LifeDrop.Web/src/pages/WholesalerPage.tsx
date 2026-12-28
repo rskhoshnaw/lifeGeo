@@ -1,3 +1,5 @@
+import { PageHead } from '../components/PageHead.tsx'
+import { LoadState } from '../components/states.tsx'
 import { Field } from '../components/Field.tsx'
 import { useCallback, useState } from 'react'
 import { AdminApi } from '../api/admin.ts'
@@ -29,8 +31,8 @@ export function WholesalerPage({ admin }: { admin: AdminApi }) {
 
   return (
     <section className="space-y-6 p-6">
-      <div className="flex flex-wrap items-center gap-3 print:hidden">
-        <h2 className="text-xl font-semibold">{t('web.wholesaler.title')}</h2>
+      <div className="print:hidden"><PageHead title={t('web.wholesaler.title')} /></div>
+      <div className="toolbar print:hidden">
         <Field><select aria-label={t('web.wholesaler.choose')} className="rounded border px-2 py-1 text-sm" value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)}>
           <option value="">{t('web.wholesaler.all')}</option>
           {(wholesalers.data ?? []).map((w) => (
@@ -43,25 +45,26 @@ export function WholesalerPage({ admin }: { admin: AdminApi }) {
           <input type="checkbox" checked={sent} onChange={(e) => setSent(e.target.checked)} />
           {t('web.wholesaler.showSent')}
         </label>
-        <button className="rounded border px-3 py-1 text-sm" aria-pressed={view === 'products'} onClick={() => setView(view === 'products' ? 'orders' : 'products')}>
+        <button className="tool-button" aria-pressed={view === 'products'} onClick={() => setView(view === 'products' ? 'orders' : 'products')}>
           {view === 'products' ? t('web.wholesaler.showOrders') : t('web.wholesaler.productList')}
         </button>
-        <button className="rounded border px-3 py-1 text-sm" disabled={!list.length} onClick={() => window.print()}>
+        <button className="tool-button" disabled={!list.length} onClick={() => window.print()}>
           {t('web.wholesaler.print')}
         </button>
-        <button className="rounded border px-3 py-1 text-sm" disabled={!list.length} onClick={() => downloadText(view === 'products' ? 'medicines.csv' : 'orders.csv', view === 'products' ? productsCsv(products.data ?? []) : ordersCsv(orders.data ?? []), 'text/csv;charset=utf-8')}>
+        <button className="tool-button" disabled={!list.length} onClick={() => downloadText(view === 'products' ? 'medicines.csv' : 'orders.csv', view === 'products' ? productsCsv(products.data ?? []) : ordersCsv(orders.data ?? []), 'text/csv;charset=utf-8')}>
           {t('web.wholesaler.excel')}
         </button>
         {whatsapp ? (
-          <a className="rounded border px-3 py-1 text-sm" href={whatsapp.href} target="_blank" rel="noreferrer" onClick={() => { if (whatsapp.short) downloadText(view === 'products' ? 'medicines.csv' : 'orders.csv', view === 'products' ? productsCsv(products.data ?? []) : ordersCsv(orders.data ?? []), 'text/csv;charset=utf-8') }}>
+          <a className="tool-button" href={whatsapp.href} target="_blank" rel="noreferrer" onClick={() => { if (whatsapp.short) downloadText(view === 'products' ? 'medicines.csv' : 'orders.csv', view === 'products' ? productsCsv(products.data ?? []) : ordersCsv(orders.data ?? []), 'text/csv;charset=utf-8') }}>
             {t('web.wholesaler.whatsapp')}
           </a>
         ) : (
           <span className="text-xs text-slate-500">{chosen ? t('web.wholesaler.noPhone') : t('web.wholesaler.chooseForWhatsapp')}</span>
         )}
       </div>
-      {(orders.error ?? wholesalers.error ?? action.error ?? products.error) && <p role="alert" className="text-sm text-red-700">{orders.error ?? wholesalers.error ?? action.error ?? products.error}</p>}
-      {view === 'products' && products.data && (
+      {(wholesalers.error ?? action.error) && <p role="alert" className="text-sm text-red-700">{wholesalers.error ?? action.error}</p>}
+      {view === 'products' ? <LoadState load={products} empty={t('web.catalog.noResults')} /> : <LoadState load={orders} empty={t('web.wholesaler.none')} action={warehouseId ? { label: t('web.state.clearFilters'), onClick: () => setWarehouseId('') } : undefined} />}
+      {view === 'products' && products.data && products.data.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <caption className="pb-2 text-start font-semibold">{t('web.wholesaler.productsTitle', { name: chosen?.name ?? '' })}</caption>
           <thead>
@@ -84,7 +87,6 @@ export function WholesalerPage({ admin }: { admin: AdminApi }) {
           </tbody>
         </table></div>
       )}
-      {view === 'orders' && orders.data?.length === 0 && <p className="text-slate-600">{t('web.wholesaler.none')}</p>}
       {view === 'orders' && orders.data && orders.data.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
@@ -127,7 +129,7 @@ export function WholesalerPage({ admin }: { admin: AdminApi }) {
                 <td>{[o.phone, o.phone2].filter(Boolean).join(' / ')}</td>
                 <td className="text-end print:hidden">
                   {o.status === 'placed' && (
-                    <button className="rounded border px-2 py-1" disabled={action.busy} aria-label={t('web.wholesaler.dispatchOf', { number: o.number })} onClick={() => void action.run(() => admin.dispatchOrder(o.id))}>
+                    <button className="tool-button bg-brand-700" disabled={action.busy} aria-label={t('web.wholesaler.dispatchOf', { number: o.number })} onClick={() => void action.run(() => admin.dispatchOrder(o.id))}>
                       {t('web.wholesaler.dispatch')}
                     </button>
                   )}

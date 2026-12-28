@@ -1,5 +1,5 @@
 import {
-  ArrowLeftRight, Banknote, Boxes, Calculator, Coins, Building2, CalendarCheck, ChartColumn, ClipboardList, FlaskConical, House, Layers, ListChecks, Megaphone, Map, MapPinned, MessageSquareText, Package, Route, ScrollText, Settings, Undo2, WifiOff,
+  BadgeCheck, Brain, ChartPie, FileText, Landmark, Plug, Scale, ShoppingBag, SlidersHorizontal, TabletSmartphone, ArrowLeftRight, Banknote, Boxes, Calculator, Coins, Building2, CalendarCheck, ChartColumn, ClipboardList, FlaskConical, House, Layers, ListChecks, Megaphone, Map, Network, MapPinned, MessageSquareText, Package, Route, ScrollText, Settings, Undo2, WifiOff,
   ShoppingCart, Smartphone, SpellCheck, Store, Target, TriangleAlert, Truck, Tv, User, Users, Warehouse, type LucideIcon,
 } from 'lucide-react'
 import type { TextKey } from '../i18n.ts'
@@ -16,6 +16,7 @@ export interface NavItem {
 // "account" is not in a group: it opens from the user menu.
 export const placement: Record<string, { group: NavGroup | null; icon: LucideIcon }> = {
   home: { group: 'overview', icon: House },
+  approvals: { group: 'overview', icon: BadgeCheck },
   alerts: { group: 'overview', icon: TriangleAlert },
   tv: { group: 'overview', icon: Tv },
   orders: { group: 'sales', icon: ShoppingCart },
@@ -29,18 +30,28 @@ export const placement: Record<string, { group: NavGroup | null; icon: LucideIco
   route: { group: 'field', icon: Route },
   followups: { group: 'field', icon: ListChecks },
   samples: { group: 'field', icon: FlaskConical },
+  mobileField: { group: 'field', icon: TabletSmartphone },
   warehouse: { group: 'stock', icon: Warehouse },
   warehouses: { group: 'stock', icon: Boxes },
   transfers: { group: 'stock', icon: ArrowLeftRight },
+  purchasing: { group: 'stock', icon: ShoppingBag },
+  accounting: { group: 'accounting', icon: Landmark },
   payments: { group: 'accounting', icon: Banknote },
   cash: { group: 'accounting', icon: Coins },
+  statements: { group: 'accounting', icon: Scale },
+  documents: { group: 'accounting', icon: FileText },
   reports: { group: 'insight', icon: ChartColumn },
+  advancedReports: { group: 'insight', icon: ChartPie },
+  bi: { group: 'insight', icon: Brain },
   users: { group: 'organisation', icon: Users },
   regions: { group: 'organisation', icon: Layers },
   places: { group: 'organisation', icon: MapPinned },
   targets: { group: 'organisation', icon: Target },
   devices: { group: 'organisation', icon: Smartphone },
   platform: { group: 'organisation', icon: Building2 },
+  systemSettings: { group: 'settings', icon: SlidersHorizontal },
+  integrations: { group: 'settings', icon: Plug },
+  systemOverview: { group: 'settings', icon: Network },
   forms: { group: 'settings', icon: ClipboardList },
   wording: { group: 'settings', icon: SpellCheck },
   audit: { group: 'settings', icon: ScrollText },
@@ -48,6 +59,9 @@ export const placement: Record<string, { group: NavGroup | null; icon: LucideIco
   feedback: { group: 'settings', icon: MessageSquareText },
   account: { group: null, icon: User },
 }
+
+// Pages that are designed before their server side is complete (docs/PLANNED-FEATURES.md); the menu shows "under construction" beside their name.
+export const planned: ReadonlySet<string> = new Set(['approvals', 'purchasing', 'accounting', 'statements', 'documents', 'advancedReports', 'bi', 'mobileField', 'systemSettings', 'integrations'])
 
 export const groups: { id: NavGroup; label: TextKey; icon: LucideIcon }[] = [
   { id: 'overview', label: 'web.nav.overview', icon: House },
@@ -60,6 +74,12 @@ export const groups: { id: NavGroup; label: TextKey; icon: LucideIcon }[] = [
   { id: 'organisation', label: 'web.nav.organisation', icon: Users },
   { id: 'settings', label: 'web.nav.settings', icon: Settings },
 ]
+
+/** G and then this letter opens the page (design guide 6: G R = returns). The letter is the key of an English keyboard, so it is the same key in every keyboard language. */
+export const pageKeys: Record<string, string> = {
+  home: 'H', approvals: 'Q', alerts: 'A', orders: 'O', returns: 'R', catalog: 'K', customers: 'C', map: 'M', visits: 'V', route: 'G', followups: 'F',
+  warehouses: 'W', transfers: 'T', payments: 'P', reports: 'E', users: 'U', places: 'L',
+}
 
 const order = Object.keys(placement)
 

@@ -51,6 +51,9 @@ async function isSuspended(response: Response): Promise<boolean> {
   }
 }
 
+/** online: null before the first answer. at: when the server last answered. */
+export interface Connection { online: boolean | null; at: number | null }
+
 export class ApiClient {
   private readonly baseUrl: string
   private readonly fetcher: typeof fetch
@@ -58,6 +61,8 @@ export class ApiClient {
   private accessToken: string | null = null
   private refreshing: Promise<boolean> | null = null
   private suspended = false
+  private reachable: Connection = { online: null, at: null }
+  private readonly connectionListeners = new Set<() => void>()
   private readonly suspendedListeners = new Set<(suspended: boolean) => void>()
   private readonly listeners = new Set<() => void>()
 
@@ -186,10 +191,36 @@ export class ApiClient {
     }
   }
 
+  /** Whether the last request reached the server, and when one last did (the "Synced" mark of the top bar). */
+  get connection(): Connection {
+    return this.reachable
+  }
+  onConnection(listener: () => void): () => void {
+    this.connectionListeners.add(listener)
+    return () => this.connectionListeners.delete(listener)
+  }
+  // 502 and 504 come from the proxy in front of a server that does not answer (a 503 is an answer of the API itself).
+  private async reach(call: () => Promise<Response>): Promise<Response> {
+    try {
+      const response = await call()
+      this.setReachable(response.status !== 502 && response.status !== 504)
+      return response
+    } catch (e) {
+      this.setReachable(false)
+      throw e
+    }
+  }
+  private setReachable(online: boolean) {
+    const at = online ? Date.now() : this.reachable.at
+    if (this.reachable.online === online && (at ?? 0) - (this.reachable.at ?? 0) < 30_000) return   // no new drawing for every request
+    this.reachable = { online, at }
+    this.connectionListeners.forEach((listener) => listener())
+  }
+
   private send(path: string, init: RequestInit): Promise<Response> {
     const headers = new Headers(init.headers)
     headers.set('Authorization', `Bearer ${this.accessToken}`)
-    return this.fetcher(`${this.baseUrl}${path}`, { ...init, headers })
+    return this.reach(() => this.fetcher(`${this.baseUrl}${path}`, { ...init, headers }))
   }
 
   private refresh(): Promise<boolean> {
@@ -211,11 +242,11 @@ export class ApiClient {
     if (!refreshToken) return false
     let response: Response
     try {
-      response = await this.fetcher(`${this.baseUrl}/auth/refresh`, {
+      response = await this.reach(() => this.fetcher(`${this.baseUrl}/auth/refresh`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refreshToken }),
-      })
+      }))
     } catch {
       return false // offline: keep the refresh token for the next try
     }

@@ -1,3 +1,5 @@
+import { Field } from '../components/Field.tsx'
+import { ask } from '../components/ask.tsx'
 import { AddButton, PageHead } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { useCallback, useState, type FormEvent } from 'react'
@@ -38,14 +40,17 @@ export function PlatformPage({ admin }: { admin: AdminApi }) {
     }
   }
 
-  function rename(tenant: Tenant) {
-    const name = window.prompt(t('web.platform.renamePrompt'), tenant.name)?.trim()
-    const why = name && name !== tenant.name ? window.prompt(t('web.platform.reasonPrompt'))?.trim() : undefined
-    if (name && why) void action.run(() => admin.updateTenant(tenant.id, { name, reason: why }))
+  const reasonField = { label: t('web.platform.reasonPrompt'), required: true, multiline: true, maxLength: 500 }
+
+  async function rename(tenant: Tenant) {
+    const answer = await ask({ title: `${t('web.platform.rename')} · ${tenant.name}`, confirm: t('web.platform.rename'), fields: [{ label: t('web.platform.renamePrompt'), initial: tenant.name, required: true, maxLength: 100 }, reasonField] })
+    const [name, why] = answer ?? []
+    if (name && why && name !== tenant.name) void action.run(() => admin.updateTenant(tenant.id, { name, reason: why }))
   }
 
-  function toggle(tenant: Tenant) {
-    const why = window.prompt(t('web.platform.reasonPrompt'))?.trim()
+  async function toggle(tenant: Tenant) {
+    const verb = t(tenant.isActive ? 'web.platform.deactivate' : 'web.platform.activate')
+    const why = (await ask({ title: `${verb} · ${tenant.name}`, confirm: verb, danger: tenant.isActive, fields: [reasonField] }))?.[0]
     if (why) void action.run(() => admin.updateTenant(tenant.id, { isActive: !tenant.isActive, reason: why }))
   }
 
@@ -64,22 +69,10 @@ export function PlatformPage({ admin }: { admin: AdminApi }) {
       <FormModal title={t('web.platform.create')} wide onClose={() => setCreating(false)}>
       <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => void add(e)}>
         {action.error && <p role="alert" className="text-sm text-red-700 sm:col-span-2">{action.error}</p>}
-        <label className="text-sm">
-          {t('web.platform.code')}
-          <input className="mt-1 block w-full rounded border px-2 py-1" value={form.code} required pattern="[a-z0-9][a-z0-9\-]{1,31}" maxLength={32} onChange={(e) => setForm({ ...form, code: e.target.value })} />
-        </label>
-        <label className="text-sm">
-          {t('web.platform.name')}
-          <input className="mt-1 block w-full rounded border px-2 py-1" value={form.name} required maxLength={100} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-        </label>
-        <label className="text-sm">
-          {t('web.platform.managerEmail')}
-          <input type="email" className="mt-1 block w-full rounded border px-2 py-1" value={form.managerEmail} required maxLength={200} onChange={(e) => setForm({ ...form, managerEmail: e.target.value })} />
-        </label>
-        <label className="text-sm">
-          {t('web.platform.managerPassword')}
-          <input type="password" autoComplete="new-password" className="mt-1 block w-full rounded border px-2 py-1" value={form.managerPassword} required minLength={12} maxLength={200} onChange={(e) => setForm({ ...form, managerPassword: e.target.value })} />
-        </label>
+        <Field><input aria-label={t('web.platform.code')} className="rounded border px-2 py-1" value={form.code} required pattern="[a-z0-9][a-z0-9\-]{1,31}" maxLength={32} onChange={(e) => setForm({ ...form, code: e.target.value })} /></Field>
+        <Field><input aria-label={t('web.platform.name')} className="rounded border px-2 py-1" value={form.name} required maxLength={100} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
+        <Field><input aria-label={t('web.platform.managerEmail')} type="email" className="rounded border px-2 py-1" value={form.managerEmail} required maxLength={200} onChange={(e) => setForm({ ...form, managerEmail: e.target.value })} /></Field>
+        <Field><input aria-label={t('web.platform.managerPassword')} type="password" autoComplete="new-password" className="rounded border px-2 py-1" value={form.managerPassword} required minLength={12} maxLength={200} onChange={(e) => setForm({ ...form, managerPassword: e.target.value })} /></Field>
         <div className="col-span-2 text-end">
           <button className="rounded bg-brand-700 px-3 py-1 text-white disabled:opacity-50" disabled={action.busy}>
             {t('web.platform.add')}

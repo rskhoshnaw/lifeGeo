@@ -1,3 +1,5 @@
+import { t } from '../i18n.ts'
+
 // Map helpers (plan step 2.11): the check-in circle of a customer and the playback of a route.
 
 // A circle as a GeoJSON polygon ring (lng, lat), good enough for radii of tens to hundreds of metres.
@@ -21,5 +23,5 @@ export function nextIndex(index: number, length: number): number {
 
 export function formatDuration(seconds: number): string {
   const minutes = Math.round(seconds / 60)
-  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`
+  return minutes < 60 ? t('web.duration.minutes', { minutes }) : t('web.duration.hours', { hours: Math.floor(minutes / 60), minutes: minutes % 60 })
 }

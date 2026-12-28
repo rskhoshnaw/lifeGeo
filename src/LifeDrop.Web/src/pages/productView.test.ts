@@ -26,6 +26,12 @@ describe('filterProducts', () => {
     expect(filterProducts(items, { ...none, stock: 'out' }).map((p) => p.code)).toEqual(['B1'])
     expect(filterProducts(items, { ...none, specialty: 'ent', stock: 'in' })).toHaveLength(0)
   })
+  it('finds what is at or under its own minimum, and what is expired', () => {
+    const row = (code: string, stockQty: number, minStock: number | null, expiryDate: string | null = null) => ({ code, name: code, stockQty, minStock, inStock: stockQty > 0, expiryDate })
+    const rows = [row('low', 5, 5), row('fine', 6, 5), row('empty', 0, 5), row('noMinimum', 1, null), row('old', 9, null, '2020-01-01'), row('fresh', 9, null, '2999-01-01')]
+    expect(filterProducts(rows, { ...none, stock: 'low' }).map((p) => p.code)).toEqual(['low'])
+    expect(filterProducts(rows, { ...none, expiry: 'expired' }).map((p) => p.code)).toEqual(['old'])
+  })
 })
 
 describe('unitLabel', () => {

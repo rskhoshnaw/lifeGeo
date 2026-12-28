@@ -28,17 +28,22 @@ export interface ProductFilters {
   text: string
   specialty: string
   manufacturer: string
-  stock: '' | 'in' | 'out'
+  stock: '' | 'in' | 'out' | 'low'
+  expiry?: '' | 'soon' | 'expired'
 }
 
+/** At or under the minimum that was set for the product, and not empty; without a minimum nothing is low. */
+export const isLow = (p: { stockQty?: number | null; minStock?: number | null }) => p.minStock != null && p.stockQty != null && p.stockQty > 0 && p.stockQty <= p.minStock
+
 // The gallery filters, applied in the browser to the list the server sent (text: code, name or scientific name).
-export function filterProducts<T extends { code: string; name: string; scientificName?: string | null; specialty?: string | null; manufacturer?: string | null; inStock?: boolean }>(items: T[], f: ProductFilters): T[] {
+export function filterProducts<T extends { code: string; name: string; scientificName?: string | null; specialty?: string | null; manufacturer?: string | null; inStock?: boolean; stockQty?: number | null; minStock?: number | null; expiryDate?: string | null }>(items: T[], f: ProductFilters): T[] {
   const q = f.text.trim().toLowerCase()
   return items.filter(
     (p) =>
       (!q || [p.code, p.name, p.scientificName].some((v) => v?.toLowerCase().includes(q))) &&
       (!f.specialty || p.specialty === f.specialty) &&
       (!f.manufacturer || (p.manufacturer ?? '').toLowerCase() === f.manufacturer.toLowerCase()) &&
-      (!f.stock || (f.stock === 'in') === !!p.inStock),
+      (!f.stock || (f.stock === 'low' ? isLow(p) : (f.stock === 'in') === !!p.inStock)) &&
+      (!f.expiry || expiryStatus(p.expiryDate) === f.expiry),
   )
 }

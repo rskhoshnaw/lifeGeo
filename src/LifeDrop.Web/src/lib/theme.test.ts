@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { parseTheme, themeKey, themes } from './theme.ts'
 
 describe('theme', () => {
-  it('keeps the four combinations and round-trips them', () => {
-    expect(themes).toHaveLength(4)
+  it('keeps both palettes in light, dark and as the device, and round-trips them', () => {
+    expect(themes).toHaveLength(6)
     for (const theme of themes) expect(parseTheme(themeKey(theme))).toEqual(theme)
   })
 

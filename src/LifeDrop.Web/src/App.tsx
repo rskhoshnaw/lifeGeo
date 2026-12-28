@@ -21,7 +21,7 @@ import { FormsPage } from './pages/FormsPage.tsx'
 import { isTvOnly, TvPage } from './pages/TvPage.tsx'
 import { ReturnsPage } from './pages/ReturnsPage.tsx'
 import { TransfersPage } from './pages/TransfersPage.tsx'
-import { CustomerFilePage, customerIdFromHash } from './pages/CustomerFilePage.tsx'
+import { CustomerFilePage, customerFileHash, customerIdFromHash } from './pages/CustomerFilePage.tsx'
 import { PlatformPage } from './pages/PlatformPage.tsx'
 import { RouteHistoryPage } from './pages/RouteHistoryPage.tsx'
 import { AlertsPage } from './pages/AlertsPage.tsx'
@@ -36,11 +36,27 @@ import { MarketingPage } from './pages/MarketingPage.tsx'
 import { PlacesPage } from './pages/PlacesPage.tsx'
 import { NotificationsPage } from './pages/NotificationsPage.tsx'
 import { FeedbackPage } from './pages/FeedbackPage.tsx'
+import { ApprovalsPage } from './pages/ApprovalsPage.tsx'
+import { PurchasingPage } from './pages/PurchasingPage.tsx'
+import { AccountingPage } from './pages/AccountingPage.tsx'
+import { StatementsPage } from './pages/StatementsPage.tsx'
+import { SystemOverviewPage } from './pages/SystemOverviewPage.tsx'
+import { pageFromHash, pageHash } from './components/pageAddress.ts'
+import { DocumentsPage } from './pages/DocumentsPage.tsx'
+import { AdvancedReportsPage } from './pages/AdvancedReportsPage.tsx'
+import { BiPage } from './pages/BiPage.tsx'
+import { MobileFieldPage } from './pages/MobileFieldPage.tsx'
+import { SystemSettingsPage } from './pages/SystemSettingsPage.tsx'
+import { IntegrationsPage } from './pages/IntegrationsPage.tsx'
+import { fieldRoles } from './components/fieldRoles.ts'
 import { I18nProvider } from './components/I18n.tsx'
 import { Shell } from './components/Shell.tsx'
+import { dismissAsk } from './components/ask.tsx'
+import { LoadFailed, NoAccess, Skeleton } from './components/states.tsx'
+import { createRecordSearch, searchKinds, type RecordHit } from './components/recordSearch.ts'
 import { setCurrentProfile, setTextOverrides, t, useLang } from './i18n.ts'
 
-type Tab = 'home' | 'map' | 'visits' | 'users' | 'devices' | 'customers' | 'places' | 'catalog' | 'orders' | 'warehouses' | 'payments' | 'cash' | 'returns' | 'transfers' | 'samples' | 'followups' | 'alerts' | 'route' | 'reports' | 'targets' | 'warehouse' | 'wholesaler' | 'marketing' | 'regions' | 'audit' | 'clientErrors' | 'forms' | 'wording' | 'platform' | 'tv' | 'notifications' | 'feedback' | 'account'
+type Tab = 'home' | 'map' | 'visits' | 'users' | 'devices' | 'customers' | 'places' | 'catalog' | 'orders' | 'warehouses' | 'payments' | 'cash' | 'returns' | 'transfers' | 'samples' | 'followups' | 'alerts' | 'route' | 'reports' | 'targets' | 'warehouse' | 'wholesaler' | 'marketing' | 'regions' | 'audit' | 'clientErrors' | 'forms' | 'wording' | 'platform' | 'tv' | 'notifications' | 'feedback' | 'approvals' | 'purchasing' | 'accounting' | 'statements' | 'documents' | 'advancedReports' | 'bi' | 'mobileField' | 'systemSettings' | 'integrations' | 'systemOverview' | 'account'
 
 export default function App({ api }: { api: ApiClient }) {
   return (
@@ -54,7 +70,10 @@ function Root({ api }: { api: ApiClient }) {
   useLang() // re-render everything when the language changes
   const [account, setAccount] = useState<Account | null>(() => api.account)
 
-  useEffect(() => api.onSignedOut(() => setAccount(null)), [api])
+  useEffect(() => api.onSignedOut(() => {
+    dismissAsk()
+    setAccount(null)
+  }), [api])
 
   const [suspended, setSuspended] = useState(false)
   useEffect(() => api.onSuspended(setSuspended), [api])
@@ -68,19 +87,38 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
   const admin = useMemo(() => new AdminApi(api), [api])
   const [me, setMe] = useState<Me | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [tab, setTabState] = useState<Tab>('home')
-  // A customer's file lives in the address (#/customer/<id>) so it can open in its own tab; choosing a menu item leaves it.
-  const [fileOf, setFileOf] = useState<string | null>(() => customerIdFromHash(window.location.hash))
+  // Quick create and the search of the top bar open a page together with its form or one record. The number makes the page start afresh each time, also when it is open already.
+  const [task, setTask] = useState<{ tab: Tab; openId?: string } | null>(null)
+  // The address says which page is open (#/orders, #/customer/<id>), so a reload stays on it, the browser's Back works and a link can be sent to a colleague.
+  const [address, setAddress] = useState(() => window.location.hash)
   useEffect(() => {
-    const onHash = () => setFileOf(customerIdFromHash(window.location.hash))
-    window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
+    const onMove = () => {
+      setAddress(window.location.hash)
+      setTask(null)
+    }
+    window.addEventListener('popstate', onMove)
+    window.addEventListener('hashchange', onMove)
+    return () => {
+      window.removeEventListener('popstate', onMove)
+      window.removeEventListener('hashchange', onMove)
+    }
   }, [])
+  const fileOf = customerIdFromHash(address)
+  const tab = (pageFromHash(address) ?? 'home') as Tab
   const setTab = (next: Tab) => {
-    if (fileOf) window.history.replaceState(null, '', window.location.pathname + window.location.search)
-    setFileOf(null)
-    setTabState(next)
+    const to = pageHash(next)
+    if (window.location.hash !== to) window.history.pushState(null, '', to)
+    setAddress(to)
+    setTask(null)
   }
+  const [run, setRun] = useState(0)
+  const start = (tab: Tab, openId?: string) => {
+    setTab(tab)
+    setTask({ tab, openId })
+    setRun((n) => n + 1)
+  }
+  const isNew = (page: Tab) => task?.tab === page && task.openId === undefined
+  const opened = (page: Tab) => (task?.tab === page ? task.openId : undefined)
   const [unread, setUnread] = useState(0)
   const [alertCount, setAlertCount] = useState(0)
   const [, setWording] = useState('')
@@ -117,16 +155,18 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
     return () => clearInterval(timer)
   }, [refreshUnread])
 
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     admin.me().then((m) => {
       setMe(m)
+      setError(null)
       if (isTvOnly(m)) setTab('tv')   // a screen account opens on the wall screen
     }, (e: unknown) => setError(errorMessage(e)))
-  }, [admin])
+  }, [admin, attempt])
 
   // Tabs follow the user's permissions and the parts the company switched off; hiding is for convenience only, the server checks every request.
   const shows = (module: string) => !hiddenModules.includes(module)
-  const tabs: { id: Tab; label: string; visible: boolean }[] = [
+  const ready: { id: Tab; label: string; visible: boolean }[] = [
     { id: 'home', label: t('web.tab.home'), visible: true },
     { id: 'map', label: t('web.tab.map'), visible: can(me, ...Permissions.liveMap) },
     { id: 'visits', label: t('web.tab.visits'), visible: can(me, ...Permissions.planVisits) },
@@ -160,7 +200,55 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
     { id: 'platform', label: t('web.tab.platform'), visible: can(me, ...Permissions.platform) },
     { id: 'account', label: t('web.tab.account'), visible: true },
   ]
+  const pages = ready.filter((x) => x.visible).map((x) => x.id as string)
+  // Pages designed before their server side is complete (docs/PLANNED-FEATURES.md). No new permission: each follows the nearest page that exists, so nobody sees one without it.
+  const roles = fieldRoles(me, pages)
+  const money = can(me, ...Permissions.managePayments, ...Permissions.reports)
+  const tabs: typeof ready = [
+    ...ready,
+    { id: 'approvals', label: t('web.tab.approvals'), visible: roles.includes('manager') },
+    { id: 'purchasing', label: t('web.tab.purchasing'), visible: shows('orders') && can(me, ...Permissions.manageWarehouses) },
+    { id: 'accounting', label: t('web.tab.accounting'), visible: shows('payments') && money },
+    { id: 'statements', label: t('web.tab.statements'), visible: shows('payments') && money },
+    { id: 'documents', label: t('web.tab.documents'), visible: shows('payments') && money },
+    { id: 'advancedReports', label: t('web.tab.advancedReports'), visible: pages.includes('reports') },
+    { id: 'bi', label: t('web.tab.bi'), visible: pages.includes('reports') },
+    { id: 'mobileField', label: t('web.tab.mobileField'), visible: roles.length > 0 },
+    { id: 'systemSettings', label: t('web.tab.systemSettings'), visible: can(me, ...Permissions.assignRoles) },
+    { id: 'integrations', label: t('web.tab.integrations'), visible: can(me, ...Permissions.assignRoles) },
+    { id: 'systemOverview', label: t('web.tab.systemOverview'), visible: can(me, ...Permissions.assignRoles) },
+  ]
+  const open = (id: string) => setTab(id as Tab)
   const notificationsLabel = unread > 0 ? `${t('web.tab.notifications')} (${unread})` : t('web.tab.notifications')
+
+  const visible = tabs.filter((x) => x.visible).map((x) => x.id)
+  // A page typed into the address is refused like a menu item that is not there; the server checks every request anyway.
+  const refused = me !== null && !fileOf && tab !== 'notifications' && !visible.includes(tab)
+  const pageName = fileOf ? t('web.tab.customers') : tab === 'notifications' ? t('web.tab.notifications') : refused ? '' : tabs.find((x) => x.id === tab)?.label
+  useEffect(() => {
+    document.title = pageName ? `${pageName} · LifeDrop` : 'LifeDrop'
+  }, [pageName])
+  const quick = ([
+    ['orders', t('web.orders.new'), Permissions.createOrders],
+    ['payments', t('web.c360.newPayment'), Permissions.recordPayments],
+    ['customers', t('web.customers.add'), Permissions.editCustomers],
+    ['visits', t('web.quick.visit'), Permissions.customers],
+    ['returns', t('web.c360.newReturn'), Permissions.createReturns],
+    ['followups', t('web.c360.newFollowUp'), Permissions.createFollowUps],
+    ['samples', t('web.c360.newSample'), Permissions.recordSamples],
+    ['transfers', t('web.transfers.new'), null],
+    ['catalog', t('web.catalog.newProduct'), Permissions.manageCatalog],
+    ['users', t('web.users.new'), Permissions.assignRoles],
+  ] as [Tab, string, string[] | null][])
+    .filter(([id, , needs]) => visible.includes(id) && (needs === null || can(me, ...needs)))
+    .map(([id, label]) => ({ id, label, run: () => start(id) }))
+  const kinds = searchKinds(me, visible).join()
+  const search = useMemo(() => (kinds ? createRecordSearch(admin, kinds.split(',') as RecordHit['kind'][]) : null), [admin, kinds])
+  const openHit = (hit: RecordHit) => {
+    if (hit.kind === 'customer') window.location.hash = customerFileHash(hit.id)
+    else start(hit.kind === 'order' ? 'orders' : 'catalog', hit.id)
+  }
+  const mayReadFile = can(me, ...Permissions.customers)
 
   return (
     <Shell
@@ -172,42 +260,60 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       company={account.tenantCode}
       onSignOut={() => void api.logout()}
       kiosk={me ? isTvOnly(me) : false}
+      quick={quick}
+      records={search ? { search, open: openHit } : undefined}
+      connection={api}
+      onRetry={refreshUnread}
     >
-      {error && <p role="alert" className="p-6 text-sm text-red-700">{error}</p>}
-      {me && fileOf && can(me, ...Permissions.customers) && <CustomerFilePage key={fileOf} admin={admin} customerId={fileOf} me={me} onBack={() => setTab('customers')} />}
+      {error && <div className="p-6"><LoadFailed message={error} onRetry={() => setAttempt((n) => n + 1)} /></div>}
+      {(fileOf || tab !== 'home') && !me && !error && <div className="p-6"><Skeleton /></div>}
+      {me && fileOf && !mayReadFile && <div className="p-6"><NoAccess /></div>}
+      {me && fileOf && mayReadFile && <CustomerFilePage key={fileOf} admin={admin} customerId={fileOf} me={me} onBack={() => setTab('customers')} />}
+      {refused && <div className="p-6"><NoAccess /></div>}
       {!fileOf && tab === 'home' && <HomePage account={account} admin={admin} me={me} shortcuts={tabs.filter((x) => x.visible && x.id !== 'home')} onOpen={(id) => setTab(id as Tab)} />}
-      {me && !fileOf && tab === 'account' && <AccountPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'users' && <UsersPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'devices' && <DevicesPage admin={admin} />}
-      {me && !fileOf && tab === 'customers' && <CustomersPage admin={admin} me={me} pages={tabs.filter((x) => x.visible).map((x) => x.id)} onOpen={(id) => setTab(id as Tab)} />}
-      {me && !fileOf && tab === 'map' && <LiveMapPage admin={admin} />}
-      {me && !fileOf && tab === 'visits' && <VisitsPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'places' && <PlacesPage admin={admin} />}
-      {me && !fileOf && tab === 'catalog' && <CatalogPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'orders' && <OrdersPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'warehouses' && <WarehousesPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'payments' && <PaymentsPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'cash' && <section className="p-6"><DailyCash admin={admin} /></section>}
-      {me && !fileOf && tab === 'returns' && <ReturnsPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'transfers' && <TransfersPage admin={admin} />}
-      {me && !fileOf && tab === 'samples' && <SamplesPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'followups' && <FollowUpsPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'alerts' && <AlertsPage admin={admin} me={me} onChanged={refreshAlerts} />}
-      {me && !fileOf && tab === 'route' && <RouteHistoryPage admin={admin} />}
-      {me && !fileOf && tab === 'reports' && <ReportsPage admin={admin} />}
-      {me && !fileOf && tab === 'feedback' && <FeedbackPage admin={admin} />}
-      {me && !fileOf && tab === 'targets' && <TargetsPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'warehouse' && <WarehousePage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'wholesaler' && <WholesalerPage admin={admin} />}
-      {me && !fileOf && tab === 'marketing' && <MarketingPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'regions' && <RegionsPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'audit' && <AuditPage admin={admin} />}
-      {me && !fileOf && tab === 'clientErrors' && <ClientErrorsPage admin={admin} />}
-      {me && !fileOf && tab === 'tv' && <TvPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'forms' && <FormsPage admin={admin} />}
-      {me && !fileOf && tab === 'wording' && <WordingPage admin={admin} onSaved={(texts) => { setTextOverrides(texts); setWording(JSON.stringify(texts)) }} />}
-      {me && !fileOf && tab === 'platform' && <PlatformPage admin={admin} />}
-      {me && !fileOf && tab === 'notifications' && <NotificationsPage admin={admin} me={me} onChanged={refreshUnread} />}
+      {me && !fileOf && !refused && tab === 'account' && <AccountPage admin={admin} me={me} />}
+      {me && !fileOf && !refused && tab === 'users' && <UsersPage key={run} admin={admin} me={me} startNew={isNew('users')} />}
+      {me && !fileOf && !refused && tab === 'devices' && <DevicesPage admin={admin} />}
+      {me && !fileOf && !refused && tab === 'customers' && <CustomersPage key={run} admin={admin} me={me} startNew={isNew('customers')} pages={tabs.filter((x) => x.visible).map((x) => x.id)} onOpen={(id) => setTab(id as Tab)} />}
+      {me && !fileOf && !refused && tab === 'map' && <LiveMapPage admin={admin} me={me} onRoute={(userId) => start('route', userId)} />}
+      {me && !fileOf && !refused && tab === 'visits' && <VisitsPage key={run} admin={admin} me={me} startNew={isNew('visits')} />}
+      {me && !fileOf && !refused && tab === 'places' && <PlacesPage admin={admin} showMap={can(me, ...Permissions.customers)} />}
+      {me && !fileOf && !refused && tab === 'catalog' && <CatalogPage key={run} admin={admin} me={me} startNew={isNew('catalog')} openId={opened('catalog')} />}
+      {me && !fileOf && !refused && tab === 'orders' && <OrdersPage key={run} admin={admin} me={me} company={account.tenantCode} startNew={isNew('orders')} openId={opened('orders')} />}
+      {me && !fileOf && !refused && tab === 'warehouses' && <WarehousesPage admin={admin} me={me} />}
+      {me && !fileOf && !refused && tab === 'payments' && <PaymentsPage key={run} admin={admin} me={me} startNew={isNew('payments')} />}
+      {me && !fileOf && !refused && tab === 'cash' && <DailyCash admin={admin} page />}
+      {me && !fileOf && !refused && tab === 'returns' && <ReturnsPage key={run} admin={admin} me={me} company={account.tenantCode} startNew={isNew('returns')} />}
+      {me && !fileOf && !refused && tab === 'transfers' && <TransfersPage key={run} admin={admin} startNew={isNew('transfers')} />}
+      {me && !fileOf && !refused && tab === 'samples' && <SamplesPage key={run} admin={admin} me={me} startNew={isNew('samples')} />}
+      {me && !fileOf && !refused && tab === 'followups' && <FollowUpsPage key={run} admin={admin} me={me} startNew={isNew('followups')} />}
+      {me && !fileOf && !refused && tab === 'alerts' && <AlertsPage admin={admin} me={me} onChanged={refreshAlerts} />}
+      {me && !fileOf && !refused && tab === 'route' && <RouteHistoryPage key={run} admin={admin} company={account.tenantCode} initialUser={opened('route')} />}
+      {me && !fileOf && !refused && tab === 'reports' && <ReportsPage admin={admin} />}
+      {me && !fileOf && !refused && tab === 'feedback' && <FeedbackPage admin={admin} />}
+      {me && !fileOf && !refused && tab === 'targets' && <TargetsPage admin={admin} me={me} />}
+      {me && !fileOf && !refused && tab === 'warehouse' && <WarehousePage admin={admin} me={me} />}
+      {me && !fileOf && !refused && tab === 'wholesaler' && <WholesalerPage admin={admin} />}
+      {me && !fileOf && !refused && tab === 'marketing' && <MarketingPage admin={admin} me={me} />}
+      {me && !fileOf && !refused && tab === 'regions' && <RegionsPage admin={admin} me={me} />}
+      {me && !fileOf && !refused && tab === 'audit' && <AuditPage admin={admin} />}
+      {me && !fileOf && !refused && tab === 'clientErrors' && <ClientErrorsPage admin={admin} />}
+      {me && !fileOf && !refused && tab === 'tv' && <TvPage admin={admin} me={me} />}
+      {me && !fileOf && !refused && tab === 'forms' && <FormsPage admin={admin} />}
+      {me && !fileOf && !refused && tab === 'wording' && <WordingPage admin={admin} onSaved={(texts) => { setTextOverrides(texts); setWording(JSON.stringify(texts)) }} />}
+      {me && !fileOf && !refused && tab === 'platform' && <PlatformPage admin={admin} />}
+      {me && !fileOf && !refused && tab === 'approvals' && <ApprovalsPage admin={admin} me={me} pages={pages} onOpen={open} />}
+      {me && !fileOf && !refused && tab === 'purchasing' && <PurchasingPage />}
+      {me && !fileOf && !refused && tab === 'accounting' && <AccountingPage admin={admin} me={me} pages={pages} onOpen={open} />}
+      {me && !fileOf && !refused && tab === 'statements' && <StatementsPage />}
+      {me && !fileOf && !refused && tab === 'documents' && <DocumentsPage admin={admin} me={me} company={account.tenantCode} />}
+      {me && !fileOf && !refused && tab === 'advancedReports' && <AdvancedReportsPage admin={admin} me={me} pages={pages} />}
+      {me && !fileOf && !refused && tab === 'bi' && <BiPage admin={admin} />}
+      {me && !fileOf && !refused && tab === 'mobileField' && <MobileFieldPage admin={admin} me={me} pages={pages} onOpen={open} />}
+      {me && !fileOf && !refused && tab === 'systemSettings' && <SystemSettingsPage admin={admin} me={me} company={account.tenantCode} />}
+      {me && !fileOf && !refused && tab === 'integrations' && <IntegrationsPage admin={admin} me={me} pages={pages} onOpen={open} />}
+      {me && !fileOf && !refused && tab === 'systemOverview' && <SystemOverviewPage pages={visible} onOpen={open} />}
+      {me && !fileOf && !refused && tab === 'notifications' && <NotificationsPage admin={admin} me={me} onChanged={refreshUnread} pages={visible} onOpen={open} />}
     </Shell>
   )
 }

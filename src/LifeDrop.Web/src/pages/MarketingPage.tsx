@@ -108,8 +108,8 @@ function Templates({ admin }: { admin: AdminApi }) {
         </div>
       ))}
       <form onSubmit={add} className="flex flex-wrap items-start gap-2">
-        <Field><input aria-label={t('web.marketing.templateName')} maxLength={100} className="rounded border px-2 py-1" value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <Field wide><textarea aria-label={t('web.marketing.templateBody')} maxLength={1000} rows={3} className="min-w-64 flex-1 rounded border px-2 py-1" value={body} onChange={(e) => setBody(e.target.value)} /></Field>
+        <Field><input aria-label={t('web.marketing.templateName')} required maxLength={100} className="rounded border px-2 py-1" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field wide><textarea aria-label={t('web.marketing.templateBody')} required maxLength={1000} rows={3} className="min-w-64 flex-1 rounded border px-2 py-1" value={body} onChange={(e) => setBody(e.target.value)} /></Field>
         <Field><input aria-label={t('web.marketing.waName')} maxLength={100} className="rounded border px-2 py-1" value={waName} onChange={(e) => setWaName(e.target.value)} /></Field>
         <Field><input aria-label={t('web.marketing.waLanguage')} maxLength={10} className="w-24 rounded border px-2 py-1" value={waLanguage} onChange={(e) => setWaLanguage(e.target.value)} /></Field>
         <button type="submit" className="rounded border px-3 py-1" disabled={action.busy || !name.trim() || !body.trim() || Boolean(waName.trim()) !== Boolean(waLanguage.trim())}>
@@ -145,8 +145,8 @@ function NewCampaign({ admin, onCreated }: { admin: AdminApi; onCreated: (create
       <h3 className="font-semibold">{t('web.marketing.newCampaign')}</h3>
       {(action.error ?? templates.error) && <p role="alert" className="text-red-700">{action.error ?? templates.error}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <Field><input aria-label={t('web.marketing.campaignName')} maxLength={100} className="rounded border px-2 py-1" value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <Field><select aria-label={t('web.marketing.chooseTemplate')} className="rounded border px-2 py-1" value={template} onChange={(e) => setTemplate(e.target.value)}>
+        <Field><input aria-label={t('web.marketing.campaignName')} required maxLength={100} className="rounded border px-2 py-1" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field><select aria-label={t('web.marketing.chooseTemplate')} required className="rounded border px-2 py-1" value={template} onChange={(e) => setTemplate(e.target.value)}>
           <option value="">{t('web.marketing.chooseTemplate')}</option>
           {(templates.data ?? []).map((m) => (
             <option key={m.id} value={m.id}>

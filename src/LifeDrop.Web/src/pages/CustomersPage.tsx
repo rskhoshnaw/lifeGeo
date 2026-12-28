@@ -16,6 +16,9 @@ import { ApprovalBadge, Avatar, PriorityBadge } from '../components/customerPart
 import { placeText, typeLabel } from '../components/customerText.ts'
 import { CustomerQuickView, type CustomerPanel } from '../components/CustomerQuickView.tsx'
 import { FormModal } from '../components/Modal.tsx'
+import { confirmAction } from '../components/ask.tsx'
+import { LoadState } from '../components/states.tsx'
+import { SelectAll } from '../components/selection.tsx'
 import { NewCustomerForm } from '../components/NewCustomerForm.tsx'
 import { TabPanel, Tabs } from '../components/Tabs.tsx'
 import { WhatsAppButton } from '../components/WhatsAppButton.tsx'
@@ -28,10 +31,10 @@ import { RecordForm } from './PaymentsPage.tsx'
 type View = 'all' | 'pending' | 'lapsed' | 'segments'
 
 // The customers (design guide 4.6): the numbers and the actions on top, then one view at a time. The list stays mounted, so its search, filters and ticks survive a look at another view or an edit.
-export function CustomersPage({ admin, me, pages = [], onOpen = () => {} }: { admin: AdminApi; me: Me; pages?: string[]; onOpen?: (id: string) => void }) {
+export function CustomersPage({ admin, me, pages = [], startNew = false, onOpen = () => {} }: { admin: AdminApi; me: Me; pages?: string[]; startNew?: boolean; onOpen?: (id: string) => void }) {
   const [reload, setReload] = useState(0)
   const [view, setView] = useState<View>('all')
-  const [dialog, setDialog] = useState<'new' | 'import' | null>(null)
+  const [dialog, setDialog] = useState<'new' | 'import' | null>(startNew ? 'new' : null)
   const [editing, setEditing] = useState<Customer | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -223,8 +226,8 @@ function CustomerList({ admin, me, pages, version, onEdit, onSaved }: { admin: A
   const sorted = useSort(items, { code: (c) => c.code, name: (c) => c.name, phone: (c) => c.phone ?? '', city: (c) => c.placePath?.[0]?.name ?? '', specialty: (c) => c.specialty ?? '', type: (c) => typeLabel(c.type), owner: (c) => c.ownerEmail ?? '', addedBy: (c) => c.createdByEmail ?? '', addedOn: (c) => c.createdAt, approval: (c) => c.approvalStatus, priority: (c) => t(`web.priority.${c.priority}`) })
   const head = { sort: sorted.sort, onSort: sorted.toggle }
 
-  function archive(customer: Customer) {
-    if (!window.confirm(t('web.customers.confirmArchive', { customer: `${customer.code} · ${customer.name}` }))) return
+  async function archive(customer: Customer) {
+    if (!(await confirmAction({ title: t('web.customers.archive'), text: t('web.customers.confirmArchive', { customer: `${customer.code} · ${customer.name}` }), confirm: t('web.customers.archive'), danger: true }))) return
     void action.run(() => admin.archiveCustomer(customer.id))
   }
 
@@ -276,7 +279,7 @@ function CustomerList({ admin, me, pages, version, onEdit, onSaved }: { admin: A
         </div>
         {showFilters && <CustomerFilterBar admin={admin} users={users.data ?? []} filters={filters} onChange={setFilters} />}
       </div>
-      {(error ?? first.error ?? action.error) && <p role="alert" className="text-sm text-red-700">{error ?? first.error ?? action.error}</p>}
+      {(error ?? action.error) && <p role="alert" className="text-sm text-red-700">{error ?? action.error}</p>}
       {first.data && (
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <span className="me-auto text-slate-600">{t('web.customers.shown', { count: items.length })}</span>
@@ -286,13 +289,13 @@ function CustomerList({ admin, me, pages, version, onEdit, onSaved }: { admin: A
           <button className="tool-button" onClick={() => downloadCsv(sorted.rows ?? items)}><Download className="size-4" aria-hidden="true" />{t('web.customers.exportCsv')}</button>
         </div>
       )}
-      {first.data && items.length === 0 && <p className="panel p-8 text-sm text-slate-600">{t('web.customers.noneFound')}</p>}
+      <LoadState load={first} empty={t('web.customers.noneFound')} action={term || activeFilters > 0 ? { label: t('web.state.clearFilters'), onClick: () => { setSearch(''); setFilters({}) } } : undefined} />
       {items.length > 0 && (
         <div className="panel overflow-x-auto">
           <table className="data-table w-full text-sm">
             <thead>
               <tr>
-                {(canPrioritise || canAssign) && <th><span className="sr-only">{t('web.customers.bulk')}</span></th>}
+                {(canPrioritise || canAssign) && <th className="tick-cell"><SelectAll ids={items.map((c) => c.id)} ticked={ticked} onChange={setTicked} /></th>}
                 <SortTh id="name" also={{ id: 'code', label: t('web.customers.code') }} {...head}>{t('web.customers.name')}</SortTh>
                 <SortTh id="type" also={{ id: 'specialty', label: t('web.customers.specialty') }} {...head}>{t('web.customers.type')}</SortTh>
                 <SortTh id="phone" {...head}>{t('web.customers.phone')}</SortTh>
@@ -308,7 +311,7 @@ function CustomerList({ admin, me, pages, version, onEdit, onSaved }: { admin: A
               {sorted.rows?.map((customer) => (
                 <tr key={customer.id} className="border-t">
                   {(canPrioritise || canAssign) && (
-                    <td>
+                    <td className="tick-cell">
                       <input type="checkbox" aria-label={t('web.customers.tick', { code: customer.code })} checked={ticked.includes(customer.id)} onChange={(e) => setTicked(e.target.checked ? [...ticked, customer.id] : ticked.filter((id) => id !== customer.id))} />
                     </td>
                   )}
@@ -338,7 +341,7 @@ function CustomerList({ admin, me, pages, version, onEdit, onSaved }: { admin: A
                           aria-label={`${archived ? t('web.customers.restore') : t('web.customers.archive')} ${customer.code}`}
                           title={archived ? t('web.customers.restore') : t('web.customers.archive')}
                           disabled={action.busy}
-                          onClick={() => (archived ? void action.run(() => admin.restoreCustomer(customer.id)) : archive(customer))}
+                          onClick={() => (archived ? void action.run(() => admin.restoreCustomer(customer.id)) : void archive(customer))}
                         >
                           {archived ? <ArchiveRestore className="size-4" aria-hidden="true" /> : <Archive className="size-4" aria-hidden="true" />}
                         </button>

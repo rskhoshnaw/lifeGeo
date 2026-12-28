@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
+import { cloneElement, type ReactElement } from 'react'
 import type { BalanceItem, Customer } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
 import { Badge, type Tone } from './Badge.tsx'
+import { useOwnCheck } from './fieldCheck.ts'
 import { approvalText, initials, money } from './customerText.ts'
 
 const approvalTone: Record<string, Tone> = { approved: 'good', pending: 'warn', rejected: 'bad' }
@@ -33,12 +34,14 @@ export function BalanceLines({ items }: { items: BalanceItem[] }) {
   )
 }
 
-/** A label above its field, tied together for a screen reader. */
-export function Field({ id, label, className = '', children }: { id: string; label: string; className?: string; children: ReactNode }) {
+/** A label above its field, tied together for a screen reader; what is wrong with the field stands under it, as in Field.tsx. */
+export function Field({ id, label, className = '', children }: { id: string; label: string; className?: string; children: ReactElement<{ 'aria-invalid'?: boolean; 'aria-describedby'?: string }> }) {
+  const { own, handlers } = useOwnCheck()
   return (
-    <div className={`flex min-w-0 flex-col gap-1 ${className}`}>
+    <div className={`field-named flex min-w-0 flex-col gap-1 ${className}`} {...handlers}>
       <label htmlFor={id} className="text-xs font-medium text-slate-600">{label}</label>
-      {children}
+      {own ? cloneElement(children, { 'aria-invalid': true, 'aria-describedby': `${id}-problem` }) : children}
+      {own && <span role="alert" id={`${id}-problem`} className="text-xs text-red-700">{own}</span>}
     </div>
   )
 }
