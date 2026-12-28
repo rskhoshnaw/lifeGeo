@@ -5,6 +5,8 @@ import App from '../App.tsx'
 import { ApiClient } from '../api/client.ts'
 import { iraqToday, type FormField, type KpiReport, type Me, type PlatformAuditEntry, type SavedReport, type Tenant } from '../api/admin.ts'
 
+vi.mock('../components/LiveMapView.tsx', () => ({ LiveMapView: () => <div aria-label="Map" /> }))   // jsdom has no WebGL, so a real map fails as soon as it opens
+
 type Call = { method: string; path: string; body: unknown }
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
