@@ -5,7 +5,8 @@ import { ThemePicker } from './ThemePicker.tsx'
 import { Credit } from './Credit.tsx'
 import { PageSearch } from './PageSearch.tsx'
 import { t } from '../i18n.ts'
-import { iconFor, menuFor, type NavItem } from './nav.ts'
+import { iconFor, menuFor, planned, type NavItem } from './nav.ts'
+import { PlannedTag } from './Planned.tsx'
 
 // The drop with a position dot: the one mark of the product (a delivery and a place).
 export function Logo({ className = 'size-7' }: { className?: string }) {
@@ -20,6 +21,9 @@ export function Logo({ className = 'size-7' }: { className?: string }) {
 // The frame of the signed-in panel (plan step 5.144, no side menu): a top bar with the page search, notifications and the user menu, under it the groups, and above the
 // page the other pages of the same group. On phones the groups open as a sheet under the bar. The menus stay in the document and CSS hides them, so there is one
 // button per page for both sizes. `kiosk` (an account that is only a TV screen): no menu, the page gets the whole width.
+// On a phone the pages of a group are wider than the window; the open one is moved into view.
+const showCurrent = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+
 export function Shell({ items, current, onSelect, notifications, email, company, onSignOut, kiosk = false, children }: {
   items: NavItem[]
   current: string
@@ -163,6 +167,7 @@ export function Shell({ items, current, onSelect, notifications, email, company,
                       <button className="nav-group max-lg:w-full" data-active={active} aria-current={active ? 'page' : undefined} onClick={() => choose(page.id)}>
                         <Icon className="size-[1.05rem] lg:max-xl:hidden" strokeWidth={1.75} aria-hidden="true" />
                         {page.label}
+                        {planned.has(page.id) && <PlannedTag />}
                       </button>
                     </li>
                   )
@@ -183,6 +188,7 @@ export function Shell({ items, current, onSelect, notifications, email, company,
                             <button className="nav-item" aria-current={i.id === current ? 'page' : undefined} onClick={() => choose(i.id)}>
                               <PageIcon className="size-[1.1rem] shrink-0" strokeWidth={1.75} aria-hidden="true" />
                               <span className="min-w-0 truncate">{i.label}</span>
+                              {planned.has(i.id) && <PlannedTag />}
                             </button>
                           </li>
                         )
@@ -202,6 +208,7 @@ export function Shell({ items, current, onSelect, notifications, email, company,
             {group.pages.map((i) => (
               <li key={i.id}>
                 <a
+                  ref={i.id === current ? showCurrent : undefined}
                   href={`#${i.id}`}
                   className="page-tab"
                   aria-current={i.id === current ? 'page' : undefined}
@@ -211,6 +218,7 @@ export function Shell({ items, current, onSelect, notifications, email, company,
                   }}
                 >
                   {i.label}
+                  {planned.has(i.id) && <PlannedTag />}
                 </a>
               </li>
             ))}

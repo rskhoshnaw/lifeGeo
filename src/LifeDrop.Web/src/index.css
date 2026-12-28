@@ -277,7 +277,7 @@
     width: 1rem;
     height: 1rem;
   }
-  input:disabled, select:disabled, textarea:disabled {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):disabled, select:disabled, textarea:disabled {
     background: var(--color-slate-100);
     color: var(--color-slate-500);
   }
@@ -483,6 +483,40 @@
     border-radius: 0;
     background: var(--color-slate-50);
   }
+  .planned-tag {
+    flex-shrink: 0;
+    margin-inline-start: auto;
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    background: var(--color-amber-100);
+    color: var(--color-amber-800);
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+  /* Paper: white with dark ink in every theme, so the preview is what comes out of the printer. */
+  .a4-sheet {
+    --color-white: #fff;
+    --color-slate-50: #f8fafc;
+    --color-slate-100: #f1f5f9;
+    --color-slate-200: #e2e8f0;
+    --color-slate-300: #cbd5e1;
+    --color-slate-600: #475569;
+    --color-slate-900: #0f172a;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    width: 100%;
+    min-width: 34rem;
+    min-height: 60rem;
+    padding: 2rem;
+    background: #fff;
+    color: #0f172a;
+    border: 1px solid var(--color-slate-200);
+    border-radius: var(--radius-md);
+    color-scheme: light;
+  }
   .icon-button {
     position: relative;
     display: grid;
@@ -518,6 +552,12 @@
   body.print-visits .no-print { display: none !important; }
   body.print-visits main table { font-size: 10px; }
   .table-scroll { overflow: visible; }
+  /* Printing one document sheet alone (docs/PLANNED-FEATURES.md, documents): everything around it is marked no-print. */
+  @page document { size: A4; margin: 12mm; }
+  body.print-document :is(.no-print, footer:not(.a4-sheet footer)) { display: none !important; }
+  html:has(body.print-document), body.print-document { background: #fff !important; color-scheme: light !important; }
+  body.print-document main section { padding: 0; }
+  .a4-sheet { page: document; width: auto; min-height: 0; padding: 0; border: 0; box-shadow: none; print-color-adjust: exact; }
 }
 
 /* Zoom buttons of the TV map: large enough for a remote or a touch screen. */

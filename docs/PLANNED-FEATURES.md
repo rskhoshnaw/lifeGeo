@@ -9,16 +9,16 @@
 
 | id صفحه | گروه منو | نام | تب‌ها و محتوا (از راهنما) | پوشهٔ قالب | بخش | از API موجود | نیازمند API تازه | دیزاین |
 |---|---|---|---|---|---|---|---|---|
-| `approvals` | داشبورد | صف تأییدها | همه، سفارش خرید، پرداخت تأمین‌کننده، سند حسابداری، تخفیف سفارش، اصلاح موجودی؛ کارت با زنجیرهٔ دو سطحی | `approval_workflows_audit_trail_lifedrop_erp` | ۴.۲۳ | تأییدهای فعلی (`components/ApprovalQueue.tsx`) و `AuditPage` | تأیید چندسطحی، سقف‌ها | ⏳ |
-| `purchasing` | انبار | خرید و تأمین‌کنندگان | سفارش خرید، تأمین‌کنندگان، رسید کالا (GRN)، صورتحساب و مرجوعی تأمین‌کننده | `procurement_suppliers_lifedrop_erp` | ۴.۸ | — | همه | ⏳ |
-| `accounting` | حسابداری | نمای حسابداری | نما، دریافتنی، پرداختنی، صندوق و بانک، چک، سند حسابداری، هزینه‌ها | `accounting_overview_lifedrop_erp` | ۴.۹ | پرداخت‌ها، نقد و نسیه، صورتحساب مشتری (جمع کل طلب‌ها API ندارد) | پرداختنی، بانک، چک، سند، هزینه، سن بدهی، سود | ⏳ |
-| `statements` | حسابداری | صورت‌های مالی | سود و زیان، ترازنامه، جریان نقد، تراز آزمایشی | `financial_statements_lifedrop_erp` | ۴.۱۰ | — | همه (دفتر کل) | ⏳ |
-| `documents` | حسابداری | قالب سندها | فاکتور، رسید تحویل، خرید و GRN، سند پرداخت، صورتحساب، برگ بستانکار/بدهکار؛ A4 و چاپ | `document_templates_management_lifedrop_erp` | ۴.۲۶، ۱۰ | سفارش، پرداخت، مرجوعی، صورتحساب | ذخیرهٔ قالب، شماره‌گذاری، ارسال، سندهای خرید و حسابداری | ⏳ |
-| `advancedReports` | گزارش‌ها | گزارش‌های پیشرفته | فروش و وصول، سن بدهی، ارزش انبار، انقضا و بچ، عملکرد فروشنده، تحویل، سودآوری | `advanced_business_reports_lifedrop_erp` | ۴.۲۷ | فروش، انقضا، شاخص‌های فروشنده، تحویل (تب‌های `ReportsPage` از 5.144 «ج»: همان‌ها را دوباره نساز) | سن بدهی، ارزش انبار، سود | ⏳ |
-| `bi` | گزارش‌ها | هوش تجاری | مقایسهٔ دوره‌ها، سازندهٔ گزارش | `business_intelligence_custom_report_builder_lifedrop_erp` | ۴.۲۹ | `SavedReports`، `KpiCompareView`، `SalesByPlace` (حالا هر کدام یک تب در `ReportsPage`) | حاشیهٔ سود، DSO | ⏳ |
-| `mobileField` | میدان | میز کار میدانی | فروشنده، راننده، انباردار، مدیر (اول برای ۳۹۰px) | `mobile_field_role_workspace_lifedrop_erp` | ۴.۲۵ | ویزیت، سفارش انبار، تأییدها، نقشهٔ زنده | امضای تحویل در وب | ⏳ |
-| `systemSettings` | تنظیمات | تنظیمات سیستم | شرکت و مالیات، ارز و سال مالی، فاکتور و بارکد، WhatsApp و SMS، سیاست‌های GPS | `system_settings_lifedrop_erp` | ۴.۱۸ | باید بررسی شود: `/company-config` | نرخ ارز، سال مالی، مالیات، شرایط پرداخت | ⏳ |
-| `integrations` | تنظیمات | یکپارچه‌سازی‌ها | WhatsApp/SMS، GPS، درگاه پرداخت و بانک، ورود و خروج فایل | `integration_management_lifedrop_erp` | ۴.۲۸ | وضعیت WhatsApp API (`/marketing/status`)، ورود و خروج CSV | درگاه پرداخت، بانک، کلید API، webhook | ⏳ |
+| `approvals` | داشبورد | صف تأییدها | همه، سفارش خرید، پرداخت تأمین‌کننده، سند حسابداری، تخفیف سفارش، اصلاح موجودی؛ کارت با زنجیرهٔ دو سطحی | `approval_workflows_audit_trail_lifedrop_erp` | ۴.۲۳ | تأییدهای فعلی (`components/ApprovalQueue.tsx`) و `AuditPage` | تأیید چندسطحی، سقف‌ها | 🎨 |
+| `purchasing` | انبار | خرید و تأمین‌کنندگان | سفارش خرید، تأمین‌کنندگان، رسید کالا (GRN)، صورتحساب و مرجوعی تأمین‌کننده | `procurement_suppliers_lifedrop_erp` | ۴.۸ | — | همه | 🎨 |
+| `accounting` | حسابداری | نمای حسابداری | نما، دریافتنی، پرداختنی، صندوق و بانک، چک، سند حسابداری، هزینه‌ها | `accounting_overview_lifedrop_erp` | ۴.۹ | پرداخت‌ها، نقد و نسیه، صورتحساب مشتری (جمع کل طلب‌ها API ندارد) | پرداختنی، بانک، چک، سند، هزینه، سن بدهی، سود | 🎨 |
+| `statements` | حسابداری | صورت‌های مالی | سود و زیان، ترازنامه، جریان نقد، تراز آزمایشی | `financial_statements_lifedrop_erp` | ۴.۱۰ | — | همه (دفتر کل) | 🎨 |
+| `documents` | حسابداری | قالب سندها | فاکتور، رسید تحویل، خرید و GRN، سند پرداخت، صورتحساب، برگ بستانکار/بدهکار؛ A4 و چاپ | `document_templates_management_lifedrop_erp` | ۴.۲۶، ۱۰ | سفارش، پرداخت، مرجوعی، صورتحساب | ذخیرهٔ قالب، شماره‌گذاری، ارسال، سندهای خرید و حسابداری | 🎨 |
+| `advancedReports` | گزارش‌ها | گزارش‌های پیشرفته | فروش و وصول، سن بدهی، ارزش انبار، انقضا و بچ، عملکرد فروشنده، تحویل، سودآوری | `advanced_business_reports_lifedrop_erp` | ۴.۲۷ | فروش، تعداد موجودی، انقضا، شاخص‌های فروشنده، تحویل (تب‌های `ReportsPage` از 5.144 «ج»: همان‌ها را دوباره نساز) | سن بدهی، ارزش انبار، سود، وصول و مانده به تفکیک محل، تحویل به‌موقع، Excel/PDF | 🎨 |
+| `bi` | گزارش‌ها | هوش تجاری | مقایسهٔ دوره‌ها، سازندهٔ گزارش | `business_intelligence_custom_report_builder_lifedrop_erp` | ۴.۲۹ | `SavedReports`، `KpiCompareView`، `SalesByPlace` (حالا هر کدام یک تب در `ReportsPage`) | حاشیهٔ سود، DSO، گروه محصول، گروه‌بندی دلخواه | 🎨 |
+| `mobileField` | میدان | میز کار میدانی | فروشنده، راننده، انباردار، مدیر (اول برای ۳۹۰px) | `mobile_field_role_workspace_lifedrop_erp` | ۴.۲۵ | ویزیت، سفارش و پرداخت، `/deliveries`، سفارش انبار، تأییدها | امضای تحویل، ثبت ورود و اسکن بارکد در وب | 🎨 |
+| `systemSettings` | تنظیمات | تنظیمات سیستم | شرکت و مالیات، ارز و سال مالی، فاکتور و بارکد، WhatsApp و SMS، سیاست‌های GPS | `system_settings_lifedrop_erp` | ۴.۱۸ | بررسی شد: `/company-config` فقط نام شرکت را می‌دهد؛ `/settings/shift-alerts` و `/marketing/status` کار می‌کنند | نرخ ارز، سال مالی، مالیات، شرایط پرداخت | 🎨 |
+| `integrations` | تنظیمات | یکپارچه‌سازی‌ها | WhatsApp/SMS، GPS، درگاه پرداخت و بانک، ورود و خروج فایل | `integration_management_lifedrop_erp` | ۴.۲۸ | وضعیت WhatsApp API (`/marketing/status`)، ورود و خروج CSV | درگاه پرداخت، بانک، کلید API، webhook | 🎨 |
 
 **کمبود API در صفحه‌های موجود** (کار «ب»، ۲۰۲۶-۱۲-۲۸؛ در پنل ساخته نشد): ارزش پولی انبار (۴.۷)، مرز مناطق روی نقشه و تعداد مشتری هر مکان (۴.۱۴)، پورسانت فروشنده (۴.۱۵).
 
@@ -44,3 +44,20 @@
 
 | id صفحه | فایل | دسترسی استفاده‌شده | تاریخ / PR |
 |---|---|---|---|
+| `approvals` | `pages/ApprovalsPage.tsx` | همان مدیر صف تأیید داشبورد: `customers.approve`، `returns.approve` یا `payments.manage` (با دیدن صفحهٔ همان بخش)؛ رویدادها با `audit.read` | ۲۰۲۶-۱۲-۲۸ / PR هنوز باز نشده |
+| `purchasing` | `pages/PurchasingPage.tsx` | `warehouses.manage` (و روشن بودن بخش سفارش) | ۲۰۲۶-۱۲-۲۸ / PR هنوز باز نشده |
+| `accounting` | `pages/AccountingPage.tsx` | `payments.manage` یا `reports.read` (و روشن بودن بخش پرداخت) | ۲۰۲۶-۱۲-۲۸ / PR هنوز باز نشده |
+| `statements` | `pages/StatementsPage.tsx` | مثل `accounting` | ۲۰۲۶-۱۲-۲۸ / PR هنوز باز نشده |
+| `documents` | `pages/DocumentsPage.tsx` | مثل `accounting`؛ هر سند فقط با دسترسی خواندن همان رکورد | ۲۰۲۶-۱۲-۲۸ / PR هنوز باز نشده |
+| `advancedReports` | `pages/AdvancedReportsPage.tsx` | `reports.read` | ۲۰۲۶-۱۲-۲۸ / PR هنوز باز نشده |
+| `bi` | `pages/BiPage.tsx` | `reports.read` | ۲۰۲۶-۱۲-۲۸ / PR هنوز باز نشده |
+| `mobileField` | `pages/MobileFieldPage.tsx` | فروشنده `visits.write`، راننده `delivery.work`، انباردار: صفحهٔ انبار، مدیر: مثل `approvals` | ۲۰۲۶-۱۲-۲۸ / PR هنوز باز نشده |
+| `systemSettings` | `pages/SystemSettingsPage.tsx` | `user.manageroles` یا `system.admin`؛ هشدار شیفت با `alerts.read` و `alerts.handle` | ۲۰۲۶-۱۲-۲۸ / PR هنوز باز نشده |
+| `integrations` | `pages/IntegrationsPage.tsx` | مثل `systemSettings` | ۲۰۲۶-۱۲-۲۸ / PR هنوز باز نشده |
+
+**برای کسی که backend را می‌سازد:**
+
+- تکه‌های مشترک در `components/Planned.tsx` است و فیلدهای همهٔ فرم‌ها در `components/plannedForms.ts`. فرم‌ها باز می‌شوند ولی فیلدها و «ذخیره» غیرفعال‌اند، تا کسی چیزی ننویسد که ذخیره نمی‌شود.
+- وقتی صفحه‌ای کامل شد، id آن از `planned` در `components/nav.ts` برداشته شود تا برچسب «در حال ساخت» برود.
+- از قالب ساخته نشد: کد QR و شمارهٔ مالیاتی روی برگهٔ چاپ، و تب «پشتیبان‌گیری و API» در تنظیمات (در فهرست بالا نیست).
+- تست: `pages/PlannedPages.test.tsx` و `components/plannedData.test.ts`. دادهٔ نمونه برای تصویر: `scripts/mock-planned.cjs`.

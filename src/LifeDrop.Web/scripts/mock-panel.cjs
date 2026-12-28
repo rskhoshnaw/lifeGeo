@@ -5,6 +5,7 @@
 const { chromium } = require('playwright')
 const { readFileSync } = require('node:fs')
 const { join } = require('node:path')
+const { planned, reports } = require('./mock-planned.cjs')
 // Every permission the panel knows (read from admin.ts), so all pages show; give PERMS=a,b to look as somebody with less.
 const source = readFileSync(join(__dirname, '../src/api/admin.ts'), 'utf8')
 const from = source.indexOf('export const Permissions')
@@ -36,7 +37,8 @@ const custData = (p) => {
   return undefined
 }
 const A = (n, f) => Array.from({ length: n }, (_, i) => f(i)), rep = (i) => 'rep' + (i % 5) + '@example.com', cu = (i) => ({ customerId: 'c' + (i % 5), customerCode: 'C-' + (i % 5), customerName: names[i % 5] })
-const rest = (p) => /^\/warehouses\?/.test(p) ? [['W1', 'انبار مرکزی', 'company', 'شهر نمونه'], ['W2', 'انبار شهر', 'company', 'شهر دوم'], ['Z1', 'مذخر نمونه', 'wholesaler', 'شهر نمونه'], ['Z2', 'مذخر قدیمی', 'wholesaler', null]].map((w, i) => ({ id: 'w' + (i + 1), code: w[0], name: w[1], kind: w[2], cityName: w[3], status: i === 1 ? 'inactive' : 'active', address: i ? null : 'خیابان نمونه، پلاک ۱', phone: i ? null : '0750 000 0000', intakePolicy: i ? 'manager_approval' : 'require_batch', customerId: i === 2 ? 'c1' : null, customerName: i === 2 ? names[2] : null }))
+const rest = (p) => planned(p) ?? others(p)
+const others = (p) => /^\/warehouses\?/.test(p) ? [['W1', 'انبار مرکزی', 'company', 'شهر نمونه'], ['W2', 'انبار شهر', 'company', 'شهر دوم'], ['Z1', 'مذخر نمونه', 'wholesaler', 'شهر نمونه'], ['Z2', 'مذخر قدیمی', 'wholesaler', null]].map((w, i) => ({ id: 'w' + (i + 1), code: w[0], name: w[1], kind: w[2], cityName: w[3], status: i === 1 ? 'inactive' : 'active', address: i ? null : 'خیابان نمونه، پلاک ۱', phone: i ? null : '0750 000 0000', intakePolicy: i ? 'manager_approval' : 'require_batch', customerId: i === 2 ? 'c1' : null, customerName: i === 2 ? names[2] : null }))
   : /^\/warehouses\/w\d\/staff/.test(p) ? A(2, (i) => ({ userId: 'u' + i, email: rep(i) }))
   : p.startsWith('/city-warehouses') ? A(4, (i) => ({ cityId: 'p' + i, cityName: 'شهر ' + (i + 1), warehouseId: 'w' + (i < 3 ? 1 : 2), warehouseName: 'انبار ' + (i < 3 ? 'مرکزی' : 'شهر') }))
   : p.startsWith('/warehouses/movements') ? A(6, (i) => ({ warehouseId: 'w1', warehouseCode: 'W1', warehouseName: 'انبار مرکزی', productId: 'x' + i, productCode: 'P-' + i, productName: 'کالای نمونه ' + i, unit: 'box', opening: 100, in: 20 * i, out: -5 * i, closing: 100 + 15 * i }))
@@ -106,6 +108,7 @@ const data0 = (p) => p === '/me' ? { id: 'm', email: 'manager@example.com', role
   : p.startsWith('/returns?') ? [{ id: 'r1', number: 'RET-301', createdAt: '2026-12-22T08:00:00Z', items: [], customerId: 'c1', customerName: names[1], total: 75000, currency: 'IQD', status: 'requested' }]
   : p.startsWith('/warehouses/stock') ? names.map((n, i) => ({ warehouseId: 'w1', warehouseCode: 'W1', warehouseName: 'انبار نمونه', cityId: null, cityName: null, productId: 'x' + i, productCode: 'P-' + i, productName: 'کالای نمونه ' + (i + 1), unit: 'pcs', quantity: 120 * i, counted: true, minStock: 50, reserved: 0 }))
   : p.includes('suggested-order') ? { lastOrderAt: null, lastOrder: [], frequent: [] }
+  : reports(p) ? reports(p)
   : p.startsWith('/shortages') ? { days: 30, products: [], open: [] }
   : p.includes('unread') ? { count: 4 } : p.includes('count') ? { count: 3 } : []
 async function open(b, { theme = 'current-light', lang = 'fa', w = 1440, h = 900 }) {
