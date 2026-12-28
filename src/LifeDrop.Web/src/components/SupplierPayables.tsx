@@ -85,7 +85,7 @@ function Payments({ admin, me, version, onChanged }: { admin: AdminApi; me: Me; 
           <tbody>{list.rows.map((p) => (
             <tr key={p.id}>
               <td><DocNumber number={p.number} date={p.date} /></td><td className="whitespace-nowrap">{money(p.amount, p.currency)}{p.currency !== p.settledCurrency && <span className="block text-slate-600">{t('web.buy.settles', { amount: money(p.settledAmount, p.settledCurrency) })}</span>}</td>
-              <td>{p.reversesId || p.reversedById ? <BackBadge of={p} /> : <Badge tone={tones[p.status]}>{t(`web.buy.status.${p.status}`)}</Badge>}</td>
+              <td>{p.reversesId || p.reversedById ? <BackBadge of={p} /> : <><Badge tone={tones[p.status]}>{t(`web.buy.status.${p.status}`)}</Badge>{p.firstApprovedBy && <span className="block text-xs text-slate-600">{t('web.approve.firstBy', { name: ltr(p.firstApprovedBy) })}</span>}</>}</td>
               {(approve || write) && <td><span className="flex flex-wrap gap-1">
                 {p.status === 'submitted' && approve && (['approved', 'rejected'] as const).map((s) => <button key={s} className={`tool-button ${s === 'approved' ? 'bg-brand-700' : 'danger-button'}`} disabled={action.busy} aria-label={t(`web.buy.paymentAction.${s}`, { number: p.number })} onClick={() => void decide(p, s)}>{t(`web.buy.action.${s}`)}</button>)}
                 {p.status === 'submitted' && write && <button className="tool-button" disabled={action.busy} aria-label={t('web.buy.paymentAction.cancelled', { number: p.number })} onClick={() => void decide(p, 'cancelled')}>{t('web.buy.cancel')}</button>}

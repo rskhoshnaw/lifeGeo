@@ -132,6 +132,7 @@
     <None Include="../../db/migrations/0114_auto_postings_stock.sql" Link="0114_auto_postings_stock.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/migrations/0115_start_accounting.sql" Link="0115_start_accounting.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/migrations/0116_expenses_reconciliation.sql" Link="0116_expenses_reconciliation.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0117_approvals.sql" Link="0117_approvals.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/grants/lifedrop_app_grants.sql" Link="lifedrop_app_grants.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -18,7 +18,7 @@ public sealed record LandedCostRequest(string? Kind, Guid ReceiptId, decimal Amo
 public sealed record SupplierBillRequest(Guid Id, Guid SupplierId, string? SupplierNumber, DateOnly Date, DateOnly? DueDate, string? Currency, string? Note, IReadOnlyList<BillLineRequest>? Items, IReadOnlyList<LandedCostRequest>? Costs);
 
 public sealed record SupplierPaymentDto(Guid Id, long Seq, string Number, Guid SupplierId, string SupplierName, string? BillNumber, string AccountName, string Currency, decimal Amount, string SettledCurrency, decimal SettledAmount, DateOnly Date, string? Reference, string? Note,
-    string Status, string? DecidedBy, DateTimeOffset? DecidedAt, string? DecisionNote, string? CreatedBy, Guid? ReversesId, Guid? ReversedById);
+    string Status, string? DecidedBy, DateTimeOffset? DecidedAt, string? DecisionNote, string? CreatedBy, Guid? ReversesId, Guid? ReversedById, string? FirstApprovedBy = null);
 // SettledAmount is needed only when the money leaves in another currency than the debt.
 public sealed record SupplierPaymentRequest(Guid Id, Guid SupplierId, Guid? BillId, Guid AccountId, decimal Amount, string? SettledCurrency, decimal? SettledAmount, DateOnly Date, string? Reference, string? Note);
 public sealed record PaymentDecisionRequest(string? Status, string? Note);

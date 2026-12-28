@@ -75,7 +75,7 @@ function OrderWindow({ admin, me, id, onEdit, onReceive, onClose, onChanged }: {
       {load.data && order && (
         <div className="space-y-5 text-sm">
           <Facts items={[
-            [t('web.payments.status'), <PurchaseBadge key="s" status={order.status} />], [t('web.soon.supplier'), order.supplierName], [t('web.soon.destination'), order.warehouseName],
+            [t('web.payments.status'), <span key="s"><PurchaseBadge status={order.status} />{order.firstApprovedBy && <span className="block text-xs text-slate-600">{t('web.approve.firstBy', { name: ltr(order.firstApprovedBy) })}</span>}</span>], [t('web.soon.supplier'), order.supplierName], [t('web.soon.destination'), order.warehouseName],
             [t('web.soon.orderDate'), <bdi key="d" dir="ltr">{order.date}</bdi>], [t('web.soon.expectedDate'), order.expectedDate && <bdi key="e" dir="ltr">{order.expectedDate}</bdi>],
             [t('web.buy.lineTotal'), order.total === null ? null : money(order.total, order.currency)], [t('web.payments.note'), order.note],
           ]} />
@@ -86,7 +86,7 @@ function OrderWindow({ admin, me, id, onEdit, onReceive, onClose, onChanged }: {
           <section className="space-y-2" aria-label={t('web.payments.history')}>
             <h3 className="font-semibold">{t('web.payments.history')}</h3>
             <ul className="space-y-1">{load.data.events.map((e, i) => (
-              <li key={i}>{t(e.action === 'created' || e.action === 'quantity_changed' ? `web.buy.event.${e.action}` : `web.buy.status.${e.action}`)} · <bdi dir="ltr">{e.actor ?? '—'}</bdi> · {iraqTime().format(new Date(e.at))}{e.note && <span className="block text-slate-600">{e.note}</span>}</li>
+              <li key={i}>{t(e.action === 'created' || e.action === 'quantity_changed' || e.action === 'first_approval' ? `web.buy.event.${e.action}` : `web.buy.status.${e.action}`)} · <bdi dir="ltr">{e.actor ?? '—'}</bdi> · {iraqTime().format(new Date(e.at))}{e.note && <span className="block text-slate-600">{e.note}</span>}</li>
             ))}</ul>
           </section>
         </div>

@@ -8145,11 +8145,11 @@
   "tr": "Onay bekleyenler"
  },
  "web.dash.approvalsHint": {
-  "en": "Payments, returns and new customers that need you.",
-  "ckb": "پارەدان، گەڕاوە و کڕیاری نوێ کە پێویستیان بە تۆیە.",
-  "ar": "مدفوعات ومرتجعات وعملاء جدد بحاجة إليك.",
-  "fa": "پرداخت‌ها، مرجوعی‌ها و مشتریان جدیدی که منتظر شما هستند.",
-  "tr": "Sizi bekleyen ödemeler, iadeler ve yeni müşteriler."
+  "en": "Payments, returns, purchases and new customers that need you.",
+  "ckb": "پارەدان، گەڕاوە، کڕین و کڕیاری نوێ کە پێویستیان بە تۆیە.",
+  "ar": "مدفوعات ومرتجعات ومشتريات وعملاء جدد بحاجة إليك.",
+  "fa": "پرداخت‌ها، مرجوعی‌ها، خریدها و مشتریان جدیدی که منتظر شما هستند.",
+  "tr": "Sizi bekleyen ödemeler, iadeler, satın almalar ve yeni müşteriler."
  },
  "web.dash.nothingWaits": {
   "en": "Nothing is waiting for you.",
@@ -17518,7 +17518,7 @@
   "web.soon.findCustomer": {"en": "Search customer", "ckb": "گەڕان بەدوای کڕیار", "ar": "ابحث عن عميل", "fa": "جستجوی مشتری", "tr": "Müşteri ara"},
   "web.soon.approvals": {"en": "Payments, returns and new customers work now. Two-level approval, limits and today's counts do not work yet.", "ckb": "پارەدان، گەڕانەوە و کڕیاری نوێ ئێستا کار دەکەن. پەسەندکردنی دوو ئاستی، سنوورەکان و ژمارەکانی ئەمڕۆ هێشتا کار ناکەن.", "ar": "الدفعات والمرتجعات والعملاء الجدد تعمل الآن. الموافقة على مستويين والحدود وأعداد اليوم لا تعمل بعد.", "fa": "پرداخت، مرجوعی و مشتری جدید همین حالا کار می‌کنند. تأیید دو سطحی، سقف‌ها و شمارش امروز هنوز کار نمی‌کنند.", "tr": "Ödemeler, iadeler ve yeni müşteriler çalışıyor. İki kademeli onay, limitler ve bugünün sayıları henüz çalışmıyor."},
   "web.soon.valueWaiting": {"en": "Amount waiting", "ckb": "بڕی چاوەڕوان", "ar": "المبلغ المنتظر", "fa": "مبلغ در انتظار", "tr": "Bekleyen tutar"},
-  "web.soon.valueWaitingHint": {"en": "payments and returns", "ckb": "پارەدان و گەڕانەوە", "ar": "الدفعات والمرتجعات", "fa": "پرداخت‌ها و مرجوعی‌ها", "tr": "ödemeler ve iadeler"},
+  "web.soon.valueWaitingHint": {"en": "payments, returns and purchases", "ckb": "پارەدان، گەڕانەوە و کڕین", "ar": "الدفعات والمرتجعات والمشتريات", "fa": "پرداخت‌ها، مرجوعی‌ها و خریدها", "tr": "ödemeler, iadeler ve satın almalar"},
   "web.soon.approvedToday": {"en": "Approved today", "ckb": "ئەمڕۆ پەسەندکراو", "ar": "تمت الموافقة اليوم", "fa": "تأییدشدهٔ امروز", "tr": "Bugün onaylanan"},
   "web.soon.rejectedToday": {"en": "Rejected today", "ckb": "ئەمڕۆ ڕەتکراوە", "ar": "رُفض اليوم", "fa": "ردشدهٔ امروز", "tr": "Bugün reddedilen"},
   "web.soon.kind.po": {"en": "Purchase orders", "ckb": "داواکاری کڕین", "ar": "أوامر الشراء", "fa": "سفارش خرید", "tr": "Satın alma siparişleri"},
@@ -18396,5 +18396,24 @@
   "web.match.cancel": {"en": "Cancel this match", "ckb": "ئەم بەراوردە هەڵبوەشێنەوە", "ar": "إلغاء هذه المطابقة", "fa": "لغو این تطبیق", "tr": "Bu eşleştirmeyi iptal et"},
   "web.match.cancelText": {"en": "Its lines are open again. Nothing changes in the books.", "ckb": "دێڕەکانی دووبارە دەکرێنەوە. هیچ لە دەفتەردا ناگۆڕێت.", "ar": "تُفتح سطورها من جديد. لا يتغير شيء في الدفاتر.", "fa": "ردیف‌های آن دوباره باز می‌شوند. چیزی در دفتر عوض نمی‌شود.", "tr": "Satırları yeniden açılır. Defterde bir şey değişmez."},
   "web.match.cancelled": {"en": "Cancelled", "ckb": "هەڵوەشێنراوەتەوە", "ar": "ملغاة", "fa": "لغو شده", "tr": "İptal edildi"},
-  "web.match.done": {"en": "The match was saved.", "ckb": "بەراوردەکە پاشەکەوت کرا.", "ar": "حُفظت المطابقة.", "fa": "تطبیق ثبت شد.", "tr": "Eşleştirme kaydedildi."}
+  "web.match.done": {"en": "The match was saved.", "ckb": "بەراوردەکە پاشەکەوت کرا.", "ar": "حُفظت المطابقة.", "fa": "تطبیق ثبت شد.", "tr": "Eşleştirme kaydedildi."},
+  "web.approve.subtitle": {"en": "Everything that waits for your decision, in one place", "ckb": "هەموو ئەوەی چاوەڕێی بڕیاری تۆیە، لە یەک شوێندا", "ar": "كل ما ينتظر قرارك في مكان واحد", "fa": "هر چه منتظر تصمیم شماست، یک‌جا", "tr": "Kararınızı bekleyen her şey tek yerde"},
+  "web.approve.todayHint": {"en": "Purchase orders and supplier payments", "ckb": "داواکاری کڕین و پارەدان بە دابینکەر", "ar": "أوامر الشراء ومدفوعات الموردين", "fa": "سفارش خرید و پرداخت به تأمین‌کننده", "tr": "Satın alma siparişleri ve tedarikçi ödemeleri"},
+  "web.approve.rules": {"en": "Approval rules", "ckb": "یاساکانی پەسەندکردن", "ar": "قواعد الموافقة", "fa": "قاعده‌های تأیید", "tr": "Onay kuralları"},
+  "web.approve.rulesHint": {"en": "One approval is enough. If you want, a second person must also approve, always or only above an amount.", "ckb": "یەک پەسەندکردن بەسە. ئەگەر بتەوێت، کەسێکی دووەمیش پەسەندی دەکات، هەمیشە یان تەنها لەسەروو بڕێک.", "ar": "موافقة واحدة تكفي. إن أردت، يجب أن يوافق شخص ثانٍ أيضًا، دائمًا أو فوق مبلغ معيّن فقط.", "fa": "یک تأیید کافی است. اگر بخواهید، نفر دوم هم باید تأیید کند؛ همیشه یا فقط بالاتر از یک مبلغ.", "tr": "Bir onay yeterlidir. İsterseniz ikinci bir kişi de onaylar; her zaman veya yalnızca bir tutarın üstünde."},
+  "web.approve.second": {"en": "A second person must also approve", "ckb": "کەسێکی دووەمیش پەسەندی بکات", "ar": "يجب أن يوافق شخص ثانٍ أيضًا", "fa": "نفر دوم هم تأیید کند", "tr": "İkinci bir kişi de onaylasın"},
+  "web.approve.above": {"en": "Only above (IQD)", "ckb": "تەنها لەسەروو (دینار)", "ar": "فقط فوق (دينار)", "fa": "فقط بالاتر از (دینار)", "tr": "Yalnızca şunun üstünde (IQD)"},
+  "web.approve.aboveHint": {"en": "Empty: always. Dollars are counted with the rate of the day.", "ckb": "بەتاڵ: هەمیشە. دۆلار بە نرخی ڕۆژ دەژمێردرێت.", "ar": "فارغ: دائمًا. يُحسب الدولار بسعر اليوم.", "fa": "خالی: همیشه. دلار با نرخ همان روز حساب می‌شود.", "tr": "Boş: her zaman. Dolar günün kuruyla hesaplanır."},
+  "web.approve.people": {"en": "People who may approve: {count}", "ckb": "ئەوانەی دەتوانن پەسەند بکەن: {count}", "ar": "من يحق لهم الموافقة: {count}", "fa": "کسانی که می‌توانند تأیید کنند: {count}", "tr": "Onaylayabilecek kişi sayısı: {count}"},
+  "web.approve.needTwo": {"en": "A second level needs at least two people with the permission to approve. You can give it on the users page.", "ckb": "ئاستی دووەم لانیکەم دوو کەسی دەوێت کە مۆڵەتی پەسەندکردنیان هەبێت. لە پەڕەی بەکارهێنەران دەتوانیت بیدەیت.", "ar": "المستوى الثاني يحتاج شخصين على الأقل لديهما صلاحية الموافقة. يمكنك منحها في صفحة المستخدمين.", "fa": "سطح دوم دست‌کم دو نفر با اجازهٔ تأیید می‌خواهد. این اجازه را در صفحهٔ کاربران می‌توانید بدهید.", "tr": "İkinci kademe için onay izni olan en az iki kişi gerekir. İzni kullanıcılar sayfasında verebilirsiniz."},
+  "web.approve.saved": {"en": "The rule was saved.", "ckb": "یاساکە پاشەکەوت کرا.", "ar": "تم حفظ القاعدة.", "fa": "قاعده ذخیره شد.", "tr": "Kural kaydedildi."},
+  "web.approve.steps": {"en": "Approvals", "ckb": "پەسەندکردنەکان", "ar": "الموافقات", "fa": "تأییدها", "tr": "Onaylar"},
+  "web.approve.of": {"en": "{done} of {all}", "ckb": "{done} لە {all}", "ar": "{done} من {all}", "fa": "{done} از {all}", "tr": "{done} / {all}"},
+  "web.approve.level": {"en": "Level {level}", "ckb": "ئاستی {level}", "ar": "المستوى {level}", "fa": "سطح {level}", "tr": "{level}. kademe"},
+  "web.approve.waitsOther": {"en": "You approved it. Another person has to approve it too.", "ckb": "تۆ پەسەندت کرد. دەبێت کەسێکی تریش پەسەندی بکات.", "ar": "لقد وافقت. يجب أن يوافق شخص آخر أيضًا.", "fa": "شما تأیید کردید. یک نفر دیگر هم باید تأیید کند.", "tr": "Siz onayladınız. Başka bir kişi de onaylamalı."},
+  "web.approve.firstBy": {"en": "Approved by {name}; waiting for the second person", "ckb": "{name} پەسەندی کرد؛ چاوەڕێی کەسی دووەم", "ar": "وافق {name}؛ بانتظار الشخص الثاني", "fa": "{name} تأیید کرد؛ منتظر نفر دوم", "tr": "{name} onayladı; ikinci kişi bekleniyor"},
+  "web.approve.none": {"en": "Nothing here.", "ckb": "هیچ شتێک لێرە نییە.", "ar": "لا شيء هنا.", "fa": "چیزی اینجا نیست.", "tr": "Burada bir şey yok."},
+  "web.approve.waiting.purchase_order": {"en": "Purchase order", "ckb": "داواکاری کڕین", "ar": "أمر شراء", "fa": "سفارش خرید", "tr": "Satın alma siparişi"},
+  "web.approve.waiting.supplier_payment": {"en": "Payment to a supplier", "ckb": "پارەدان بە دابینکەر", "ar": "دفعة لمورّد", "fa": "پرداخت به تأمین‌کننده", "tr": "Tedarikçiye ödeme"},
+  "web.buy.event.first_approval": {"en": "First approval", "ckb": "پەسەندکردنی یەکەم", "ar": "الموافقة الأولى", "fa": "تأیید اول", "tr": "İlk onay"}
 }

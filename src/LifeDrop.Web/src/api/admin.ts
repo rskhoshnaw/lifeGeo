@@ -258,10 +258,10 @@ export interface SupplierLine { seq: number; date: string; kind: 'opening' | 'bi
 export type PurchaseStatus = 'draft' | 'submitted' | 'approved' | 'rejected' | 'closed' | 'cancelled'
 export interface PurchaseOrder {
   id: string; seq: number; number: string; supplierId: string; supplierName: string; warehouseId: string; warehouseName: string; currency: string; date: string; expectedDate: string | null; status: PurchaseStatus; total: number | null
-  ordered: number; received: number; note: string | null; version: number; createdBy: string | null; approvedBy: string | null; approvedAt: string | null
+  ordered: number; received: number; note: string | null; version: number; createdBy: string | null; approvedBy: string | null; approvedAt: string | null; firstApprovedBy?: string | null
 }
 export interface PurchaseOrderItem { id: string; productId: string; productCode: string; productName: string; unit: string; tracksExpiry: boolean; quantity: number; received: number; unitPrice: number | null }
-export interface PurchaseOrderDetail { order: PurchaseOrder; items: PurchaseOrderItem[]; events: { action: PurchaseStatus | 'created' | 'quantity_changed'; note: string | null; actor: string | null; at: string }[] }
+export interface PurchaseOrderDetail { order: PurchaseOrder; items: PurchaseOrderItem[]; events: { action: PurchaseStatus | 'created' | 'quantity_changed' | 'first_approval'; note: string | null; actor: string | null; at: string }[] }
 export interface PurchaseOrderInput {
   id: string; version: number | null; supplierId: string; warehouseId: string; currency: string; date: string; expectedDate: string | null; note: string | null; items: { productId: string; quantity: number; unitPrice: number }[]
 }
@@ -295,7 +295,7 @@ export interface SupplierBillInput {
 }
 export interface SupplierPayment {
   id: string; seq: number; number: string; supplierId: string; supplierName: string; billNumber: string | null; accountName: string; currency: string; amount: number; settledCurrency: string; settledAmount: number; date: string; reference: string | null; note: string | null
-  status: 'submitted' | 'approved' | 'rejected' | 'cancelled'; decidedBy: string | null; decidedAt: string | null; decisionNote: string | null; createdBy: string | null; reversesId: string | null; reversedById: string | null
+  status: 'submitted' | 'approved' | 'rejected' | 'cancelled'; decidedBy: string | null; decidedAt: string | null; decisionNote: string | null; createdBy: string | null; reversesId: string | null; reversedById: string | null; firstApprovedBy?: string | null
 }
 export interface SupplierPaymentInput { id: string; supplierId: string; billId: string | null; accountId: string; amount: number; settledCurrency: string; settledAmount: number; date: string; reference: string | null; note: string | null }
 export interface ReturnableItem { receiptItemId: string; productCode: string; productName: string; unit: string; batch: string | null; expiry: string | null; good: number; damaged: number; unbilled: number; inStock: number; price: number; currency: string }
@@ -308,6 +308,14 @@ export interface SupplierReturnItem { productCode: string; productName: string; 
 export interface SupplierReturnInput { id: string; receiptId: string; date: string; reason: string; note: string | null; items: { receiptItemId: string; quantity: number; damaged: number; unitPrice: number }[] }
 export interface ReverseInput { id: string; date: string; reason: string }
 export interface ProductCost { productId: string; code: string; name: string; unit: string; quantity: number; average: number | null; value: number | null; lastPurchase: number | null; lastPurchaseDate: string | null }
+export type ApprovalKind = 'purchase_order' | 'supplier_payment'
+export interface Approval {
+  id: string; seq: number; kind: ApprovalKind; documentId: string; number: string; supplierName: string; amount: number; currency: string; baseAmount: number | null; levels: number
+  status: 'submitted' | 'approved' | 'rejected' | 'cancelled'; requestedBy: string | null; requestedAt: string; approvedByMe: boolean
+  decisions: { level: number; decision: 'approved' | 'rejected'; by: string | null; at: string; note: string | null }[]
+}
+export interface ApprovalSummary { waiting: number; waitingValue: { currency: string; total: number }[]; approvedToday: number; rejectedToday: number }
+export interface ApprovalRules { approvers: number; rules: { kind: ApprovalKind; secondLevel: boolean; aboveIqd: number | null; updatedBy: string | null; updatedAt: string | null }[] }
 export interface ProductCostEvent { seq: number; kind: 'set' | 'first_purchase' | 'bill' | 'landed'; quantity: number; oldAverage: number | null; newAverage: number | null; valueChange: number; expenseChange: number; note: string | null; actor: string | null; at: string }
 export interface CostRow { line: number; code: string; productId: string | null; name: string | null; state: 'new' | 'changed' | 'same' | 'unknown' | 'repeated'; quantity: number | null; oldAverage: number | null; newAverage: number | null; valueChange: number }
 export interface StockValue {
@@ -1713,6 +1721,7 @@ export const Permissions = {
   postJournals: ['finance.post'],
   manageFinance: ['finance.manage'],
   approveFinance: ['finance.approve'],
+  readApprovals: ['finance.approve', 'costs.read'],
   costs: ['costs.read'],
   purchasing: ['purchasing.read', 'purchasing.manage', 'purchasing.receive', 'purchasing.bills', 'finance.approve'],
   managePurchasing: ['purchasing.manage'],
@@ -2029,6 +2038,11 @@ export class AdminApi {
   createSupplierBill = (bill: SupplierBillInput) => this.post('/supplier-bills', bill)
   supplierPayments = (filter: { supplierId?: string; status?: string } = {}, before?: number) => this.get<SupplierPayment[]>(`/supplier-payments${listQuery({ ...filter, before })}`)
   createSupplierPayment = (payment: SupplierPaymentInput) => this.post('/supplier-payments', payment)
+  approvals = (filter: { status?: string; kind?: string } = {}, before?: number) => this.get<Approval[]>(`/approvals${listQuery({ ...filter, before })}`)
+  approvalSummary = () => this.get<ApprovalSummary>('/approvals/summary')
+  decideApproval = (id: string, decision: 'approved' | 'rejected', note: string | null) => this.post(`/approvals/${id}/decision`, { decision, note })
+  approvalRules = () => this.get<ApprovalRules>('/approval-rules')
+  setApprovalRule = (kind: ApprovalKind, rule: { secondLevel: boolean; aboveIqd: number | null }) => this.send('PUT', `/approval-rules/${kind}`, rule)
   decideSupplierPayment = (id: string, status: 'approved' | 'rejected' | 'cancelled', note: string | null) => this.post(`/supplier-payments/${id}/decision`, { status, note })
   returnableGoods = (receiptId: string) => this.get<ReturnableItem[]>(`/goods-receipts/${receiptId}/returnable`)
   supplierReturns = (filter: { supplierId?: string } = {}, before?: number) => this.get<SupplierReturn[]>(`/supplier-returns${listQuery({ ...filter, before })}`)

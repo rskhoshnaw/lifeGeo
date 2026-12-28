@@ -154,7 +154,7 @@ public class GeneralLedgerTests
         await books.RefusedAsync(PostgresErrorCodes.RestrictViolation, "DELETE FROM journal_entries");
         await books.RefusedAsync(PostgresErrorCodes.RestrictViolation, "UPDATE journal_lines SET debit = 5 WHERE debit > 0");
         await books.RefusedAsync(PostgresErrorCodes.RestrictViolation, "DELETE FROM journal_lines");
-        await books.RefusedAsync(PostgresErrorCodes.RestrictViolation, "TRUNCATE journal_lines");
+        await books.RefusedAsync(PostgresErrorCodes.RestrictViolation, "TRUNCATE journal_lines CASCADE");
 
         string Line(string entrySql, int no, string account, int debit, int credit) =>
             $"INSERT INTO journal_lines (tenant_id, company_id, entry_id, line_no, account_id, debit, credit, currency, amount, rate) SELECT tenant_id, company_id, id, {no}, '{books.Account[account]}', {debit}, {credit}, 'IQD', {debit + credit}, 1 FROM journal_entries WHERE {entrySql};";

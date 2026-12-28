@@ -15,7 +15,6 @@ const short = (title: TextKey, fields: FieldDef[]): FormDef => ({ title, section
 
 export const forms = {
   cheque: short('web.soon.newCheque', [pick('web.soon.chequeKind'), text('web.soon.party'), text('web.soon.bank'), text('web.soon.chequeNumber'), currency, amount, date('web.soon.dueDate'), note]),
-  approvalLimits: short('web.soon.limits', [pick('web.soon.requestKind'), currency, money('web.soon.limit1'), pick('web.soon.approver1'), money('web.soon.limit2'), pick('web.soon.approver2')]),
   template: short('web.soon.editTemplate', [text('web.soon.legalName'), text('web.soon.taxNumber'), text('web.wholesaler.phone'), text('web.wholesaler.address'), { label: 'web.soon.footerText', kind: 'note' }]),
   apiKey: short('web.soon.newApiKey', [text('web.soon.integrationName'), pick('web.soon.scopes'), date('web.soon.validUntil')]),
   webhook: short('web.soon.newWebhook', [text('web.soon.integrationName'), text('web.soon.endpoint'), pick('web.soon.events')]),

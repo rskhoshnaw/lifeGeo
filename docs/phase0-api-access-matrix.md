@@ -1034,3 +1034,15 @@ Read = `costs.read`, `purchasing.bills` or `finance.approve`.
 | `GET /accounting/reconciliations/open?accountId=&date=` | `finance.post` | The lines that were on no statement yet, at most 2,000. | — |
 | `POST /accounting/reconciliations` | `finance.post` | Saved only when the last balance and the ticked lines make the balance of the statement (`JOURNAL_NOT_BALANCED`). | `accounting.reconciled` |
 | `POST /accounting/reconciliations/{id}/cancel` | `finance.post` | Only the last one of the account (`STILL_IN_USE`). | `accounting.reconciliation_cancelled` |
+
+## Queue of approvals and the second level (step 5.163)
+
+Read = `finance.approve` or `costs.read`. The decision routes of purchase orders and supplier payments follow the same rules.
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `GET /approvals?status=&kind=&before=&limit=` | Read | Purchase orders and payments to suppliers that were sent for approval, with who decided on which level. | — |
+| `GET /approvals/summary` | Read | What waits, with its value per currency; approved and rejected today. | — |
+| `POST /approvals/{id}/decision` | `finance.approve` | `{decision: approved or rejected, note}`; a refusal needs a note. With two levels the second person has to be another one; the same person again changes nothing. | `purchasing.order_first_approval`, `purchasing.payment_first_approval`, or as the document itself |
+| `GET /approval-rules` | Read | One level unless the rule says otherwise; also how many people may approve. | — |
+| `PUT /approval-rules/{kind}` | `finance.manage` | `{secondLevel, aboveIqd}`; null = always. Refused with fewer than two approvers (`WRONG_STATE`). For documents sent after it. | `approvals.rule_changed` |

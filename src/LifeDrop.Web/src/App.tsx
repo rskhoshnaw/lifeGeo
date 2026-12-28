@@ -197,6 +197,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
     { id: 'warehouse', label: t('web.tab.warehouse'), visible: shows('warehouse') && can(me, ...Permissions.warehouseWork) },
     { id: 'wholesaler', label: t('web.tab.wholesaler'), visible: shows('warehouse') && can(me, ...Permissions.wholesalerWork) },
     { id: 'marketing', label: t('web.tab.marketing'), visible: can(me, ...Permissions.marketing) },
+    { id: 'purchasing', label: t('web.tab.purchasing'), visible: shows('orders') && can(me, ...Permissions.purchasing) },
     { id: 'regions', label: t('web.tab.regions'), visible: can(me, ...Permissions.regions) },
     { id: 'audit', label: t('web.tab.audit'), visible: can(me, ...Permissions.audit) },
     { id: 'clientErrors', label: t('web.tab.clientErrors'), visible: can(me, ...Permissions.clientErrors) },
@@ -212,8 +213,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
   const money = can(me, ...Permissions.managePayments, ...Permissions.reports)
   const tabs: typeof ready = [
     ...ready,
-    { id: 'approvals', label: t('web.tab.approvals'), visible: roles.includes('manager') },
-    { id: 'purchasing', label: t('web.tab.purchasing'), visible: shows('orders') && can(me, ...Permissions.purchasing) },
+    { id: 'approvals', label: t('web.tab.approvals'), visible: roles.includes('manager') || Boolean(me && can(me, ...Permissions.readApprovals)) },
     { id: 'accounting', label: t('web.tab.accounting'), visible: shows('payments') && money },
     { id: 'statements', label: t('web.tab.statements'), visible: (shows('payments') && money) || can(me, ...Permissions.finance) },
     { id: 'documents', label: t('web.tab.documents'), visible: shows('payments') && money },

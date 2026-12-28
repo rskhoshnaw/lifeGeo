@@ -14,7 +14,8 @@ public sealed record SupplierRequest(Guid Id, string? Name, string? Phone, strin
 public sealed record SupplierStatementLineDto(long Seq, DateOnly Date, string Kind, string Currency, decimal Amount, decimal Running, string? Note, Guid RefId);
 
 public sealed record PurchaseOrderDto(Guid Id, long Seq, string Number, Guid SupplierId, string SupplierName, Guid WarehouseId, string WarehouseName, string Currency, DateOnly Date, DateOnly? ExpectedDate, string Status, decimal? Total,
-    decimal Ordered, decimal Received, string? Note, int Version, string? CreatedBy, string? ApprovedBy, DateTimeOffset? ApprovedAt);
+    decimal Ordered, decimal Received, string? Note, int Version, string? CreatedBy, string? ApprovedBy, DateTimeOffset? ApprovedAt,
+    string? FirstApprovedBy = null);   // the first of two people approved it, the second one is waited for (step 5.163)
 public sealed record PurchaseOrderItemDto(Guid Id, Guid ProductId, string ProductCode, string ProductName, string Unit, bool TracksExpiry, decimal Quantity, decimal Received, decimal? UnitPrice);
 public sealed record PurchaseOrderEventDto(string Action, string? Note, string? Actor, DateTimeOffset At);
 public sealed record PurchaseOrderDetailDto(PurchaseOrderDto Order, IReadOnlyList<PurchaseOrderItemDto> Items, IReadOnlyList<PurchaseOrderEventDto> Events);

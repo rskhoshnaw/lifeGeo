@@ -1,41 +1,46 @@
 import { LoadState } from '../components/states.tsx'
 import { useCallback, useState } from 'react'
-import { CircleCheck, Clock } from 'lucide-react'
 import { can, Permissions, type AdminApi, type Me } from '../api/admin.ts'
+import { ApprovalList } from '../components/ApprovalList.tsx'
 import { ApprovalQueue, type Waiting } from '../components/ApprovalQueue.tsx'
+import { ApprovalRulesForm } from '../components/ApprovalRulesForm.tsx'
+import { FormModal } from '../components/Modal.tsx'
 import { moneyList } from '../components/money.ts'
-import { Block, EmptyTable, Figures, NotYet, OpenForm, PlannedForm, PlannedHead, TabbedView } from '../components/Planned.tsx'
-import { forms, type FormDef } from '../components/plannedForms.ts'
+import { PageHead } from '../components/PageHead.tsx'
+import { Block, Figures, TabbedView, type Figure } from '../components/Planned.tsx'
 import { useLoad } from '../components/useLoad.ts'
 import { iraqTime } from '../components/when.ts'
-import { t, type TextKey } from '../i18n.ts'
+import { t } from '../i18n.ts'
 
-const kinds = ['po', 'supplierPayment', 'journal', 'discount', 'adjustment'] as const
+const kinds = [['po', 'purchase_order'], ['supplierPayment', 'supplier_payment']] as const
 const when = iraqTime()
 
-// The approvals page (design guide 4.23, docs/PLANNED-FEATURES.md): what already needs a decision works with the existing routes; the two-level chain and its limits have no server side yet.
+// The approvals page (design guide 4.23, plan step 5.163): everything that waits, then the purchase orders and the payments to suppliers with their steps, and the rules for a second person.
 export function ApprovalsPage({ admin, me, pages, onOpen }: { admin: AdminApi; me: Me; pages: string[]; onOpen: (id: string) => void }) {
   const [tab, setTab] = useState('all')
-  const [form, setForm] = useState<FormDef | null>(null)
+  const [rules, setRules] = useState(false)
+  const [version, setVersion] = useState(0)
   const [waiting, setWaiting] = useState<Waiting | null>(null)
   const showAudit = can(me, ...Permissions.audit)
   const audit = useLoad(useCallback(async () => (showAudit ? (await admin.auditLogs({})).slice(0, 8) : null), [admin, showAudit]))
+  const sees = can(me, ...Permissions.readApprovals)
+  const today = useLoad(useCallback(async () => { void version; return sees ? [await admin.approvalSummary()] : null }, [admin, sees, version])).data?.[0]
+  const decided = (label: 'web.soon.approvedToday' | 'web.soon.rejectedToday', count?: number): Figure => ({ label: t(label), value: count ?? '…', note: t('web.approve.todayHint') })
   const more = waiting?.more ? '+' : ''
   return (
     <section className="space-y-6 p-6">
-      <PlannedHead title={t('web.tab.approvals')} missing={t('web.soon.approvals')}><OpenForm form={forms.approvalLimits} onOpen={setForm} /></PlannedHead>
+      <PageHead title={t('web.tab.approvals')} note={t('web.approve.subtitle')}>{sees && <button className="tool-button" onClick={() => setRules(true)}>{t('web.approve.rules')}</button>}</PageHead>
       <Figures items={[
         { label: t('web.dash.approvals'), value: waiting ? `${waiting.count}${more}` : '…', note: t('web.dash.approvalsHint') },
         { label: t('web.soon.valueWaiting'), value: waiting ? `${moneyList(waiting.value)}${more}` : '…', note: t('web.soon.valueWaitingHint') },
-        { label: t('web.soon.approvedToday') },
-        { label: t('web.soon.rejectedToday') },
+        ...(sees ? [decided('web.soon.approvedToday', today?.approvedToday), decided('web.soon.rejectedToday', today?.rejectedToday)] : []),
       ]} />
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="min-w-0 space-y-5 lg:col-span-8">
-          <TabbedView name="approvals" label={t('web.tab.approvals')} value={tab} onChange={setTab} items={[{ id: 'all', label: t('web.payments.all') }, ...kinds.map((k) => ({ id: k, label: t(`web.soon.kind.${k}`) }))]}>
+          <TabbedView name="approvals" label={t('web.tab.approvals')} value={tab} onChange={setTab} items={[{ id: 'all', label: t('web.payments.all') }, ...(sees ? kinds.map(([id]) => ({ id, label: t(`web.soon.kind.${id}`) })) : [])]}>
             {tab === 'all'
-              ? <ApprovalQueue admin={admin} me={me} pages={pages} version={0} onOpen={onOpen} full onLoaded={setWaiting} />
-              : <ChainPreview title={t(`web.soon.kind.${tab}` as TextKey)} />}
+              ? <ApprovalQueue admin={admin} me={me} pages={pages} version={version} onOpen={onOpen} full onLoaded={setWaiting} />
+              : kinds.filter(([id]) => id === tab).map(([id, kind]) => <ApprovalList key={id} admin={admin} me={me} kind={kind} title={t(`web.soon.kind.${id}`)} onChanged={() => setVersion((v) => v + 1)} onReview={pages.includes('purchasing') ? () => onOpen('purchasing') : undefined} />)}
           </TabbedView>
         </div>
         {showAudit && (
@@ -55,20 +60,7 @@ export function ApprovalsPage({ admin, me, pages, onOpen }: { admin: AdminApi; m
           </aside>
         )}
       </div>
-      {form && <PlannedForm form={form} onClose={() => setForm(null)} />}
+      {rules && <FormModal title={t('web.approve.rules')} onClose={() => setRules(false)}><ApprovalRulesForm admin={admin} me={me} /></FormModal>}
     </section>
-  )
-}
-
-const steps: TextKey[] = ['web.soon.stepSent', 'web.soon.step1', 'web.soon.step2']
-function ChainPreview({ title }: { title: string }) {
-  return (
-    <Block title={title} hint={t('web.soon.chainHint')}>
-      <ol className="tile grid gap-3 sm:grid-cols-3">
-        {steps.map((s, i) => <li key={s} className="flex items-center gap-2 text-sm">{i === 0 ? <CircleCheck className="size-4 shrink-0 text-slate-500" aria-hidden="true" /> : <Clock className="size-4 shrink-0 text-slate-500" aria-hidden="true" />}{t(s)}</li>)}
-      </ol>
-      <EmptyTable label={title} columns={['web.payments.number', 'web.soon.requestedBy', 'web.payments.amount', 'web.returns.reason', 'web.payments.status']} />
-      <NotYet labels={[t('web.action.approve'), t('web.action.reject')]} />
-    </Block>
   )
 }

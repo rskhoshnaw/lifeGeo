@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../App.tsx'
 import { ApiClient } from '../api/client.ts'
@@ -46,7 +46,6 @@ const disabled = (name: string) => {
 
 const everything = ['customers.read', 'customers.approve', 'payments.read', 'payments.record', 'payments.manage', 'returns.read', 'returns.approve', 'orders.read', 'reports.read', 'warehouses.manage', 'visits.write', 'delivery.work', 'user.manageroles', 'audit.read']
 const pages: [id: string, title: string, dead: string, needs: string[], tooLittle: string[]][] = [
-  ['approvals', 'Approvals', '', ['customers.read', 'customers.approve'], ['customers.read']],
   ['accounting', 'Accounting overview', '', ['payments.manage'], ['payments.read']],
   ['statements', 'Financial statements', 'PDF', ['payments.manage'], ['payments.read']],
   ['documents', 'Documents', 'Send by email', ['payments.manage', 'orders.read'], ['orders.read']],
@@ -93,25 +92,59 @@ describe('pages under construction', () => {
 })
 
 describe('approvals', () => {
-  it('approves a waiting payment, shows the real sum and leaves the uncounted figures empty', async () => {
+  it('approves a waiting payment, shows the real sum and no counts to a person who may not see them', async () => {
     const payment = { id: 'p1', number: 'PAY-1', customerId: 'c', customerCode: 'C', customerName: 'Shifa', method: 'cash', direction: 'in', amount: 90000, currency: 'IQD', status: 'collected', createdAt: '2026-12-20T08:00:00Z' }
     const { user, calls } = show(['payments.read', 'payments.manage'], { '/payments*': [payment] })
     await openPage(user, 'approvals')
     const waiting = (await main().findByText('Amount waiting')).parentElement!
     expect(await within(waiting).findByText(/90,000/)).toBeInTheDocument()
-    expect(main().getByText('Approved today').parentElement).toHaveTextContent('—')
+    expect(main().queryByText('Approved today')).toBeNull()
     await user.click(await main().findByRole('button', { name: /Approve.*PAY-1/ }))
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Approve' }))
     expect(calls.filter((c) => c.method === 'POST').map((c) => c.path)).toEqual(['/payments/p1/confirm'])
   })
 
-  it('shows the two levels of a kind without a server side, with both answers disabled', async () => {
-    const { user } = show(['customers.read', 'customers.approve'])
+  it('shows a purchase order that waits for the second person with its steps, and refuses it with a reason', async () => {
+    const at = '2026-12-20T08:00:00Z'
+    const request = (id: string, more: object) => ({ id, seq: 1, kind: 'purchase_order', documentId: 'd', number: `PO-${id}`, supplierName: 'Medica', amount: 30, currency: 'USD', baseAmount: 45000, levels: 2, status: 'submitted', requestedBy: 'w@t1', requestedAt: at, approvedByMe: false, decisions: [], ...more })
+    const rows = [request('1', {}), request('2', { approvedByMe: true, decisions: [{ level: 1, decision: 'approved', by: 'm@t1', at, note: null }] })]
+    const { user, calls } = show(['purchasing.read', 'finance.approve', 'finance.manage', 'costs.read'], {
+      '/approvals/summary': { waiting: 2, waitingValue: [], approvedToday: 3, rejectedToday: 1 }, '/approvals?*': rows,
+      '/approval-rules': { approvers: 2, rules: [{ kind: 'purchase_order', secondLevel: true, aboveIqd: 40000, updatedBy: null, updatedAt: null }, { kind: 'supplier_payment', secondLevel: false, aboveIqd: null, updatedBy: null, updatedAt: null }] },
+    })
     await openPage(user, 'approvals')
+    await waitFor(() => expect(main().getByText('Approved today').parentElement).toHaveTextContent('3'))
+    expect(main().getByText('Rejected today').parentElement).toHaveTextContent('1')
+    expect(await main().findByText(/PO-1/)).toBeInTheDocument()
+    expect(main().queryByText(/PO-2/)).toBeNull()   // it waits for somebody else
     await user.click(tab('Purchase orders'))
-    expect(main().getByText('Level 2: finance manager')).toBeInTheDocument()
-    disabled('Approve'); disabled('Reject')
-    expect(within(main().getByRole('table', { name: 'Purchase orders' })).getAllByRole('row')).toHaveLength(2)
+    const table = await main().findByRole('table', { name: 'Purchase orders' })
+    expect(table).toHaveTextContent('You approved it. Another person has to approve it too.')
+    expect(within(table).getAllByRole('button', { name: /^Approve/ })).toHaveLength(1)
+    await user.click(within(table).getByRole('button', { name: 'Reject PO-1' }))
+    const dialog = within(screen.getByRole('dialog'))
+    await user.type(dialog.getByRole('textbox'), 'Too expensive')
+    await user.click(dialog.getByRole('button', { name: 'Reject' }))
+    await waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toEqual([{ method: 'POST', path: '/approvals/1/decision', body: { decision: 'rejected', note: 'Too expensive' } }]))
+
+    await user.click(main().getByRole('button', { name: 'Approval rules' }))
+    const form = within(await screen.findByRole('form', { name: 'Payment to a supplier' }))
+    await user.click(form.getByRole('checkbox', { name: 'A second person must also approve' }))
+    await user.type(form.getByRole('textbox', { name: 'Only above (IQD)' }), '5,000,000')
+    await user.click(form.getByRole('button', { name: 'Save' }))
+    expect(await form.findByText('The rule was saved.')).toBeInTheDocument()
+    expect(calls.filter((c) => c.method === 'PUT')).toEqual([{ method: 'PUT', path: '/approval-rules/supplier_payment', body: { secondLevel: true, aboveIqd: 5000000 } }])
+  })
+
+  it('lets a person who only sees the costs look, without buttons, and not turn on a second level with one approver', async () => {
+    const { user } = show(['costs.read'], { '/approvals/summary': { waiting: 0, waitingValue: [], approvedToday: 0, rejectedToday: 0 }, '/approvals?*': [],
+      '/approval-rules': { approvers: 1, rules: [{ kind: 'purchase_order', secondLevel: false, aboveIqd: null, updatedBy: null, updatedAt: null }] } })
+    await openPage(user, 'approvals')
+    await user.click(tab('Supplier payments'))
+    expect(await main().findByText('Nothing is waiting for you.')).toBeInTheDocument()
+    await user.click(main().getByRole('button', { name: 'Approval rules' }))
+    expect(await screen.findByRole('checkbox')).toBeDisabled()
+    expect(screen.getByRole('note')).toHaveTextContent('at least two people')
   })
 })
 

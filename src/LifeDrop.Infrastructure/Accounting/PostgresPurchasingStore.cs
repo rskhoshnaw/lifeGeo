@@ -70,12 +70,12 @@ public sealed class PostgresPurchasingStore(NpgsqlDataSource dataSource) : ErpSt
     private const string OrderColumns = """
         SELECT o.id, o.seq, o.number, o.supplier_id, s.name, o.warehouse_id, w.name, o.currency, o.order_date, o.expected_date, o.status, CASE WHEN @prices OR o.created_by = @me THEN o.total END,
                (SELECT sum(i.quantity) FROM purchase_order_items i WHERE i.tenant_id = o.tenant_id AND i.order_id = o.id), (SELECT sum(received_quantity(i.tenant_id, i.id)) FROM purchase_order_items i WHERE i.tenant_id = o.tenant_id AND i.order_id = o.id),
-               o.note, o.version, c.email, a.email, o.approved_at
+               o.note, o.version, c.email, a.email, o.approved_at, (SELECT f.email FROM approval_requests q JOIN approval_decisions d ON d.tenant_id = q.tenant_id AND d.request_id = q.id JOIN users f ON f.tenant_id = d.tenant_id AND f.id = d.decided_by WHERE q.tenant_id = o.tenant_id AND coalesce(q.order_id, q.payment_id) = o.id AND q.status = 'submitted' AND d.level = 1)
         FROM purchase_orders o JOIN suppliers s ON s.tenant_id = o.tenant_id AND s.id = o.supplier_id JOIN warehouses w ON w.tenant_id = o.tenant_id AND w.id = o.warehouse_id
         LEFT JOIN users c ON c.tenant_id = o.tenant_id AND c.id = o.created_by LEFT JOIN users a ON a.tenant_id = o.tenant_id AND a.id = o.approved_by
         """;
     private static PurchaseOrderDto Order(NpgsqlDataReader r) => new(r.GetGuid(0), r.GetInt64(1), r.GetString(2), r.GetGuid(3), r.GetString(4), r.GetGuid(5), r.GetString(6), r.GetString(7), r.GetFieldValue<DateOnly>(8), Day(r, 9), r.GetString(10), Number(r, 11),
-        r.GetDecimal(12), r.GetDecimal(13), Text(r, 14), r.GetInt32(15), Text(r, 16), Text(r, 17), r.IsDBNull(18) ? null : r.GetFieldValue<DateTimeOffset>(18));
+        r.GetDecimal(12), r.GetDecimal(13), Text(r, 14), r.GetInt32(15), Text(r, 16), Text(r, 17), r.IsDBNull(18) ? null : r.GetFieldValue<DateTimeOffset>(18), Text(r, 19));
 
     public Task<IReadOnlyList<PurchaseOrderDto>> ListOrdersAsync(TenantId tenantId, PurchaseReach reach, PurchaseFilter filter, CancellationToken cancellationToken) =>
         ReadAsync<IReadOnlyList<PurchaseOrderDto>>(tenantId, async (transaction, company) => await RowsAsync(Command(transaction, $"""
@@ -115,7 +115,7 @@ public sealed class PostgresPurchasingStore(NpgsqlDataSource dataSource) : ErpSt
         {
             var done = await ScalarAsync(Command(transaction, "SELECT set_purchase_order_status(@tenant, @id, @version::int, @status, @note, @actor)", tenantId, P("id", orderId), P("version", (long?)version), P("status", status), P("note", note), P("actor", actorId.Value)), cancellationToken);
             if (done is null) return (LedgerResult.NotFound, false);
-            if (done is true) await AuditAsync(transaction, tenantId, actorId, $"purchasing.order_{status}", orderId.ToString(), cancellationToken);
+            if (done is true) await AuditAsync(transaction, tenantId, actorId, $"purchasing.order_{await ScalarAsync(Command(transaction, "SELECT approval_word(@tenant, @id, @status)", tenantId, P("id", orderId), P("status", status)), cancellationToken)}", orderId.ToString(), cancellationToken);
             return (LedgerResult.Success, true);
         }, cancellationToken)).Result;
 

@@ -64,7 +64,7 @@ export const placement: Record<string, { group: NavGroup | null; icon: LucideIco
 }
 
 // Pages that are designed before their server side is complete (docs/PLANNED-FEATURES.md); the menu shows "under construction" beside their name.
-export const planned: ReadonlySet<string> = new Set(['approvals', 'accounting', 'statements', 'documents', 'advancedReports', 'bi', 'mobileField', 'systemSettings', 'integrations'])
+export const planned: ReadonlySet<string> = new Set(['accounting', 'statements', 'documents', 'advancedReports', 'bi', 'mobileField', 'systemSettings', 'integrations'])
 
 export const groups: { id: NavGroup; label: TextKey; icon: LucideIcon }[] = [
   { id: 'overview', label: 'web.nav.overview', icon: House },

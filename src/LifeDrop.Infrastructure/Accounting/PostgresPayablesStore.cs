@@ -17,6 +17,8 @@ public sealed class PostgresPayablesStore(NpgsqlDataSource dataSource) : ErpStor
         {
             var done = await ScalarAsync(Command(transaction, $"SELECT {call}", tenantId, [.. values, P("company", company), P("actor", actorId.Value)]), cancellationToken);
             if (done is null) return (LedgerResult.NotFound, false);
+            // The first of two approvals is not yet the approval of the payment.
+            if (audit == "purchasing.payment_approved") audit = $"purchasing.payment_{await ScalarAsync(Command(transaction, "SELECT approval_word(@tenant, @id, 'approved')", tenantId, P("id", id)), cancellationToken)}";
             if (done is not false) await AuditAsync(transaction, tenantId, actorId, audit, id.ToString(), cancellationToken);
             return (LedgerResult.Success, true);
         }, cancellationToken)).Result;
@@ -88,13 +90,14 @@ public sealed class PostgresPayablesStore(NpgsqlDataSource dataSource) : ErpStor
 
     public Task<IReadOnlyList<SupplierPaymentDto>> ListPaymentsAsync(TenantId tenantId, Guid? supplierId, string? status, long? before, int limit, CancellationToken cancellationToken) =>
         ReadAsync<IReadOnlyList<SupplierPaymentDto>>(tenantId, async (transaction, company) => await RowsAsync(Command(transaction, """
-            SELECT p.id, p.seq, p.number, p.supplier_id, s.name, b.number, a.name, p.currency, p.amount, p.settled_currency, p.settled_amount, p.payment_date, p.reference, p.note, p.status, d.email, p.decided_at, p.decision_note, c.email, p.reverses_id, r.id
+            SELECT p.id, p.seq, p.number, p.supplier_id, s.name, b.number, a.name, p.currency, p.amount, p.settled_currency, p.settled_amount, p.payment_date, p.reference, p.note, p.status, d.email, p.decided_at, p.decision_note, c.email, p.reverses_id, r.id,
+              (SELECT f.email FROM approval_requests q JOIN approval_decisions d ON d.tenant_id = q.tenant_id AND d.request_id = q.id JOIN users f ON f.tenant_id = d.tenant_id AND f.id = d.decided_by WHERE q.tenant_id = p.tenant_id AND coalesce(q.order_id, q.payment_id) = p.id AND q.status = 'submitted' AND d.level = 1)
             FROM supplier_payments p JOIN suppliers s ON s.tenant_id = p.tenant_id AND s.id = p.supplier_id JOIN money_accounts a ON a.tenant_id = p.tenant_id AND a.id = p.account_id LEFT JOIN supplier_bills b ON b.tenant_id = p.tenant_id AND b.id = p.bill_id
             LEFT JOIN users c ON c.tenant_id = p.tenant_id AND c.id = p.created_by LEFT JOIN users d ON d.tenant_id = p.tenant_id AND d.id = p.decided_by LEFT JOIN supplier_payments r ON r.tenant_id = p.tenant_id AND r.reverses_id = p.id
             WHERE p.tenant_id = @tenant AND p.company_id = @company AND (@supplier IS NULL OR p.supplier_id = @supplier) AND (@status IS NULL OR p.status = @status) AND (@before IS NULL OR p.seq < @before) ORDER BY p.seq DESC LIMIT @limit
             """, tenantId, P("company", company), P("supplier", supplierId), P("status", status), P("before", before), P("limit", (long)limit)),
             r => new SupplierPaymentDto(r.GetGuid(0), r.GetInt64(1), r.GetString(2), r.GetGuid(3), r.GetString(4), Text(r, 5), r.GetString(6), r.GetString(7), r.GetDecimal(8), r.GetString(9), r.GetDecimal(10), r.GetFieldValue<DateOnly>(11), Text(r, 12), Text(r, 13),
-                r.GetString(14), Text(r, 15), r.IsDBNull(16) ? null : r.GetFieldValue<DateTimeOffset>(16), Text(r, 17), Text(r, 18), Id(r, 19), Id(r, 20)), cancellationToken), cancellationToken);
+                r.GetString(14), Text(r, 15), r.IsDBNull(16) ? null : r.GetFieldValue<DateTimeOffset>(16), Text(r, 17), Text(r, 18), Id(r, 19), Id(r, 20), Text(r, 21)), cancellationToken), cancellationToken);
 
     public Task<LedgerResult> AskPaymentAsync(TenantId tenantId, UserId actorId, SupplierPaymentRequest payment, CancellationToken cancellationToken) =>
         DocumentAsync(tenantId, actorId, "purchasing.payment_asked", payment.Id, "ask_supplier_payment(@tenant, @company, @id, @supplier, @bill, @account, @amount, @settled_currency, @settled, @day, @reference, @note, @actor)",
