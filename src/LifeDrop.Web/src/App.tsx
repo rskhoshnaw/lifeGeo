@@ -41,6 +41,7 @@ import { PurchasingPage } from './pages/PurchasingPage.tsx'
 import { AccountingPage } from './pages/AccountingPage.tsx'
 import { JournalsPage } from './pages/JournalsPage.tsx'
 import { AccountsPage } from './pages/AccountsPage.tsx'
+import { LedgerPage } from './pages/LedgerPage.tsx'
 import { StatementsPage } from './pages/StatementsPage.tsx'
 import { SystemOverviewPage } from './pages/SystemOverviewPage.tsx'
 import { pageFromHash, pageHash } from './components/pageAddress.ts'
@@ -58,7 +59,7 @@ import { LoadFailed, NoAccess, Skeleton } from './components/states.tsx'
 import { createRecordSearch, searchKinds, type RecordHit } from './components/recordSearch.ts'
 import { setCurrentProfile, setTextOverrides, t, useLang } from './i18n.ts'
 
-type Tab = 'home' | 'journals' | 'accounts' | 'map' | 'visits' | 'users' | 'devices' | 'customers' | 'places' | 'catalog' | 'orders' | 'warehouses' | 'payments' | 'cash' | 'returns' | 'transfers' | 'samples' | 'followups' | 'alerts' | 'route' | 'reports' | 'targets' | 'warehouse' | 'wholesaler' | 'marketing' | 'regions' | 'audit' | 'clientErrors' | 'forms' | 'wording' | 'platform' | 'tv' | 'notifications' | 'feedback' | 'approvals' | 'purchasing' | 'accounting' | 'statements' | 'documents' | 'advancedReports' | 'bi' | 'mobileField' | 'systemSettings' | 'integrations' | 'systemOverview' | 'account'
+type Tab = 'home' | 'ledger' | 'journals' | 'accounts' | 'map' | 'visits' | 'users' | 'devices' | 'customers' | 'places' | 'catalog' | 'orders' | 'warehouses' | 'payments' | 'cash' | 'returns' | 'transfers' | 'samples' | 'followups' | 'alerts' | 'route' | 'reports' | 'targets' | 'warehouse' | 'wholesaler' | 'marketing' | 'regions' | 'audit' | 'clientErrors' | 'forms' | 'wording' | 'platform' | 'tv' | 'notifications' | 'feedback' | 'approvals' | 'purchasing' | 'accounting' | 'statements' | 'documents' | 'advancedReports' | 'bi' | 'mobileField' | 'systemSettings' | 'integrations' | 'systemOverview' | 'account'
 
 export default function App({ api }: { api: ApiClient }) {
   return (
@@ -183,6 +184,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
     { id: 'cash', label: t('web.tab.cash'), visible: shows('orders') && can(me, ...Permissions.reports) },
     { id: 'journals', label: t('web.tab.journals'), visible: can(me, ...Permissions.finance) },
     { id: 'accounts', label: t('web.tab.accounts'), visible: can(me, ...Permissions.finance) },
+    { id: 'ledger', label: t('web.tab.ledger'), visible: can(me, ...Permissions.finance) },
     { id: 'returns', label: t('web.tab.returns'), visible: shows('orders') && can(me, ...Permissions.returns) },
     { id: 'transfers', label: t('web.tab.transfers'), visible: shows('orders') && can(me, ...Permissions.manageWarehouses, ...Permissions.warehouseWork) },
     { id: 'samples', label: t('web.tab.samples'), visible: shows('samples') && can(me, ...Permissions.samples) },
@@ -213,7 +215,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
     { id: 'approvals', label: t('web.tab.approvals'), visible: roles.includes('manager') },
     { id: 'purchasing', label: t('web.tab.purchasing'), visible: shows('orders') && can(me, ...Permissions.manageWarehouses) },
     { id: 'accounting', label: t('web.tab.accounting'), visible: shows('payments') && money },
-    { id: 'statements', label: t('web.tab.statements'), visible: shows('payments') && money },
+    { id: 'statements', label: t('web.tab.statements'), visible: (shows('payments') && money) || can(me, ...Permissions.finance) },
     { id: 'documents', label: t('web.tab.documents'), visible: shows('payments') && money },
     { id: 'advancedReports', label: t('web.tab.advancedReports'), visible: pages.includes('reports') },
     { id: 'bi', label: t('web.tab.bi'), visible: pages.includes('reports') },
@@ -309,10 +311,11 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       {me && !fileOf && !refused && tab === 'platform' && <PlatformPage admin={admin} />}
       {me && !fileOf && !refused && tab === 'approvals' && <ApprovalsPage admin={admin} me={me} pages={pages} onOpen={open} />}
       {me && !fileOf && !refused && tab === 'purchasing' && <PurchasingPage />}
-      {me && !fileOf && !refused && tab === 'accounting' && <AccountingPage admin={admin} me={me} pages={pages} onOpen={open} onNewJournal={() => start('journals')} />}
+      {me && !fileOf && !refused && tab === 'accounting' && <AccountingPage admin={admin} me={me} pages={pages} onOpen={open} onNewJournal={() => start('journals')} onLedger={(id) => start('ledger', id)} />}
       {me && !fileOf && !refused && tab === 'journals' && <JournalsPage key={run} admin={admin} me={me} startNew={isNew('journals')} />}
-      {me && !fileOf && !refused && tab === 'accounts' && <AccountsPage admin={admin} me={me} />}
-      {me && !fileOf && !refused && tab === 'statements' && <StatementsPage />}
+      {me && !fileOf && !refused && tab === 'accounts' && <AccountsPage admin={admin} me={me} onLedger={(id) => start('ledger', id)} />}
+      {me && !fileOf && !refused && tab === 'ledger' && <LedgerPage key={run} admin={admin} me={me} initialAccount={opened('ledger')} />}
+      {me && !fileOf && !refused && tab === 'statements' && <StatementsPage admin={admin} me={me} onLedger={(id) => start('ledger', id)} />}
       {me && !fileOf && !refused && tab === 'documents' && <DocumentsPage admin={admin} me={me} company={account.tenantCode} />}
       {me && !fileOf && !refused && tab === 'advancedReports' && <AdvancedReportsPage admin={admin} me={me} pages={pages} />}
       {me && !fileOf && !refused && tab === 'bi' && <BiPage admin={admin} />}

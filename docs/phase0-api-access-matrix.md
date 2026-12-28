@@ -933,3 +933,29 @@ All rows: valid access token, whole-company data scope, own company from the tok
 | `GET /accounting/journals?from=&to=&q=&before=&limit=` | Read | Newest first, 50 by default, 1-200; `before` = `seq` of the last row read; `q` in number, description, reference. | — |
 | `GET /accounting/journals/{id}` | Read | The entry with its lines, debit and credit in the base currency, original amount and rate. | — |
 | `POST /accounting/journals/{id}/reverse` | `finance.post` | `{date, reason}`: a new entry with the sides exchanged. Once, only an entry written by hand, not before its day. | `accounting.entry_reversed` |
+
+## Closing a month, ledger and trial balance (step 5.149)
+
+Read = `finance.read`, `finance.post` or `finance.manage`. Amounts are in the base currency; a balance is debit minus credit. New error codes: `PERIOD_NOT_FINISHED` (409), `PERIOD_ORDER` (409). `POST /accounting/fiscal-years` answers `PERIOD_ORDER` for a year before a closed month.
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `POST /accounting/periods/{id}/close` | `finance.manage` | `{reason}`, 1-300 characters. Only a month that is over (Iraq time) and with no open month before it. Closing a closed month again: 204, no second event. | `accounting.period_closed` |
+| `POST /accounting/periods/{id}/reopen` | `finance.manage` | `{reason}`. Only when no later month is closed. | `accounting.period_reopened` |
+| `GET /accounting/period-events?year=` | Read | Who closed or reopened, when and why; newest first, at most 200. | — |
+| `GET /accounting/ledger?accountId=&from=&to=&after=&limit=` | Read | Opening, sums and closing of the whole time; lines by day with the balance after each, 100 by default, 1-500; `after` = `lineId` of the last row read. A group holds every account below it. | — |
+| `GET /reports/trial-balance?from=&to=` | Read | Every account that has an entry up to `to`, with the totals of both sides. | — |
+
+## Cash boxes, bank accounts and transfers (step 5.150)
+
+Read = as step 5.149. New error code: `STILL_IN_USE` (409).
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `GET /accounting/money-accounts` | Read | Cash boxes, bank accounts and wallets with the balance in their own and in the base currency. | — |
+| `POST /accounting/money-accounts` | `finance.manage` | `{id, kind, name, institution, accountNumber, currency}`; `id` from the client. Makes its account in the chart. A name is used once (`DUPLICATE_CODE`). | `accounting.money_account_created` |
+| `PUT /accounting/money-accounts/{id}` | `finance.manage` | Name, institution, number, `isActive`. Out of use only when it is empty and no payment method points at it (`STILL_IN_USE`). | `accounting.money_account_changed` |
+| `GET`, `PUT /accounting/money-defaults` | Read, `finance.manage` | The account of a payment method in a currency; `accountId` null removes it. | `accounting.money_default_set` |
+| `GET /accounting/money-transfers?before=&limit=` | Read | Newest first, 50 by default, 1-200; `before` = `seq`. | — |
+| `POST /accounting/money-transfers` | `finance.post` | `{id, date, fromAccountId, toAccountId, amountOut, amountIn, note}`; the same `id` again makes no second one. `amountIn` only between two currencies; the difference at the rate of the day goes to "exchange difference". | `accounting.money_moved` |
+| `POST /accounting/money-transfers/{id}/reverse` | `finance.post` | `{id, date, reason}`: moved back once, with the same amounts and rate. | `accounting.money_moved_back` |

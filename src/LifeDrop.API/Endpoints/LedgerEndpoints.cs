@@ -90,7 +90,7 @@ public static class LedgerEndpoints
         }).WithName("ReverseJournalEntry").Describe().Produces<PostedJournalDto>(200).ProducesProblem(400).ProducesProblem(404).ProducesProblem(409);
     }
 
-    private static IResult ToError(LedgerResult result) => result switch
+    internal static IResult ToError(LedgerResult result) => result switch
     {
         LedgerResult.InvalidData => ApiErrors.Problem(StatusCodes.Status400BadRequest, ApiErrors.InvalidData),
         LedgerResult.NotFound => ApiErrors.Problem(StatusCodes.Status404NotFound, ApiErrors.NotFound),
@@ -100,6 +100,7 @@ public static class LedgerEndpoints
         LedgerResult.PeriodNotOpen => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.PeriodNotOpen),
         LedgerResult.NoExchangeRate => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.NoExchangeRate),
         LedgerResult.AccountNotAllowed => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.AccountNotAllowed),
+        LedgerResult.InUse => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.StillInUse),
         LedgerResult.AlreadyReversed => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.AlreadyReversed),
         _ => Results.Forbid()
     };

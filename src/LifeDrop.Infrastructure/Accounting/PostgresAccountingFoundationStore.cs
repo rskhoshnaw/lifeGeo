@@ -105,7 +105,7 @@ public sealed class PostgresAccountingFoundationStore(NpgsqlDataSource dataSourc
         return rows;
     }
 
-    public async Task CreateYearAsync(TenantId tenantId, UserId actorId, int year, CancellationToken cancellationToken)
+    public async Task<bool> CreateYearAsync(TenantId tenantId, UserId actorId, int year, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         var (transaction, company) = await BeginAsync(connection, tenantId, cancellationToken);
@@ -116,8 +116,10 @@ public sealed class PostgresAccountingFoundationStore(NpgsqlDataSource dataSourc
             SELECT @tenant, @company, @year, m, make_date(@year, m, 1), (make_date(@year, m, 1) + interval '1 month' - interval '1 day')::date FROM generate_series(1, 12) m
             ON CONFLICT (tenant_id, company_id, year, month) DO NOTHING
             """, tenantId, ("company", NpgsqlDbType.Uuid, company), ("year", NpgsqlDbType.Integer, year)))
-            made = await insert.ExecuteNonQueryAsync(cancellationToken);
+            try { made = await insert.ExecuteNonQueryAsync(cancellationToken); }
+            catch (PostgresException error) when (error.SqlState == "LD106") { return false; }
         if (made > 0) await AuditAsync(transaction, tenantId, actorId, "accounting.year_created", year.ToString(System.Globalization.CultureInfo.InvariantCulture), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        return true;
     }
 }

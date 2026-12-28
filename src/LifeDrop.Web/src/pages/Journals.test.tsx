@@ -9,6 +9,7 @@ import { JournalsPage } from './JournalsPage.tsx'
 const me = (...permissions: string[]) => ({ id: 'm', email: 'm@t1', roles: [], permissions }) as Me
 const finance = me('finance.read', 'finance.post', 'finance.manage')
 const reader = me('finance.read')
+const onLedger = vi.fn()
 const account = (id: string, code: string, over: Partial<GlAccount> = {}): GlAccount => ({ id, code, name: null, systemKey: null, type: 'expense', parentId: null, isGroup: false, currency: null, manualPosting: true, isActive: true, ...over })
 const chart = [
   account('g1', '1000', { systemKey: 'assets', type: 'asset', isGroup: true }), account('cash', '1100', { systemKey: 'cash', type: 'asset', isGroup: true, parentId: 'g1' }),
@@ -162,7 +163,7 @@ describe('the chart of accounts', () => {
   it('is a tree, and gives a new account a place below a group', async () => {
     expect(accountTree(chart).map((x) => [x.account.code, x.depth])).toEqual([['1000', 0], ['1100', 1], ['1101', 2], ['1200', 1], ['6000', 0], ['6200', 1], ['6990', 1]])
     const admin = api()
-    render(<AccountsPage admin={admin} me={finance} />)
+    render(<AccountsPage admin={admin} me={finance} onLedger={onLedger} />)
     await userEvent.click(await screen.findByRole('button', { name: 'New account' }))
     const form = within(screen.getByRole('dialog'))
     expect([...form.getByLabelText('Under group').querySelectorAll('option')].map((o) => o.textContent)).toEqual(['—', '1000 · Assets', '1100 · Cash boxes', '6000 · Expenses'])
@@ -178,7 +179,7 @@ describe('the chart of accounts', () => {
 
   it('renames a system account back to its own name, shows a refusal, and is read only without the permission', async () => {
     const admin = api({ updateGlAccount: vi.fn(async () => { throw new ApiError(409, 'ACCOUNT_NOT_ALLOWED') }) })
-    const { unmount } = render(<AccountsPage admin={admin} me={finance} />)
+    const { unmount } = render(<AccountsPage admin={admin} me={finance} onLedger={onLedger} />)
     await userEvent.click(await screen.findByRole('button', { name: 'Edit account 6200' }))
     const form = within(screen.getByRole('dialog'))
     expect(form.queryByRole('checkbox')).not.toBeInTheDocument()   // a system account stays in use
@@ -186,8 +187,11 @@ describe('the chart of accounts', () => {
     expect(admin.updateGlAccount).toHaveBeenCalledWith('rent', null, true)
     expect(await form.findByRole('alert')).toHaveTextContent('This account cannot be used here')
     unmount()
-    render(<AccountsPage admin={api()} me={me('finance.post')} />)
+    render(<AccountsPage admin={api()} me={me('finance.post')} onLedger={onLedger} />)
     expect(await screen.findByText('6200 · Rent')).toBeInTheDocument()
-    expect(screen.queryAllByRole('button')).toEqual([])
+    // Who may not change an account still opens its ledger.
+    expect(screen.queryByRole('button', { name: /Edit|New account/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Ledger of 6200' }))
+    expect(onLedger).toHaveBeenCalledWith('rent')
   })
 })

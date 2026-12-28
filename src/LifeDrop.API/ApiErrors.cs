@@ -73,6 +73,11 @@ public static class ApiErrors
     public const string NoExchangeRate = "NO_EXCHANGE_RATE";
     public const string AccountNotAllowed = "ACCOUNT_NOT_ALLOWED";
     public const string AlreadyReversed = "ALREADY_REVERSED";
+    // Step 5.149: closing and reopening a month.
+    public const string PeriodNotFinished = "PERIOD_NOT_FINISHED";
+    public const string PeriodOrder = "PERIOD_ORDER";
+    // Step 5.150: a cash box or bank account that is not empty or that a payment method uses.
+    public const string StillInUse = "STILL_IN_USE";
 
     // Generic codes for responses produced without a specific code
     // (empty-bodied results, authentication challenges, rate limiting, unhandled exceptions).

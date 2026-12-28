@@ -6,6 +6,7 @@ import { CustomerPicker } from '../components/CustomerPicker.tsx'
 import { CustomerStatement } from '../components/CustomerStatement.tsx'
 import { DailyCash } from '../components/DailyCash.tsx'
 import { FlowChart } from '../components/FlowChart.tsx'
+import { MoneyAccounts } from '../components/MoneyAccounts.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { money } from '../components/money.ts'
 import { AddButton, Status } from '../components/PageHead.tsx'
@@ -16,8 +17,8 @@ import { t, type TextKey } from '../i18n.ts'
 import { Journals } from './JournalsPage.tsx'
 import { RecordForm } from './PaymentsPage.tsx'
 
-// The accounting overview (design guide 4.9). Money from customers is real (payments, daily cash, statement of one customer); and so are the journal vouchers; suppliers, banks, cheques and expenses have no server side.
-export function AccountingPage({ admin, me, pages, onOpen, onNewJournal }: { admin: AdminApi; me: Me; pages: string[]; onOpen: (id: string) => void; onNewJournal: () => void }) {
+// The accounting overview (design guide 4.9). Money from customers is real (payments, daily cash, statement of one customer); and so are the journal vouchers, cash boxes and bank accounts; suppliers, cheques and expenses have no server side.
+export function AccountingPage({ admin, me, pages, onOpen, onNewJournal, onLedger }: { admin: AdminApi; me: Me; pages: string[]; onOpen: (id: string) => void; onNewJournal: () => void; onLedger: (accountId: string) => void }) {
   const [tab, setTab] = useState('overview')
   const [form, setForm] = useState<FormDef | null>(null)
   const [paying, setPaying] = useState(false)
@@ -56,9 +57,8 @@ export function AccountingPage({ admin, me, pages, onOpen, onNewJournal }: { adm
         )}
         {tab === 'bank' && (
           <>
-            <Block title={t('web.soon.bankAccounts')} hint={t('web.soon.bankHint')} end={<div className="flex flex-wrap gap-2 text-sm"><OpenForm form={forms.bankAccount} onOpen={setForm} /><OpenForm form={forms.reconcile} onOpen={setForm} /></div>}>
-              <EmptyTable label={t('web.soon.bankAccounts')} columns={['web.soon.accountName', 'web.soon.bank', 'web.daily.currency', 'web.statement.balance', 'web.soon.lastReconciled']} />
-            </Block>
+            <MoneyAccounts admin={admin} me={me} onLedger={onLedger} />
+            <Block title={t('web.soon.reconcile')}><OpenForm form={forms.reconcile} onOpen={setForm} /></Block>
             {cash && <div className="panel p-5"><DailyCash admin={admin} /></div>}
           </>
         )}

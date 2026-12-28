@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { ApiError, iraqToday, type AccountingSettings, type AdminApi, type ExchangeRate, type FiscalPeriod, type Me } from '../api/admin.ts'
+import { ApiError, iraqToday, type AccountingSettings, type AdminApi, type ExchangeRate, type FiscalPeriod, type JournalDraft, type Me, type PeriodEvent } from '../api/admin.ts'
 import { AccountingPart } from './AccountingSettings.tsx'
 
 // Step 5.147: the company, the rate and the financial year in the system settings.
@@ -16,7 +16,8 @@ const settings = (currentRate: ExchangeRate | null): AccountingSettings => ({
 function api(over: Partial<AdminApi> = {}, rates: ExchangeRate[] = []) {
   return {
     accountingSettings: vi.fn(async () => settings(rates[0] ?? null)), exchangeRates: vi.fn(async () => rates), fiscalPeriods: vi.fn(async () => [] as FiscalPeriod[]),
-    saveAccountingCompany: vi.fn(async () => {}), addExchangeRate: vi.fn(async () => ({ id: 1 })), createFiscalYear: vi.fn(async () => {}), ...over,
+    saveAccountingCompany: vi.fn(async () => {}), addExchangeRate: vi.fn(async () => ({ id: 1 })), createFiscalYear: vi.fn(async () => {}),
+    periodEvents: vi.fn(async () => [] as PeriodEvent[]), journalDrafts: vi.fn(async () => [] as JournalDraft[]), setPeriod: vi.fn(async () => {}), ...over,
   } as unknown as AdminApi
 }
 
@@ -93,5 +94,40 @@ describe('accounting settings', () => {
     expect(await screen.findByText(`${year}-01-31`)).toBeInTheDocument()
     expect(admin.createFiscalYear).toHaveBeenCalledWith(year)
     expect(screen.queryByText(/has not been opened yet/)).not.toBeInTheDocument()
+  })
+
+  // Last year is over on any day the test runs, so every month of it can be closed.
+  const last = year - 1
+  const month = (n: number, status: 'open' | 'closed'): FiscalPeriod => ({ id: `m${n}`, year: last, month: n, startsOn: `${last}-0${n}-01`, endsOn: `${last}-0${n}-28`, status })
+  const openLastYear = async () => userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Financial year' }), String(last))
+
+  it('closes the first open month and reopens the last closed one, with a reason and its history', async () => {
+    const admin = api({
+      fiscalPeriods: vi.fn(async (y: number) => (y === last ? [month(1, 'closed'), month(2, 'closed'), month(3, 'open'), month(4, 'open')] : [])),
+      periodEvents: vi.fn(async (y: number) => (y === last ? [{ id: 5, year: last, month: 2, action: 'closed' as const, reason: 'All checked', actor: 'f@t1', at: '2026-12-20T08:00:00Z' }] : [])),
+      journalDrafts: vi.fn(async () => [{ id: 'd', date: `${last}-03-05` } as JournalDraft, { id: 'x', date: `${last}-04-05` } as JournalDraft]),
+    })
+    render(<AccountingPart admin={admin} me={finance} part="currency" />)
+    await openLastYear()
+    expect(await screen.findByText('All checked')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))   // one button only: March
+    const dialog = within(await screen.findByRole('dialog'))
+    expect(dialog.getByText('1 drafts of this month are not posted yet.')).toBeInTheDocument()
+    await userEvent.click(dialog.getByRole('button', { name: 'Close' }))
+    expect(admin.setPeriod).not.toHaveBeenCalled()                          // not without a reason
+    await userEvent.type(dialog.getByRole('textbox'), 'Bank agrees')
+    await userEvent.click(dialog.getByRole('button', { name: 'Close' }))
+    expect(admin.setPeriod).toHaveBeenCalledWith('m3', true, 'Bank agrees')
+    await userEvent.click(await screen.findByRole('button', { name: 'Reopen' }))
+    await userEvent.type(within(await screen.findByRole('dialog')).getByRole('textbox'), 'Late bill')
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reopen' }))
+    expect(admin.setPeriod).toHaveBeenLastCalledWith('m2', false, 'Late bill')
+  })
+
+  it('offers no closing to a reader', async () => {
+    render(<AccountingPart admin={api({ fiscalPeriods: vi.fn(async () => [month(1, 'closed'), month(2, 'open')]) })} me={reader} part="currency" />)
+    await openLastYear()
+    expect(await screen.findByText(`${last}-02-28`)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^(Close|Reopen)$/ })).not.toBeInTheDocument()
   })
 })
