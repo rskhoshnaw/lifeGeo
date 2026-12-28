@@ -49,7 +49,9 @@
 
 بدون نیاز به API ولی ساخته‌نشده: تب‌های فیلتر و میان‌برهای حرفی در Ctrl+K. وضعیت هر جزء در `docs/DESIGN-COVERAGE.md` است.
 
-**امکانات SaaS** (چند شرکت حقوقی و شعبه، اشتراک و لایسنس): قالب ندارند و سندشان هنوز بررسی نشده است (`docs/NEXT-CHAT-PROMPTS.md`، پرامپت ۱). بعد از تأیید مالک به این فهرست اضافه شوند.
+**ساخت backend این فهرست:** ردیف ۵.۱۴۶، پرامپت ۳ در `docs/NEXT-CHAT-PROMPTS.md`.
+
+**امکانات SaaS** (چند شرکت حقوقی و شعبه، اشتراک و لایسنس): قالب ندارند و سندشان (`docs/specs/`) هنوز ردیف به ردیف بررسی نشده است (`docs/NEXT-CHAT-PROMPTS.md`، پرامپت ۱). بعد از تأیید مالک به این فهرست اضافه شوند.
 
 ## ۲. قاعدهٔ صفحهٔ «در حال ساخت»
 
@@ -67,16 +69,16 @@
 
 | id صفحه | فایل | دسترسی استفاده‌شده | تاریخ / PR |
 |---|---|---|---|
-| `approvals` | `pages/ApprovalsPage.tsx` | همان مدیر صف تأیید داشبورد: `customers.approve`، `returns.approve` یا `payments.manage` (با دیدن صفحهٔ همان بخش)؛ رویدادها با `audit.read` | ۲۰۲۶-۱۲-۲۸ / PR هنوز باز نشده |
-| `purchasing` | `pages/PurchasingPage.tsx` | `warehouses.manage` (و روشن بودن بخش سفارش) | ۲۰۲۶-۱۲-۲۸ / PR هنوز باز نشده |
-| `accounting` | `pages/AccountingPage.tsx` | `payments.manage` یا `reports.read` (و روشن بودن بخش پرداخت) | ۲۰۲۶-۱۲-۲۸ / PR هنوز باز نشده |
-| `statements` | `pages/StatementsPage.tsx` | مثل `accounting` | ۲۰۲۶-۱۲-۲۸ / PR هنوز باز نشده |
-| `documents` | `pages/DocumentsPage.tsx` | مثل `accounting`؛ هر سند فقط با دسترسی خواندن همان رکورد | ۲۰۲۶-۱۲-۲۸ / PR هنوز باز نشده |
-| `advancedReports` | `pages/AdvancedReportsPage.tsx` | `reports.read` | ۲۰۲۶-۱۲-۲۸ / PR هنوز باز نشده |
-| `bi` | `pages/BiPage.tsx` | `reports.read` | ۲۰۲۶-۱۲-۲۸ / PR هنوز باز نشده |
-| `mobileField` | `pages/MobileFieldPage.tsx` | فروشنده `visits.write`، راننده `delivery.work`، انباردار: صفحهٔ انبار، مدیر: مثل `approvals` | ۲۰۲۶-۱۲-۲۸ / PR هنوز باز نشده |
-| `systemSettings` | `pages/SystemSettingsPage.tsx` | `user.manageroles` یا `system.admin`؛ هشدار شیفت با `alerts.read` و `alerts.handle` | ۲۰۲۶-۱۲-۲۸ / PR هنوز باز نشده |
-| `integrations` | `pages/IntegrationsPage.tsx` | مثل `systemSettings` | ۲۰۲۶-۱۲-۲۸ / PR هنوز باز نشده |
+| `approvals` | `pages/ApprovalsPage.tsx` | همان مدیر صف تأیید داشبورد: `customers.approve`، `returns.approve` یا `payments.manage` (با دیدن صفحهٔ همان بخش)؛ رویدادها با `audit.read` | ۲۰۲۶-۱۲-۲۸ / PR 322 |
+| `purchasing` | `pages/PurchasingPage.tsx` | `warehouses.manage` (و روشن بودن بخش سفارش) | ۲۰۲۶-۱۲-۲۸ / PR 322 |
+| `accounting` | `pages/AccountingPage.tsx` | `payments.manage` یا `reports.read` (و روشن بودن بخش پرداخت) | ۲۰۲۶-۱۲-۲۸ / PR 322 |
+| `statements` | `pages/StatementsPage.tsx` | مثل `accounting` | ۲۰۲۶-۱۲-۲۸ / PR 322 |
+| `documents` | `pages/DocumentsPage.tsx` | مثل `accounting`؛ هر سند فقط با دسترسی خواندن همان رکورد | ۲۰۲۶-۱۲-۲۸ / PR 322 |
+| `advancedReports` | `pages/AdvancedReportsPage.tsx` | `reports.read` | ۲۰۲۶-۱۲-۲۸ / PR 322 |
+| `bi` | `pages/BiPage.tsx` | `reports.read` | ۲۰۲۶-۱۲-۲۸ / PR 322 |
+| `mobileField` | `pages/MobileFieldPage.tsx` | فروشنده `visits.write`، راننده `delivery.work`، انباردار: صفحهٔ انبار، مدیر: مثل `approvals` | ۲۰۲۶-۱۲-۲۸ / PR 322 |
+| `systemSettings` | `pages/SystemSettingsPage.tsx` | `user.manageroles` یا `system.admin`؛ هشدار شیفت با `alerts.read` و `alerts.handle` | ۲۰۲۶-۱۲-۲۸ / PR 322 |
+| `integrations` | `pages/IntegrationsPage.tsx` | مثل `systemSettings` | ۲۰۲۶-۱۲-۲۸ / PR 322 |
 
 **برای کسی که backend را می‌سازد:**
 
