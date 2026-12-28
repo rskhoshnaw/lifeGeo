@@ -1,3 +1,7 @@
+import { iraqTime } from '../components/when.ts'
+import { AddButton, PageHead } from '../components/PageHead.tsx'
+import { FormModal } from '../components/Modal.tsx'
+import { Field } from '../components/Field.tsx'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { AdminApi, can, iraqToday, Permissions, returnReasons, type CustomerReturn, type Me, type ReturnDestination, type ReturnReason } from '../api/admin.ts'
 import { Badge, type Tone } from '../components/Badge.tsx'
@@ -5,7 +9,7 @@ import { useAction, useLoad } from '../components/useLoad.ts'
 import { t, type TextKey } from '../i18n.ts'
 import { unitLabel } from './productView.ts'
 
-const when = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Baghdad', dateStyle: 'short', timeStyle: 'short' })
+const when = iraqTime()
 const money = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 3 })
 const tones: Record<CustomerReturn['status'], Tone> = { requested: 'warn', approved: 'good', rejected: 'bad', cancelled: 'neutral' }
 const statuses = ['', 'requested', 'approved', 'rejected', 'cancelled']
@@ -43,34 +47,26 @@ export function ReturnsPage({ admin, me }: { admin: AdminApi; me: Me }) {
 
   return (
     <section className="space-y-6 p-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-xl font-semibold">{t('web.returns.title')}</h2>
-        <select aria-label={t('web.returns.status')} className="rounded border px-2 py-1 text-sm" value={status} onChange={(e) => setStatus(e.target.value)}>
+      <PageHead title={t('web.returns.title')}>
+        {canCreate && <AddButton label={t('web.returns.new')} onClick={() => { setMessage(null); setCreating(true) }} />}
+      </PageHead>
+      <div className="toolbar">
+        <Field><select aria-label={t('web.returns.status')} className="rounded border px-2 py-1 text-sm" value={status} onChange={(e) => setStatus(e.target.value)}>
           {statuses.map((s) => (
             <option key={s} value={s}>{s ? t(`web.returns.status.${s}` as TextKey) : t('web.returns.all')}</option>
           ))}
-        </select>
-        {canCreate && (
-          <button className="rounded border px-3 py-1 text-sm" onClick={() => setCreating(!creating)}>
-            {t('web.returns.new')}
-          </button>
-        )}
+        </select></Field>
       </div>
       {message && <p role="status" className="text-sm text-green-700">{message}</p>}
       {(list.error ?? action.error) && <p role="alert" className="text-sm text-red-700">{list.error ?? action.error}</p>}
       {creating && (
-        <NewReturnForm
-          admin={admin}
-          onSent={(text) => {
-            setMessage(text)
-            setCreating(false)
-            list.reload()
-          }}
-        />
+        <FormModal title={t('web.returns.new')} wide onClose={() => setCreating(false)}>
+          <NewReturnForm admin={admin} onSent={(text) => { setMessage(text); setCreating(false); list.reload() }} />
+        </FormModal>
       )}
       {list.data && list.data.length === 0 && <p className="text-sm text-slate-500">{t('web.returns.none')}</p>}
       {list.data && list.data.length > 0 && (
-        <table className="w-full text-start text-sm">
+        <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
               <th className="py-2">{t('web.returns.number')}</th>
@@ -88,7 +84,7 @@ export function ReturnsPage({ admin, me }: { admin: AdminApi; me: Me }) {
                 onApprove={canApprove ? () => approve(r) : undefined} onApproveLines={canApprove ? (lines) => approveLines(r, lines) : undefined} onReject={canApprove ? () => reject(r) : undefined} onCancel={r.createdBy === me.id ? () => cancel(r) : undefined} busy={action.busy} />
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       <DamagedGoods admin={admin} />
     </section>
@@ -98,7 +94,7 @@ export function ReturnsPage({ admin, me }: { admin: AdminApi; me: Me }) {
 // `pick` (step 5.56): the line numbers the sales manager has ticked to approve; the table then has a tick box in front of every line.
 export function ReturnLinesTable({ r, pick }: { r: CustomerReturn; pick?: { selected: ReadonlySet<number>; onToggle: (lineNo: number) => void } }) {
   return (
-    <table className="w-full text-start text-sm">
+    <div className="table-scroll"><table className="w-full text-start text-sm">
       <thead>
         <tr className="border-b">
           {pick && <th />}
@@ -128,7 +124,7 @@ export function ReturnLinesTable({ r, pick }: { r: CustomerReturn; pick?: { sele
           </tr>
         ))}
       </tbody>
-    </table>
+    </table></div>
   )
 }
 
@@ -239,42 +235,42 @@ export function NewReturnForm({ admin, onSent, fixedCustomer }: { admin: AdminAp
       <h3 className="font-semibold">{t('web.returns.new')}</h3>
       {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label={t('web.returns.customer')} className="rounded border px-2 py-1" disabled={!!fixedCustomer} value={customer} onChange={(e) => { setCustomer(e.target.value); setOrderId(''); setLines([]) }}>
+        <Field><select aria-label={t('web.returns.customer')} className="rounded border px-2 py-1" disabled={!!fixedCustomer} value={customer} onChange={(e) => { setCustomer(e.target.value); setOrderId(''); setLines([]) }}>
           {!fixedCustomer && <option value="">{t('web.payments.chooseCustomer')}</option>}
           {(fixedCustomer ? [fixedCustomer] : (customers.data ?? [])).map((c) => (
             <option key={c.id} value={c.id}>{c.code} · {c.name}</option>
           ))}
-        </select>
-        <select aria-label={t('web.returns.order')} className="rounded border px-2 py-1" value={orderId} onChange={(e) => { setOrderId(e.target.value); setLines([]) }}>
+        </select></Field>
+        <Field><select aria-label={t('web.returns.order')} className="rounded border px-2 py-1" value={orderId} onChange={(e) => { setOrderId(e.target.value); setLines([]) }}>
           <option value="">{t('web.returns.noOrder')}</option>
           {delivered.map((o) => (
             <option key={o.id} value={o.id}>{o.number} ({money(o.total)} {o.currency})</option>
           ))}
-        </select>
-        <select aria-label={t('web.returns.warehouse')} className="rounded border px-2 py-1" value={warehouse} onChange={(e) => setWarehouse(e.target.value)}>
+        </select></Field>
+        <Field><select aria-label={t('web.returns.warehouse')} className="rounded border px-2 py-1" value={warehouse} onChange={(e) => setWarehouse(e.target.value)}>
           <option value="">{t('web.returns.chooseWarehouse')}</option>
           {(warehouses.data ?? []).filter((w) => w.status === 'active' && (w.kind ?? 'company') === 'company').map((w) => (
             <option key={w.id} value={w.id}>{w.code} · {w.name}</option>
           ))}
-        </select>
+        </select></Field>
       </div>
       <form onSubmit={addLine} className="flex flex-wrap items-center gap-2">
-        <select aria-label={t('web.returns.product')} className="rounded border px-2 py-1" value={draft.productId} onChange={(e) => setDraft({ ...draft, productId: e.target.value })}>
+        <Field><select aria-label={t('web.returns.product')} className="rounded border px-2 py-1" value={draft.productId} onChange={(e) => setDraft({ ...draft, productId: e.target.value })}>
           <option value="">{t('web.returns.chooseProduct')}</option>
           {choices.map((c) => (
             <option key={c.id} value={c.id}>{c.label}</option>
           ))}
-        </select>
-        <input aria-label={t('web.returns.quantity')} placeholder={t('web.returns.quantity')} inputMode="decimal" className="w-24 rounded border px-2 py-1" value={draft.quantity} onChange={(e) => setDraft({ ...draft, quantity: e.target.value })} />
-        <select aria-label={t('web.returns.reason')} className="rounded border px-2 py-1" value={draft.reason} onChange={(e) => { const reason = e.target.value as ReturnReason; setDraft({ ...draft, reason, destination: defaultDestination(reason) }) }}>
+        </select></Field>
+        <Field><input aria-label={t('web.returns.quantity')} inputMode="decimal" className="w-24 rounded border px-2 py-1" value={draft.quantity} onChange={(e) => setDraft({ ...draft, quantity: e.target.value })} /></Field>
+        <Field><select aria-label={t('web.returns.reason')} className="rounded border px-2 py-1" value={draft.reason} onChange={(e) => { const reason = e.target.value as ReturnReason; setDraft({ ...draft, reason, destination: defaultDestination(reason) }) }}>
           {returnReasons.map((r) => (
             <option key={r} value={r}>{t(`web.returns.reason.${r}` as TextKey)}</option>
           ))}
-        </select>
-        <select aria-label={t('web.returns.destination')} className="rounded border px-2 py-1" value={draft.destination} onChange={(e) => setDraft({ ...draft, destination: e.target.value as ReturnDestination })}>
+        </select></Field>
+        <Field><select aria-label={t('web.returns.destination')} className="rounded border px-2 py-1" value={draft.destination} onChange={(e) => setDraft({ ...draft, destination: e.target.value as ReturnDestination })}>
           <option value="warehouse">{t('web.returns.dest.warehouse')}</option>
           <option value="damaged">{t('web.returns.dest.damaged')}</option>
-        </select>
+        </select></Field>
         <button type="submit" className="rounded border px-3 py-1">{t('web.returns.addLine')}</button>
       </form>
       {lines.length > 0 && (
@@ -289,7 +285,7 @@ export function NewReturnForm({ admin, onSent, fixedCustomer }: { admin: AdminAp
         </ul>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <input aria-label={t('web.returns.note')} placeholder={t('web.returns.note')} className="w-72 rounded border px-2 py-1" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+        <Field wide><input aria-label={t('web.returns.note')} className="w-72 rounded border px-2 py-1" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
         <button type="button" className="bg-brand-700 px-4 py-2 text-white" disabled={!ready || action.busy} onClick={() => void send()}>{t('web.returns.send')}</button>
       </div>
     </div>
@@ -342,7 +338,7 @@ function DamagedGoods({ admin }: { admin: AdminApi }) {
       </div>
       {goods.data && goods.data.length === 0 && <p className="text-slate-500">{t('web.returns.damagedNone')}</p>}
       {goods.data && goods.data.length > 0 && (
-        <table className="w-full text-start">
+        <div className="table-scroll"><table className="w-full text-start">
           <thead>
             <tr className="border-b">
               <th className="py-1">{t('web.returns.product')}</th>
@@ -361,7 +357,7 @@ function DamagedGoods({ admin }: { admin: AdminApi }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </div>
   )

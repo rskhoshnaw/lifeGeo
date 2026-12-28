@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Map as MapIcon } from 'lucide-react'
 import type { LiveMapEntry } from '../api/admin.ts'
 import { t } from '../i18n.ts'
@@ -9,6 +9,7 @@ import { LiveMapView } from './LiveMapView.tsx'
 // Only the team is drawn here; the customers, the phones and the shifts are on the full page. Without tracking.read the server sends no positions and only the list shows.
 export function LiveTeam({ entries, error, onOpen }: { entries: LiveMapEntry[] | null; error: string | null; onOpen: () => void }) {
   const [focus, setFocus] = useState<{ userId: string; seq: number } | null>(null)
+  const pressed = useRef<{ x: number; y: number } | null>(null)
   const people = [...(entries ?? [])].sort((a, b) => Number(b.isLive) - Number(a.isLive))
   const precise = people.some((e) => e.precise)
   const row = (e: LiveMapEntry) => (
@@ -31,7 +32,21 @@ export function LiveTeam({ entries, error, onOpen }: { entries: LiveMapEntry[] |
       {people.length > 0 && !precise && <p className="mb-3 text-sm text-slate-600">{t('web.map.statusOnly')}</p>}
       {people.length > 0 && (
         <div className={precise ? 'grid gap-4 lg:grid-cols-12' : ''}>
-          {precise && <div className="min-w-0 lg:col-span-8"><LiveMapView entries={people} focus={focus} /></div>}
+          {precise && (
+            // A click on the map opens the full page (owner request); dragging it and its zoom buttons still work here. The button above does the same for the keyboard.
+            <div
+              className="map-link min-w-0 lg:col-span-8"
+              title={t('web.dash.openMap')}
+              onPointerDown={(e) => { pressed.current = { x: e.clientX, y: e.clientY } }}
+              onClick={(e) => {
+                const from = pressed.current
+                const dragged = from !== null && Math.hypot(e.clientX - from.x, e.clientY - from.y) > 5
+                if (!dragged && !(e.target as Element).closest('.maplibregl-ctrl')) onOpen()
+              }}
+            >
+              <LiveMapView entries={people} focus={focus} />
+            </div>
+          )}
           <ul className="max-h-96 space-y-2 overflow-y-auto text-sm lg:col-span-4">
             {people.map((e) => (
               <li key={e.userId}>

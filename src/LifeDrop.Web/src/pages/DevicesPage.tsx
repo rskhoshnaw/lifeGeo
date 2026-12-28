@@ -1,3 +1,4 @@
+import { Field } from '../components/Field.tsx'
 import { useCallback, useState } from 'react'
 import { AdminApi, type Device, type DeviceStatus } from '../api/admin.ts'
 import { Badge } from '../components/Badge.tsx'
@@ -50,17 +51,17 @@ export function DevicesPage({ admin }: { admin: AdminApi }) {
         </select>
       </label>
       <div className="mb-4 flex flex-wrap items-center gap-3 text-sm">
-        <select aria-label={t('web.devices.platform')} className="rounded border px-1 py-1" value={platform} onChange={(e) => setPlatform(e.target.value)}>
+        <Field><select aria-label={t('web.devices.platform')} className="rounded border px-1 py-1" value={platform} onChange={(e) => setPlatform(e.target.value)}>
           <option value="">{t('web.devices.allPlatforms')}</option>
           <option value="android">Android</option>
           <option value="ios">iPhone</option>
-        </select>
-        <input aria-label={t('web.devices.search')} placeholder={t('web.devices.search')} className="rounded border px-2 py-1" maxLength={100} value={search} onChange={(e) => setSearch(e.target.value)} />
+        </select></Field>
+        <Field><input aria-label={t('web.devices.search')} className="rounded border px-2 py-1" maxLength={100} value={search} onChange={(e) => setSearch(e.target.value)} /></Field>
       </div>
       {(devices.error ?? action.error) && <p role="alert" className="mb-3 text-sm text-red-700">{action.error ?? devices.error}</p>}
       {devices.data?.length === 0 && <p className="text-slate-600">{t('web.devices.none')}</p>}
       {devices.data && devices.data.length > 0 && (
-        <table className="w-full text-start text-sm">
+        <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
               <SortTh id="user" className="py-2" sort={sorted.sort} onSort={sorted.toggle}>{t('web.devices.user')}</SortTh>
@@ -106,7 +107,7 @@ export function DevicesPage({ admin }: { admin: AdminApi }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </section>
   )

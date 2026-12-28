@@ -1,3 +1,4 @@
+import { Field } from './Field.tsx'
 import { useEffect, useState } from 'react'
 import { AdminApi, type Place, type Province, type VisitList, type VisitListRow } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
@@ -60,14 +61,14 @@ export function VisitListReport({ admin, users, filter }: {
   }, [admin, filter.from, filter.to, filter.regionId, filter.teamId, filter.customerType, userId, provinceId, cityId, status, outcome])
 
   const select = (label: TextKey, value: string, change: (value: string) => void, options: { value: string; label: string }[]) => (
-    <select aria-label={t(label)} className="no-print rounded border px-2 py-1 text-sm" value={value} onChange={(e) => change(e.target.value)}>
+    <Field><select aria-label={t(label)} className="no-print rounded border px-2 py-1 text-sm" value={value} onChange={(e) => change(e.target.value)}>
       <option value="">{t(label)}: {t('web.reports.all')}</option>
       {options.map((o) => (
         <option key={o.value} value={o.value}>
           {o.label}
         </option>
       ))}
-    </select>
+    </select></Field>
   )
 
   return (
@@ -98,7 +99,7 @@ export function VisitListReport({ admin, users, filter }: {
             {report.from} – {report.to} · {report.rows.length}
             {report.truncated && ` · ${t('web.visitList.truncated')}`}
           </p>
-          <table className="w-full text-start text-sm">
+          <div className="table-scroll"><table className="w-full text-start text-sm">
             <thead>
               <tr className="border-b">
                 {head().map((label) => (
@@ -115,7 +116,7 @@ export function VisitListReport({ admin, users, filter }: {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </>
       )}
     </div>

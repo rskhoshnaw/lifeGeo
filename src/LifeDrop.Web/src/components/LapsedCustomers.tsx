@@ -28,7 +28,7 @@ export function LapsedCustomers({ admin }: { admin: AdminApi }) {
       {list.error && <p className="text-slate-600">{t('web.lapsed.failed')}</p>}
       {!list.error && list.data && items.length === 0 && <p className="text-slate-600">{t('web.lapsed.none')}</p>}
       {items.length > 0 && (
-        <table className="w-full text-start">
+        <div className="table-scroll"><table className="w-full text-start">
           <thead>
             <tr className="border-b">
               <th className="py-1">{t('web.lapsed.customer')}</th>
@@ -51,7 +51,7 @@ export function LapsedCustomers({ admin }: { admin: AdminApi }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </section>
   )

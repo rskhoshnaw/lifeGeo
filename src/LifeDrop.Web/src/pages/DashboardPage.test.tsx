@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { fireEvent, act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ApiError, iraqToday, type AdminApi, type Me } from '../api/admin.ts'
 import { HomePage } from './HomePage.tsx'
@@ -97,6 +97,12 @@ describe('dashboard (plan step 5.144)', () => {
     await user.click(panel.getByRole('button', { name: /^b@t1/ }))
     expect(panel.getByLabelText('Map')).toHaveTextContent('focus b')
     await user.click(panel.getByRole('button', { name: 'Open the live map' }))
+    expect(onOpen).toHaveBeenCalledWith('map')
+    onOpen.mockClear()
+    fireEvent.pointerDown(panel.getByLabelText('Map'), { clientX: 10, clientY: 10 })   // the map was dragged, not clicked
+    fireEvent.click(panel.getByLabelText('Map'), { clientX: 80, clientY: 10 })
+    expect(onOpen).not.toHaveBeenCalled()
+    await user.click(panel.getByLabelText('Map'))
     expect(onOpen).toHaveBeenCalledWith('map')
   })
 

@@ -20,7 +20,7 @@ export function CustomerStatement({ admin, customerId }: { admin: AdminApi; cust
         <h4 className="font-medium">{t('web.statement.title')}</h4>
         <button type="button" className="text-sm underline" onClick={exportCsv}>CSV</button>
       </div>
-      <table className="w-full text-start text-sm">
+      <div className="table-scroll"><table className="w-full text-start text-sm">
         <thead>
           <tr className="border-b">
             <th className="py-1">{t('web.payments.date')}</th>
@@ -41,7 +41,7 @@ export function CustomerStatement({ admin, customerId }: { admin: AdminApi; cust
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { Field } from './Field.tsx'
 import { useCallback, useState, type FormEvent } from 'react'
 import { AdminApi, type UserSummary } from '../api/admin.ts'
 import { t } from '../i18n.ts'
@@ -36,18 +37,18 @@ export function PlanTemplates({ admin, date, users, onApplied }: { admin: AdminA
       <h3 className="font-semibold">{t('web.planTemplates.title')}</h3>
       <p className="text-slate-600">{t('web.planTemplates.hint')}</p>
       {(action.error ?? list.error) && <p role="alert" className="text-red-700">{action.error ?? list.error}</p>}
-      <select aria-label={t('web.planTemplates.user')} className="rounded border px-2 py-1" value={user} onChange={(e) => { setUser(e.target.value); setMessage(null) }}>
+      <Field><select aria-label={t('web.planTemplates.user')} className="rounded border px-2 py-1" value={user} onChange={(e) => { setUser(e.target.value); setMessage(null) }}>
         <option value="">{t('web.planTemplates.user')}</option>
         {users.map((u) => (
           <option key={u.id} value={u.id}>
             {u.email ?? u.id}
           </option>
         ))}
-      </select>
+      </select></Field>
       {user && (
         <>
           <form onSubmit={save} className="flex flex-wrap items-center gap-2">
-            <input aria-label={t('web.planTemplates.name')} placeholder={t('web.planTemplates.name')} maxLength={100} className="rounded border px-2 py-1" value={name} onChange={(e) => setName(e.target.value)} />
+            <Field><input aria-label={t('web.planTemplates.name')} maxLength={100} className="rounded border px-2 py-1" value={name} onChange={(e) => setName(e.target.value)} /></Field>
             <label className="flex items-center gap-1">
               {t('web.planTemplates.weekStart')}
               <input type="date" className="rounded border px-2 py-1" value={weekStart} onChange={(e) => setWeekStart(e.target.value)} />

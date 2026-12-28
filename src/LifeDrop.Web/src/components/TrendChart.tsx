@@ -65,10 +65,10 @@ export function TrendChart({ days, currency }: { days: TrendDay[]; currency: str
       </div>
       <details className="mt-4 text-sm">
         <summary className="w-fit cursor-pointer text-slate-600">{t('web.dash.asTable')}</summary>
-        <table className="mt-2 w-full">
+        <div className="table-scroll"><table className="mt-2 w-full">
           <thead><tr><th>{t('web.daily.day')}</th><th>{t('web.dash.sales')}</th><th>{t('web.dash.received')}</th></tr></thead>
           <tbody>{days.map((d) => <tr key={d.day} className="border-b"><td>{d.day}</td><td>{full(d.sales)}</td><td>{full(d.received)}</td></tr>)}</tbody>
-        </table>
+        </table></div>
       </details>
     </div>
   )

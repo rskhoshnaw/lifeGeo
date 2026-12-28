@@ -804,6 +804,20 @@
   "fa": "دلیل لغو ویزیت {customer}؟",
   "tr": "{customer} ziyaretini iptal etme nedeni?"
  },
+ "web.visits.editOf": {
+  "en": "Edit visit: {customer}",
+  "ckb": "دەستکاری سەردان: {customer}",
+  "ar": "تعديل الزيارة: {customer}",
+  "fa": "ویرایش ویزیت: {customer}",
+  "tr": "Ziyareti düzenle: {customer}"
+ },
+ "web.visits.newDay": {
+  "en": "New day",
+  "ckb": "ڕۆژی نوێ",
+  "ar": "اليوم الجديد",
+  "fa": "روز تازه",
+  "tr": "Yeni gün"
+ },
  "web.visits.newVisit": {
   "en": "New visit on {date}",
   "ckb": "سەردانی نوێ لە {date}",

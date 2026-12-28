@@ -1,3 +1,6 @@
+import { Facts, PageHead, Status } from '../components/PageHead.tsx'
+import { FormModal } from '../components/Modal.tsx'
+import { Field } from '../components/Field.tsx'
 import { useCallback, useState } from 'react'
 import { AdminApi, can, Permissions, type Driver, type Me, type Order } from '../api/admin.ts'
 import { DeliveryIssues } from '../components/DeliveryIssues.tsx'
@@ -21,24 +24,25 @@ export function driversOf(all: Driver[], warehouseId: string): Driver[] {
 export function WarehousePage({ admin, me }: { admin: AdminApi; me?: Me }) {
   const [status, setStatus] = useState('')
   const [open, setOpen] = useState<string | null>(null)
+  const [number, setNumber] = useState('')   // kept: an order that is finished leaves the list while its window is still open
   const orders = useLoad(useCallback(() => admin.warehouseOrders(status), [admin, status]))
 
   return (
     <section className="space-y-6 p-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-xl font-semibold">{t('web.warehouse.title')}</h2>
-        <select aria-label={t('web.warehouse.filter')} className="rounded border px-2 py-1 text-sm" value={status} onChange={(e) => { setStatus(e.target.value); setOpen(null) }}>
+      <PageHead title={t('web.warehouse.title')} />
+      <div className="toolbar">
+        <Field><select aria-label={t('web.warehouse.filter')} className="rounded border px-2 py-1 text-sm" value={status} onChange={(e) => { setStatus(e.target.value); setOpen(null) }}>
           {filters.map((f) => (
             <option key={f} value={f}>
               {f === '' ? t('web.warehouse.open') : t(`web.orders.status.${f}` as TextKey)}
             </option>
           ))}
-        </select>
+        </select></Field>
       </div>
       {orders.error && <p role="alert" className="text-sm text-red-700">{orders.error}</p>}
       {orders.data?.length === 0 && <p className="text-slate-600">{t('web.warehouse.none')}</p>}
       {orders.data && orders.data.length > 0 && (
-        <table className="w-full text-start text-sm">
+        <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
               <th className="py-2">{t('web.orders.number')}</th>
@@ -57,19 +61,23 @@ export function WarehousePage({ admin, me }: { admin: AdminApi; me?: Me }) {
                   {o.customerCode} · {o.customerName}
                 </td>
                 <td>{o.warehouseName}</td>
-                <td>{t(`web.orders.status.${o.status}` as TextKey)}</td>
+                <td><Status value={o.status}>{t(`web.orders.status.${o.status}` as TextKey)}</Status></td>
                 <td>{o.createdAt.slice(0, 10)}</td>
                 <td className="text-end">
-                  <button className="rounded border px-2 py-1" aria-label={t('web.orders.details', { number: o.number })} onClick={() => setOpen(open === o.id ? null : o.id)}>
+                  <button className="rounded border px-2 py-1" aria-label={t('web.orders.details', { number: o.number })} onClick={() => { setOpen(o.id); setNumber(o.number) }}>
                     {t('web.orders.view')}
                   </button>
                 </td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
-      {open && <WorkOrder key={open} admin={admin} me={me} orderId={open} onChanged={orders.reload} />}
+      {open && (
+        <FormModal title={t('web.orders.details', { number })} wide onClose={() => setOpen(null)}>
+          <WorkOrder key={open} admin={admin} me={me} orderId={open} onChanged={orders.reload} />
+        </FormModal>
+      )}
       <DeliveryIssues admin={admin} />
       <WarehouseStock admin={admin} canEdit />
     </section>
@@ -105,11 +113,14 @@ function WorkOrder({ admin, me, orderId, onChanged }: { admin: AdminApi; me?: Me
       {(order.error ?? action.error) && <p role="alert" className="text-red-700">{order.error ?? action.error}</p>}
       {o && (
         <>
-          <h3 className="font-semibold">
-            {t('web.orders.details', { number: o.number })} · {t(`web.orders.status.${o.status}` as TextKey)}
-          </h3>
-          {o.note && <p>{t('web.orders.note')}: {o.note}</p>}
-          <table className="w-full text-start">
+          <Facts items={[
+            [t('web.orders.customer'), `${o.customerCode} · ${o.customerName}`],
+            [t('web.orders.warehouse'), o.warehouseName],
+            [t('web.orders.status'), <Status value={o.status}>{t(`web.orders.status.${o.status}` as TextKey)}</Status>],
+            [t('web.orders.driver'), o.driverEmail],
+            [t('web.orders.note'), o.note],
+          ]} />
+          <div className="table-scroll"><table className="w-full text-start">
             <thead>
               <tr className="border-b">
                 <th className="py-1">{t('web.orders.product')}</th>
@@ -144,7 +155,7 @@ function WorkOrder({ admin, me, orderId, onChanged }: { admin: AdminApi; me?: Me
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
           {me && can(me, ...Permissions.finalizeOrders) && (o.status === 'placed' || o.status === 'preparing') && (
             <FinalizeOrder key={`${o.id}-${o.finalizedAt ?? ''}`} admin={admin} order={o} onDone={() => { order.reload(); onChanged() }} />
           )}
@@ -163,21 +174,20 @@ function WorkOrder({ admin, me, orderId, onChanged }: { admin: AdminApi; me?: Me
           )}
           {o.status === 'ready' && (
             <div className="flex flex-wrap items-center gap-2">
-              <select aria-label={t('web.orders.driver')} className="rounded border px-2 py-1" value={driver} onChange={(e) => setDriver(e.target.value)}>
+              <Field><select aria-label={t('web.orders.driver')} className="rounded border px-2 py-1" value={driver} onChange={(e) => setDriver(e.target.value)}>
                 <option value="">{t('web.warehouse.chooseDriver')}</option>
                 {driversOf(drivers.data ?? [], o.warehouseId).map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.email ?? d.id}
                   </option>
                 ))}
-              </select>
+              </select></Field>
               <button className="rounded border px-3 py-1" disabled={action.busy || !driver} onClick={() => void action.run(() => admin.handOver(orderId, driver))}>
                 {t('web.warehouse.handOver')}
               </button>
               {drivers.data?.length === 0 && <span className="text-amber-700">{t('web.warehouse.noDrivers')}</span>}
             </div>
           )}
-          {o.driverEmail && <p>{t('web.orders.driver')}: {o.driverEmail}</p>}
           {o.history && (
             <div>
               <p className="font-semibold">{t('web.orders.history')}</p>

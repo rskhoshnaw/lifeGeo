@@ -1,3 +1,4 @@
+import { Field } from './Field.tsx'
 import { useEffect, useState } from 'react'
 import { AdminApi, iraqToday, type NewCustomerRow, type NewCustomersReport } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
@@ -54,14 +55,14 @@ export function NewCustomersReportView({ admin, users, filter }: { admin: AdminA
           {t('web.newCustomers.to')}
           <input type="month" aria-label={t('web.newCustomers.to')} className="rounded border px-2 py-1 text-sm" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
         </label>
-        <select aria-label={t('web.newCustomers.visitor')} className="rounded border px-2 py-1 text-sm" value={userId} onChange={(e) => setUserId(e.target.value)}>
+        <Field><select aria-label={t('web.newCustomers.visitor')} className="rounded border px-2 py-1 text-sm" value={userId} onChange={(e) => setUserId(e.target.value)}>
           <option value="">{t('web.newCustomers.all')}</option>
           {users.map((u) => (
             <option key={u.id} value={u.id}>
               {u.email ?? u.id}
             </option>
           ))}
-        </select>
+        </select></Field>
         {report && report.rows.length > 0 && (
           <button className="rounded border px-3 py-1 text-sm" onClick={download}>
             {t('web.reports.download')}
@@ -71,7 +72,7 @@ export function NewCustomersReportView({ admin, users, filter }: { admin: AdminA
       {error && <p className="text-sm text-slate-600">{t('web.newCustomers.failed')}</p>}
       {report && report.rows.length === 0 && <p className="text-sm text-slate-600">{t('web.newCustomers.none')}</p>}
       {report && report.rows.length > 0 && (
-        <table className="w-full text-start text-sm">
+        <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
               <th className="py-2">{t('web.newCustomers.month')}</th>
@@ -112,7 +113,7 @@ export function NewCustomersReportView({ admin, users, filter }: { admin: AdminA
                 )),
             ])}
           </tbody>
-        </table>
+        </table></div>
       )}
     </div>
   )

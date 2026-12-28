@@ -1,3 +1,4 @@
+import { Field } from '../components/Field.tsx'
 import { useCallback, useState } from 'react'
 import { AdminApi, can, Permissions, reviewedAlertKinds, type Alert, type Me, type ShiftAlertSettings } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
@@ -45,22 +46,22 @@ export function AlertsPage({ admin, me, onChanged }: { admin: AdminApi; me: Me; 
     <section className="space-y-6 p-6">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-xl font-semibold">{t('web.alerts.title')}</h2>
-        <select aria-label={t('web.alerts.category')} className="rounded border px-2 py-1 text-sm" value={category} onChange={(e) => setCategory(e.target.value)}>
+        <Field><select aria-label={t('web.alerts.category')} className="rounded border px-2 py-1 text-sm" value={category} onChange={(e) => setCategory(e.target.value)}>
           <option value="">{t('web.alerts.allCategories')}</option>
           {['operational', 'security'].map((c) => (
             <option key={c} value={c}>
               {t(`web.alerts.category.${c}` as TextKey)}
             </option>
           ))}
-        </select>
-        <select aria-label={t('web.alerts.status')} className="rounded border px-2 py-1 text-sm" value={status} onChange={(e) => setStatus(e.target.value)}>
+        </select></Field>
+        <Field><select aria-label={t('web.alerts.status')} className="rounded border px-2 py-1 text-sm" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">{t('web.alerts.allStatuses')}</option>
           {['new', 'seen', 'handled'].map((s) => (
             <option key={s} value={s}>
               {t(`web.alerts.status.${s}` as TextKey)}
             </option>
           ))}
-        </select>
+        </select></Field>
         {canHandle && (
           <button className="rounded border px-3 py-1 text-sm" disabled={action.busy} onClick={() => void scan()}>
             {t('web.alerts.scan')}
@@ -72,7 +73,7 @@ export function AlertsPage({ admin, me, onChanged }: { admin: AdminApi; me: Me; 
       {(list.error || action.error) && <p role="alert" className="text-sm text-red-700">{list.error ?? action.error}</p>}
       {list.data?.length === 0 && <p className="text-slate-600">{t('web.alerts.none')}</p>}
       {list.data && list.data.length > 0 && (
-        <table className="w-full text-start text-sm">
+        <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
               <th className="py-2">{t('web.alerts.kind')}</th>
@@ -137,7 +138,7 @@ export function AlertsPage({ admin, me, onChanged }: { admin: AdminApi; me: Me; 
               )
             })}
           </tbody>
-        </table>
+        </table></div>
       )}
     </section>
   )

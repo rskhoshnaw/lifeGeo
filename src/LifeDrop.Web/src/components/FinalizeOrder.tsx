@@ -25,7 +25,7 @@ export function FinalizeOrder({ admin, order, onDone }: { admin: AdminApi; order
       {order.note && <p className="rounded bg-amber-50 p-2">{t('web.finalize.request')}: {order.note}</p>}
       {order.invoiceNumber != null && <p className="font-semibold">{t('web.finalize.invoice', { number: order.invoiceNumber, year: order.invoiceYear ?? '' })}</p>}
       {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
-      <table className="w-full text-start">
+      <div className="table-scroll"><table className="w-full text-start">
         <thead>
           <tr className="border-b">
             <th className="py-1">{t('web.orders.product')}</th>
@@ -67,7 +67,7 @@ export function FinalizeOrder({ admin, order, onDone }: { admin: AdminApi; order
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
       <div className="flex flex-wrap gap-4">
         <label className="flex items-center gap-2">
           {t('web.finalize.payment')}

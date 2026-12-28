@@ -56,7 +56,7 @@ export function CustomerSegments({ admin, canPrioritise }: { admin: AdminApi; ca
       {message && <p role="status" className="text-green-700">{message}</p>}
       {error && <p role="alert" className="text-red-700">{error}</p>}
       {show && (
-        <table className="w-full text-start">
+        <div className="table-scroll"><table className="w-full text-start">
           <thead>
             <tr className="border-b">
               <th className="py-1">{t('web.lapsed.customer')}</th>
@@ -81,7 +81,7 @@ export function CustomerSegments({ admin, canPrioritise }: { admin: AdminApi; ca
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </section>
   )

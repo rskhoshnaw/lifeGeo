@@ -45,7 +45,7 @@ export function VisitCountsReport({ admin, filter }: { admin: AdminApi; filter: 
         <>
           <p className="text-sm">{t('web.visitCounts.summary', { customers: report.customers, completed: report.completed, failed: report.failed })}</p>
           {report.truncated && <p className="text-xs text-slate-600">{t('web.visitCounts.truncated')}</p>}
-          <table className="w-full text-start text-sm">
+          <div className="table-scroll"><table className="w-full text-start text-sm">
             <thead>
               <tr className="border-b">
                 <th className="py-2">{t('web.visitCounts.customer')}</th>
@@ -66,7 +66,7 @@ export function VisitCountsReport({ admin, filter }: { admin: AdminApi; filter: 
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </>
       )}
     </div>

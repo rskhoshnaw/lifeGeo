@@ -1,3 +1,6 @@
+import { AddButton, PageHead } from '../components/PageHead.tsx'
+import { FormModal } from '../components/Modal.tsx'
+import { Field } from '../components/Field.tsx'
 import { useCallback, useState, type FormEvent } from 'react'
 import {
   AdminApi,
@@ -31,9 +34,12 @@ export function VisitsPage({ admin, me }: { admin: AdminApi; me: Me }) {
   const plan = useLoad(useCallback(() => admin.visitPlan(date), [admin, date]))
   const users = useLoad(useCallback(() => admin.users(), [admin]))
   const canCancel = can(me, ...Permissions.cancelVisits)
-  const action = useAction(plan.reload)
-  const [picked, setPicked] = useState<Record<string, string>>({})
-  const [moveDay, setMoveDay] = useState<Record<string, string>>({})
+  const [dialog, setDialog] = useState<'new' | 'places' | 'templates' | null>(null)
+  const [edit, setEdit] = useState<{ visit: PlannedVisit; day: string; assignee: string } | null>(null)
+  const action = useAction(() => {
+    setEdit(null)
+    plan.reload()
+  })
 
   function cancel(visit: PlannedVisit) {
     const reason = window.prompt(t('web.visits.cancelPrompt', { customer: visit.customerName ?? visit.customerId }))?.trim()
@@ -51,8 +57,7 @@ export function VisitsPage({ admin, me }: { admin: AdminApi; me: Me }) {
     void action.run(() => admin.reorderPlan(date, ids, visit.userId))
   }
 
-  function postpone(visit: PlannedVisit) {
-    const day = moveDay[visit.id]
+  function postpone(visit: PlannedVisit, day: string) {
     if (!day) return
     const reason = window.prompt(t('web.visits.postponePrompt', { customer: visit.customerName ?? visit.customerId }))
     if (reason === null) return
@@ -63,15 +68,23 @@ export function VisitsPage({ admin, me }: { admin: AdminApi; me: Me }) {
   const error = action.error ?? plan.error ?? users.error
   return (
     <section className="space-y-8 p-6">
+      <PageHead title={t('web.visits.title')}>
+        {can(me, ...Permissions.planVisits) && users.data && (
+          <>
+            <button className="tool-button" onClick={() => setDialog('places')}>{t('web.planGen.title')}</button>
+            <button className="tool-button" onClick={() => setDialog('templates')}>{t('web.planTemplates.title')}</button>
+          </>
+        )}
+        {can(me, ...Permissions.customers) && users.data && <AddButton label={t('web.visits.newVisit', { date: `\u2066${date}\u2069` })} onClick={() => setDialog('new')} />}
+      </PageHead>
       <div>
-        <div className="mb-4 flex items-center gap-4">
-          <h2 className="text-xl font-semibold">{t('web.visits.title')}</h2>
-          <input type="date" aria-label={t('web.visits.planDate')} className="rounded border px-2 py-1 text-sm" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+        <div className="toolbar mb-6">
+          <Field><input type="date" aria-label={t('web.visits.planDate')} className="rounded border px-2 py-1 text-sm" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></Field>
         </div>
         {error && <p role="alert" className="mb-3 text-sm text-red-700">{error}</p>}
         {plan.data?.length === 0 && <p className="text-slate-600">{t('web.visits.none')}</p>}
         {plan.data && plan.data.length > 0 && (
-          <table className="w-full text-start text-sm">
+          <div className="table-scroll"><table className="w-full text-start text-sm">
             <thead>
               <tr className="border-b">
                 <th className="py-2">{t('web.visits.order')}</th>
@@ -123,28 +136,10 @@ export function VisitsPage({ admin, me }: { admin: AdminApi; me: Me }) {
                           {t('web.visits.form')}
                         </button>
                       )}
-                      {movable && (
-                        <>
-                          <input type="date" aria-label={t('web.visits.moveToDay', { customer: label })} className="rounded border px-1 py-1" min={iraqToday()} value={moveDay[visit.id] ?? ''} onChange={(e) => setMoveDay({ ...moveDay, [visit.id]: e.target.value })} />
-                          <button className="rounded border px-2 py-1" disabled={action.busy || !moveDay[visit.id]} onClick={() => postpone(visit)}>
-                            {t('web.visits.move')}
-                          </button>
-                        </>
-                      )}
-                      {visit.status === 'Planned' && others.length > 0 && (
-                        <>
-                          <select aria-label={t('web.visits.newAssigneeFor', { customer: label })} className="rounded border px-1 py-1" value={picked[visit.id] ?? ''} onChange={(e) => setPicked({ ...picked, [visit.id]: e.target.value })}>
-                            <option value="">{t('web.visits.reassignTo')}</option>
-                            {others.map((u) => (
-                              <option key={u.id} value={u.id}>
-                                {u.email ?? u.id}
-                              </option>
-                            ))}
-                          </select>
-                          <button className="rounded border px-2 py-1" disabled={action.busy || !picked[visit.id]} onClick={() => void action.run(() => admin.reassignVisit(visit.id, picked[visit.id]!))}>
-                            {t('web.visits.reassign')}
-                          </button>
-                        </>
+                      {(movable || (visit.status === 'Planned' && others.length > 0)) && (
+                        <button className="rounded border px-2 py-1" aria-label={t('web.visits.editOf', { customer: label })} onClick={() => setEdit({ visit, day: '', assignee: '' })}>
+                          {t('web.places.edit')}
+                        </button>
                       )}
                       {canCancel && !finished.includes(visit.status) && (
                         <button className="rounded border px-2 py-1 text-red-700" disabled={action.busy} onClick={() => cancel(visit)}>
@@ -156,13 +151,45 @@ export function VisitsPage({ admin, me }: { admin: AdminApi; me: Me }) {
                 )
               })}
             </tbody>
-          </table>
+          </table></div>
         )}
-        {formFor && <VisitFormView key={formFor.id} admin={admin} visit={formFor} />}
+        {formFor && (
+          <FormModal title={`${formFor.customerCode ?? ''} · ${formFor.customerName ?? ''}`} onClose={() => setFormFor(null)}>
+            <VisitFormView key={formFor.id} admin={admin} visit={formFor} />
+          </FormModal>
+        )}
+        {edit && (
+          <FormModal title={t('web.visits.editOf', { customer: `${edit.visit.customerCode ?? ''} · ${edit.visit.customerName ?? ''}` })} onClose={() => setEdit(null)}>
+            <div className="space-y-4 text-sm">
+              {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
+              <div className="flex flex-wrap items-center gap-2">
+                <Field wide><input type="date" aria-label={t('web.visits.newDay')} min={iraqToday()} value={edit.day} onChange={(e) => setEdit({ ...edit, day: e.target.value })} /></Field>
+                <button className="border px-4 py-2" disabled={action.busy || !edit.day} onClick={() => postpone(edit.visit, edit.day)}>{t('web.visits.move')}</button>
+              </div>
+              {edit.visit.status === 'Planned' && (
+                <div className="flex flex-wrap items-center gap-2 border-t pt-4">
+                  <Field wide>
+                    <select aria-label={t('web.visits.assignee')} value={edit.assignee} onChange={(e) => setEdit({ ...edit, assignee: e.target.value })}>
+                      <option value="">{t('web.visits.reassignTo')}</option>
+                      {(users.data ?? []).filter((u) => u.id !== edit.visit.userId).map((u) => <option key={u.id} value={u.id}>{u.email ?? u.id}</option>)}
+                    </select>
+                  </Field>
+                  <button className="border px-4 py-2" disabled={action.busy || !edit.assignee} onClick={() => void action.run(() => admin.reassignVisit(edit.visit.id, edit.assignee))}>{t('web.visits.reassign')}</button>
+                </div>
+              )}
+            </div>
+          </FormModal>
+        )}
       </div>
-      {can(me, ...Permissions.planVisits) && users.data && <PlanFromPlaces admin={admin} me={me} date={date} users={users.data} onCreated={plan.reload} />}
-      {can(me, ...Permissions.planVisits) && users.data && <PlanTemplates admin={admin} date={date} users={users.data} onApplied={plan.reload} />}
-      {can(me, ...Permissions.customers) && users.data && <NewVisitForm admin={admin} date={date} users={users.data} onCreated={plan.reload} />}
+      {dialog === 'places' && (
+        <FormModal title={t('web.planGen.title')} wide onClose={() => setDialog(null)}><PlanFromPlaces admin={admin} me={me} date={date} users={users.data ?? []} onCreated={plan.reload} /></FormModal>
+      )}
+      {dialog === 'templates' && (
+        <FormModal title={t('web.planTemplates.title')} wide onClose={() => setDialog(null)}><PlanTemplates admin={admin} date={date} users={users.data ?? []} onApplied={plan.reload} /></FormModal>
+      )}
+      {dialog === 'new' && (
+        <FormModal title={t('web.visits.newVisit', { date })} wide onClose={() => setDialog(null)}><NewVisitForm admin={admin} date={date} users={users.data ?? []} onCreated={() => { setDialog(null); plan.reload() }} /></FormModal>
+      )}
     </section>
   )
 }
@@ -190,37 +217,37 @@ function NewVisitForm({ admin, date, users, onCreated }: { admin: AdminApi; date
     <form onSubmit={submit} className="flex flex-wrap items-end gap-2 text-sm">
       <h3 className="w-full text-lg font-semibold">{t('web.visits.newVisit', { date })}</h3>
       {(action.error ?? customers.error) && <p role="alert" className="w-full text-red-700">{action.error ?? customers.error}</p>}
-      <select aria-label={t('web.visits.assignee')} className="rounded border px-2 py-1" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+      <Field><select aria-label={t('web.visits.assignee')} className="rounded border px-2 py-1" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
         <option value="">{t('web.visits.chooseAssignee')}</option>
         {users.map((u) => (
           <option key={u.id} value={u.id}>
             {u.email ?? u.id}
           </option>
         ))}
-      </select>
-      <select aria-label={t('web.visits.customer')} className="rounded border px-2 py-1" value={customer} onChange={(e) => setCustomer(e.target.value)}>
+      </select></Field>
+      <Field><select aria-label={t('web.visits.customer')} className="rounded border px-2 py-1" value={customer} onChange={(e) => setCustomer(e.target.value)}>
         <option value="">{t('web.visits.chooseCustomer')}</option>
         {approved.map((c) => (
           <option key={c.id} value={c.id}>
             {c.code} · {c.name}
           </option>
         ))}
-      </select>
-      <select aria-label={t('web.visits.visitType')} className="rounded border px-2 py-1" value={visitType} onChange={(e) => setVisitType(e.target.value as VisitType)}>
+      </select></Field>
+      <Field><select aria-label={t('web.visits.visitType')} className="rounded border px-2 py-1" value={visitType} onChange={(e) => setVisitType(e.target.value as VisitType)}>
         {visitTypes.map((type) => (
           <option key={type} value={type}>
             {t(`web.visitType.${type}`)}
           </option>
         ))}
-      </select>
-      <select aria-label={t('web.visits.priority')} className="rounded border px-2 py-1" value={priority} onChange={(e) => setPriority(e.target.value as VisitPriority)}>
+      </select></Field>
+      <Field><select aria-label={t('web.visits.priority')} className="rounded border px-2 py-1" value={priority} onChange={(e) => setPriority(e.target.value as VisitPriority)}>
         {priorities.map((p) => (
           <option key={p} value={p}>
             {t(`web.priority.${p}`)}
           </option>
         ))}
-      </select>
-      <input type="time" aria-label={t('web.visits.plannedTime')} className="rounded border px-2 py-1" value={time} onChange={(e) => setTime(e.target.value)} />
+      </select></Field>
+      <Field><input type="time" aria-label={t('web.visits.plannedTime')} className="rounded border px-2 py-1" value={time} onChange={(e) => setTime(e.target.value)} /></Field>
       <button type="submit" className="rounded border px-3 py-1" disabled={action.busy || !assignee || !customer}>
         {t('web.visits.create')}
       </button>

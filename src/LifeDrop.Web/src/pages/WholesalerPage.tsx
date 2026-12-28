@@ -1,3 +1,4 @@
+import { Field } from '../components/Field.tsx'
 import { useCallback, useState } from 'react'
 import { AdminApi } from '../api/admin.ts'
 import { t } from '../i18n.ts'
@@ -30,14 +31,14 @@ export function WholesalerPage({ admin }: { admin: AdminApi }) {
     <section className="space-y-6 p-6">
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         <h2 className="text-xl font-semibold">{t('web.wholesaler.title')}</h2>
-        <select aria-label={t('web.wholesaler.choose')} className="rounded border px-2 py-1 text-sm" value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)}>
+        <Field><select aria-label={t('web.wholesaler.choose')} className="rounded border px-2 py-1 text-sm" value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)}>
           <option value="">{t('web.wholesaler.all')}</option>
           {(wholesalers.data ?? []).map((w) => (
             <option key={w.id} value={w.id}>
               {w.name} ({w.openOrders})
             </option>
           ))}
-        </select>
+        </select></Field>
         <label className="flex items-center gap-1 text-sm">
           <input type="checkbox" checked={sent} onChange={(e) => setSent(e.target.checked)} />
           {t('web.wholesaler.showSent')}
@@ -61,7 +62,7 @@ export function WholesalerPage({ admin }: { admin: AdminApi }) {
       </div>
       {(orders.error ?? wholesalers.error ?? action.error ?? products.error) && <p role="alert" className="text-sm text-red-700">{orders.error ?? wholesalers.error ?? action.error ?? products.error}</p>}
       {view === 'products' && products.data && (
-        <table className="w-full text-start text-sm">
+        <div className="table-scroll"><table className="w-full text-start text-sm">
           <caption className="pb-2 text-start font-semibold">{t('web.wholesaler.productsTitle', { name: chosen?.name ?? '' })}</caption>
           <thead>
             <tr className="border-b">
@@ -81,11 +82,11 @@ export function WholesalerPage({ admin }: { admin: AdminApi }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       {view === 'orders' && orders.data?.length === 0 && <p className="text-slate-600">{t('web.wholesaler.none')}</p>}
       {view === 'orders' && orders.data && orders.data.length > 0 && (
-        <table className="w-full text-start text-sm">
+        <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
               <th className="py-2">{t('web.orders.customer')}</th>
@@ -134,7 +135,7 @@ export function WholesalerPage({ admin }: { admin: AdminApi }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </section>
   )

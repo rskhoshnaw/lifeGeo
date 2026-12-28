@@ -1,3 +1,6 @@
+import { AddButton, Facts, PageHead, Status } from '../components/PageHead.tsx'
+import { FormModal } from '../components/Modal.tsx'
+import { Field } from '../components/Field.tsx'
 import { moneyProblemKey, parseMoney } from './moneyInput.ts'
 import { useCallback, useState, type FormEvent } from 'react'
 import { AdminApi, can, errorMessage, Permissions, type Me, type Payment } from '../api/admin.ts'
@@ -12,6 +15,7 @@ const filters = ['', 'collected', 'confirmed', 'voided', 'superseded']
 export function PaymentsPage({ admin, me }: { admin: AdminApi; me: Me }) {
   const [status, setStatus] = useState('')
   const [open, setOpen] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
   const [saved, setSaved] = useState<string | null>(null)
   const [more, setMore] = useState<Payment[]>([])
   const [done, setDone] = useState(false)
@@ -36,22 +40,28 @@ export function PaymentsPage({ admin, me }: { admin: AdminApi; me: Me }) {
 
   return (
     <section className="space-y-6 p-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-xl font-semibold">{t('web.payments.title')}</h2>
-        <select aria-label={t('web.payments.filter')} className="rounded border px-2 py-1 text-sm" value={status} onChange={(e) => { setStatus(e.target.value); setMore([]); setDone(false); setOpen(null) }}>
+      <PageHead title={t('web.payments.title')}>
+        {can(me, ...Permissions.recordPayments) && <AddButton label={t('web.c360.newPayment')} onClick={() => { setSaved(null); setCreating(true) }} />}
+      </PageHead>
+      <div className="toolbar">
+        <Field><select aria-label={t('web.payments.filter')} className="rounded border px-2 py-1 text-sm" value={status} onChange={(e) => { setStatus(e.target.value); setMore([]); setDone(false); setOpen(null) }}>
           {filters.map((f) => (
             <option key={f} value={f}>
               {f === '' ? t('web.payments.all') : t(`web.payments.status.${f}` as TextKey)}
             </option>
           ))}
-        </select>
+        </select></Field>
       </div>
       {(first.error || error) && <p role="alert" className="text-sm text-red-700">{first.error ?? error}</p>}
-      {saved && <p role="status" className="text-sm text-green-800">{saved}</p>}
-      {can(me, ...Permissions.recordPayments) && <RecordForm admin={admin} canRefund={can(me, ...Permissions.managePayments)} onSaved={(message) => { setSaved(message); refresh() }} />}
+      {saved && <p role="status" className="tile text-sm text-green-800">{saved}</p>}
+      {creating && (
+        <FormModal title={t('web.c360.newPayment')} wide onClose={() => setCreating(false)}>
+          <RecordForm admin={admin} canRefund={can(me, ...Permissions.managePayments)} onSaved={(message) => { setCreating(false); setSaved(message); refresh() }} />
+        </FormModal>
+      )}
       {first.data?.length === 0 && <p className="text-slate-600">{t('web.payments.none')}</p>}
       {items.length > 0 && (
-        <table className="w-full text-start text-sm">
+        <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
               <th className="py-2">{t('web.payments.number')}</th>
@@ -74,7 +84,7 @@ export function PaymentsPage({ admin, me }: { admin: AdminApi; me: Me }) {
                 <td>
                   {p.direction === 'out' ? `${t('web.payments.refundMark')} ` : ''}{money(p.amount)} {p.currency}
                 </td>
-                <td>{t(`web.payments.status.${p.status}` as TextKey)}</td>
+                <td><Status value={p.status}>{t(`web.payments.status.${p.status}` as TextKey)}</Status></td>
                 <td>{p.createdAt.slice(0, 10)}</td>
                 <td className="text-end">
                   <button className="rounded border px-2 py-1" aria-label={t('web.payments.details', { number: p.number })} onClick={() => setOpen(open === p.id ? null : p.id)}>
@@ -84,14 +94,18 @@ export function PaymentsPage({ admin, me }: { admin: AdminApi; me: Me }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       {items.length >= 50 && !done && (
         <button className="rounded border px-3 py-1 text-sm" onClick={() => void loadMore()}>
-          …
+          {t('web.action.loadMore')}
         </button>
       )}
-      {open && <PaymentDetails key={open} admin={admin} me={me} paymentId={open} onChanged={refresh} />}
+      {open && (
+        <FormModal title={t('web.payments.details', { number: items.find((p) => p.id === open)?.number ?? '' })} wide onClose={() => setOpen(null)}>
+          <PaymentDetails key={open} admin={admin} me={me} paymentId={open} onChanged={refresh} />
+        </FormModal>
+      )}
     </section>
   )
 }
@@ -126,16 +140,16 @@ function PaymentDetails({ admin, me, paymentId, onChanged }: { admin: AdminApi; 
       {(payment.error || action.error) && <p role="alert" className="text-red-700">{payment.error ?? action.error}</p>}
       {p && (
         <>
-          <h3 className="font-semibold">
-            {p.number} · {t(`web.payments.status.${p.status}` as TextKey)}
-          </h3>
-          <p>
-            {p.customerCode} · {p.customerName} — {money(p.amount)} {p.currency} ({t(`web.payments.method.${p.method}` as TextKey)})
-          </p>
-          {p.orderNumber && <p>{t('web.payments.order')}: {p.orderNumber}</p>}
-          {p.reference && <p>{t('web.payments.reference')}: {p.reference}</p>}
-          {p.note && <p>{t('web.payments.note')}: {p.note}</p>}
-          {p.receivedByEmail && <p>{t('web.payments.receivedBy')}: {p.receivedByEmail}</p>}
+          <Facts items={[
+            [t('web.payments.customer'), `${p.customerCode} · ${p.customerName}`],
+            [t('web.payments.amount'), `${p.direction === 'out' ? `${t('web.payments.refundMark')} ` : ''}${money(p.amount)} ${p.currency}`],
+            [t('web.payments.status'), <Status value={p.status}>{t(`web.payments.status.${p.status}` as TextKey)}</Status>],
+            [t('web.payments.method'), t(`web.payments.method.${p.method}` as TextKey)],
+            [t('web.payments.order'), p.orderNumber],
+            [t('web.payments.reference'), p.reference],
+            [t('web.payments.receivedBy'), p.receivedByEmail],
+            [t('web.payments.note'), p.note],
+          ]} />
           {p.closedReason && <p>{p.closedReason}</p>}
           {manage && (
             <div className="flex flex-wrap gap-2">
@@ -230,45 +244,45 @@ export function RecordForm({ admin, onSaved, fixedCustomer, canRefund = false }:
       <h3 className="font-semibold">{refund ? t('web.payments.refund') : t('web.payments.record')}</h3>
       {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label={t('web.payments.customer')} className="rounded border px-2 py-1" disabled={!!fixedCustomer} value={customer} onChange={(e) => { setCustomer(e.target.value); setOrder('') }}>
+        <Field><select aria-label={t('web.payments.customer')} className="rounded border px-2 py-1" disabled={!!fixedCustomer} value={customer} onChange={(e) => { setCustomer(e.target.value); setOrder('') }}>
           {!fixedCustomer && <option value="">{t('web.payments.chooseCustomer')}</option>}
           {(fixedCustomer ? [fixedCustomer] : (customers.data ?? [])).map((c) => (
             <option key={c.id} value={c.id}>
               {c.code} · {c.name}
             </option>
           ))}
-        </select>
+        </select></Field>
         {canRefund && (
           <label className="flex items-center gap-1">
             <input type="checkbox" checked={refund} onChange={(e) => setRefund(e.target.checked)} />
             {t('web.payments.refundCheck')}
           </label>
         )}
-        <select aria-label={t('web.payments.order')} className="rounded border px-2 py-1" disabled={refund} value={refund ? '' : order} onChange={(e) => setOrder(e.target.value)}>
+        <Field><select aria-label={t('web.payments.order')} className="rounded border px-2 py-1" disabled={refund} value={refund ? '' : order} onChange={(e) => setOrder(e.target.value)}>
           <option value="">{t('web.payments.noOrder')}</option>
           {customerOrders.map((o) => (
             <option key={o.id} value={o.id}>
               {o.number} ({money(o.total)} {o.currency})
             </option>
           ))}
-        </select>
-        <select aria-label={t('web.payments.method')} className="rounded border px-2 py-1" value={method} onChange={(e) => setMethod(e.target.value)}>
+        </select></Field>
+        <Field><select aria-label={t('web.payments.method')} className="rounded border px-2 py-1" value={method} onChange={(e) => setMethod(e.target.value)}>
           {['cash', 'fastpay', 'fib', 'other'].map((m) => (
             <option key={m} value={m}>
               {t(`web.payments.method.${m}` as TextKey)}
             </option>
           ))}
-        </select>
-        <select aria-label={t('web.payments.currency')} className="rounded border px-2 py-1" value={currency} onChange={(e) => { setCurrency(e.target.value); setOrder('') }}>
+        </select></Field>
+        <Field><select aria-label={t('web.payments.currency')} className="rounded border px-2 py-1" value={currency} onChange={(e) => { setCurrency(e.target.value); setOrder('') }}>
           <option value="IQD">IQD</option>
           <option value="USD">USD</option>
-        </select>
-        <input aria-label={t('web.payments.amount')} className="w-32 rounded border px-2 py-1" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </select></Field>
+        <Field><input aria-label={t('web.payments.amount')} className="w-32 rounded border px-2 py-1" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
         {amountProblem && <span role="alert" className="text-red-700">{amountProblem}</span>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <input aria-label={t('web.payments.reference')} placeholder={t('web.payments.reference')} className="w-64 rounded border px-2 py-1" maxLength={100} value={reference} onChange={(e) => setReference(e.target.value)} />
-        <input aria-label={t('web.payments.note')} placeholder={t('web.payments.note')} className="w-64 rounded border px-2 py-1" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+        <Field wide><input aria-label={t('web.payments.reference')} className="w-64 rounded border px-2 py-1" maxLength={100} value={reference} onChange={(e) => setReference(e.target.value)} /></Field>
+        <Field wide><input aria-label={t('web.payments.note')} className="w-64 rounded border px-2 py-1" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
         <button type="submit" className="bg-brand-700 px-4 py-2 text-white" disabled={!ready || action.busy}>
           {t('web.payments.save')}
         </button>

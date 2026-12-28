@@ -1,3 +1,4 @@
+import { Field } from '../components/Field.tsx'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AdminApi, iraqToday, type MapCustomer, type TrackableUser } from '../api/admin.ts'
 import { formatDuration, nextIndex } from '../api/geo.ts'
@@ -90,7 +91,7 @@ export function RouteHistoryPage({ admin }: { admin: AdminApi }) {
       <p className="text-xs text-slate-600">{t('web.route.retention')}</p>
       {(users.error || error) && <p role="alert" className="text-sm text-red-700">{users.error ?? error}</p>}
       <div className="flex flex-wrap items-center gap-3">
-        <select aria-label={t('web.route.user')} className="rounded border px-2 py-1 text-sm" value={user} onChange={(e) => (reset(), setUser(e.target.value))}>
+        <Field><select aria-label={t('web.route.user')} className="rounded border px-2 py-1 text-sm" value={user} onChange={(e) => (reset(), setUser(e.target.value))}>
           <option value="">{t('web.route.chooseUser')}</option>
           {(users.data ?? []).map((u: TrackableUser) => (
             <option key={u.id} value={u.id}>
@@ -98,7 +99,7 @@ export function RouteHistoryPage({ admin }: { admin: AdminApi }) {
               {u.teamName ? ` · ${u.teamName}` : ''}
             </option>
           ))}
-        </select>
+        </select></Field>
       </div>
       <RouteCalendar month={month} days={user ? days : []} selected={date} today={iraqToday()} onPick={(d) => (reset(), setDate(d))} onMonth={(m) => (setMonth(m), setDays([]))} />
       {route && route.shifts.length > 1 && (
