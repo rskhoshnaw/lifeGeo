@@ -1,0 +1,533 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-mode="light" data-palette="emerald"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>System Settings / تنظیمات سیستم — LifeDrop ERP</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-primary': '#10B981',
+        'emerald-hover': '#059669',
+        'emerald-secondary': '#14B8A6',
+        'ruby-primary': '#F97316',
+        'ruby-hover': '#EA580C',
+        'ruby-secondary': '#E11D48',
+        'ruby-secondary-hover': '#BE123C',
+        'success': '#10B981',
+        'warning': '#F59E0B',
+        'danger': '#DC2626',
+        'info': '#3B82F6',
+        'light-bg-app': '#F8FAFC',
+        'light-bg-card': '#FFFFFF',
+        'light-bg-elevated': '#F1F5F9',
+        'light-border-subtle': '#E2E8F0',
+        'light-text-main': '#0F172A',
+        'light-text-muted': '#64748B',
+        'light-primary': '#047857',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'dark-bg-app': '#0B1120',
+        'dark-bg-card': '#151E2E',
+        'dark-bg-elevated': '#1E293B',
+        'dark-border-subtle': '#2B3A52',
+        'dark-text-main': '#F8FAFC',
+        'dark-text-muted': '#94A3B8',
+        'dark-primary': '#10B981',
+        'dark-on-primary': '#0B1120',
+        'dark-surface': '#151E2E',
+        'dark-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-rtl': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+
+    :root[data-mode="light"] {
+      --bg-app: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-elevated: #F1F5F9;
+      --border-subtle: #E2E8F0;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px -4px rgba(15, 23, 42, 0.06);
+      --popover-shadow: 0 16px 36px -6px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+      --danger-text: #B91C1C;
+      --danger-bg: rgba(220, 38, 38, 0.10);
+      --success-text: #047857;
+      --success-bg: rgba(16, 185, 129, 0.12);
+      --warning-text: #92400E;
+      --warning-bg: rgba(245, 158, 11, 0.14);
+      --info-text: #1D4ED8;
+      --info-bg: rgba(59, 130, 246, 0.12);
+    }
+
+    :root[data-mode="dark"] {
+      --bg-app: #0B1120;
+      --bg-card: #151E2E;
+      --bg-elevated: #1E293B;
+      --border-subtle: #2B3A52;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --card-shadow: 0 2px 6px rgba(2, 6, 23, 0.45), 0 12px 24px -6px rgba(2, 6, 23, 0.55);
+      --popover-shadow: 0 20px 44px -8px rgba(2, 6, 23, 0.78);
+      --danger-text: #FCA5A5;
+      --danger-bg: rgba(220, 38, 38, 0.18);
+      --success-text: #6EE7B7;
+      --success-bg: rgba(16, 185, 129, 0.16);
+      --warning-text: #FCD34D;
+      --warning-bg: rgba(245, 158, 11, 0.16);
+      --info-text: #93C5FD;
+      --info-bg: rgba(59, 130, 246, 0.18);
+    }
+
+    :root[data-palette="emerald"] {
+      --accent-primary: #10B981;
+      --accent-primary-hover: #059669;
+      --accent-secondary: #14B8A6;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-gradient: linear-gradient(135deg, #10B981, #14B8A6);
+      --accent-on-cta: #06281E;
+      --accent-text: #047857;
+    }
+    :root[data-mode="dark"][data-palette="emerald"] { --accent-text: #34D399; }
+
+    :root[data-palette="ruby"] {
+      --accent-primary: #F97316;
+      --accent-primary-hover: #EA580C;
+      --accent-secondary: #E11D48;
+      --accent-soft: rgba(249, 115, 22, 0.14);
+      --accent-gradient: linear-gradient(135deg, #E11D48, #F97316);
+      --accent-on-cta: #0B1120;
+      --accent-text: #C2410C;
+    }
+    :root[data-mode="dark"][data-palette="ruby"] { --accent-text: #FB923C; }
+
+    body { background-color: var(--bg-app); color: var(--text-main); }
+    .themed-card { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--card-shadow); }
+    .themed-elevated { background-color: var(--bg-elevated); border-color: var(--border-subtle); }
+    .themed-border { border-color: var(--border-subtle); }
+    .themed-muted { color: var(--text-muted); }
+    .themed-popover { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--popover-shadow); }
+    .themed-cta { background: var(--accent-gradient); color: var(--accent-on-cta); }
+    .themed-nav-active { background-color: var(--accent-soft); color: var(--accent-text); }
+  </style>
+</head>
+<body class="font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- TOP NAVIGATION BAR ONLY (NO SIDEBAR) -->
+  <header class="sticky top-0 z-30 border-b themed-border" style="background-color: var(--bg-card);">
+    <div class="max-w-[1440px] mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-lg flex-1 min-w-0">
+        <a href="#dashboard" class="flex items-center gap-gutter-sm shrink-0">
+          <div class="w-9 h-9 rounded-xl themed-cta flex items-center justify-center shadow-sm" aria-hidden="true">
+            <span class="material-symbols-outlined text-[20px]">water_drop</span>
+          </div>
+          <span class="font-headline text-headline-md tracking-tight" data-design-text-token="headline-md">LifeDrop</span>
+        </a>
+
+        <label class="relative flex items-center w-full max-w-md">
+          <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Global Search</span>
+          <span class="material-symbols-outlined text-[18px] themed-muted absolute start-3 pointer-events-none" aria-hidden="true">search</span>
+          <input type="search" placeholder="Search products, customers, orders, invoices..." class="w-full rounded-md border themed-elevated ps-10 pe-12 py-gutter-sm font-body text-body-md placeholder:text-light-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+          <span class="absolute end-2.5 px-1.5 py-0.5 rounded font-label text-label-sm themed-card border themed-muted" data-design-text-token="label-sm">⌘K</span>
+        </label>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <button type="button" class="themed-cta inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary" aria-label="Quick Create">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg">Quick Create</span>
+        </button>
+
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full themed-elevated border" role="status">
+          <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Synced</span>
+        </div>
+
+        <button type="button" aria-label="Notifications, 4 unread" class="relative w-9 h-9 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-light-on-primary font-label text-label-sm flex items-center justify-center tabular-nums" aria-hidden="true">4</span>
+        </button>
+
+        <div class="relative">
+          <button id="theme-toggle-btn" type="button" aria-expanded="false" aria-controls="theme-popover" class="inline-flex items-center gap-gutter-xs px-gutter-sm h-9 rounded-md border themed-elevated font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">palette</span>
+            <span data-design-text-token="label-md">Theme</span>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
+          </button>
+
+          <div id="theme-popover" role="dialog" aria-label="Theme Switcher" hidden class="themed-popover absolute end-0 mt-gutter-sm w-72 rounded-xl border p-gutter-md flex flex-col gap-gutter-md z-50">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm themed-muted uppercase tracking-wider" data-design-text-token="label-sm">Appearance Mode</span>
+              <div class="grid grid-cols-3 gap-gutter-xs p-1 rounded-md themed-elevated border">
+                <button type="button" data-set-mode="light" class="py-1.5 px-2 rounded font-label text-label-md themed-card border shadow-sm flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">light_mode</span>
+                  <span data-design-text-token="label-md">Light</span>
+                </button>
+                <button type="button" data-set-mode="dark" class="py-1.5 px-2 rounded font-label text-label-md themed-muted flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">dark_mode</span>
+                  <span data-design-text-token="label-md">Dark</span>
+                </button>
+                <button type="button" data-set-mode="system" class="py-1.5 px-2 rounded font-label text-label-md themed-muted flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">desktop_windows</span>
+                  <span data-design-text-token="label-md">System</span>
+                </button>
+              </div>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm themed-muted uppercase tracking-wider" data-design-text-token="label-sm">Accent Palette</span>
+              <div class="flex flex-col gap-gutter-xs">
+                <button type="button" data-set-palette="emerald" class="w-full flex items-center justify-between p-gutter-sm rounded-md border themed-nav-active" style="border-color: var(--accent-primary);">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="w-5 h-5 rounded-full" style="background: linear-gradient(135deg, #10B981, #14B8A6);" aria-hidden="true"></span>
+                    <span class="font-label text-label-md" data-design-text-token="label-md">Emerald Green</span>
+                  </div>
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+                </button>
+                <button type="button" data-set-palette="ruby" class="w-full flex items-center justify-between p-gutter-sm rounded-md border themed-card">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="w-5 h-5 rounded-full" style="background: linear-gradient(135deg, #E11D48, #F97316);" aria-hidden="true"></span>
+                    <span class="font-label text-label-md" data-design-text-token="label-md">Ruby &amp; Tangerine</span>
+                  </div>
+                  <span class="w-4 h-4 rounded-full border themed-border" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button id="rtl-toggle-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm h-9 rounded-md themed-elevated border font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary" aria-label="Toggle Language and RTL">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">translate</span>
+          <span id="rtl-label" data-design-text-token="label-md">EN / LTR</span>
+        </button>
+
+        <button type="button" aria-label="User menu: Profile, Settings, Logout" class="inline-flex items-center gap-gutter-xs ps-1 pe-2 h-9 rounded-full themed-elevated border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+          <span class="w-7 h-7 rounded-full themed-cta font-label text-label-sm flex items-center justify-center">AK</span>
+          <span class="material-symbols-outlined text-[16px] themed-muted" aria-hidden="true">expand_more</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Row 2: Centered 12-Module Navigation (Users Active as Admin/Settings Parent) -->
+    <nav aria-label="Primary ERP Modules" class="border-t themed-border">
+      <div class="max-w-[1440px] mx-auto px-gutter-lg h-11 flex items-center justify-center gap-1">
+        <a href="#dashboard" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Dashboard</span></a>
+        <a href="#products" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Products</span><span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span></a>
+        <a href="#orders" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Orders</span><span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span></a>
+        <a href="#customers" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Customers</span><span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span></a>
+        <a href="#sales-reps" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Sales &amp; Reps</span><span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span></a>
+        <a href="#live-map" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Live Map</span></a>
+        <a href="#route-history" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Route History</span></a>
+        <a href="#locations" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Locations</span></a>
+        <a href="#warehouse" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Warehouse</span><span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span></a>
+        <a href="#accounting" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Accounting</span><span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span></a>
+        <a href="#reports" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Reports</span><span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span></a>
+        <a href="#users" aria-current="page" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-nav-active font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Users</span></a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- MAIN CONTENT: SYSTEM SETTINGS -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+    <!-- Sub-Navigation Tabs -->
+    <nav aria-label="Settings Sections" class="themed-card rounded-2xl border p-1.5 flex items-center gap-1 overflow-x-auto">
+      <button type="button" aria-selected="true" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl themed-nav-active font-label text-label-md whitespace-nowrap">
+        <span class="material-symbols-outlined text-[17px]" aria-hidden="true">business</span>
+        <span>Company &amp; Tax</span>
+      </button>
+      <button type="button" aria-selected="false" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl themed-muted font-label text-label-md whitespace-nowrap">
+        <span class="material-symbols-outlined text-[17px]" aria-hidden="true">currency_exchange</span>
+        <span>Currency &amp; Fiscal</span>
+      </button>
+      <button type="button" aria-selected="false" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl themed-muted font-label text-label-md whitespace-nowrap">
+        <span class="material-symbols-outlined text-[17px]" aria-hidden="true">receipt_long</span>
+        <span>Invoice &amp; Barcodes</span>
+      </button>
+      <button type="button" aria-selected="false" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl themed-muted font-label text-label-md whitespace-nowrap">
+        <span class="material-symbols-outlined text-[17px]" aria-hidden="true">chat</span>
+        <span>WhatsApp &amp; SMS Gateway</span>
+      </button>
+      <button type="button" aria-selected="false" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl themed-muted font-label text-label-md whitespace-nowrap">
+        <span class="material-symbols-outlined text-[17px]" aria-hidden="true">gps_fixed</span>
+        <span>GPS &amp; Fleet Policies</span>
+      </button>
+      <button type="button" aria-selected="false" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl themed-muted font-label text-label-md whitespace-nowrap">
+        <span class="material-symbols-outlined text-[17px]" aria-hidden="true">cloud_done</span>
+        <span>Backups &amp; API</span>
+      </button>
+    </nav>
+
+    <!-- Header & Save -->
+    <section class="flex flex-wrap items-center justify-between gap-gutter-md">
+      <div>
+        <h1 class="font-headline text-headline-lg tracking-tight" data-design-text-token="headline-lg">System Settings / تنظیمات سیستم</h1>
+        <p class="font-body text-body-md themed-muted">Configure organization profile, multi-currency rules, fleet GPS retention, and messaging gateways.</p>
+      </div>
+      <div class="flex items-center gap-gutter-sm">
+        <button type="button" class="themed-card border px-gutter-md h-10 rounded-md font-label text-label-md">Reset Defaults</button>
+        <button type="button" class="themed-cta inline-flex items-center gap-1.5 px-gutter-md h-10 rounded-md font-label text-label-lg shadow-sm">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">save</span>
+          <span>Save Configuration</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Settings Cards Grid -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+
+      <!-- Card 1: Organization & Legal Profile -->
+      <article class="themed-card rounded-2xl border p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center gap-3">
+          <span class="w-10 h-10 rounded-xl themed-nav-active flex items-center justify-center" aria-hidden="true">
+            <span class="material-symbols-outlined text-[20px]">business</span>
+          </span>
+          <div>
+            <h2 class="font-headline text-headline-md">Organization Profile</h2>
+            <p class="font-label text-label-sm themed-muted">Appears on printed invoices, POs, and customer statements.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm themed-muted">Company Legal Name</span>
+            <input type="text" value="LifeDrop Distribution LLC" class="rounded-md border themed-elevated px-3 py-2 font-body text-body-md">
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm themed-muted">Tax / VAT Registration #</span>
+            <input type="text" value="IQ-ERB-9948201" class="rounded-md border themed-elevated px-3 py-2 font-body text-body-md tabular-nums">
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm themed-muted">HQ Phone</span>
+            <input type="text" value="+964 750 442 8800" class="rounded-md border themed-elevated px-3 py-2 font-body text-body-md tabular-nums">
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm themed-muted">HQ City / Region</span>
+            <input type="text" value="Erbil, Kurdistan Region" class="rounded-md border themed-elevated px-3 py-2 font-body text-body-md">
+          </label>
+        </div>
+      </article>
+
+      <!-- Card 2: Currency & Fiscal Year -->
+      <article class="themed-card rounded-2xl border p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center gap-3">
+          <span class="w-10 h-10 rounded-xl flex items-center justify-center" style="background: var(--info-bg); color: var(--info-text);" aria-hidden="true">
+            <span class="material-symbols-outlined text-[20px]">currency_exchange</span>
+          </span>
+          <div>
+            <h2 class="font-headline text-headline-md">Currency &amp; Fiscal Rules</h2>
+            <p class="font-label text-label-sm themed-muted">Base ledger currency, dual-currency display, and fiscal calendar.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm themed-muted">Base Ledger Currency</span>
+            <select class="rounded-md border themed-elevated px-3 py-2 font-body text-body-md">
+              <option selected>USD ($) — US Dollar</option>
+              <option>IQD (د.ع) — Iraqi Dinar</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm themed-muted">Exchange Rate (1 USD to IQD)</span>
+            <input type="text" value="1,310" class="rounded-md border themed-elevated px-3 py-2 font-body text-body-md tabular-nums">
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm themed-muted">Active Fiscal Year</span>
+            <select class="rounded-md border themed-elevated px-3 py-2 font-body text-body-md">
+              <option selected>FY 2026 (Jan 01 – Dec 31)</option>
+              <option>FY 2025 (Closed)</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm themed-muted">Default Invoice Terms</span>
+            <select class="rounded-md border themed-elevated px-3 py-2 font-body text-body-md">
+              <option selected>Net 15 Days</option>
+              <option>Cash on Delivery (COD)</option>
+              <option>Net 30 Days</option>
+            </select>
+          </label>
+        </div>
+      </article>
+
+      <!-- Card 3: GPS & Field Fleet Policies -->
+      <article class="themed-card rounded-2xl border p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center gap-3">
+          <span class="w-10 h-10 rounded-xl flex items-center justify-center" style="background: var(--success-bg); color: var(--success-text);" aria-hidden="true">
+            <span class="material-symbols-outlined text-[20px]">gps_fixed</span>
+          </span>
+          <div>
+            <h2 class="font-headline text-headline-md">GPS &amp; Field Sales Policies</h2>
+            <p class="font-label text-label-sm themed-muted">Controls Live Map telemetry and 30-day Historical Route retention.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          <label class="flex items-center justify-between p-3 rounded-xl themed-elevated border">
+            <div>
+              <div class="font-title text-title-sm">30-Day Exact GPS Retention</div>
+              <div class="font-label text-label-sm themed-muted">Store full breadcrumb coordinates for route playback</div>
+            </div>
+            <input type="checkbox" checked class="rounded text-emerald-primary focus:ring-emerald-primary">
+          </label>
+
+          <label class="flex items-center justify-between p-3 rounded-xl themed-elevated border">
+            <div>
+              <div class="font-title text-title-sm">Require Delivery Photo Proof</div>
+              <div class="font-label text-label-sm themed-muted">Drivers must upload photo or signature on Confirm Delivery</div>
+            </div>
+            <input type="checkbox" checked class="rounded text-emerald-primary focus:ring-emerald-primary">
+          </label>
+        </div>
+      </article>
+
+      <!-- Card 4: WhatsApp & SMS Automation -->
+      <article class="themed-card rounded-2xl border p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="w-10 h-10 rounded-xl flex items-center justify-center" style="background: var(--success-bg); color: var(--success-text);" aria-hidden="true">
+              <span class="material-symbols-outlined text-[20px]">chat</span>
+            </span>
+            <div>
+              <h2 class="font-headline text-headline-md">WhatsApp &amp; SMS Gateway</h2>
+              <p class="font-label text-label-sm themed-muted">Automated invoice PDFs, AR reminders, and customer campaigns.</p>
+            </div>
+          </div>
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label text-label-sm" style="background: var(--success-bg); color: var(--success-text);">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+            <span>Connected</span>
+          </span>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          <label class="flex items-center justify-between p-3 rounded-xl themed-elevated border">
+            <div>
+              <div class="font-title text-title-sm">Auto-Send Invoice on Dispatch</div>
+              <div class="font-label text-label-sm themed-muted">Notify customer via WhatsApp when order is Out for Delivery</div>
+            </div>
+            <input type="checkbox" checked class="rounded text-emerald-primary focus:ring-emerald-primary">
+          </label>
+
+          <label class="flex items-center justify-between p-3 rounded-xl themed-elevated border">
+            <div>
+              <div class="font-title text-title-sm">Overdue AR Reminder (31+ Days)</div>
+              <div class="font-label text-label-sm themed-muted">Send weekly payment statement link to debtors</div>
+            </div>
+            <input type="checkbox" checked class="rounded text-emerald-primary focus:ring-emerald-primary">
+          </label>
+        </div>
+      </article>
+
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var popover = document.getElementById('theme-popover');
+      var toggleBtn = document.getElementById('theme-toggle-btn');
+      var rtlBtn = document.getElementById('rtl-toggle-btn');
+      var rtlLabel = document.getElementById('rtl-label');
+
+      if (toggleBtn && popover) {
+        toggleBtn.addEventListener('click', function () {
+          var isHidden = popover.hasAttribute('hidden');
+          if (isHidden) {
+            popover.removeAttribute('hidden');
+            toggleBtn.setAttribute('aria-expanded', 'true');
+          } else {
+            popover.setAttribute('hidden', '');
+            toggleBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+      document.querySelectorAll('[data-set-mode]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var m = btn.getAttribute('data-set-mode');
+          root.setAttribute('data-mode', m === 'system' ? 'light' : m);
+        });
+      });
+      document.querySelectorAll('[data-set-palette]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          root.setAttribute('data-palette', btn.getAttribute('data-set-palette'));
+        });
+      });
+      if (rtlBtn) {
+        rtlBtn.addEventListener('click', function () {
+          var isRtl = root.getAttribute('dir') === 'rtl';
+          root.setAttribute('dir', isRtl ? 'ltr' : 'rtl');
+          if (rtlLabel) rtlLabel.textContent = isRtl ? 'EN / LTR' : 'کوردی / RTL';
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

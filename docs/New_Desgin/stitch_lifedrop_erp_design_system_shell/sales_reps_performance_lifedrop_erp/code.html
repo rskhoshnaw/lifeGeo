@@ -1,0 +1,1067 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-mode="light" data-palette="emerald"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visitors &amp; Sales Reps Performance — LifeDrop ERP</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-primary': '#10B981',
+        'emerald-hover': '#059669',
+        'emerald-secondary': '#14B8A6',
+        'ruby-primary': '#F97316',
+        'ruby-hover': '#EA580C',
+        'ruby-secondary': '#E11D48',
+        'ruby-secondary-hover': '#BE123C',
+        'success': '#10B981',
+        'warning': '#F59E0B',
+        'danger': '#DC2626',
+        'info': '#3B82F6',
+        'light-bg-app': '#F8FAFC',
+        'light-bg-card': '#FFFFFF',
+        'light-bg-elevated': '#F1F5F9',
+        'light-border-subtle': '#E2E8F0',
+        'light-text-main': '#0F172A',
+        'light-text-muted': '#64748B',
+        'light-primary': '#047857',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'dark-bg-app': '#0B1120',
+        'dark-bg-card': '#151E2E',
+        'dark-bg-elevated': '#1E293B',
+        'dark-border-subtle': '#2B3A52',
+        'dark-text-main': '#F8FAFC',
+        'dark-text-muted': '#94A3B8',
+        'dark-primary': '#10B981',
+        'dark-on-primary': '#0B1120',
+        'dark-surface': '#151E2E',
+        'dark-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-rtl': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+
+    :root[data-mode="light"] {
+      --bg-app: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-elevated: #F1F5F9;
+      --border-subtle: #E2E8F0;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px -4px rgba(15, 23, 42, 0.06);
+      --popover-shadow: 0 16px 36px -6px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+      --danger-text: #B91C1C;
+      --danger-bg: rgba(220, 38, 38, 0.10);
+      --success-text: #047857;
+      --success-bg: rgba(16, 185, 129, 0.12);
+      --warning-text: #92400E;
+      --warning-bg: rgba(245, 158, 11, 0.14);
+      --info-text: #1D4ED8;
+      --info-bg: rgba(59, 130, 246, 0.12);
+    }
+
+    :root[data-mode="dark"] {
+      --bg-app: #0B1120;
+      --bg-card: #151E2E;
+      --bg-elevated: #1E293B;
+      --border-subtle: #2B3A52;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --card-shadow: 0 2px 6px rgba(2, 6, 23, 0.45), 0 12px 24px -6px rgba(2, 6, 23, 0.55);
+      --popover-shadow: 0 20px 44px -8px rgba(2, 6, 23, 0.78);
+      --danger-text: #FCA5A5;
+      --danger-bg: rgba(220, 38, 38, 0.18);
+      --success-text: #6EE7B7;
+      --success-bg: rgba(16, 185, 129, 0.16);
+      --warning-text: #FCD34D;
+      --warning-bg: rgba(245, 158, 11, 0.16);
+      --info-text: #93C5FD;
+      --info-bg: rgba(59, 130, 246, 0.18);
+    }
+
+    :root[data-palette="emerald"] {
+      --accent-primary: #10B981;
+      --accent-primary-hover: #059669;
+      --accent-secondary: #14B8A6;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-gradient: linear-gradient(135deg, #10B981, #14B8A6);
+      --accent-on-cta: #06281E;
+      --accent-text: #047857;
+    }
+    :root[data-mode="dark"][data-palette="emerald"] { --accent-text: #34D399; }
+
+    :root[data-palette="ruby"] {
+      --accent-primary: #F97316;
+      --accent-primary-hover: #EA580C;
+      --accent-secondary: #E11D48;
+      --accent-soft: rgba(249, 115, 22, 0.14);
+      --accent-gradient: linear-gradient(135deg, #E11D48, #F97316);
+      --accent-on-cta: #0B1120;
+      --accent-text: #C2410C;
+    }
+    :root[data-mode="dark"][data-palette="ruby"] { --accent-text: #FB923C; }
+
+    body { background-color: var(--bg-app); color: var(--text-main); }
+    .themed-card { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--card-shadow); }
+    .themed-elevated { background-color: var(--bg-elevated); border-color: var(--border-subtle); }
+    .themed-border { border-color: var(--border-subtle); }
+    .themed-muted { color: var(--text-muted); }
+    .themed-popover { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--popover-shadow); }
+    .themed-cta { background: var(--accent-gradient); color: var(--accent-on-cta); }
+    .themed-nav-active { background-color: var(--accent-soft); color: var(--accent-text); }
+    .rep-card-active { border-color: var(--accent-primary) !important; box-shadow: 0 0 0 2px var(--accent-soft), var(--card-shadow); }
+  </style>
+</head>
+<body class="font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- ======================================================================
+       TOP NAVIGATION BAR ONLY (NO LEFT OR RIGHT SIDEBAR ANYWHERE)
+       ====================================================================== -->
+  <header class="sticky top-0 z-30 border-b themed-border" style="background-color: var(--bg-card);">
+    <div class="max-w-[1440px] mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+
+      <!-- Start: LifeDrop Logo + Global Search -->
+      <div class="flex items-center gap-gutter-lg flex-1 min-w-0">
+        <a href="#dashboard" class="flex items-center gap-gutter-sm shrink-0">
+          <div class="w-9 h-9 rounded-xl themed-cta flex items-center justify-center shadow-sm" aria-hidden="true">
+            <span class="material-symbols-outlined text-[20px]">water_drop</span>
+          </div>
+          <span class="font-headline text-headline-md tracking-tight" data-design-text-token="headline-md">LifeDrop</span>
+        </a>
+
+        <label class="relative flex items-center w-full max-w-md">
+          <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Global Search</span>
+          <span class="material-symbols-outlined text-[18px] themed-muted absolute start-3 pointer-events-none" aria-hidden="true">search</span>
+          <input type="search" placeholder="Search products, customers, orders, invoices..." class="w-full rounded-md border themed-elevated ps-10 pe-12 py-gutter-sm font-body text-body-md placeholder:text-light-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+          <span class="absolute end-2.5 px-1.5 py-0.5 rounded font-label text-label-sm themed-card border themed-muted" data-design-text-token="label-sm">⌘K</span>
+        </label>
+      </div>
+
+      <!-- End: Quick Create, Sync, Notifications, Theme Switcher, RTL Toggle, User -->
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <button type="button" class="themed-cta inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg shadow-sm" aria-label="Quick Create">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg">Quick Create</span>
+        </button>
+
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full themed-elevated border" role="status">
+          <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Synced</span>
+        </div>
+
+        <button type="button" aria-label="Notifications, 4 unread" class="relative w-9 h-9 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-light-on-primary font-label text-label-sm flex items-center justify-center tabular-nums" aria-hidden="true">4</span>
+        </button>
+
+        <div class="relative">
+          <button id="theme-toggle-btn" type="button" aria-expanded="false" aria-controls="theme-popover" class="inline-flex items-center gap-gutter-xs px-gutter-sm h-9 rounded-md border themed-elevated font-label text-label-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">palette</span>
+            <span data-design-text-token="label-md">Theme</span>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
+          </button>
+
+          <div id="theme-popover" role="dialog" aria-label="Theme Switcher" hidden class="themed-popover absolute end-0 mt-gutter-sm w-72 rounded-xl border p-gutter-md flex flex-col gap-gutter-md z-50">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm themed-muted uppercase tracking-wider" data-design-text-token="label-sm">Appearance Mode</span>
+              <div class="grid grid-cols-3 gap-gutter-xs p-1 rounded-md themed-elevated border">
+                <button type="button" data-set-mode="light" class="py-1.5 px-2 rounded font-label text-label-md themed-card border shadow-sm flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">light_mode</span>
+                  <span data-design-text-token="label-md">Light</span>
+                </button>
+                <button type="button" data-set-mode="dark" class="py-1.5 px-2 rounded font-label text-label-md themed-muted flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">dark_mode</span>
+                  <span data-design-text-token="label-md">Dark</span>
+                </button>
+                <button type="button" data-set-mode="system" class="py-1.5 px-2 rounded font-label text-label-md themed-muted flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">desktop_windows</span>
+                  <span data-design-text-token="label-md">System</span>
+                </button>
+              </div>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm themed-muted uppercase tracking-wider" data-design-text-token="label-sm">Accent Palette</span>
+              <div class="flex flex-col gap-gutter-xs">
+                <button type="button" data-set-palette="emerald" class="w-full flex items-center justify-between p-gutter-sm rounded-md border themed-nav-active" style="border-color: var(--accent-primary);">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="w-5 h-5 rounded-full" style="background: linear-gradient(135deg, #10B981, #14B8A6);" aria-hidden="true"></span>
+                    <span class="font-label text-label-md" data-design-text-token="label-md">Emerald Green</span>
+                  </div>
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+                </button>
+                <button type="button" data-set-palette="ruby" class="w-full flex items-center justify-between p-gutter-sm rounded-md border themed-card">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="w-5 h-5 rounded-full" style="background: linear-gradient(135deg, #E11D48, #F97316);" aria-hidden="true"></span>
+                    <span class="font-label text-label-md" data-design-text-token="label-md">Ruby &amp; Tangerine</span>
+                  </div>
+                  <span class="w-4 h-4 rounded-full border themed-border" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button id="rtl-toggle-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm h-9 rounded-md themed-elevated border font-label text-label-md" aria-label="Toggle Language and RTL">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">translate</span>
+          <span id="rtl-label" data-design-text-token="label-md">EN / LTR</span>
+        </button>
+
+        <button type="button" aria-label="User menu: Profile, Settings, Logout" class="inline-flex items-center gap-gutter-xs ps-1 pe-2 h-9 rounded-full themed-elevated border">
+          <span class="w-7 h-7 rounded-full themed-cta font-label text-label-sm flex items-center justify-center">AK</span>
+          <span class="material-symbols-outlined text-[16px] themed-muted" aria-hidden="true">expand_more</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Row 2: Centered 12-Module Navigation (Sales & Reps Active) -->
+    <nav aria-label="Primary ERP Modules" class="border-t themed-border">
+      <div class="max-w-[1440px] mx-auto px-gutter-lg h-11 flex items-center justify-center gap-1">
+        <a href="#dashboard" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Dashboard</span>
+        </a>
+        <a href="#products" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Products</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#orders" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Orders</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#customers" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Customers</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#sales-reps" aria-current="page" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-nav-active font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Sales &amp; Reps</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#live-map" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Live Map</span>
+        </a>
+        <a href="#route-history" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Route History</span>
+        </a>
+        <a href="#locations" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Locations</span>
+        </a>
+        <a href="#warehouse" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Warehouse</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#accounting" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Accounting</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#reports" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Reports</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#users" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Users</span>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ======================================================================
+       MAIN FULL-WIDTH SALES REPS PERFORMANCE CONTENT
+       ====================================================================== -->
+  <main class="flex-1 w-full max-w-[1440px] mx-auto px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+    <!-- 1. HEADER & CONTROLS -->
+    <section aria-label="Sales Reps Header and Controls" class="flex flex-wrap items-center justify-between gap-gutter-md">
+      <div>
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <h1 class="font-headline text-headline-lg" data-design-text-token="headline-lg">Visitors &amp; Sales Reps Performance</h1>
+          <span id="active-scope-badge" class="px-gutter-sm py-1 rounded-full themed-nav-active font-label text-label-sm" data-design-text-token="label-sm">All Team (16 Reps)</span>
+        </div>
+        <p class="font-body text-body-md themed-muted mt-1" data-design-text-token="body-md">
+          Track field visitor sales, daily route targets, visit-to-order conversion, and commissions.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <label class="flex items-center gap-1.5 themed-card border rounded-md px-gutter-sm py-gutter-xs">
+          <span class="material-symbols-outlined text-[18px] themed-muted" aria-hidden="true">calendar_today</span>
+          <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Date Range</span>
+          <select class="border-0 bg-transparent py-1 pe-6 font-label text-label-md focus:ring-0">
+            <option>Dec 1 – Dec 18, 2026</option>
+            <option>Last 7 Days</option>
+            <option>This Quarter (Q4)</option>
+          </select>
+        </label>
+
+        <label class="flex items-center gap-1.5 themed-card border rounded-md px-gutter-sm py-gutter-xs">
+          <span class="material-symbols-outlined text-[18px] themed-muted" aria-hidden="true">location_on</span>
+          <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Region</span>
+          <select class="border-0 bg-transparent py-1 pe-6 font-label text-label-md focus:ring-0">
+            <option>All Regions</option>
+            <option>Erbil</option>
+            <option>Sulaymaniyah</option>
+            <option>Baghdad</option>
+            <option>Duhok</option>
+          </select>
+        </label>
+
+        <button id="compare-toggle-btn" type="button" aria-pressed="true" class="themed-card border inline-flex items-center gap-gutter-xs px-gutter-sm py-2 rounded-md font-label text-label-md">
+          <span class="w-4 h-4 rounded-full themed-cta flex items-center justify-center" aria-hidden="true">
+            <span class="material-symbols-outlined text-[12px]">check</span>
+          </span>
+          <span data-design-text-token="label-md">Compare Period</span>
+        </button>
+
+        <button type="button" class="themed-cta inline-flex items-center gap-gutter-xs px-gutter-md py-2 rounded-md font-label text-label-lg shadow-sm">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
+          <span data-design-text-token="label-lg">Export Report</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. TOP SECTION: HORIZONTAL ROW OF SALES REP PROFILE CARDS -->
+    <section aria-label="Sales Rep Selector Strip" class="flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between">
+        <span class="font-label text-label-md themed-muted" data-design-text-token="label-md">Click a Sales Rep card to filter the performance report below</span>
+        <button id="reset-rep-filter" type="button" class="px-gutter-sm py-1 rounded-md themed-nav-active font-label text-label-sm">
+          <span data-design-text-token="label-sm">Show All Team</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-md">
+
+        <!-- Rep Card 1: Karwan Mohammed -->
+        <div role="button" tabindex="0" data-rep-card="karwan" data-rep-name="Karwan Mohammed" data-sales="$48,920" data-visits="312" data-orders="248" data-aov="$197.26" data-target="112%" class="themed-card rounded-2xl border p-gutter-md flex flex-col gap-gutter-sm cursor-pointer transition-all">
+          <div class="flex items-start justify-between gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="relative shrink-0">
+                <span class="w-10 h-10 rounded-full themed-cta font-label text-label-md flex items-center justify-center">KM</span>
+                <span class="w-3 h-3 rounded-full bg-success border-2 absolute -bottom-0.5 -end-0.5" style="border-color: var(--bg-card);" aria-hidden="true"></span>
+              </div>
+              <div>
+                <div class="font-title text-title-sm" data-design-text-token="title-sm">Karwan Mohammed</div>
+                <div class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Erbil • Route A</div>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-baseline justify-between">
+            <span class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Today&#39;s Sales</span>
+            <span class="font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">$3,420</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between font-label text-label-sm tabular-nums" data-design-text-token="label-sm">
+              <span class="themed-muted">Target Progress</span>
+              <span style="color: var(--success-text);">112%</span>
+            </div>
+            <div class="w-full h-2 rounded-full themed-elevated overflow-hidden">
+              <div class="h-full rounded-full bg-success" style="width: 100%;"></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-gutter-xs pt-1 border-t themed-border">
+            <button type="button" aria-label="WhatsApp Karwan" class="flex-1 py-1.5 rounded-md font-label text-label-sm inline-flex items-center justify-center gap-1" style="background: var(--success-bg); color: var(--success-text);">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">chat</span>
+              <span data-design-text-token="label-sm">WhatsApp</span>
+            </button>
+            <button type="button" aria-label="Call Karwan" class="flex-1 py-1.5 rounded-md themed-elevated border font-label text-label-sm inline-flex items-center justify-center gap-1">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">call</span>
+              <span data-design-text-token="label-sm">Call</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Rep Card 2: Sara Ali -->
+        <div role="button" tabindex="0" data-rep-card="sara" data-rep-name="Sara Ali" data-sales="$41,650" data-visits="278" data-orders="214" data-aov="$194.62" data-target="104%" class="themed-card rounded-2xl border p-gutter-md flex flex-col gap-gutter-sm cursor-pointer transition-all">
+          <div class="flex items-start justify-between gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="relative shrink-0">
+                <span class="w-10 h-10 rounded-full font-label text-label-md flex items-center justify-center" style="background: var(--info-bg); color: var(--info-text);">SA</span>
+                <span class="w-3 h-3 rounded-full bg-success border-2 absolute -bottom-0.5 -end-0.5" style="border-color: var(--bg-card);" aria-hidden="true"></span>
+              </div>
+              <div>
+                <div class="font-title text-title-sm" data-design-text-token="title-sm">Sara Ali</div>
+                <div class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Sulaymaniyah</div>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-baseline justify-between">
+            <span class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Today&#39;s Sales</span>
+            <span class="font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">$2,890</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between font-label text-label-sm tabular-nums" data-design-text-token="label-sm">
+              <span class="themed-muted">Target Progress</span>
+              <span style="color: var(--success-text);">104%</span>
+            </div>
+            <div class="w-full h-2 rounded-full themed-elevated overflow-hidden">
+              <div class="h-full rounded-full bg-success" style="width: 100%;"></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-gutter-xs pt-1 border-t themed-border">
+            <button type="button" aria-label="WhatsApp Sara" class="flex-1 py-1.5 rounded-md font-label text-label-sm inline-flex items-center justify-center gap-1" style="background: var(--success-bg); color: var(--success-text);">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">chat</span>
+              <span data-design-text-token="label-sm">WhatsApp</span>
+            </button>
+            <button type="button" aria-label="Call Sara" class="flex-1 py-1.5 rounded-md themed-elevated border font-label text-label-sm inline-flex items-center justify-center gap-1">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">call</span>
+              <span data-design-text-token="label-sm">Call</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Rep Card 3: Hawar Karim -->
+        <div role="button" tabindex="0" data-rep-card="hawar" data-rep-name="Hawar Karim" data-sales="$35,280" data-visits="245" data-orders="182" data-aov="$193.84" data-target="92%" class="themed-card rounded-2xl border p-gutter-md flex flex-col gap-gutter-sm cursor-pointer transition-all">
+          <div class="flex items-start justify-between gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="relative shrink-0">
+                <span class="w-10 h-10 rounded-full themed-nav-active font-label text-label-md flex items-center justify-center">HK</span>
+                <span class="w-3 h-3 rounded-full bg-success border-2 absolute -bottom-0.5 -end-0.5" style="border-color: var(--bg-card);" aria-hidden="true"></span>
+              </div>
+              <div>
+                <div class="font-title text-title-sm" data-design-text-token="title-sm">Hawar Karim</div>
+                <div class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Erbil • Route B</div>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-baseline justify-between">
+            <span class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Today&#39;s Sales</span>
+            <span class="font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">$2,140</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between font-label text-label-sm tabular-nums" data-design-text-token="label-sm">
+              <span class="themed-muted">Target Progress</span>
+              <span style="color: var(--accent-text);">92%</span>
+            </div>
+            <div class="w-full h-2 rounded-full themed-elevated overflow-hidden">
+              <div class="h-full rounded-full" style="width: 92%; background: var(--accent-primary);"></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-gutter-xs pt-1 border-t themed-border">
+            <button type="button" aria-label="WhatsApp Hawar" class="flex-1 py-1.5 rounded-md font-label text-label-sm inline-flex items-center justify-center gap-1" style="background: var(--success-bg); color: var(--success-text);">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">chat</span>
+              <span data-design-text-token="label-sm">WhatsApp</span>
+            </button>
+            <button type="button" aria-label="Call Hawar" class="flex-1 py-1.5 rounded-md themed-elevated border font-label text-label-sm inline-flex items-center justify-center gap-1">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">call</span>
+              <span data-design-text-token="label-sm">Call</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Rep Card 4: Zana Rashid -->
+        <div role="button" tabindex="0" data-rep-card="zana" data-rep-name="Zana Rashid" data-sales="$29,410" data-visits="218" data-orders="149" data-aov="$197.38" data-target="78%" class="themed-card rounded-2xl border p-gutter-md flex flex-col gap-gutter-sm cursor-pointer transition-all">
+          <div class="flex items-start justify-between gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="relative shrink-0">
+                <span class="w-10 h-10 rounded-full font-label text-label-md flex items-center justify-center" style="background: var(--warning-bg); color: var(--warning-text);">ZR</span>
+                <span class="w-3 h-3 rounded-full border-2 absolute -bottom-0.5 -end-0.5" style="background-color: var(--text-muted); border-color: var(--bg-card);" aria-hidden="true"></span>
+              </div>
+              <div>
+                <div class="font-title text-title-sm" data-design-text-token="title-sm">Zana Rashid</div>
+                <div class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Baghdad • Route C</div>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-baseline justify-between">
+            <span class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Today&#39;s Sales</span>
+            <span class="font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">$1,680</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between font-label text-label-sm tabular-nums" data-design-text-token="label-sm">
+              <span class="themed-muted">Target Progress</span>
+              <span style="color: var(--warning-text);">78%</span>
+            </div>
+            <div class="w-full h-2 rounded-full themed-elevated overflow-hidden">
+              <div class="h-full rounded-full bg-warning" style="width: 78%;"></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-gutter-xs pt-1 border-t themed-border">
+            <button type="button" aria-label="WhatsApp Zana" class="flex-1 py-1.5 rounded-md font-label text-label-sm inline-flex items-center justify-center gap-1" style="background: var(--success-bg); color: var(--success-text);">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">chat</span>
+              <span data-design-text-token="label-sm">WhatsApp</span>
+            </button>
+            <button type="button" aria-label="Call Zana" class="flex-1 py-1.5 rounded-md themed-elevated border font-label text-label-sm inline-flex items-center justify-center gap-1">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">call</span>
+              <span data-design-text-token="label-sm">Call</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Rep Card 5: Narin Azad -->
+        <div role="button" tabindex="0" data-rep-card="narin" data-rep-name="Narin Azad" data-sales="$24,180" data-visits="196" data-orders="128" data-aov="$188.90" data-target="69%" class="themed-card rounded-2xl border p-gutter-md flex flex-col gap-gutter-sm cursor-pointer transition-all">
+          <div class="flex items-start justify-between gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="relative shrink-0">
+                <span class="w-10 h-10 rounded-full themed-elevated border font-label text-label-md flex items-center justify-center">NA</span>
+                <span class="w-3 h-3 rounded-full bg-success border-2 absolute -bottom-0.5 -end-0.5" style="border-color: var(--bg-card);" aria-hidden="true"></span>
+              </div>
+              <div>
+                <div class="font-title text-title-sm" data-design-text-token="title-sm">Narin Azad</div>
+                <div class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Duhok • Route E</div>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-baseline justify-between">
+            <span class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Today&#39;s Sales</span>
+            <span class="font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">$1,410</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between font-label text-label-sm tabular-nums" data-design-text-token="label-sm">
+              <span class="themed-muted">Target Progress</span>
+              <span style="color: var(--warning-text);">69%</span>
+            </div>
+            <div class="w-full h-2 rounded-full themed-elevated overflow-hidden">
+              <div class="h-full rounded-full bg-warning" style="width: 69%;"></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-gutter-xs pt-1 border-t themed-border">
+            <button type="button" aria-label="WhatsApp Narin" class="flex-1 py-1.5 rounded-md font-label text-label-sm inline-flex items-center justify-center gap-1" style="background: var(--success-bg); color: var(--success-text);">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">chat</span>
+              <span data-design-text-token="label-sm">WhatsApp</span>
+            </button>
+            <button type="button" aria-label="Call Narin" class="flex-1 py-1.5 rounded-md themed-elevated border font-label text-label-sm inline-flex items-center justify-center gap-1">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">call</span>
+              <span data-design-text-token="label-sm">Call</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 3. 5 KPI CARDS -->
+    <section aria-label="Performance KPIs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-md">
+      <div class="themed-card rounded-2xl border p-gutter-md flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-md themed-muted" data-design-text-token="label-md">Total Team Sales</span>
+          <span class="w-8 h-8 rounded-xl themed-nav-active flex items-center justify-center" aria-hidden="true">
+            <span class="material-symbols-outlined text-[18px]">payments</span>
+          </span>
+        </div>
+        <div id="kpi-sales" class="font-headline text-headline-lg tabular-nums" data-design-text-token="headline-lg">$179,440</div>
+        <div class="font-label text-label-sm tabular-nums" style="color: var(--success-text);" data-design-text-token="label-sm">+14.2% vs prev period</div>
+      </div>
+
+      <div class="themed-card rounded-2xl border p-gutter-md flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-md themed-muted" data-design-text-token="label-md">Visits Completed</span>
+          <span class="w-8 h-8 rounded-xl flex items-center justify-center" style="background: var(--info-bg); color: var(--info-text);" aria-hidden="true">
+            <span class="material-symbols-outlined text-[18px]">pin_drop</span>
+          </span>
+        </div>
+        <div id="kpi-visits" class="font-headline text-headline-lg tabular-nums" data-design-text-token="headline-lg">1,249</div>
+        <div class="font-label text-label-sm themed-muted tabular-nums" data-design-text-token="label-sm">94.6% route adherence</div>
+      </div>
+
+      <div class="themed-card rounded-2xl border p-gutter-md flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-md themed-muted" data-design-text-token="label-md">Orders Taken</span>
+          <span class="w-8 h-8 rounded-xl themed-nav-active flex items-center justify-center" aria-hidden="true">
+            <span class="material-symbols-outlined text-[18px]">shopping_bag</span>
+          </span>
+        </div>
+        <div id="kpi-orders" class="font-headline text-headline-lg tabular-nums" data-design-text-token="headline-lg">921</div>
+        <div class="font-label text-label-sm tabular-nums" style="color: var(--success-text);" data-design-text-token="label-sm">73.7% visit conversion</div>
+      </div>
+
+      <div class="themed-card rounded-2xl border p-gutter-md flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-md themed-muted" data-design-text-token="label-md">Average Order Value</span>
+          <span class="w-8 h-8 rounded-xl flex items-center justify-center" style="background: var(--warning-bg); color: var(--warning-text);" aria-hidden="true">
+            <span class="material-symbols-outlined text-[18px]">receipt_long</span>
+          </span>
+        </div>
+        <div id="kpi-aov" class="font-headline text-headline-lg tabular-nums" data-design-text-token="headline-lg">$194.83</div>
+        <div class="font-label text-label-sm themed-muted tabular-nums" data-design-text-token="label-sm">+$12.40 vs last month</div>
+      </div>
+
+      <div class="themed-card rounded-2xl border p-gutter-md flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-md themed-muted" data-design-text-token="label-md">Target Achievement</span>
+          <span class="w-8 h-8 rounded-xl flex items-center justify-center" style="background: var(--success-bg); color: var(--success-text);" aria-hidden="true">
+            <span class="material-symbols-outlined text-[18px]">flag</span>
+          </span>
+        </div>
+        <div id="kpi-target" class="font-headline text-headline-lg tabular-nums" data-design-text-token="headline-lg">91.4%</div>
+        <div class="font-label text-label-sm themed-muted tabular-nums" data-design-text-token="label-sm">Monthly quota: $196,300</div>
+      </div>
+    </section>
+
+    <!-- 4. CHARTS ROW: SALES COMPARISON BAR CHART + VISIT-TO-ORDER CONVERSION FUNNEL -->
+    <section aria-label="Sales Comparison and Conversion Funnel" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+
+      <!-- Left: Sales Comparison Bar Chart by Rep -->
+      <div class="lg:col-span-7 themed-card rounded-2xl border p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div>
+            <h2 class="font-headline text-headline-md" data-design-text-token="headline-md">Sales Comparison by Rep</h2>
+            <p class="font-body text-body-md themed-muted" data-design-text-token="body-md">Actual revenue vs monthly quota across active field visitors</p>
+          </div>
+          <div class="flex items-center gap-gutter-md">
+            <span class="inline-flex items-center gap-1.5 font-label text-label-sm" data-design-text-token="label-sm">
+              <span class="w-2.5 h-2.5 rounded-full" style="background: var(--accent-primary);" aria-hidden="true"></span>
+              Actual Sales
+            </span>
+            <span class="inline-flex items-center gap-1.5 font-label text-label-sm themed-muted" data-design-text-token="label-sm">
+              <span class="w-2.5 h-2.5 rounded-full themed-elevated border" aria-hidden="true"></span>
+              Target Quota
+            </span>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-gutter-md pt-1">
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between font-label text-label-md" data-design-text-token="label-md">
+              <span>Karwan Mohammed (Erbil)</span>
+              <span class="tabular-nums">$48,920 / $43,600</span>
+            </div>
+            <div class="w-full h-3.5 rounded-full themed-elevated overflow-hidden">
+              <div class="h-full rounded-full themed-cta" style="width: 96%;"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between font-label text-label-md" data-design-text-token="label-md">
+              <span>Sara Ali (Sulaymaniyah)</span>
+              <span class="tabular-nums">$41,650 / $40,000</span>
+            </div>
+            <div class="w-full h-3.5 rounded-full themed-elevated overflow-hidden">
+              <div class="h-full rounded-full themed-cta" style="width: 84%;"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between font-label text-label-md" data-design-text-token="label-md">
+              <span>Hawar Karim (Erbil B)</span>
+              <span class="tabular-nums">$35,280 / $38,300</span>
+            </div>
+            <div class="w-full h-3.5 rounded-full themed-elevated overflow-hidden">
+              <div class="h-full rounded-full" style="width: 72%; background: var(--accent-primary);"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between font-label text-label-md" data-design-text-token="label-md">
+              <span>Zana Rashid (Baghdad)</span>
+              <span class="tabular-nums">$29,410 / $37,700</span>
+            </div>
+            <div class="w-full h-3.5 rounded-full themed-elevated overflow-hidden">
+              <div class="h-full rounded-full bg-info" style="width: 60%;"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between font-label text-label-md" data-design-text-token="label-md">
+              <span>Narin Azad (Duhok)</span>
+              <span class="tabular-nums">$24,180 / $35,000</span>
+            </div>
+            <div class="w-full h-3.5 rounded-full themed-elevated overflow-hidden">
+              <div class="h-full rounded-full bg-warning" style="width: 49%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Visit-to-Order Conversion Funnel Infographic -->
+      <div class="lg:col-span-5 themed-card rounded-2xl border p-gutter-lg flex flex-col gap-gutter-md">
+        <div>
+          <h2 class="font-headline text-headline-md" data-design-text-token="headline-md">Visit-to-Order Conversion Funnel</h2>
+          <p class="font-body text-body-md themed-muted" data-design-text-token="body-md">End-to-end field route efficiency</p>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm flex-1 justify-center">
+          <div class="p-gutter-sm rounded-xl themed-elevated border flex items-center justify-between">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-8 h-8 rounded-lg themed-card border flex items-center justify-center font-label text-label-md tabular-nums">1</span>
+              <div>
+                <div class="font-title text-title-sm" data-design-text-token="title-sm">Scheduled Customer Stops</div>
+                <div class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Assigned across 5 active routes</div>
+              </div>
+            </div>
+            <span class="font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">1,320</span>
+          </div>
+
+          <div class="p-gutter-sm rounded-xl border flex items-center justify-between" style="background: var(--info-bg); border-color: var(--border-subtle);">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-8 h-8 rounded-lg themed-card border flex items-center justify-center font-label text-label-md tabular-nums">2</span>
+              <div>
+                <div class="font-title text-title-sm" data-design-text-token="title-sm">GPS-Verified Visits Completed</div>
+                <div class="font-label text-label-sm tabular-nums" style="color: var(--info-text);" data-design-text-token="label-sm">94.6% check-in rate</div>
+              </div>
+            </div>
+            <span class="font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">1,249</span>
+          </div>
+
+          <div class="p-gutter-sm rounded-xl themed-nav-active border flex items-center justify-between" style="border-color: var(--accent-primary);">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-8 h-8 rounded-lg themed-card border flex items-center justify-center font-label text-label-md tabular-nums">3</span>
+              <div>
+                <div class="font-title text-title-sm" data-design-text-token="title-sm">Orders Taken</div>
+                <div class="font-label text-label-sm tabular-nums" data-design-text-token="label-sm">73.7% visit-to-order conversion</div>
+              </div>
+            </div>
+            <span class="font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">921</span>
+          </div>
+
+          <div class="p-gutter-sm rounded-xl border flex items-center justify-between" style="background: var(--success-bg); border-color: var(--border-subtle);">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-8 h-8 rounded-lg themed-card border flex items-center justify-center font-label text-label-md tabular-nums">4</span>
+              <div>
+                <div class="font-title text-title-sm" data-design-text-token="title-sm">Delivered &amp; Settled</div>
+                <div class="font-label text-label-sm tabular-nums" style="color: var(--success-text);" data-design-text-token="label-sm">96.4% fulfillment completion</div>
+              </div>
+            </div>
+            <span class="font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">888</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 5. LEADERBOARD TABLE -->
+    <section aria-label="Sales Reps Leaderboard" class="themed-card rounded-2xl border overflow-hidden">
+      <div class="p-gutter-lg border-b themed-border flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div>
+          <h2 class="font-headline text-headline-md" data-design-text-token="headline-md">Sales Reps Leaderboard</h2>
+          <p class="font-body text-body-md themed-muted" data-design-text-token="body-md">Ranked by net sales revenue and target attainment</p>
+        </div>
+        <span class="px-gutter-sm py-1 rounded-full themed-elevated border font-label text-label-sm tabular-nums" data-design-text-token="label-sm">Top 5 of 16 Reps</span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-start border-collapse">
+          <thead>
+            <tr class="themed-elevated border-b themed-border">
+              <th scope="col" class="py-gutter-sm px-gutter-md text-start font-label text-label-md themed-muted" data-design-text-token="label-md">Rank</th>
+              <th scope="col" class="py-gutter-sm px-gutter-md text-start font-label text-label-md themed-muted" data-design-text-token="label-md">Sales Rep</th>
+              <th scope="col" class="py-gutter-sm px-gutter-md text-start font-label text-label-md themed-muted" data-design-text-token="label-md">Zone</th>
+              <th scope="col" class="py-gutter-sm px-gutter-md text-end font-label text-label-md themed-muted" data-design-text-token="label-md">Visits</th>
+              <th scope="col" class="py-gutter-sm px-gutter-md text-end font-label text-label-md themed-muted" data-design-text-token="label-md">Orders</th>
+              <th scope="col" class="py-gutter-sm px-gutter-md text-end font-label text-label-md themed-muted" data-design-text-token="label-md">Total Sales</th>
+              <th scope="col" class="py-gutter-sm px-gutter-md text-start font-label text-label-md themed-muted" data-design-text-token="label-md">Target Achievement</th>
+              <th scope="col" class="py-gutter-sm px-gutter-md text-end font-label text-label-md themed-muted" data-design-text-token="label-md">Commission</th>
+              <th scope="col" class="py-gutter-sm px-gutter-md text-end font-label text-label-md themed-muted" data-design-text-token="label-md">Return Rate</th>
+              <th scope="col" class="py-gutter-sm px-gutter-md text-end font-label text-label-md themed-muted" data-design-text-token="label-md">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y themed-border">
+            <tr data-rep-row="karwan">
+              <td class="py-gutter-md px-gutter-md font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">#1</td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-9 h-9 rounded-full themed-cta font-label text-label-sm flex items-center justify-center shrink-0">KM</span>
+                  <span class="font-title text-title-sm" data-design-text-token="title-sm">Karwan Mohammed</span>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md font-body text-body-md" data-design-text-token="body-md">Erbil • Route A</td>
+              <td class="py-gutter-md px-gutter-md text-end font-body text-body-md tabular-nums" data-design-text-token="body-md">312</td>
+              <td class="py-gutter-md px-gutter-md text-end font-body text-body-md tabular-nums" data-design-text-token="body-md">248</td>
+              <td class="py-gutter-md px-gutter-md text-end font-title text-title-sm tabular-nums" data-design-text-token="title-sm">$48,920</td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <div class="w-24 h-2 rounded-full themed-elevated overflow-hidden">
+                    <div class="h-full rounded-full bg-success" style="width: 100%;"></div>
+                  </div>
+                  <span class="font-label text-label-sm tabular-nums" style="color: var(--success-text);" data-design-text-token="label-sm">112%</span>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md text-end font-body text-body-md tabular-nums" style="color: var(--success-text);" data-design-text-token="body-md">$1,956</td>
+              <td class="py-gutter-md px-gutter-md text-end font-label text-label-sm tabular-nums" data-design-text-token="label-sm">1.2%</td>
+              <td class="py-gutter-md px-gutter-md text-end">
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" class="px-2.5 py-1 rounded-md themed-elevated border font-label text-label-sm" data-design-text-token="label-sm">View Route</button>
+                  <button type="button" class="px-2.5 py-1 rounded-md themed-nav-active font-label text-label-sm" data-design-text-token="label-sm">Report</button>
+                </div>
+              </td>
+            </tr>
+
+            <tr data-rep-row="sara">
+              <td class="py-gutter-md px-gutter-md font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">#2</td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-9 h-9 rounded-full font-label text-label-sm flex items-center justify-center shrink-0" style="background: var(--info-bg); color: var(--info-text);">SA</span>
+                  <span class="font-title text-title-sm" data-design-text-token="title-sm">Sara Ali</span>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md font-body text-body-md" data-design-text-token="body-md">Sulaymaniyah</td>
+              <td class="py-gutter-md px-gutter-md text-end font-body text-body-md tabular-nums" data-design-text-token="body-md">278</td>
+              <td class="py-gutter-md px-gutter-md text-end font-body text-body-md tabular-nums" data-design-text-token="body-md">214</td>
+              <td class="py-gutter-md px-gutter-md text-end font-title text-title-sm tabular-nums" data-design-text-token="title-sm">$41,650</td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <div class="w-24 h-2 rounded-full themed-elevated overflow-hidden">
+                    <div class="h-full rounded-full bg-success" style="width: 100%;"></div>
+                  </div>
+                  <span class="font-label text-label-sm tabular-nums" style="color: var(--success-text);" data-design-text-token="label-sm">104%</span>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md text-end font-body text-body-md tabular-nums" style="color: var(--success-text);" data-design-text-token="body-md">$1,666</td>
+              <td class="py-gutter-md px-gutter-md text-end font-label text-label-sm tabular-nums" data-design-text-token="label-sm">1.6%</td>
+              <td class="py-gutter-md px-gutter-md text-end">
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" class="px-2.5 py-1 rounded-md themed-elevated border font-label text-label-sm" data-design-text-token="label-sm">View Route</button>
+                  <button type="button" class="px-2.5 py-1 rounded-md themed-nav-active font-label text-label-sm" data-design-text-token="label-sm">Report</button>
+                </div>
+              </td>
+            </tr>
+
+            <tr data-rep-row="hawar">
+              <td class="py-gutter-md px-gutter-md font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">#3</td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-9 h-9 rounded-full themed-nav-active font-label text-label-sm flex items-center justify-center shrink-0">HK</span>
+                  <span class="font-title text-title-sm" data-design-text-token="title-sm">Hawar Karim</span>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md font-body text-body-md" data-design-text-token="body-md">Erbil • Route B</td>
+              <td class="py-gutter-md px-gutter-md text-end font-body text-body-md tabular-nums" data-design-text-token="body-md">245</td>
+              <td class="py-gutter-md px-gutter-md text-end font-body text-body-md tabular-nums" data-design-text-token="body-md">182</td>
+              <td class="py-gutter-md px-gutter-md text-end font-title text-title-sm tabular-nums" data-design-text-token="title-sm">$35,280</td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <div class="w-24 h-2 rounded-full themed-elevated overflow-hidden">
+                    <div class="h-full rounded-full" style="width: 92%; background: var(--accent-primary);"></div>
+                  </div>
+                  <span class="font-label text-label-sm tabular-nums" style="color: var(--accent-text);" data-design-text-token="label-sm">92%</span>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md text-end font-body text-body-md tabular-nums" style="color: var(--success-text);" data-design-text-token="body-md">$1,411</td>
+              <td class="py-gutter-md px-gutter-md text-end font-label text-label-sm tabular-nums" data-design-text-token="label-sm">2.1%</td>
+              <td class="py-gutter-md px-gutter-md text-end">
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" class="px-2.5 py-1 rounded-md themed-elevated border font-label text-label-sm" data-design-text-token="label-sm">View Route</button>
+                  <button type="button" class="px-2.5 py-1 rounded-md themed-nav-active font-label text-label-sm" data-design-text-token="label-sm">Report</button>
+                </div>
+              </td>
+            </tr>
+
+            <tr data-rep-row="zana">
+              <td class="py-gutter-md px-gutter-md font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">#4</td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-9 h-9 rounded-full font-label text-label-sm flex items-center justify-center shrink-0" style="background: var(--warning-bg); color: var(--warning-text);">ZR</span>
+                  <span class="font-title text-title-sm" data-design-text-token="title-sm">Zana Rashid</span>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md font-body text-body-md" data-design-text-token="body-md">Baghdad • Route C</td>
+              <td class="py-gutter-md px-gutter-md text-end font-body text-body-md tabular-nums" data-design-text-token="body-md">218</td>
+              <td class="py-gutter-md px-gutter-md text-end font-body text-body-md tabular-nums" data-design-text-token="body-md">149</td>
+              <td class="py-gutter-md px-gutter-md text-end font-title text-title-sm tabular-nums" data-design-text-token="title-sm">$29,410</td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <div class="w-24 h-2 rounded-full themed-elevated overflow-hidden">
+                    <div class="h-full rounded-full bg-warning" style="width: 78%;"></div>
+                  </div>
+                  <span class="font-label text-label-sm tabular-nums" style="color: var(--warning-text);" data-design-text-token="label-sm">78%</span>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md text-end font-body text-body-md tabular-nums" style="color: var(--success-text);" data-design-text-token="body-md">$1,029</td>
+              <td class="py-gutter-md px-gutter-md text-end font-label text-label-sm tabular-nums" data-design-text-token="label-sm">3.4%</td>
+              <td class="py-gutter-md px-gutter-md text-end">
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" class="px-2.5 py-1 rounded-md themed-elevated border font-label text-label-sm" data-design-text-token="label-sm">View Route</button>
+                  <button type="button" class="px-2.5 py-1 rounded-md themed-nav-active font-label text-label-sm" data-design-text-token="label-sm">Report</button>
+                </div>
+              </td>
+            </tr>
+
+            <tr data-rep-row="narin">
+              <td class="py-gutter-md px-gutter-md font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">#5</td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-9 h-9 rounded-full themed-elevated border font-label text-label-sm flex items-center justify-center shrink-0">NA</span>
+                  <span class="font-title text-title-sm" data-design-text-token="title-sm">Narin Azad</span>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md font-body text-body-md" data-design-text-token="body-md">Duhok • Route E</td>
+              <td class="py-gutter-md px-gutter-md text-end font-body text-body-md tabular-nums" data-design-text-token="body-md">196</td>
+              <td class="py-gutter-md px-gutter-md text-end font-body text-body-md tabular-nums" data-design-text-token="body-md">128</td>
+              <td class="py-gutter-md px-gutter-md text-end font-title text-title-sm tabular-nums" data-design-text-token="title-sm">$24,180</td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <div class="w-24 h-2 rounded-full themed-elevated overflow-hidden">
+                    <div class="h-full rounded-full bg-warning" style="width: 69%;"></div>
+                  </div>
+                  <span class="font-label text-label-sm tabular-nums" style="color: var(--warning-text);" data-design-text-token="label-sm">69%</span>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md text-end font-body text-body-md tabular-nums" style="color: var(--success-text);" data-design-text-token="body-md">$846</td>
+              <td class="py-gutter-md px-gutter-md text-end font-label text-label-sm tabular-nums" data-design-text-token="label-sm">2.8%</td>
+              <td class="py-gutter-md px-gutter-md text-end">
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" class="px-2.5 py-1 rounded-md themed-elevated border font-label text-label-sm" data-design-text-token="label-sm">View Route</button>
+                  <button type="button" class="px-2.5 py-1 rounded-md themed-nav-active font-label text-label-sm" data-design-text-token="label-sm">Report</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var popover = document.getElementById('theme-popover');
+      var toggleBtn = document.getElementById('theme-toggle-btn');
+      var rtlBtn = document.getElementById('rtl-toggle-btn');
+      var rtlLabel = document.getElementById('rtl-label');
+
+      if (toggleBtn && popover) {
+        toggleBtn.addEventListener('click', function () {
+          var isHidden = popover.hasAttribute('hidden');
+          if (isHidden) {
+            popover.removeAttribute('hidden');
+            toggleBtn.setAttribute('aria-expanded', 'true');
+          } else {
+            popover.setAttribute('hidden', '');
+            toggleBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+
+      document.querySelectorAll('[data-set-mode]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var m = btn.getAttribute('data-set-mode');
+          root.setAttribute('data-mode', m === 'system' ? 'light' : m);
+        });
+      });
+
+      document.querySelectorAll('[data-set-palette]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          root.setAttribute('data-palette', btn.getAttribute('data-set-palette'));
+        });
+      });
+
+      if (rtlBtn) {
+        rtlBtn.addEventListener('click', function () {
+          var isRtl = root.getAttribute('dir') === 'rtl';
+          root.setAttribute('dir', isRtl ? 'ltr' : 'rtl');
+          if (rtlLabel) rtlLabel.textContent = isRtl ? 'EN / LTR' : 'کوردی / RTL';
+        });
+      }
+
+      // Sales Rep Card Filtering
+      var repCards = document.querySelectorAll('[data-rep-card]');
+      var repRows = document.querySelectorAll('[data-rep-row]');
+      var scopeBadge = document.getElementById('active-scope-badge');
+      var kpiSales = document.getElementById('kpi-sales');
+      var kpiVisits = document.getElementById('kpi-visits');
+      var kpiOrders = document.getElementById('kpi-orders');
+      var kpiAov = document.getElementById('kpi-aov');
+      var kpiTarget = document.getElementById('kpi-target');
+      var resetBtn = document.getElementById('reset-rep-filter');
+
+      function resetAllReps() {
+        repCards.forEach(function (c) { c.classList.remove('rep-card-active'); });
+        repRows.forEach(function (r) { r.removeAttribute('hidden'); });
+        if (scopeBadge) scopeBadge.textContent = 'All Team (16 Reps)';
+        if (kpiSales) kpiSales.textContent = '$179,440';
+        if (kpiVisits) kpiVisits.textContent = '1,249';
+        if (kpiOrders) kpiOrders.textContent = '921';
+        if (kpiAov) kpiAov.textContent = '$194.83';
+        if (kpiTarget) kpiTarget.textContent = '91.4%';
+      }
+
+      repCards.forEach(function (card) {
+        card.addEventListener('click', function () {
+          var repId = card.getAttribute('data-rep-card');
+          var isAlreadyActive = card.classList.contains('rep-card-active');
+          if (isAlreadyActive) {
+            resetAllReps();
+            return;
+          }
+          repCards.forEach(function (c) { c.classList.remove('rep-card-active'); });
+          card.classList.add('rep-card-active');
+
+          if (scopeBadge) scopeBadge.textContent = card.getAttribute('data-rep-name');
+          if (kpiSales) kpiSales.textContent = card.getAttribute('data-sales');
+          if (kpiVisits) kpiVisits.textContent = card.getAttribute('data-visits');
+          if (kpiOrders) kpiOrders.textContent = card.getAttribute('data-orders');
+          if (kpiAov) kpiAov.textContent = card.getAttribute('data-aov');
+          if (kpiTarget) kpiTarget.textContent = card.getAttribute('data-target');
+
+          repRows.forEach(function (r) {
+            if (r.getAttribute('data-rep-row') === repId) {
+              r.removeAttribute('hidden');
+            } else {
+              r.setAttribute('hidden', '');
+            }
+          });
+        });
+      });
+
+      if (resetBtn) {
+        resetBtn.addEventListener('click', resetAllReps);
+      }
+    })();
+  </script>
+
+
+</body></html>

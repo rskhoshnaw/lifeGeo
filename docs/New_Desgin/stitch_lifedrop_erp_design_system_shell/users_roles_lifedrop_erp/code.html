@@ -1,0 +1,946 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-mode="light" data-palette="emerald"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Users &amp; Roles — LifeDrop ERP</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-primary': '#10B981',
+        'emerald-hover': '#059669',
+        'emerald-secondary': '#14B8A6',
+        'ruby-primary': '#F97316',
+        'ruby-hover': '#EA580C',
+        'ruby-secondary': '#E11D48',
+        'ruby-secondary-hover': '#BE123C',
+        'success': '#10B981',
+        'warning': '#F59E0B',
+        'danger': '#DC2626',
+        'info': '#3B82F6',
+        'light-bg-app': '#F8FAFC',
+        'light-bg-card': '#FFFFFF',
+        'light-bg-elevated': '#F1F5F9',
+        'light-border-subtle': '#E2E8F0',
+        'light-text-main': '#0F172A',
+        'light-text-muted': '#64748B',
+        'light-primary': '#047857',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'dark-bg-app': '#0B1120',
+        'dark-bg-card': '#151E2E',
+        'dark-bg-elevated': '#1E293B',
+        'dark-border-subtle': '#2B3A52',
+        'dark-text-main': '#F8FAFC',
+        'dark-text-muted': '#94A3B8',
+        'dark-primary': '#10B981',
+        'dark-on-primary': '#0B1120',
+        'dark-surface': '#151E2E',
+        'dark-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-rtl': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+
+    :root[data-mode="light"] {
+      --bg-app: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-elevated: #F1F5F9;
+      --border-subtle: #E2E8F0;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px -4px rgba(15, 23, 42, 0.06);
+      --popover-shadow: 0 16px 36px -6px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+      --danger-text: #B91C1C;
+      --danger-bg: rgba(220, 38, 38, 0.10);
+      --success-text: #047857;
+      --success-bg: rgba(16, 185, 129, 0.12);
+      --warning-text: #92400E;
+      --warning-bg: rgba(245, 158, 11, 0.14);
+      --info-text: #1D4ED8;
+      --info-bg: rgba(59, 130, 246, 0.12);
+    }
+
+    :root[data-mode="dark"] {
+      --bg-app: #0B1120;
+      --bg-card: #151E2E;
+      --bg-elevated: #1E293B;
+      --border-subtle: #2B3A52;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --card-shadow: 0 2px 6px rgba(2, 6, 23, 0.45), 0 12px 24px -6px rgba(2, 6, 23, 0.55);
+      --popover-shadow: 0 20px 44px -8px rgba(2, 6, 23, 0.78);
+      --danger-text: #FCA5A5;
+      --danger-bg: rgba(220, 38, 38, 0.18);
+      --success-text: #6EE7B7;
+      --success-bg: rgba(16, 185, 129, 0.16);
+      --warning-text: #FCD34D;
+      --warning-bg: rgba(245, 158, 11, 0.16);
+      --info-text: #93C5FD;
+      --info-bg: rgba(59, 130, 246, 0.18);
+    }
+
+    :root[data-palette="emerald"] {
+      --accent-primary: #10B981;
+      --accent-primary-hover: #059669;
+      --accent-secondary: #14B8A6;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-gradient: linear-gradient(135deg, #10B981, #14B8A6);
+      --accent-on-cta: #06281E;
+      --accent-text: #047857;
+    }
+    :root[data-mode="dark"][data-palette="emerald"] { --accent-text: #34D399; }
+
+    :root[data-palette="ruby"] {
+      --accent-primary: #F97316;
+      --accent-primary-hover: #EA580C;
+      --accent-secondary: #E11D48;
+      --accent-soft: rgba(249, 115, 22, 0.14);
+      --accent-gradient: linear-gradient(135deg, #E11D48, #F97316);
+      --accent-on-cta: #0B1120;
+      --accent-text: #C2410C;
+    }
+    :root[data-mode="dark"][data-palette="ruby"] { --accent-text: #FB923C; }
+
+    body { background-color: var(--bg-app); color: var(--text-main); }
+    .themed-card { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--card-shadow); }
+    .themed-elevated { background-color: var(--bg-elevated); border-color: var(--border-subtle); }
+    .themed-border { border-color: var(--border-subtle); }
+    .themed-muted { color: var(--text-muted); }
+    .themed-popover { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--popover-shadow); }
+    .themed-cta { background: var(--accent-gradient); color: var(--accent-on-cta); }
+    .themed-nav-active { background-color: var(--accent-soft); color: var(--accent-text); }
+    .themed-checkbox { accent-color: var(--accent-primary); }
+  </style>
+</head>
+<body class="font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- ======================================================================
+       TOP NAVIGATION BAR ONLY (NO LEFT OR RIGHT SIDEBAR ANYWHERE)
+       ====================================================================== -->
+  <header class="sticky top-0 z-30 border-b themed-border" style="background-color: var(--bg-card);">
+    <div class="max-w-[1440px] mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+
+      <!-- Start: LifeDrop Logo + Global Search -->
+      <div class="flex items-center gap-gutter-lg flex-1 min-w-0">
+        <a href="#dashboard" class="flex items-center gap-gutter-sm shrink-0">
+          <div class="w-9 h-9 rounded-xl themed-cta flex items-center justify-center shadow-sm" aria-hidden="true">
+            <span class="material-symbols-outlined text-[20px]">water_drop</span>
+          </div>
+          <span class="font-headline text-headline-md tracking-tight" data-design-text-token="headline-md">LifeDrop</span>
+        </a>
+
+        <label class="relative flex items-center w-full max-w-md">
+          <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Global Search</span>
+          <span class="material-symbols-outlined text-[18px] themed-muted absolute start-3 pointer-events-none" aria-hidden="true">search</span>
+          <input type="search" placeholder="Search products, customers, orders, invoices..." class="w-full rounded-md border themed-elevated ps-10 pe-12 py-gutter-sm font-body text-body-md placeholder:text-light-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+          <span class="absolute end-2.5 px-1.5 py-0.5 rounded font-label text-label-sm themed-card border themed-muted" data-design-text-token="label-sm">⌘K</span>
+        </label>
+      </div>
+
+      <!-- End: Quick Create, Sync, Notifications, Theme Switcher, RTL Toggle, User -->
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <button type="button" class="themed-cta inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg shadow-sm" aria-label="Quick Create">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg">Quick Create</span>
+        </button>
+
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full themed-elevated border" role="status">
+          <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Synced</span>
+        </div>
+
+        <button type="button" aria-label="Notifications, 4 unread" class="relative w-9 h-9 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-light-on-primary font-label text-label-sm flex items-center justify-center tabular-nums" aria-hidden="true">4</span>
+        </button>
+
+        <div class="relative">
+          <button id="theme-toggle-btn" type="button" aria-expanded="false" aria-controls="theme-popover" class="inline-flex items-center gap-gutter-xs px-gutter-sm h-9 rounded-md border themed-elevated font-label text-label-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">palette</span>
+            <span data-design-text-token="label-md">Theme</span>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
+          </button>
+
+          <div id="theme-popover" role="dialog" aria-label="Theme Switcher" hidden class="themed-popover absolute end-0 mt-gutter-sm w-72 rounded-xl border p-gutter-md flex flex-col gap-gutter-md z-50">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm themed-muted uppercase tracking-wider" data-design-text-token="label-sm">Appearance Mode</span>
+              <div class="grid grid-cols-3 gap-gutter-xs p-1 rounded-md themed-elevated border">
+                <button type="button" data-set-mode="light" class="py-1.5 px-2 rounded font-label text-label-md themed-card border shadow-sm flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">light_mode</span>
+                  <span data-design-text-token="label-md">Light</span>
+                </button>
+                <button type="button" data-set-mode="dark" class="py-1.5 px-2 rounded font-label text-label-md themed-muted flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">dark_mode</span>
+                  <span data-design-text-token="label-md">Dark</span>
+                </button>
+                <button type="button" data-set-mode="system" class="py-1.5 px-2 rounded font-label text-label-md themed-muted flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">desktop_windows</span>
+                  <span data-design-text-token="label-md">System</span>
+                </button>
+              </div>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm themed-muted uppercase tracking-wider" data-design-text-token="label-sm">Accent Palette</span>
+              <div class="flex flex-col gap-gutter-xs">
+                <button type="button" data-set-palette="emerald" class="w-full flex items-center justify-between p-gutter-sm rounded-md border themed-nav-active" style="border-color: var(--accent-primary);">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="w-5 h-5 rounded-full" style="background: linear-gradient(135deg, #10B981, #14B8A6);" aria-hidden="true"></span>
+                    <span class="font-label text-label-md" data-design-text-token="label-md">Emerald Green</span>
+                  </div>
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+                </button>
+                <button type="button" data-set-palette="ruby" class="w-full flex items-center justify-between p-gutter-sm rounded-md border themed-card">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="w-5 h-5 rounded-full" style="background: linear-gradient(135deg, #E11D48, #F97316);" aria-hidden="true"></span>
+                    <span class="font-label text-label-md" data-design-text-token="label-md">Ruby &amp; Tangerine</span>
+                  </div>
+                  <span class="w-4 h-4 rounded-full border themed-border" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button id="rtl-toggle-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm h-9 rounded-md themed-elevated border font-label text-label-md" aria-label="Toggle Language and RTL">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">translate</span>
+          <span id="rtl-label" data-design-text-token="label-md">EN / LTR</span>
+        </button>
+
+        <button type="button" aria-label="User menu: Profile, Settings, Logout" class="inline-flex items-center gap-gutter-xs ps-1 pe-2 h-9 rounded-full themed-elevated border">
+          <span class="w-7 h-7 rounded-full themed-cta font-label text-label-sm flex items-center justify-center">AK</span>
+          <span class="material-symbols-outlined text-[16px] themed-muted" aria-hidden="true">expand_more</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Row 2: Centered 12-Module Navigation (Users Active) -->
+    <nav aria-label="Primary ERP Modules" class="border-t themed-border">
+      <div class="max-w-[1440px] mx-auto px-gutter-lg h-11 flex items-center justify-center gap-1">
+        <a href="#dashboard" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Dashboard</span>
+        </a>
+        <a href="#products" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Products</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#orders" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Orders</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#customers" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Customers</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#sales-reps" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Sales &amp; Reps</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#live-map" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Live Map</span>
+        </a>
+        <a href="#route-history" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Route History</span>
+        </a>
+        <a href="#locations" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Locations</span>
+        </a>
+        <a href="#warehouse" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Warehouse</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#accounting" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Accounting</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#reports" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Reports</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#users" aria-current="page" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-nav-active font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Users</span>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ======================================================================
+       MAIN FULL-WIDTH USERS & ROLES CONTENT
+       ====================================================================== -->
+  <main class="flex-1 w-full max-w-[1440px] mx-auto px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+    <!-- 1. HEADER & ACTION BUTTONS -->
+    <section aria-label="Users and Permissions Header" class="flex flex-wrap items-center justify-between gap-gutter-md">
+      <div>
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <h1 class="font-headline text-headline-lg" data-design-text-token="headline-lg">Users &amp; Permissions</h1>
+          <span class="inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded-full font-label text-label-sm tabular-nums" style="background: var(--success-bg); color: var(--success-text);" data-design-text-token="label-sm">
+            <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+            14 Online Now
+          </span>
+          <span class="px-gutter-sm py-1 rounded-full themed-elevated border font-label text-label-sm tabular-nums" data-design-text-token="label-sm">42 Total Staff</span>
+        </div>
+        <p class="font-body text-body-md themed-muted mt-1" data-design-text-token="body-md">
+          Manage team accounts, assigned routes or warehouses, live presence, and role-based access control.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <button type="button" class="themed-cta inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg shadow-sm">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+          <span data-design-text-token="label-lg">+ Add User</span>
+        </button>
+        <a href="#permission-matrix" class="themed-card border inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg">
+          <span class="material-symbols-outlined text-[18px] themed-muted" aria-hidden="true">admin_panel_settings</span>
+          <span data-design-text-token="label-lg">Create Role / Permission Matrix</span>
+        </a>
+        <button type="button" class="themed-card border inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg">
+          <span class="material-symbols-outlined text-[18px] themed-muted" aria-hidden="true">history</span>
+          <span data-design-text-token="label-lg">Activity Audit Log</span>
+        </button>
+        <button type="button" class="themed-card border inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg">
+          <span class="material-symbols-outlined text-[18px] themed-muted" aria-hidden="true">download</span>
+          <span data-design-text-token="label-lg">Export</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. ROLE TABS & QUICK SEARCH -->
+    <section aria-label="User Role Tabs" class="themed-card rounded-2xl border p-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+      <div role="tablist" aria-label="Filter users by role" class="flex flex-wrap items-center gap-gutter-xs">
+        <button type="button" role="tab" aria-selected="true" data-role-tab="all" class="px-gutter-md py-gutter-sm rounded-xl themed-nav-active font-label text-label-md inline-flex items-center gap-1.5">
+          <span data-design-text-token="label-md">All Users</span>
+          <span class="px-1.5 py-0.5 rounded-full themed-card border font-label text-label-sm tabular-nums" data-design-text-token="label-sm">42</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-role-tab="admin" class="px-gutter-md py-gutter-sm rounded-xl themed-muted font-label text-label-md inline-flex items-center gap-1.5">
+          <span data-design-text-token="label-md">Admins</span>
+          <span class="px-1.5 py-0.5 rounded-full themed-elevated font-label text-label-sm tabular-nums" data-design-text-token="label-sm">4</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-role-tab="rep" class="px-gutter-md py-gutter-sm rounded-xl themed-muted font-label text-label-md inline-flex items-center gap-1.5">
+          <span data-design-text-token="label-md">Visitors/Sales Reps</span>
+          <span class="px-1.5 py-0.5 rounded-full themed-elevated font-label text-label-sm tabular-nums" data-design-text-token="label-sm">16</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-role-tab="driver" class="px-gutter-md py-gutter-sm rounded-xl themed-muted font-label text-label-md inline-flex items-center gap-1.5">
+          <span data-design-text-token="label-md">Drivers</span>
+          <span class="px-1.5 py-0.5 rounded-full themed-elevated font-label text-label-sm tabular-nums" data-design-text-token="label-sm">10</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-role-tab="warehouse" class="px-gutter-md py-gutter-sm rounded-xl themed-muted font-label text-label-md inline-flex items-center gap-1.5">
+          <span data-design-text-token="label-md">Warehouse Staff</span>
+          <span class="px-1.5 py-0.5 rounded-full themed-elevated font-label text-label-sm tabular-nums" data-design-text-token="label-sm">8</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-role-tab="accountant" class="px-gutter-md py-gutter-sm rounded-xl themed-muted font-label text-label-md inline-flex items-center gap-1.5">
+          <span data-design-text-token="label-md">Accountants</span>
+          <span class="px-1.5 py-0.5 rounded-full themed-elevated font-label text-label-sm tabular-nums" data-design-text-token="label-sm">4</span>
+        </button>
+      </div>
+
+      <label class="relative flex items-center w-full sm:w-64">
+        <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Search users</span>
+        <span class="material-symbols-outlined text-[18px] themed-muted absolute start-3 pointer-events-none" aria-hidden="true">search</span>
+        <input id="user-search-input" type="search" placeholder="Search name, phone, route..." class="w-full rounded-md border themed-elevated ps-9 pe-3 py-gutter-sm font-body text-body-md placeholder:text-light-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+      </label>
+    </section>
+
+    <!-- 3. USERS DIRECTORY TABLE -->
+    <section aria-label="Users Directory Table" class="themed-card rounded-2xl border overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-start border-collapse">
+          <thead>
+            <tr class="themed-elevated border-b themed-border">
+              <th scope="col" class="py-gutter-sm px-gutter-md text-start font-label text-label-md themed-muted" data-design-text-token="label-md">User</th>
+              <th scope="col" class="py-gutter-sm px-gutter-md text-start font-label text-label-md themed-muted" data-design-text-token="label-md">Role &amp; Team</th>
+              <th scope="col" class="py-gutter-sm px-gutter-md text-start font-label text-label-md themed-muted" data-design-text-token="label-md">Phone &amp; WhatsApp</th>
+              <th scope="col" class="py-gutter-sm px-gutter-md text-start font-label text-label-md themed-muted" data-design-text-token="label-md">Assigned Zone / Route</th>
+              <th scope="col" class="py-gutter-sm px-gutter-md text-start font-label text-label-md themed-muted" data-design-text-token="label-md">Presence</th>
+              <th scope="col" class="py-gutter-sm px-gutter-md text-start font-label text-label-md themed-muted" data-design-text-token="label-md">Status</th>
+              <th scope="col" class="py-gutter-sm px-gutter-md text-end font-label text-label-md themed-muted" data-design-text-token="label-md">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="users-table-body" class="divide-y themed-border">
+
+            <!-- Row 1: Admin (Online, Active) -->
+            <tr data-user-role="admin">
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <div class="relative shrink-0">
+                    <span class="w-10 h-10 rounded-full themed-cta font-label text-label-md flex items-center justify-center">AK</span>
+                    <span class="w-3 h-3 rounded-full bg-success border-2 absolute -bottom-0.5 -end-0.5" style="border-color: var(--bg-card);" aria-hidden="true"></span>
+                  </div>
+                  <div>
+                    <div class="font-title text-title-sm" data-design-text-token="title-sm">Azad Khoshnaw</div>
+                    <div class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">azad.k@lifedrop.iq</div>
+                  </div>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex flex-col items-start gap-1">
+                  <span class="px-2 py-0.5 rounded-full font-label text-label-sm" style="background: var(--info-bg); color: var(--info-text);" data-design-text-token="label-sm">Super Admin</span>
+                  <span class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Executive &amp; IT</span>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="font-body text-body-md tabular-nums" data-design-text-token="body-md">+964 750 310 1100</span>
+                  <button type="button" aria-label="WhatsApp Azad Khoshnaw" title="Send WhatsApp" class="w-7 h-7 rounded-md inline-flex items-center justify-center" style="background: var(--success-bg); color: var(--success-text);">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chat</span>
+                  </button>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="font-body text-body-md" data-design-text-token="body-md">All Zones • HQ Erbil</div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="inline-flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+                  <span class="font-label text-label-sm" style="color: var(--success-text);" data-design-text-token="label-sm">Online now</span>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <span class="px-2.5 py-0.5 rounded-full font-label text-label-sm" style="background: var(--success-bg); color: var(--success-text);" data-design-text-token="label-sm">Active</span>
+              </td>
+              <td class="py-gutter-md px-gutter-md text-end">
+                <div class="inline-flex items-center justify-end gap-1">
+                  <button type="button" aria-label="Edit Permissions" title="Edit Permissions" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span></button>
+                  <button type="button" aria-label="Reset Password" title="Reset Password" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">lock_reset</span></button>
+                  <button type="button" aria-label="View Activity" title="View Activity" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">history</span></button>
+                  <button type="button" aria-label="Assign Route or Warehouse" title="Assign Route / Warehouse" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">alt_route</span></button>
+                  <button type="button" aria-label="Deactivate User" title="Deactivate" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">pause_circle</span></button>
+                  <button type="button" aria-label="Delete User" title="Delete" class="w-8 h-8 rounded-md border inline-flex items-center justify-center" style="background: var(--danger-bg); color: var(--danger-text); border-color: var(--border-subtle);"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span></button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 2: Visitor / Sales Rep (Online, Active) -->
+            <tr data-user-role="rep">
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <div class="relative shrink-0">
+                    <span class="w-10 h-10 rounded-full themed-nav-active font-label text-label-md flex items-center justify-center">KM</span>
+                    <span class="w-3 h-3 rounded-full bg-success border-2 absolute -bottom-0.5 -end-0.5" style="border-color: var(--bg-card);" aria-hidden="true"></span>
+                  </div>
+                  <div>
+                    <div class="font-title text-title-sm" data-design-text-token="title-sm">Karwan Mohammed</div>
+                    <div class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">karwan.m@lifedrop.iq</div>
+                  </div>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex flex-col items-start gap-1">
+                  <span class="px-2 py-0.5 rounded-full themed-nav-active font-label text-label-sm" data-design-text-token="label-sm">Visitor / Sales Rep</span>
+                  <span class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">North Sales Team</span>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="font-body text-body-md tabular-nums" data-design-text-token="body-md">+964 750 441 8820</span>
+                  <button type="button" aria-label="WhatsApp Karwan Mohammed" title="Send WhatsApp" class="w-7 h-7 rounded-md inline-flex items-center justify-center" style="background: var(--success-bg); color: var(--success-text);">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chat</span>
+                  </button>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="font-body text-body-md" data-design-text-token="body-md">Route A • Empire World</div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="inline-flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+                  <span class="font-label text-label-sm" style="color: var(--success-text);" data-design-text-token="label-sm">Online now</span>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <span class="px-2.5 py-0.5 rounded-full font-label text-label-sm" style="background: var(--success-bg); color: var(--success-text);" data-design-text-token="label-sm">Active</span>
+              </td>
+              <td class="py-gutter-md px-gutter-md text-end">
+                <div class="inline-flex items-center justify-end gap-1">
+                  <button type="button" aria-label="Edit Permissions" title="Edit Permissions" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span></button>
+                  <button type="button" aria-label="Reset Password" title="Reset Password" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">lock_reset</span></button>
+                  <button type="button" aria-label="View Activity" title="View Activity" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">history</span></button>
+                  <button type="button" aria-label="Assign Route or Warehouse" title="Assign Route / Warehouse" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">alt_route</span></button>
+                  <button type="button" aria-label="Deactivate User" title="Deactivate" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">pause_circle</span></button>
+                  <button type="button" aria-label="Delete User" title="Delete" class="w-8 h-8 rounded-md border inline-flex items-center justify-center" style="background: var(--danger-bg); color: var(--danger-text); border-color: var(--border-subtle);"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span></button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 3: Accountant (Online, Active) -->
+            <tr data-user-role="accountant">
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <div class="relative shrink-0">
+                    <span class="w-10 h-10 rounded-full font-label text-label-md flex items-center justify-center" style="background: var(--info-bg); color: var(--info-text);">SA</span>
+                    <span class="w-3 h-3 rounded-full bg-success border-2 absolute -bottom-0.5 -end-0.5" style="border-color: var(--bg-card);" aria-hidden="true"></span>
+                  </div>
+                  <div>
+                    <div class="font-title text-title-sm" data-design-text-token="title-sm">Sara Ali</div>
+                    <div class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">sara.ali@lifedrop.iq</div>
+                  </div>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex flex-col items-start gap-1">
+                  <span class="px-2 py-0.5 rounded-full font-label text-label-sm" style="background: var(--warning-bg); color: var(--warning-text);" data-design-text-token="label-sm">Accountant</span>
+                  <span class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Finance &amp; Ledger</span>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="font-body text-body-md tabular-nums" data-design-text-token="body-md">+964 770 192 3304</span>
+                  <button type="button" aria-label="WhatsApp Sara Ali" title="Send WhatsApp" class="w-7 h-7 rounded-md inline-flex items-center justify-center" style="background: var(--success-bg); color: var(--success-text);">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chat</span>
+                  </button>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="font-body text-body-md" data-design-text-token="body-md">HQ Finance Desk</div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="inline-flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+                  <span class="font-label text-label-sm" style="color: var(--success-text);" data-design-text-token="label-sm">Online now</span>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <span class="px-2.5 py-0.5 rounded-full font-label text-label-sm" style="background: var(--success-bg); color: var(--success-text);" data-design-text-token="label-sm">Active</span>
+              </td>
+              <td class="py-gutter-md px-gutter-md text-end">
+                <div class="inline-flex items-center justify-end gap-1">
+                  <button type="button" aria-label="Edit Permissions" title="Edit Permissions" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span></button>
+                  <button type="button" aria-label="Reset Password" title="Reset Password" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">lock_reset</span></button>
+                  <button type="button" aria-label="View Activity" title="View Activity" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">history</span></button>
+                  <button type="button" aria-label="Assign Route or Warehouse" title="Assign Route / Warehouse" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">alt_route</span></button>
+                  <button type="button" aria-label="Deactivate User" title="Deactivate" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">pause_circle</span></button>
+                  <button type="button" aria-label="Delete User" title="Delete" class="w-8 h-8 rounded-md border inline-flex items-center justify-center" style="background: var(--danger-bg); color: var(--danger-text); border-color: var(--border-subtle);"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span></button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 4: Driver (Offline, Active) -->
+            <tr data-user-role="driver">
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <div class="relative shrink-0">
+                    <span class="w-10 h-10 rounded-full themed-elevated border font-label text-label-md flex items-center justify-center">ZR</span>
+                    <span class="w-3 h-3 rounded-full border-2 absolute -bottom-0.5 -end-0.5" style="background-color: var(--text-muted); border-color: var(--bg-card);" aria-hidden="true"></span>
+                  </div>
+                  <div>
+                    <div class="font-title text-title-sm" data-design-text-token="title-sm">Zana Rashid</div>
+                    <div class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">zana.r@lifedrop.iq</div>
+                  </div>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex flex-col items-start gap-1">
+                  <span class="px-2 py-0.5 rounded-full themed-elevated border font-label text-label-sm" data-design-text-token="label-sm">Driver</span>
+                  <span class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Fleet &amp; Logistics</span>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="font-body text-body-md tabular-nums" data-design-text-token="body-md">+964 780 512 9044</span>
+                  <button type="button" aria-label="WhatsApp Zana Rashid" title="Send WhatsApp" class="w-7 h-7 rounded-md inline-flex items-center justify-center" style="background: var(--success-bg); color: var(--success-text);">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chat</span>
+                  </button>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="font-body text-body-md" data-design-text-token="body-md">Route C • Baghdad Mansour</div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="inline-flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full" style="background-color: var(--text-muted);" aria-hidden="true"></span>
+                  <span class="font-label text-label-sm themed-muted tabular-nums" data-design-text-token="label-sm">Last seen 18m ago</span>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <span class="px-2.5 py-0.5 rounded-full font-label text-label-sm" style="background: var(--success-bg); color: var(--success-text);" data-design-text-token="label-sm">Active</span>
+              </td>
+              <td class="py-gutter-md px-gutter-md text-end">
+                <div class="inline-flex items-center justify-end gap-1">
+                  <button type="button" aria-label="Edit Permissions" title="Edit Permissions" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span></button>
+                  <button type="button" aria-label="Reset Password" title="Reset Password" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">lock_reset</span></button>
+                  <button type="button" aria-label="View Activity" title="View Activity" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">history</span></button>
+                  <button type="button" aria-label="Assign Route or Warehouse" title="Assign Route / Warehouse" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">alt_route</span></button>
+                  <button type="button" aria-label="Deactivate User" title="Deactivate" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">pause_circle</span></button>
+                  <button type="button" aria-label="Delete User" title="Delete" class="w-8 h-8 rounded-md border inline-flex items-center justify-center" style="background: var(--danger-bg); color: var(--danger-text); border-color: var(--border-subtle);"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span></button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 5: Warehouse Staff (Offline, Active) -->
+            <tr data-user-role="warehouse">
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <div class="relative shrink-0">
+                    <span class="w-10 h-10 rounded-full themed-elevated border font-label text-label-md flex items-center justify-center">DH</span>
+                    <span class="w-3 h-3 rounded-full border-2 absolute -bottom-0.5 -end-0.5" style="background-color: var(--text-muted); border-color: var(--bg-card);" aria-hidden="true"></span>
+                  </div>
+                  <div>
+                    <div class="font-title text-title-sm" data-design-text-token="title-sm">Dara Hawrami</div>
+                    <div class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">dara.h@lifedrop.iq</div>
+                  </div>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex flex-col items-start gap-1">
+                  <span class="px-2 py-0.5 rounded-full font-label text-label-sm" style="background: var(--info-bg); color: var(--info-text);" data-design-text-token="label-sm">Warehouse Staff</span>
+                  <span class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Main Depot Team</span>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="font-body text-body-md tabular-nums" data-design-text-token="body-md">+964 750 882 4410</span>
+                  <button type="button" aria-label="WhatsApp Dara Hawrami" title="Send WhatsApp" class="w-7 h-7 rounded-md inline-flex items-center justify-center" style="background: var(--success-bg); color: var(--success-text);">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chat</span>
+                  </button>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="font-body text-body-md" data-design-text-token="body-md">Warehouse A • Erbil Central</div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="inline-flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full" style="background-color: var(--text-muted);" aria-hidden="true"></span>
+                  <span class="font-label text-label-sm themed-muted tabular-nums" data-design-text-token="label-sm">Last seen 1h ago</span>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <span class="px-2.5 py-0.5 rounded-full font-label text-label-sm" style="background: var(--success-bg); color: var(--success-text);" data-design-text-token="label-sm">Active</span>
+              </td>
+              <td class="py-gutter-md px-gutter-md text-end">
+                <div class="inline-flex items-center justify-end gap-1">
+                  <button type="button" aria-label="Edit Permissions" title="Edit Permissions" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span></button>
+                  <button type="button" aria-label="Reset Password" title="Reset Password" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">lock_reset</span></button>
+                  <button type="button" aria-label="View Activity" title="View Activity" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">history</span></button>
+                  <button type="button" aria-label="Assign Route or Warehouse" title="Assign Route / Warehouse" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">alt_route</span></button>
+                  <button type="button" aria-label="Deactivate User" title="Deactivate" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">pause_circle</span></button>
+                  <button type="button" aria-label="Delete User" title="Delete" class="w-8 h-8 rounded-md border inline-flex items-center justify-center" style="background: var(--danger-bg); color: var(--danger-text); border-color: var(--border-subtle);"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span></button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 6: Sales Rep (Offline, Suspended) -->
+            <tr data-user-role="rep">
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <div class="relative shrink-0">
+                    <span class="w-10 h-10 rounded-full themed-elevated border font-label text-label-md flex items-center justify-center">RS</span>
+                    <span class="w-3 h-3 rounded-full border-2 absolute -bottom-0.5 -end-0.5" style="background-color: var(--text-muted); border-color: var(--bg-card);" aria-hidden="true"></span>
+                  </div>
+                  <div>
+                    <div class="font-title text-title-sm" data-design-text-token="title-sm">Rebin Salih</div>
+                    <div class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">rebin.s@lifedrop.iq</div>
+                  </div>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex flex-col items-start gap-1">
+                  <span class="px-2 py-0.5 rounded-full themed-nav-active font-label text-label-sm" data-design-text-token="label-sm">Visitor / Sales Rep</span>
+                  <span class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">South Sales Team</span>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="font-body text-body-md tabular-nums" data-design-text-token="body-md">+964 771 604 2291</span>
+                  <button type="button" aria-label="WhatsApp Rebin Salih" title="Send WhatsApp" class="w-7 h-7 rounded-md inline-flex items-center justify-center" style="background: var(--success-bg); color: var(--success-text);">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chat</span>
+                  </button>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="font-body text-body-md" data-design-text-token="body-md">Route D • Sulaymaniyah</div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <div class="inline-flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full" style="background-color: var(--text-muted);" aria-hidden="true"></span>
+                  <span class="font-label text-label-sm themed-muted tabular-nums" data-design-text-token="label-sm">Last seen 3d ago</span>
+                </div>
+              </td>
+              <td class="py-gutter-md px-gutter-md">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label text-label-sm" style="background: var(--danger-bg); color: var(--danger-text);" data-design-text-token="label-sm">
+                  <span class="material-symbols-outlined text-[13px]" aria-hidden="true">block</span>
+                  Suspended
+                </span>
+              </td>
+              <td class="py-gutter-md px-gutter-md text-end">
+                <div class="inline-flex items-center justify-end gap-1">
+                  <button type="button" aria-label="Edit Permissions" title="Edit Permissions" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span></button>
+                  <button type="button" aria-label="Reset Password" title="Reset Password" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">lock_reset</span></button>
+                  <button type="button" aria-label="View Activity" title="View Activity" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">history</span></button>
+                  <button type="button" aria-label="Assign Route or Warehouse" title="Assign Route / Warehouse" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">alt_route</span></button>
+                  <button type="button" aria-label="Activate User" title="Activate" class="w-8 h-8 rounded-md border inline-flex items-center justify-center" style="background: var(--success-bg); color: var(--success-text); border-color: var(--border-subtle);"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">play_circle</span></button>
+                  <button type="button" aria-label="Delete User" title="Delete" class="w-8 h-8 rounded-md border inline-flex items-center justify-center" style="background: var(--danger-bg); color: var(--danger-text); border-color: var(--border-subtle);"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span></button>
+                </div>
+              </td>
+            </tr>
+
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. PERMISSION MATRIX PREVIEW SECTION -->
+    <section id="permission-matrix" aria-label="Permission Matrix Preview" class="themed-card rounded-2xl border overflow-hidden">
+      <div class="p-gutter-lg border-b themed-border flex flex-wrap items-center justify-between gap-gutter-md">
+        <div>
+          <div class="flex items-center gap-gutter-sm">
+            <h2 class="font-headline text-headline-md" data-design-text-token="headline-md">Role Permission Matrix</h2>
+            <span id="matrix-role-badge" class="px-2.5 py-0.5 rounded-full themed-nav-active font-label text-label-sm" data-design-text-token="label-sm">Visitor / Sales Rep</span>
+          </div>
+          <p class="font-body text-body-md themed-muted mt-0.5" data-design-text-token="body-md">
+            Configure module-level access control across View, Create, Edit, Delete, and Approve actions.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-xs" role="group" aria-label="Select Role to Preview Permissions">
+          <button type="button" data-matrix-role="Super Admin" class="px-gutter-sm py-1.5 rounded-md themed-elevated border font-label text-label-md themed-muted">
+            <span data-design-text-token="label-md">Super Admin</span>
+          </button>
+          <button type="button" data-matrix-role="Visitor / Sales Rep" class="px-gutter-sm py-1.5 rounded-md themed-nav-active border font-label text-label-md" style="border-color: var(--accent-primary);">
+            <span data-design-text-token="label-md">Visitor / Sales Rep</span>
+          </button>
+          <button type="button" data-matrix-role="Driver" class="px-gutter-sm py-1.5 rounded-md themed-elevated border font-label text-label-md themed-muted">
+            <span data-design-text-token="label-md">Driver</span>
+          </button>
+          <button type="button" data-matrix-role="Warehouse Staff" class="px-gutter-sm py-1.5 rounded-md themed-elevated border font-label text-label-md themed-muted">
+            <span data-design-text-token="label-md">Warehouse Staff</span>
+          </button>
+          <button type="button" data-matrix-role="Accountant" class="px-gutter-sm py-1.5 rounded-md themed-elevated border font-label text-label-md themed-muted">
+            <span data-design-text-token="label-md">Accountant</span>
+          </button>
+          <button type="button" class="themed-cta px-gutter-md py-1.5 rounded-md font-label text-label-md shadow-sm ms-gutter-xs">
+            <span data-design-text-token="label-md">Save Matrix</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-start border-collapse">
+          <thead>
+            <tr class="themed-elevated border-b themed-border">
+              <th scope="col" class="py-gutter-sm px-gutter-lg text-start font-label text-label-md themed-muted" data-design-text-token="label-md">ERP Module</th>
+              <th scope="col" class="py-gutter-sm px-gutter-md text-center font-label text-label-md themed-muted" data-design-text-token="label-md">View</th>
+              <th scope="col" class="py-gutter-sm px-gutter-md text-center font-label text-label-md themed-muted" data-design-text-token="label-md">Create</th>
+              <th scope="col" class="py-gutter-sm px-gutter-md text-center font-label text-label-md themed-muted" data-design-text-token="label-md">Edit</th>
+              <th scope="col" class="py-gutter-sm px-gutter-md text-center font-label text-label-md themed-muted" data-design-text-token="label-md">Delete</th>
+              <th scope="col" class="py-gutter-sm px-gutter-md text-center font-label text-label-md themed-muted" data-design-text-token="label-md">Approve</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y themed-border">
+            <tr>
+              <td class="py-gutter-sm px-gutter-lg font-title text-title-sm" data-design-text-token="title-sm">Dashboard &amp; KPIs</td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" checked aria-label="View Dashboard" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="Create Dashboard" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="Edit Dashboard" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="Delete Dashboard" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="Approve Dashboard" class="w-4 h-4 rounded themed-checkbox"></td>
+            </tr>
+            <tr>
+              <td class="py-gutter-sm px-gutter-lg font-title text-title-sm" data-design-text-token="title-sm">Products &amp; Inventory</td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" checked aria-label="View Products" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="Create Products" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="Edit Products" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="Delete Products" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="Approve Products" class="w-4 h-4 rounded themed-checkbox"></td>
+            </tr>
+            <tr>
+              <td class="py-gutter-sm px-gutter-lg font-title text-title-sm" data-design-text-token="title-sm">Orders &amp; Invoices</td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" checked aria-label="View Orders" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" checked aria-label="Create Orders" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" checked aria-label="Edit Orders" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="Delete Orders" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="Approve Orders" class="w-4 h-4 rounded themed-checkbox"></td>
+            </tr>
+            <tr>
+              <td class="py-gutter-sm px-gutter-lg font-title text-title-sm" data-design-text-token="title-sm">Customers &amp; Credit</td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" checked aria-label="View Customers" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" checked aria-label="Create Customers" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" checked aria-label="Edit Customers" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="Delete Customers" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="Approve Credit" class="w-4 h-4 rounded themed-checkbox"></td>
+            </tr>
+            <tr>
+              <td class="py-gutter-sm px-gutter-lg font-title text-title-sm" data-design-text-token="title-sm">Live Map &amp; Routes</td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" checked aria-label="View Live Map" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="Create Routes" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="Edit Routes" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="Delete Routes" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="Approve Routes" class="w-4 h-4 rounded themed-checkbox"></td>
+            </tr>
+            <tr>
+              <td class="py-gutter-sm px-gutter-lg font-title text-title-sm" data-design-text-token="title-sm">Accounting &amp; Payments</td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" checked aria-label="View Accounting" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" checked aria-label="Create Payments" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="Edit Payments" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="Delete Payments" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="Approve Accounting" class="w-4 h-4 rounded themed-checkbox"></td>
+            </tr>
+            <tr>
+              <td class="py-gutter-sm px-gutter-lg font-title text-title-sm" data-design-text-token="title-sm">Users &amp; Roles</td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="View Users" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="Create Users" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="Edit Users" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="Delete Users" class="w-4 h-4 rounded themed-checkbox"></td>
+              <td class="py-gutter-sm px-gutter-md text-center"><input type="checkbox" aria-label="Approve Users" class="w-4 h-4 rounded themed-checkbox"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var popover = document.getElementById('theme-popover');
+      var toggleBtn = document.getElementById('theme-toggle-btn');
+      var rtlBtn = document.getElementById('rtl-toggle-btn');
+      var rtlLabel = document.getElementById('rtl-label');
+
+      if (toggleBtn && popover) {
+        toggleBtn.addEventListener('click', function () {
+          var isHidden = popover.hasAttribute('hidden');
+          if (isHidden) {
+            popover.removeAttribute('hidden');
+            toggleBtn.setAttribute('aria-expanded', 'true');
+          } else {
+            popover.setAttribute('hidden', '');
+            toggleBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+
+      document.querySelectorAll('[data-set-mode]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var m = btn.getAttribute('data-set-mode');
+          root.setAttribute('data-mode', m === 'system' ? 'light' : m);
+        });
+      });
+
+      document.querySelectorAll('[data-set-palette]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          root.setAttribute('data-palette', btn.getAttribute('data-set-palette'));
+        });
+      });
+
+      if (rtlBtn) {
+        rtlBtn.addEventListener('click', function () {
+          var isRtl = root.getAttribute('dir') === 'rtl';
+          root.setAttribute('dir', isRtl ? 'ltr' : 'rtl');
+          if (rtlLabel) rtlLabel.textContent = isRtl ? 'EN / LTR' : 'کوردی / RTL';
+        });
+      }
+
+      // Role Tabs Filtering
+      var roleTabs = document.querySelectorAll('[data-role-tab]');
+      var userRows = document.querySelectorAll('#users-table-body tr[data-user-role]');
+      roleTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var targetRole = tab.getAttribute('data-role-tab');
+          roleTabs.forEach(function (t) {
+            t.setAttribute('aria-selected', 'false');
+            t.classList.remove('themed-nav-active');
+            t.classList.add('themed-muted');
+          });
+          tab.setAttribute('aria-selected', 'true');
+          tab.classList.add('themed-nav-active');
+          tab.classList.remove('themed-muted');
+
+          userRows.forEach(function (row) {
+            if (targetRole === 'all' || row.getAttribute('data-user-role') === targetRole) {
+              row.removeAttribute('hidden');
+            } else {
+              row.setAttribute('hidden', '');
+            }
+          });
+        });
+      });
+
+      // Permission Matrix Role Switcher
+      var matrixBadge = document.getElementById('matrix-role-badge');
+      var matrixBtns = document.querySelectorAll('[data-matrix-role]');
+      matrixBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var roleName = btn.getAttribute('data-matrix-role');
+          if (matrixBadge) matrixBadge.textContent = roleName;
+          matrixBtns.forEach(function (b) {
+            b.classList.remove('themed-nav-active');
+            b.classList.add('themed-elevated', 'themed-muted');
+            b.style.borderColor = '';
+          });
+          btn.classList.add('themed-nav-active');
+          btn.classList.remove('themed-elevated', 'themed-muted');
+          btn.style.borderColor = 'var(--accent-primary)';
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

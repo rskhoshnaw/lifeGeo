@@ -1,0 +1,277 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tracks / المسارات — Geo-Track by Pixeloo</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F3D91',
+        'on-primary': '#FFFFFF',
+        'primary-deep': '#002B73',
+        'primary-container': '#EEF0FF',
+        'on-primary-container': '#001848',
+        'success': '#10B981',
+        'on-success': '#002113',
+        'success-container': '#BEFFDC',
+        'on-success-container': '#003824',
+        'success-text': '#006C49',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#FFEEDE',
+        'on-warning-container': '#472A00',
+        'warning-text': '#855300',
+        'error': '#EF4444',
+        'on-error': '#410004',
+        'error-container': '#FFEDEB',
+        'on-error-container': '#68000A',
+        'error-text': '#B91A24',
+        'visit': '#6366F1',
+        'on-visit': '#070707',
+        'visit-container': '#F2EFFF',
+        'on-visit-container': '#1000A9',
+        'collect': '#059669',
+        'on-collect': '#1C1C1C',
+        'collect-container': '#BEFFDC',
+        'on-collect-container': '#002114',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-container-low': '#F1F5F9',
+        'surface-container': '#E2E8F0',
+        'on-surface-variant': '#64748B',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'nav-clearance': '88px',
+      },
+      fontFamily: {
+        'metric': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+        'rtl': ['"Vazirmatn"', 'sans-serif'],
+      },
+      fontSize: {
+        'metric-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'screen-title': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'card-title': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-medium': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'caption-bold': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'rtl-title': ['20px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'rtl-card-title': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'rtl-body': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'rtl-caption': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-surface flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Deep Blue Top App Bar -->
+    <header class="sticky top-0 z-30 bg-primary text-on-primary px-md py-md shadow-sm">
+      <div class="flex items-center justify-between gap-sm">
+        <div class="flex items-center gap-xs min-w-0">
+          <button type="button" aria-label="Back" class="inline-flex items-center justify-center w-9 h-9 rounded-full hover:bg-primary-deep transition-colors duration-state-change shrink-0">
+            <span class="material-symbols-outlined text-[20px] rtl:rotate-180" aria-hidden="true">arrow_back</span>
+          </button>
+          <h1 data-design-text-token="screen-title" class="font-title text-screen-title text-on-primary">Tracks</h1>
+        </div>
+
+        <!-- Tracks / Geofences Toggle -->
+        <div role="tablist" aria-label="Tracks or Geofences" class="flex items-center gap-xs bg-primary-deep p-xs rounded-full">
+          <button role="tab" aria-selected="true" class="px-md py-xs rounded-full bg-surface-card text-primary font-caption text-caption-bold">
+            <span data-design-text-token="caption-bold">Tracks</span>
+          </button>
+          <button role="tab" aria-selected="false" class="px-md py-xs rounded-full text-on-primary font-caption text-caption-bold">
+            <span data-design-text-token="caption-bold">Geofences</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 flex flex-col gap-md px-lg pt-lg pb-lg">
+
+      <!-- Unit Selector Row -->
+      <button type="button" class="rounded-lg bg-surface-card border border-outline-variant p-lg shadow-sm flex items-center justify-between gap-sm text-start hover:border-primary">
+        <div class="flex items-center gap-md">
+          <div class="w-10 h-10 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">local_shipping</span>
+          </div>
+          <div>
+            <span data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant block">Unit</span>
+            <span data-design-text-token="card-title" class="font-title text-card-title text-on-surface-card">Not selected</span>
+          </div>
+        </div>
+        <span class="material-symbols-outlined text-[20px] text-on-surface-variant rtl:rotate-180" aria-hidden="true">chevron_right</span>
+      </button>
+
+      <!-- Interval Section -->
+      <section aria-label="Time Interval" class="rounded-lg bg-surface-card border border-outline-variant p-lg shadow-sm flex flex-col gap-md">
+        <header class="flex items-center justify-between gap-sm pb-sm border-b border-outline-variant">
+          <div class="flex items-center gap-sm">
+            <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">calendar_month</span>
+            <h2 data-design-text-token="card-title" class="font-title text-card-title text-on-surface-card">Interval</h2>
+          </div>
+          <button type="button" aria-label="Interval presets" class="p-xs rounded-full text-on-surface-variant hover:bg-surface-container-low">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_vert</span>
+          </button>
+        </header>
+
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between px-md py-sm rounded-md bg-surface-container-low">
+            <span data-design-text-token="caption" class="font-caption text-caption text-on-surface">From</span>
+            <span data-design-text-token="body-medium" class="font-body text-body-medium tabular-nums text-on-surface">Mon, 14 Dec 2026 | 00:00</span>
+          </div>
+          <div class="flex items-center justify-between px-md py-sm rounded-md bg-surface-container-low">
+            <span data-design-text-token="caption" class="font-caption text-caption text-on-surface">To</span>
+            <span data-design-text-token="body-medium" class="font-body text-body-medium tabular-nums text-on-surface">Mon, 14 Dec 2026 | 23:59</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- MARKERS Header + Checklist Rows -->
+      <section aria-label="Track Markers" class="rounded-lg bg-surface-card border border-outline-variant shadow-sm overflow-hidden">
+        <header class="flex items-center justify-between px-lg py-md bg-surface-container-low border-b border-outline-variant">
+          <h2 data-design-text-token="caption-bold" class="font-caption text-caption-bold uppercase tracking-wider text-on-surface">MARKERS</h2>
+          <button type="button" aria-label="Toggle all markers" class="text-primary flex items-center">
+            <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+          </button>
+        </header>
+
+        <div class="divide-y divide-outline-variant">
+          <!-- 1. Battery charge -->
+          <label class="flex items-center justify-between px-lg py-md cursor-pointer hover:bg-surface-container-low">
+            <div class="flex items-center gap-md">
+              <span class="w-8 h-8 rounded-full bg-success-container text-on-success-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">power</span>
+              </span>
+              <span data-design-text-token="body-medium" class="font-body text-body-medium text-on-surface">Battery charge</span>
+            </div>
+            <input type="checkbox" checked class="w-5 h-5 rounded-full border-outline text-primary focus:ring-primary">
+          </label>
+
+          <!-- 2. Fuel drains -->
+          <label class="flex items-center justify-between px-lg py-md cursor-pointer hover:bg-surface-container-low">
+            <div class="flex items-center gap-md">
+              <span class="w-8 h-8 rounded-md bg-error-container text-on-error-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">propane_tank</span>
+              </span>
+              <span data-design-text-token="body-medium" class="font-body text-body-medium text-on-surface">Fuel drains</span>
+            </div>
+            <input type="checkbox" checked class="w-5 h-5 rounded-full border-outline text-primary focus:ring-primary">
+          </label>
+
+          <!-- 3. Fuel filling -->
+          <label class="flex items-center justify-between px-lg py-md cursor-pointer hover:bg-surface-container-low">
+            <div class="flex items-center gap-md">
+              <span class="w-8 h-8 rounded-full bg-success-container text-on-success-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">local_gas_station</span>
+              </span>
+              <span data-design-text-token="body-medium" class="font-body text-body-medium text-on-surface">Fuel filling</span>
+            </div>
+            <input type="checkbox" checked class="w-5 h-5 rounded-full border-outline text-primary focus:ring-primary">
+          </label>
+
+          <!-- 4. Parkings -->
+          <label class="flex items-center justify-between px-lg py-md cursor-pointer hover:bg-surface-container-low">
+            <div class="flex items-center gap-md">
+              <span class="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-caption text-caption-bold shrink-0">P</span>
+              <span data-design-text-token="body-medium" class="font-body text-body-medium text-on-surface">Parkings</span>
+            </div>
+            <input type="checkbox" checked class="w-5 h-5 rounded-full border-outline text-primary focus:ring-primary">
+          </label>
+
+          <!-- 5. Registered events -->
+          <label class="flex items-center justify-between px-lg py-md cursor-pointer hover:bg-surface-container-low">
+            <div class="flex items-center gap-md">
+              <span class="w-8 h-8 rounded-full bg-warning-container text-on-warning-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">bookmark</span>
+              </span>
+              <span data-design-text-token="body-medium" class="font-body text-body-medium text-on-surface">Registered events</span>
+            </div>
+            <input type="checkbox" checked class="w-5 h-5 rounded-full border-outline text-primary focus:ring-primary">
+          </label>
+
+          <!-- 6. Speedings -->
+          <label class="flex items-center justify-between px-lg py-md cursor-pointer hover:bg-surface-container-low">
+            <div class="flex items-center gap-md">
+              <span class="w-8 h-8 rounded-md bg-error-container text-on-error-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">speed</span>
+              </span>
+              <span data-design-text-token="body-medium" class="font-body text-body-medium text-on-surface">Speedings</span>
+            </div>
+            <input type="checkbox" checked class="w-5 h-5 rounded-full border-outline text-primary focus:ring-primary">
+          </label>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Full-Width Bottom Button -->
+    <footer class="sticky bottom-0 z-30 bg-surface-card border-t border-outline-variant p-lg shadow-lg">
+      <button type="button" class="w-full py-md px-xl rounded-full bg-surface-container text-on-surface font-body text-body-medium">
+        <span data-design-text-token="body-medium">Show track</span>
+      </button>
+    </footer>
+
+  </div>
+
+
+</body></html>

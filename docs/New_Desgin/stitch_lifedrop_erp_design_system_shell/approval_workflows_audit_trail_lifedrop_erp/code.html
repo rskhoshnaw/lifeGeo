@@ -1,0 +1,478 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-mode="light" data-palette="emerald"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Approval Workflows &amp; Audit Trail — LifeDrop ERP</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-primary': '#10B981',
+        'emerald-hover': '#059669',
+        'emerald-secondary': '#14B8A6',
+        'ruby-primary': '#F97316',
+        'ruby-hover': '#EA580C',
+        'ruby-secondary': '#E11D48',
+        'ruby-secondary-hover': '#BE123C',
+        'success': '#10B981',
+        'warning': '#F59E0B',
+        'danger': '#DC2626',
+        'info': '#3B82F6',
+        'light-bg-app': '#F8FAFC',
+        'light-bg-card': '#FFFFFF',
+        'light-bg-elevated': '#F1F5F9',
+        'light-border-subtle': '#E2E8F0',
+        'light-text-main': '#0F172A',
+        'light-text-muted': '#64748B',
+        'light-primary': '#047857',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'dark-bg-app': '#0B1120',
+        'dark-bg-card': '#151E2E',
+        'dark-bg-elevated': '#1E293B',
+        'dark-border-subtle': '#2B3A52',
+        'dark-text-main': '#F8FAFC',
+        'dark-text-muted': '#94A3B8',
+        'dark-primary': '#10B981',
+        'dark-on-primary': '#0B1120',
+        'dark-surface': '#151E2E',
+        'dark-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-rtl': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    :root[data-mode="light"] {
+      --bg-app: #F8FAFC; --bg-card: #FFFFFF; --bg-elevated: #F1F5F9; --border-subtle: #E2E8F0;
+      --text-main: #0F172A; --text-muted: #475569;
+      --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px -4px rgba(15, 23, 42, 0.06);
+      --danger-text: #B91C1C; --danger-bg: rgba(220, 38, 38, 0.10);
+      --success-text: #047857; --success-bg: rgba(16, 185, 129, 0.12);
+      --warning-text: #92400E; --warning-bg: rgba(245, 158, 11, 0.14);
+      --info-text: #1D4ED8; --info-bg: rgba(59, 130, 246, 0.12);
+    }
+    :root[data-mode="dark"] {
+      --bg-app: #0B1120; --bg-card: #151E2E; --bg-elevated: #1E293B; --border-subtle: #2B3A52;
+      --text-main: #F8FAFC; --text-muted: #94A3B8;
+      --card-shadow: 0 2px 6px rgba(2, 6, 23, 0.45), 0 12px 24px -6px rgba(2, 6, 23, 0.55);
+      --danger-text: #FCA5A5; --danger-bg: rgba(220, 38, 38, 0.18);
+      --success-text: #6EE7B7; --success-bg: rgba(16, 185, 129, 0.16);
+      --warning-text: #FCD34D; --warning-bg: rgba(245, 158, 11, 0.16);
+      --info-text: #93C5FD; --info-bg: rgba(59, 130, 246, 0.18);
+    }
+    :root[data-palette="emerald"] {
+      --accent-primary: #10B981; --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-gradient: linear-gradient(135deg, #10B981, #14B8A6); --accent-on-cta: #06281E; --accent-text: #047857;
+    }
+    :root[data-mode="dark"][data-palette="emerald"] { --accent-text: #34D399; }
+    :root[data-palette="ruby"] {
+      --accent-primary: #F97316; --accent-soft: rgba(249, 115, 22, 0.14);
+      --accent-gradient: linear-gradient(135deg, #E11D48, #F97316); --accent-on-cta: #0B1120; --accent-text: #C2410C;
+    }
+    :root[data-mode="dark"][data-palette="ruby"] { --accent-text: #FB923C; }
+    body { background-color: var(--bg-app); color: var(--text-main); }
+    .themed-card { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--card-shadow); }
+    .themed-elevated { background-color: var(--bg-elevated); border-color: var(--border-subtle); }
+    .themed-border { border-color: var(--border-subtle); }
+    .themed-muted { color: var(--text-muted); }
+    .themed-cta { background: var(--accent-gradient); color: var(--accent-on-cta); }
+    .themed-nav-active { background-color: var(--accent-soft); color: var(--accent-text); }
+  </style>
+</head>
+<body class="font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- TOP NAVIGATION BAR ONLY (NO SIDEBAR) -->
+  <header class="sticky top-0 z-30 border-b themed-border" style="background-color: var(--bg-card);">
+    <div class="max-w-[1440px] mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-lg flex-1 min-w-0">
+        <a href="#dashboard" class="flex items-center gap-gutter-sm shrink-0">
+          <div class="w-9 h-9 rounded-xl themed-cta flex items-center justify-center shadow-sm"><span class="material-symbols-outlined text-[20px]">water_drop</span></div>
+          <span class="font-headline text-headline-md tracking-tight">LifeDrop</span>
+        </a>
+        <label class="relative flex items-center w-full max-w-md">
+          <span class="sr-only">Global Search</span>
+          <span class="material-symbols-outlined text-[18px] themed-muted absolute start-3 pointer-events-none">search</span>
+          <input type="search" placeholder="Search products, customers, orders, invoices..." class="w-full rounded-md border themed-elevated ps-10 pe-12 py-gutter-sm font-body text-body-md">
+          <span class="absolute end-2.5 px-1.5 py-0.5 rounded font-label text-label-sm themed-card border themed-muted">⌘K</span>
+        </label>
+      </div>
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <button type="button" class="themed-cta inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg shadow-sm"><span class="material-symbols-outlined text-[18px]">add</span><span>Quick Create</span></button>
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full themed-elevated border"><span class="w-2 h-2 rounded-full bg-success"></span><span class="font-label text-label-sm">Synced</span></div>
+        <button type="button" aria-label="Notifications, 4 unread" class="relative w-9 h-9 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[19px]">notifications</span><span class="absolute -top-1 -end-1 min-w-[16px] h-4 px-1 rounded-full bg-danger text-light-on-primary font-label text-label-sm flex items-center justify-center tabular-nums">4</span></button>
+        <button id="rtl-toggle-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm h-9 rounded-md themed-elevated border font-label text-label-md"><span class="material-symbols-outlined text-[18px]">translate</span><span id="rtl-label">EN / LTR</span></button>
+        <button type="button" aria-label="User menu" class="inline-flex items-center gap-gutter-xs ps-1 pe-2 h-9 rounded-full themed-elevated border"><span class="w-7 h-7 rounded-full themed-cta font-label text-label-sm flex items-center justify-center">AK</span></button>
+      </div>
+    </div>
+    <nav aria-label="Primary ERP Modules" class="border-t themed-border">
+      <div class="max-w-[1440px] mx-auto px-gutter-lg h-11 flex items-center justify-center gap-1">
+        <a href="#dashboard" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Dashboard</a>
+        <a href="#products" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Products</a>
+        <a href="#orders" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Orders</a>
+        <a href="#customers" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Customers</a>
+        <a href="#sales-reps" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Sales &amp; Reps</a>
+        <a href="#live-map" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Live Map</a>
+        <a href="#route-history" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Route History</a>
+        <a href="#locations" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Locations</a>
+        <a href="#warehouse" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Warehouse</a>
+        <a href="#accounting" aria-current="page" class="px-2.5 py-1.5 rounded-md themed-nav-active font-label text-label-md whitespace-nowrap">Accounting</a>
+        <a href="#reports" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Reports</a>
+        <a href="#users" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Users</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+    <!-- Header & Role Simulator -->
+    <section class="flex flex-wrap items-center justify-between gap-gutter-md">
+      <div>
+        <h1 class="font-headline text-headline-lg tracking-tight">Approval Workflows &amp; Immutable Audit Trail</h1>
+        <p class="font-body text-body-md themed-muted">Multi-level sign-off queue (L1 Manager → L2 Finance Director) and role-based action governance.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <label class="flex items-center gap-2 themed-card border rounded-lg px-3 h-10">
+          <span class="material-symbols-outlined text-[18px] themed-muted">shield_person</span>
+          <span class="font-label text-label-sm themed-muted">Active Role:</span>
+          <select id="rbac-role-select" class="border-0 bg-transparent font-label text-label-md p-0 pe-6 focus:ring-0">
+            <option value="director">Finance Director (L2 Full)</option>
+            <option value="manager">Branch Manager (L1 Only)</option>
+            <option value="rep">Field Sales Rep (Read-Only)</option>
+          </select>
+        </label>
+        <button type="button" class="themed-card border inline-flex items-center gap-1.5 px-3.5 h-10 rounded-md font-label text-label-md"><span class="material-symbols-outlined text-[18px] themed-muted">download</span><span>Export Audit Log</span></button>
+      </div>
+    </section>
+
+    <!-- Approval KPIs -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+      <article class="themed-card rounded-2xl border p-gutter-md flex items-center justify-between">
+        <div>
+          <div class="font-label text-label-sm themed-muted">Pending My Approval</div>
+          <div class="font-headline text-headline-lg tabular-nums mt-1">7</div>
+          <div class="font-label text-label-sm mt-1" style="color: var(--warning-text);">3 SLA &lt; 4 hrs</div>
+        </div>
+        <div class="w-11 h-11 rounded-xl flex items-center justify-center" style="background: var(--warning-bg); color: var(--warning-text);"><span class="material-symbols-outlined">pending_actions</span></div>
+      </article>
+      <article class="themed-card rounded-2xl border p-gutter-md flex items-center justify-between">
+        <div>
+          <div class="font-label text-label-sm themed-muted">Total Value Awaiting</div>
+          <div class="font-headline text-headline-lg tabular-nums mt-1">$64,850</div>
+          <div class="font-label text-label-sm themed-muted mt-1">Across PO, JV &amp; Payments</div>
+        </div>
+        <div class="w-11 h-11 rounded-xl flex items-center justify-center" style="background: var(--info-bg); color: var(--info-text);"><span class="material-symbols-outlined">account_balance_wallet</span></div>
+      </article>
+      <article class="themed-card rounded-2xl border p-gutter-md flex items-center justify-between">
+        <div>
+          <div class="font-label text-label-sm themed-muted">Approved Today</div>
+          <div class="font-headline text-headline-lg tabular-nums mt-1">19</div>
+          <div class="font-label text-label-sm mt-1" style="color: var(--success-text);">Avg turnaround 1.4 hrs</div>
+        </div>
+        <div class="w-11 h-11 rounded-xl flex items-center justify-center" style="background: var(--success-bg); color: var(--success-text);"><span class="material-symbols-outlined">verified</span></div>
+      </article>
+      <article class="themed-card rounded-2xl border p-gutter-md flex items-center justify-between">
+        <div>
+          <div class="font-label text-label-sm themed-muted">Rejected / Returned</div>
+          <div class="font-headline text-headline-lg tabular-nums mt-1">2</div>
+          <div class="font-label text-label-sm mt-1" style="color: var(--danger-text);">1 Missing Receipt, 1 Over-Discount</div>
+        </div>
+        <div class="w-11 h-11 rounded-xl flex items-center justify-center" style="background: var(--danger-bg); color: var(--danger-text);"><span class="material-symbols-outlined">gpp_bad</span></div>
+      </article>
+    </section>
+
+    <!-- Category Filter Pills (contained in .themed-card for >4.5:1 contrast) -->
+    <section class="themed-card rounded-xl border p-1.5 flex flex-wrap items-center gap-1 self-start">
+      <button type="button" data-filter="all" class="filter-pill px-3 py-1.5 rounded-lg themed-nav-active font-label text-label-md">All Queue (7)</button>
+      <button type="button" data-filter="po" class="filter-pill px-3 py-1.5 rounded-lg themed-muted font-label text-label-md">Purchase Orders (2)</button>
+      <button type="button" data-filter="payment" class="filter-pill px-3 py-1.5 rounded-lg themed-muted font-label text-label-md">Supplier Payments (2)</button>
+      <button type="button" data-filter="jv" class="filter-pill px-3 py-1.5 rounded-lg themed-muted font-label text-label-md">Journal Vouchers (1)</button>
+      <button type="button" data-filter="discount" class="filter-pill px-3 py-1.5 rounded-lg themed-muted font-label text-label-md">Order Discounts (1)</button>
+      <button type="button" data-filter="stock" class="filter-pill px-3 py-1.5 rounded-lg themed-muted font-label text-label-md">Stock Adjustments (1)</button>
+    </section>
+
+    <!-- Split Layout: Left 8 Cols Approval Queue | Right 4 Cols Audit Trail -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+      <!-- Approval Queue Cards -->
+      <div class="lg:col-span-8 flex flex-col gap-gutter-md" id="approval-queue">
+
+        <!-- Item 1: PO > $10k (Requires L2 Finance Director) -->
+        <article class="approval-card themed-card rounded-2xl border p-gutter-md flex flex-col gap-3" data-type="po" data-level="2">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background: var(--info-bg); color: var(--info-text);"><span class="material-symbols-outlined">shopping_cart_checkout</span></div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-title text-title-md tabular-nums">PO-2026-0918</span>
+                  <span class="px-2 py-0.5 rounded-full font-label text-label-sm" style="background: var(--warning-bg); color: var(--warning-text);">Awaiting L2 Finance Director</span>
+                </div>
+                <div class="font-body text-body-sm themed-muted">Al-Rafidain Pharma Supply • Requested by Procurement (Soran Ali)</div>
+              </div>
+            </div>
+            <div class="text-end">
+              <div class="font-headline text-headline-md tabular-nums">$28,400.00</div>
+              <div class="font-label text-label-sm themed-muted">Threshold &gt; $10,000</div>
+            </div>
+          </div>
+          <!-- 2-Level Chain -->
+          <div class="grid grid-cols-3 gap-2 p-2.5 rounded-xl themed-elevated border text-center">
+            <div class="flex items-center justify-center gap-1.5 font-label text-label-sm" style="color: var(--success-text);"><span class="material-symbols-outlined text-[16px]">check_circle</span><span>Submitted • 09:12</span></div>
+            <div class="flex items-center justify-center gap-1.5 font-label text-label-sm" style="color: var(--success-text);"><span class="material-symbols-outlined text-[16px]">check_circle</span><span>L1 Manager • 10:05</span></div>
+            <div class="flex items-center justify-center gap-1.5 font-label text-label-sm" style="color: var(--warning-text);"><span class="material-symbols-outlined text-[16px]">schedule</span><span>L2 Director • Pending</span></div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <span class="font-label text-label-sm themed-muted">Rule: POs above $10,000 require L2 Finance sign-off</span>
+            <div class="flex items-center gap-2 action-buttons">
+              <button type="button" class="approve-btn themed-cta inline-flex items-center gap-1 px-3.5 h-9 rounded-md font-label text-label-md"><span class="material-symbols-outlined text-[17px]">check</span><span>Approve L2</span></button>
+              <button type="button" class="reject-btn themed-card border inline-flex items-center gap-1 px-3 h-9 rounded-md font-label text-label-md" style="color: var(--danger-text);"><span class="material-symbols-outlined text-[17px]">close</span><span>Reject</span></button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Item 2: Discount Override (L1 Manager can approve) -->
+        <article class="approval-card themed-card rounded-2xl border p-gutter-md flex flex-col gap-3" data-type="discount" data-level="1">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background: var(--warning-bg); color: var(--warning-text);"><span class="material-symbols-outlined">percent</span></div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-title text-title-md tabular-nums">ORD-2026-8859 (12% Discount)</span>
+                  <span class="px-2 py-0.5 rounded-full font-label text-label-sm" style="background: var(--warning-bg); color: var(--warning-text);">Awaiting L1 Manager</span>
+                </div>
+                <div class="font-body text-body-sm themed-muted">Kurdistan Medical Hub • Requested by Rep (Zana Kareem)</div>
+              </div>
+            </div>
+            <div class="text-end">
+              <div class="font-headline text-headline-md tabular-nums">-$1,140.00</div>
+              <div class="font-label text-label-sm themed-muted">Max standard: 5%</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <span class="font-label text-label-sm themed-muted">Reason: Bulk quarterly contract commitment (500+ units)</span>
+            <div class="flex items-center gap-2 action-buttons">
+              <button type="button" class="approve-btn themed-cta inline-flex items-center gap-1 px-3.5 h-9 rounded-md font-label text-label-md"><span class="material-symbols-outlined text-[17px]">check</span><span>Approve L1</span></button>
+              <button type="button" class="reject-btn themed-card border inline-flex items-center gap-1 px-3 h-9 rounded-md font-label text-label-md" style="color: var(--danger-text);"><span class="material-symbols-outlined text-[17px]">close</span><span>Reject</span></button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Item 3: Stock Adjustment Write-off -->
+        <article class="approval-card themed-card rounded-2xl border p-gutter-md flex flex-col gap-3" data-type="stock" data-level="2">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background: var(--danger-bg); color: var(--danger-text);"><span class="material-symbols-outlined">inventory</span></div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-title text-title-md tabular-nums">ADJ-2026-0144 (Damaged Write-Off)</span>
+                  <span class="px-2 py-0.5 rounded-full font-label text-label-sm" style="background: var(--warning-bg); color: var(--warning-text);">Awaiting L2 Finance</span>
+                </div>
+                <div class="font-body text-body-sm themed-muted">Main Warehouse • Batch B-2601X (42 cartons expired)</div>
+              </div>
+            </div>
+            <div class="text-end">
+              <div class="font-headline text-headline-md tabular-nums" style="color: var(--danger-text);">-$2,310.00</div>
+              <div class="font-label text-label-sm themed-muted">GL: 5210 Inventory Loss</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <span class="font-label text-label-sm themed-muted">Attachment: warehouse_damage_photo.jpg • Inspected by QA</span>
+            <div class="flex items-center gap-2 action-buttons">
+              <button type="button" class="approve-btn themed-cta inline-flex items-center gap-1 px-3.5 h-9 rounded-md font-label text-label-md"><span class="material-symbols-outlined text-[17px]">check</span><span>Approve Write-Off</span></button>
+              <button type="button" class="reject-btn themed-card border inline-flex items-center gap-1 px-3 h-9 rounded-md font-label text-label-md" style="color: var(--danger-text);"><span class="material-symbols-outlined text-[17px]">close</span><span>Reject</span></button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Item 4: Supplier Wire Payment -->
+        <article class="approval-card themed-card rounded-2xl border p-gutter-md flex flex-col gap-3" data-type="payment" data-level="2">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background: var(--success-bg); color: var(--success-text);"><span class="material-symbols-outlined">payments</span></div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-title text-title-md tabular-nums">PAY-OUT-2026-3081</span>
+                  <span class="px-2 py-0.5 rounded-full font-label text-label-sm" style="background: var(--warning-bg); color: var(--warning-text);">Awaiting L2 Finance</span>
+                </div>
+                <div class="font-body text-body-sm themed-muted">Alpine Bottling Co. • Settlement for INV-SUP-441 &amp; 442</div>
+              </div>
+            </div>
+            <div class="text-end">
+              <div class="font-headline text-headline-md tabular-nums">$18,900.00</div>
+              <div class="font-label text-label-sm themed-muted">Cihan Bank •••• 8821</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <span class="font-label text-label-sm themed-muted">3-way match verified (PO + GRN + Supplier Invoice)</span>
+            <div class="flex items-center gap-2 action-buttons">
+              <button type="button" class="approve-btn themed-cta inline-flex items-center gap-1 px-3.5 h-9 rounded-md font-label text-label-md"><span class="material-symbols-outlined text-[17px]">check</span><span>Release Payment</span></button>
+              <button type="button" class="reject-btn themed-card border inline-flex items-center gap-1 px-3 h-9 rounded-md font-label text-label-md" style="color: var(--danger-text);"><span class="material-symbols-outlined text-[17px]">close</span><span>Hold</span></button>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Right Column: Immutable Audit Trail -->
+      <aside class="lg:col-span-4 themed-card rounded-2xl border p-gutter-md flex flex-col gap-4">
+        <div class="flex items-center justify-between border-b themed-border pb-3">
+          <div>
+            <h2 class="font-headline text-headline-md">Immutable Audit Trail</h2>
+            <p class="font-label text-label-sm themed-muted">Tamper-evident system activity log</p>
+          </div>
+          <span class="material-symbols-outlined themed-muted">history</span>
+        </div>
+
+        <div class="flex flex-col gap-3.5 text-body-sm">
+          <div class="flex gap-3">
+            <span class="w-2 h-2 rounded-full mt-2 shrink-0" style="background: var(--success-text);"></span>
+            <div>
+              <div class="font-title text-title-sm">Approved JV-2026-0411 ($4,250.00)</div>
+              <div class="font-label text-label-sm themed-muted">By Azad Kareem (Finance Director) • IP 10.24.18.4</div>
+              <div class="font-label text-label-sm themed-muted tabular-nums">Today, 10:42:18 UTC</div>
+            </div>
+          </div>
+          <div class="flex gap-3">
+            <span class="w-2 h-2 rounded-full mt-2 shrink-0" style="background: var(--danger-text);"></span>
+            <div>
+              <div class="font-title text-title-sm">Rejected Expense EXP-2026-119</div>
+              <div class="font-label text-label-sm themed-muted">Reason: Missing VAT receipt • By Azad Kareem</div>
+              <div class="font-label text-label-sm themed-muted tabular-nums">Today, 10:15:04 UTC</div>
+            </div>
+          </div>
+          <div class="flex gap-3">
+            <span class="w-2 h-2 rounded-full mt-2 shrink-0" style="background: var(--info-text);"></span>
+            <div>
+              <div class="font-title text-title-sm">Role Permission Updated: Warehouse Staff</div>
+              <div class="font-label text-label-sm themed-muted">Disabled &#34;Delete Batch&#34; • By Admin (Sara Nouri)</div>
+              <div class="font-label text-label-sm themed-muted tabular-nums">Today, 09:30:55 UTC</div>
+            </div>
+          </div>
+          <div class="flex gap-3">
+            <span class="w-2 h-2 rounded-full mt-2 shrink-0" style="background: var(--success-text);"></span>
+            <div>
+              <div class="font-title text-title-sm">L1 Approved PO-2026-0918</div>
+              <div class="font-label text-label-sm themed-muted">Escalated to L2 Director • By Dara Mahmood</div>
+              <div class="font-label text-label-sm themed-muted tabular-nums">Today, 09:05:11 UTC</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    // Filter pills
+    document.querySelectorAll('.filter-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-pill').forEach(b => {
+          b.classList.remove('themed-nav-active');
+          b.classList.add('themed-muted');
+        });
+        btn.classList.add('themed-nav-active');
+        btn.classList.remove('themed-muted');
+        const f = btn.dataset.filter;
+        document.querySelectorAll('.approval-card').forEach(card => {
+          card.hidden = !(f === 'all' || card.dataset.type === f);
+        });
+      });
+    });
+
+    // RBAC Simulator
+    document.getElementById('rbac-role-select').addEventListener('change', (e) => {
+      const role = e.target.value;
+      document.querySelectorAll('.approval-card').forEach(card => {
+        const level = Number(card.dataset.level);
+        const actions = card.querySelector('.action-buttons');
+        const canAct = role === 'director' || (role === 'manager' && level === 1);
+        actions.querySelectorAll('button').forEach(b => {
+          b.disabled = !canAct;
+          b.style.opacity = canAct ? '1' : '0.45';
+          b.style.cursor = canAct ? 'pointer' : 'not-allowed';
+        });
+      });
+    });
+
+    // Approve / Reject demo feedback
+    document.querySelectorAll('.approve-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const card = btn.closest('.approval-card');
+        card.style.opacity = '0.65';
+        btn.textContent = 'Approved';
+      });
+    });
+
+    // RTL Toggle
+    document.getElementById('rtl-toggle-btn').addEventListener('click', () => {
+      const html = document.documentElement;
+      const isRtl = html.getAttribute('dir') === 'rtl';
+      html.setAttribute('dir', isRtl ? 'ltr' : 'rtl');
+      document.getElementById('rtl-label').textContent = isRtl ? 'EN / LTR' : 'KU / RTL';
+    });
+  </script>
+
+
+</body></html>

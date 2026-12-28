@@ -1,0 +1,333 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-mode="light" data-palette="emerald"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LifeDrop — Mobile Application Shell &amp; Slide-Down Drawer</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-primary': '#10B981',
+        'emerald-hover': '#059669',
+        'emerald-secondary': '#14B8A6',
+        'ruby-primary': '#F97316',
+        'ruby-hover': '#EA580C',
+        'ruby-secondary': '#E11D48',
+        'ruby-secondary-hover': '#BE123C',
+        'success': '#10B981',
+        'warning': '#F59E0B',
+        'danger': '#DC2626',
+        'info': '#3B82F6',
+        'light-bg-app': '#F8FAFC',
+        'light-bg-card': '#FFFFFF',
+        'light-bg-elevated': '#F1F5F9',
+        'light-border-subtle': '#E2E8F0',
+        'light-text-main': '#0F172A',
+        'light-text-muted': '#64748B',
+        'light-primary': '#047857',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'dark-bg-app': '#0B1120',
+        'dark-bg-card': '#151E2E',
+        'dark-bg-elevated': '#1E293B',
+        'dark-border-subtle': '#2B3A52',
+        'dark-text-main': '#F8FAFC',
+        'dark-text-muted': '#94A3B8',
+        'dark-primary': '#10B981',
+        'dark-on-primary': '#0B1120',
+        'dark-surface': '#151E2E',
+        'dark-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-rtl': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+
+    :root[data-mode="light"] {
+      --bg-app: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-elevated: #F1F5F9;
+      --border-subtle: #E2E8F0;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px -4px rgba(15, 23, 42, 0.06);
+      --skeleton-base: #E2E8F0;
+    }
+
+    :root[data-mode="dark"] {
+      --bg-app: #0B1120;
+      --bg-card: #151E2E;
+      --bg-elevated: #1E293B;
+      --border-subtle: #2B3A52;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --card-shadow: 0 2px 6px rgba(2, 6, 23, 0.45);
+      --skeleton-base: #1E293B;
+    }
+
+    :root[data-palette="emerald"] {
+      --accent-primary: #10B981;
+      --accent-secondary: #14B8A6;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-gradient: linear-gradient(135deg, #10B981, #14B8A6);
+      --accent-on-cta: #06281E;
+      --accent-text: #047857;
+    }
+
+    :root[data-palette="ruby"] {
+      --accent-primary: #F97316;
+      --accent-secondary: #E11D48;
+      --accent-soft: rgba(249, 115, 22, 0.14);
+      --accent-gradient: linear-gradient(135deg, #E11D48, #F97316);
+      --accent-on-cta: #FFFFFF;
+      --accent-text: #C2410C;
+    }
+
+    body { background-color: var(--bg-app); color: var(--text-main); }
+    .themed-card { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--card-shadow); }
+    .themed-elevated { background-color: var(--bg-elevated); border-color: var(--border-subtle); }
+    .themed-border { border-color: var(--border-subtle); }
+    .themed-muted { color: var(--text-muted); }
+    .themed-cta { background: var(--accent-gradient); color: var(--accent-on-cta); }
+    .themed-nav-active { background-color: var(--accent-soft); color: var(--accent-text); }
+    .skeleton-bar { background-color: var(--skeleton-base); }
+  </style>
+</head>
+<body class="font-body min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- ======================================================================
+       MOBILE TOP NAVIGATION BAR (NO SIDEBARS — COLLAPSES TO TOP-DOWN SHEET)
+       ====================================================================== -->
+  <header class="sticky top-0 z-40 border-b themed-border" style="background-color: var(--bg-card);">
+    <div class="px-gutter-md h-14 flex items-center justify-between gap-gutter-sm">
+
+      <!-- Logo -->
+      <a href="#dashboard" class="flex items-center gap-gutter-xs shrink-0">
+        <div class="w-8 h-8 rounded-lg themed-cta flex items-center justify-center shadow-sm" aria-hidden="true">
+          <span class="material-symbols-outlined text-[18px]">water_drop</span>
+        </div>
+        <span class="font-headline text-headline-md" data-design-text-token="headline-md">LifeDrop</span>
+      </a>
+
+      <!-- Mobile Visible Actions: Global Search, Quick Create (+), Notifications, Menu -->
+      <div class="flex items-center gap-gutter-xs shrink-0">
+        <button type="button" aria-label="Global Search" class="w-9 h-9 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">search</span>
+        </button>
+
+        <button type="button" aria-label="Quick Create" class="w-9 h-9 rounded-md themed-cta inline-flex items-center justify-center shadow-sm">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+        </button>
+
+        <button type="button" aria-label="Notifications, 4 unread" class="relative w-9 h-9 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">notifications</span>
+          <span class="absolute -top-1 -end-1 min-w-[16px] h-4 px-1 rounded-full bg-danger text-light-on-primary font-label text-label-sm flex items-center justify-center tabular-nums" aria-hidden="true">4</span>
+        </button>
+
+        <button id="mobile-menu-btn" type="button" aria-expanded="true" aria-controls="mobile-slide-sheet" aria-label="Close navigation menu" class="w-9 h-9 rounded-md themed-nav-active border inline-flex items-center justify-center" style="border-color: var(--accent-primary);">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Full-Width Slide-Down Sheet / Drawer (NOT a side sidebar) -->
+    <div id="mobile-slide-sheet" class="w-full border-t themed-border px-gutter-md py-gutter-md flex flex-col gap-gutter-md" style="background-color: var(--bg-card);">
+
+      <!-- Status & Quick Controls Row -->
+      <div class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b themed-border">
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-full themed-elevated border">
+          <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Online • Synced</span>
+        </div>
+        <button id="mobile-rtl-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded-md themed-elevated border font-label text-label-sm">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">translate</span>
+          <span data-design-text-token="label-sm">EN / LTR</span>
+        </button>
+      </div>
+
+      <!-- 12 Module Links in Clean 2-Column Grid -->
+      <nav aria-label="Mobile ERP Modules" class="grid grid-cols-2 gap-gutter-xs">
+        <a href="#dashboard" class="px-gutter-sm py-2 rounded-md themed-nav-active font-label text-label-md flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">dashboard</span>
+          <span data-design-text-token="label-md">Dashboard</span>
+        </a>
+        <a href="#products" class="px-gutter-sm py-2 rounded-md themed-elevated font-label text-label-md flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-[16px] themed-muted" aria-hidden="true">inventory_2</span>
+          <span data-design-text-token="label-md">Products</span>
+        </a>
+        <a href="#orders" class="px-gutter-sm py-2 rounded-md themed-elevated font-label text-label-md flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-[16px] themed-muted" aria-hidden="true">shopping_bag</span>
+          <span data-design-text-token="label-md">Orders</span>
+        </a>
+        <a href="#customers" class="px-gutter-sm py-2 rounded-md themed-elevated font-label text-label-md flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-[16px] themed-muted" aria-hidden="true">group</span>
+          <span data-design-text-token="label-md">Customers</span>
+        </a>
+        <a href="#sales-reps" class="px-gutter-sm py-2 rounded-md themed-elevated font-label text-label-md flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-[16px] themed-muted" aria-hidden="true">badge</span>
+          <span data-design-text-token="label-md">Sales &amp; Reps</span>
+        </a>
+        <a href="#live-map" class="px-gutter-sm py-2 rounded-md themed-elevated font-label text-label-md flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-[16px] themed-muted" aria-hidden="true">map</span>
+          <span data-design-text-token="label-md">Live Map</span>
+        </a>
+        <a href="#route-history" class="px-gutter-sm py-2 rounded-md themed-elevated font-label text-label-md flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-[16px] themed-muted" aria-hidden="true">route</span>
+          <span data-design-text-token="label-md">Route History</span>
+        </a>
+        <a href="#locations" class="px-gutter-sm py-2 rounded-md themed-elevated font-label text-label-md flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-[16px] themed-muted" aria-hidden="true">location_on</span>
+          <span data-design-text-token="label-md">Locations</span>
+        </a>
+        <a href="#warehouse" class="px-gutter-sm py-2 rounded-md themed-elevated font-label text-label-md flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-[16px] themed-muted" aria-hidden="true">warehouse</span>
+          <span data-design-text-token="label-md">Warehouse</span>
+        </a>
+        <a href="#accounting" class="px-gutter-sm py-2 rounded-md themed-elevated font-label text-label-md flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-[16px] themed-muted" aria-hidden="true">account_balance</span>
+          <span data-design-text-token="label-md">Accounting</span>
+        </a>
+        <a href="#reports" class="px-gutter-sm py-2 rounded-md themed-elevated font-label text-label-md flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-[16px] themed-muted" aria-hidden="true">bar_chart</span>
+          <span data-design-text-token="label-md">Reports</span>
+        </a>
+        <a href="#users" class="px-gutter-sm py-2 rounded-md themed-elevated font-label text-label-md flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-[16px] themed-muted" aria-hidden="true">manage_accounts</span>
+          <span data-design-text-token="label-md">Users</span>
+        </a>
+      </nav>
+
+      <!-- Theme Switcher inside Mobile Sheet -->
+      <div class="pt-gutter-sm border-t themed-border flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Mode</span>
+          <div class="flex items-center gap-1 p-1 rounded-md themed-elevated border">
+            <button type="button" data-mobile-mode="light" class="px-2 py-1 rounded themed-card border font-label text-label-sm">Light</button>
+            <button type="button" data-mobile-mode="dark" class="px-2 py-1 rounded themed-muted font-label text-label-sm">Dark</button>
+            <button type="button" data-mobile-mode="system" class="px-2 py-1 rounded themed-muted font-label text-label-sm">System</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Palette</span>
+          <div class="flex items-center gap-1">
+            <button type="button" data-mobile-palette="emerald" class="inline-flex items-center gap-1 px-2 py-1 rounded-md themed-nav-active border font-label text-label-sm" style="border-color: var(--accent-primary);">
+              <span class="w-3 h-3 rounded-full" style="background: linear-gradient(135deg, #10B981, #14B8A6);" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm">Emerald</span>
+            </button>
+            <button type="button" data-mobile-palette="ruby" class="inline-flex items-center gap-1 px-2 py-1 rounded-md themed-card border font-label text-label-sm">
+              <span class="w-3 h-3 rounded-full" style="background: linear-gradient(135deg, #E11D48, #F97316);" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm">Ruby</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Skeleton Dashboard Shell Below -->
+  <main class="flex-1 px-gutter-md py-gutter-md flex flex-col gap-gutter-md">
+    <div class="flex flex-col gap-gutter-xs">
+      <div class="h-6 w-44 rounded skeleton-bar"></div>
+      <div class="h-3.5 w-60 rounded skeleton-bar"></div>
+    </div>
+    <article class="themed-card rounded-2xl border p-gutter-md flex flex-col gap-gutter-sm">
+      <div class="h-3.5 w-28 rounded skeleton-bar"></div>
+      <div class="h-7 w-36 rounded skeleton-bar"></div>
+      <div class="h-3 w-24 rounded skeleton-bar"></div>
+    </article>
+    <article class="themed-card rounded-2xl border p-gutter-md flex flex-col gap-gutter-sm">
+      <div class="h-3.5 w-32 rounded skeleton-bar"></div>
+      <div class="h-32 w-full rounded-xl themed-elevated border"></div>
+    </article>
+  </main>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      document.querySelectorAll('[data-mobile-mode]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var m = btn.getAttribute('data-mobile-mode');
+          root.setAttribute('data-mode', m === 'system' ? 'light' : m);
+        });
+      });
+      document.querySelectorAll('[data-mobile-palette]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          root.setAttribute('data-palette', btn.getAttribute('data-mobile-palette'));
+        });
+      });
+      var rtlBtn = document.getElementById('mobile-rtl-btn');
+      if (rtlBtn) {
+        rtlBtn.addEventListener('click', function () {
+          root.setAttribute('dir', root.getAttribute('dir') === 'rtl' ? 'ltr' : 'rtl');
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

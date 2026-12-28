@@ -1,0 +1,364 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Map / نەخشەی کڕیارەکان — Geo-Track by Pixeloo</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F3D91',
+        'on-primary': '#FFFFFF',
+        'primary-deep': '#002B73',
+        'primary-container': '#EEF0FF',
+        'on-primary-container': '#001848',
+        'success': '#10B981',
+        'on-success': '#002113',
+        'success-container': '#BEFFDC',
+        'on-success-container': '#003824',
+        'success-text': '#006C49',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#FFEEDE',
+        'on-warning-container': '#472A00',
+        'warning-text': '#855300',
+        'error': '#EF4444',
+        'on-error': '#410004',
+        'error-container': '#FFEDEB',
+        'on-error-container': '#68000A',
+        'error-text': '#B91A24',
+        'visit': '#6366F1',
+        'on-visit': '#070707',
+        'visit-container': '#F2EFFF',
+        'on-visit-container': '#1000A9',
+        'collect': '#059669',
+        'on-collect': '#1C1C1C',
+        'collect-container': '#BEFFDC',
+        'on-collect-container': '#002114',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-container-low': '#F1F5F9',
+        'surface-container': '#E2E8F0',
+        'on-surface-variant': '#64748B',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'nav-clearance': '88px',
+      },
+      fontFamily: {
+        'metric': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+        'rtl': ['"Vazirmatn"', 'sans-serif'],
+      },
+      fontSize: {
+        'metric-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'screen-title': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'card-title': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-medium': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'caption-bold': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'rtl-title': ['20px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'rtl-card-title': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'rtl-body': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'rtl-caption': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-surface flex flex-col relative pb-nav-clearance" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-30 bg-primary text-on-primary px-md py-md shadow-sm">
+      <div class="flex items-center justify-between gap-xs">
+        <div class="min-w-0">
+          <h1 data-design-text-token="screen-title" class="font-title text-screen-title text-on-primary leading-tight">Customer Map</h1>
+          <p data-design-text-token="rtl-caption" class="font-rtl text-rtl-caption text-primary-container">نەخشەی کڕیارەکان</p>
+        </div>
+
+        <div class="flex items-center gap-xs shrink-0">
+          <button type="button" aria-label="Search customers on map" class="inline-flex items-center justify-center w-9 h-9 rounded-full hover:bg-primary-deep transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>
+          </button>
+          <button type="button" aria-label="Filter map pins" class="inline-flex items-center justify-center w-9 h-9 rounded-full hover:bg-primary-deep transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">tune</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Top ~55%: Full-bleed Clean Map (Northern Iraq / Erbil-Mosul Region) -->
+    <section aria-label="Assigned Customers Map" class="relative w-full h-[380px] bg-surface-container-low overflow-hidden">
+      <!-- Clean Vector Map of Erbil–Mosul–Soran Corridor -->
+      <svg viewBox="0 0 390 380" class="w-full h-full block" aria-hidden="true">
+        <rect width="390" height="380" fill="#EEF2F6"></rect>
+        <!-- Subtle urban blocks -->
+        <rect x="215" y="135" width="95" height="75" rx="12" fill="#E2E8F0" opacity="0.65"></rect>
+        <rect x="42" y="88" width="76" height="62" rx="12" fill="#E2E8F0" opacity="0.65"></rect>
+        <rect x="295" y="42" width="64" height="52" rx="10" fill="#E2E8F0" opacity="0.55"></rect>
+        <!-- Greater Zab River contour -->
+        <path d="M 145 0 C 160 85, 132 165, 170 250 C 190 295, 180 340, 195 380" fill="none" stroke="#CBD5E1" stroke-width="10" stroke-linecap="round" opacity="0.7"></path>
+        <!-- Regional highways (Mosul - Erbil - Soran) -->
+        <path d="M 0 120 Q 110 118, 255 170 T 390 195" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"></path>
+        <path d="M 255 170 Q 290 110, 345 45" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"></path>
+        <path d="M 255 170 L 235 380" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"></path>
+        <path d="M 80 118 L 62 320" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"></path>
+        <!-- Subtle city labels -->
+        <text x="64" y="106" fill="#64748B" font-family="Inter, sans-serif" font-size="11" font-weight="600">Mosul</text>
+        <text x="242" y="182" fill="#64748B" font-family="Inter, sans-serif" font-size="12" font-weight="700">Erbil</text>
+        <text x="312" y="64" fill="#64748B" font-family="Inter, sans-serif" font-size="11" font-weight="600">Soran</text>
+      </svg>
+
+      <!-- Map Pin Legend Pill (Top Start) -->
+      <div class="absolute top-3 start-3 z-10 flex items-center gap-sm px-md py-xs rounded-full bg-surface-card border border-outline-variant shadow-sm">
+        <span class="inline-flex items-center gap-xs font-caption text-caption text-on-surface" data-design-text-token="caption">
+          <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>Visited
+        </span>
+        <span class="inline-flex items-center gap-xs font-caption text-caption text-on-surface" data-design-text-token="caption">
+          <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>Pending
+        </span>
+        <span class="inline-flex items-center gap-xs font-caption text-caption text-on-surface" data-design-text-token="caption">
+          <span class="w-2 h-2 rounded-full bg-error" aria-hidden="true"></span>Debt
+        </span>
+        <span class="inline-flex items-center gap-xs font-caption text-caption text-on-surface" data-design-text-token="caption">
+          <span class="w-2 h-2 rounded-full bg-warning" aria-hidden="true"></span>No-Order
+        </span>
+      </div>
+
+      <!-- Cluster Circles ("12" and "4") -->
+      <button type="button" aria-label="Cluster of 12 customers in Erbil" class="absolute top-[148px] left-[236px] w-10 h-10 rounded-full bg-primary text-on-primary ring-2 ring-surface-card shadow-md flex items-center justify-center font-caption text-caption-bold tabular-nums">
+        <span data-design-text-token="caption-bold">12</span>
+      </button>
+
+      <button type="button" aria-label="Cluster of 4 customers in Mosul" class="absolute top-24 left-[72px] w-9 h-9 rounded-full bg-primary text-on-primary ring-2 ring-surface-card shadow-md flex items-center justify-center font-caption text-caption-bold tabular-nums">
+        <span data-design-text-token="caption-bold">4</span>
+      </button>
+
+      <!-- Color-Coded Individual Customer Pins -->
+      <!-- Navy Blue: Pending Visit (2735) -->
+      <button type="button" aria-label="Pending visit: 2735" class="absolute top-[204px] left-[272px] w-8 h-8 rounded-full bg-primary text-on-primary ring-2 ring-surface-card shadow-md flex items-center justify-center">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">storefront</span>
+      </button>
+
+      <!-- Amber: No-Order (2701) -->
+      <button type="button" aria-label="No-order customer: 2701" class="absolute top-[72px] left-[316px] w-8 h-8 rounded-full bg-warning text-on-warning ring-2 ring-surface-card shadow-md flex items-center justify-center">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
+      </button>
+
+      <!-- Green: Visited Today -->
+      <button type="button" aria-label="Visited today customer" class="absolute top-[224px] left-[192px] w-8 h-8 rounded-full bg-success text-on-success ring-2 ring-surface-card shadow-md flex items-center justify-center">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
+      </button>
+
+      <!-- Red: Overdue Debt -->
+      <button type="button" aria-label="Overdue debt customer" class="absolute top-[168px] left-[104px] w-8 h-8 rounded-full bg-error text-on-error ring-2 ring-surface-card shadow-md flex items-center justify-center">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">priority_high</span>
+      </button>
+
+      <!-- Floating Map Controls (Fixed physical right position regardless of RTL) -->
+      <div class="absolute bottom-6 right-3 z-20 flex flex-col gap-sm">
+        <button type="button" aria-label="Map Layers" title="Map Layers" class="w-10 h-10 rounded-full bg-surface-card text-on-surface border border-outline-variant shadow-md flex items-center justify-center hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">layers</span>
+        </button>
+        <button type="button" aria-label="Fit All Customers" title="Fit All Customers" class="w-10 h-10 rounded-full bg-surface-card text-on-surface border border-outline-variant shadow-md flex items-center justify-center hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">fit_screen</span>
+        </button>
+        <button type="button" aria-label="My Location" title="My Location" class="w-10 h-10 rounded-full bg-primary text-on-primary shadow-md flex items-center justify-center hover:bg-primary-deep">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">near_me</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Bottom Sheet (~45% height, rounded top, white) -->
+    <section aria-label="My Customers on Map" class="relative z-20 -mt-4 flex-1 rounded-t-lg bg-surface-card border-t border-outline-variant shadow-lg px-lg pt-md pb-lg flex flex-col gap-md">
+      <!-- Drag Handle -->
+      <div class="w-10 h-1 rounded-full bg-outline mx-auto" aria-hidden="true"></div>
+
+      <!-- Sheet Title + Filter Chips -->
+      <div class="flex flex-col gap-sm">
+        <h2 data-design-text-token="card-title" class="font-title text-card-title text-on-surface-card">My Customers on Map</h2>
+
+        <div class="flex items-center gap-sm overflow-x-auto no-scrollbar py-xs">
+          <button type="button" data-map-filter="all" onclick="setMapFilter(&#39;all&#39;, this)" class="map-chip shrink-0 px-md py-xs rounded-full bg-primary text-on-primary font-caption text-caption-bold transition-colors duration-state-change">
+            <span data-design-text-token="caption-bold">All</span>
+          </button>
+          <button type="button" data-map-filter="today" onclick="setMapFilter(&#39;today&#39;, this)" class="map-chip shrink-0 px-md py-xs rounded-full bg-surface-container-low text-on-surface font-caption text-caption-bold transition-colors duration-state-change">
+            <span data-design-text-token="caption-bold">Today</span>
+          </button>
+          <button type="button" data-map-filter="no-order" onclick="setMapFilter(&#39;no-order&#39;, this)" class="map-chip shrink-0 px-md py-xs rounded-full bg-warning-container text-on-warning-container font-caption text-caption-bold transition-colors duration-state-change">
+            <span data-design-text-token="caption-bold">No-Order</span>
+          </button>
+          <button type="button" data-map-filter="overdue" onclick="setMapFilter(&#39;overdue&#39;, this)" class="map-chip shrink-0 px-md py-xs rounded-full bg-error-container text-on-error-container font-caption text-caption-bold transition-colors duration-state-change">
+            <span data-design-text-token="caption-bold">Overdue</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2 Customer Cards -->
+      <div class="flex flex-col gap-md">
+        <!-- Customer 1: 2735 -->
+        <article data-map-card="true" data-tags="all today overdue" class="rounded-lg bg-surface border border-outline-variant p-md flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <h3 data-design-text-token="rtl-card-title" class="font-rtl text-rtl-card-title text-on-surface leading-snug">2735 - سەردەم بازار / كاك سامي</h3>
+            <span data-design-text-token="caption-bold" class="font-caption text-caption-bold px-sm py-xs rounded-full bg-primary-container text-on-primary-container shrink-0">Pending Visit</span>
+          </div>
+
+          <p data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums text-error-text">Debt 200,000 IQD</p>
+
+          <div class="grid grid-cols-2 gap-sm pt-xs">
+            <button type="button" class="inline-flex items-center justify-center gap-xs px-md py-sm rounded-full bg-surface-card border border-outline text-primary font-rtl text-rtl-caption">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">directions</span>
+              <span data-design-text-token="rtl-caption">Navigate / مسیریابی</span>
+            </button>
+            <button type="button" class="inline-flex items-center justify-center gap-xs px-md py-sm rounded-full bg-visit text-on-visit font-rtl text-rtl-caption">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">pin_drop</span>
+              <span data-design-text-token="rtl-caption">Start Visit / زیارة</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Customer 2: 2701 -->
+        <article data-map-card="true" data-tags="all today no-order" class="rounded-lg bg-surface border border-outline-variant p-md flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <h3 data-design-text-token="rtl-card-title" class="font-rtl text-rtl-card-title text-on-surface leading-snug">2701 - فروشکای انس</h3>
+            <span data-design-text-token="caption-bold" class="font-caption text-caption-bold px-sm py-xs rounded-full bg-warning-container text-on-warning-container shrink-0">No-Order</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-sm pt-xs">
+            <button type="button" class="inline-flex items-center justify-center gap-xs px-md py-sm rounded-full bg-surface-card border border-outline text-primary font-caption text-caption-bold">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">directions</span>
+              <span data-design-text-token="caption-bold">Navigate</span>
+            </button>
+            <button type="button" class="inline-flex items-center justify-center gap-xs px-md py-sm rounded-full bg-visit text-on-visit font-caption text-caption-bold">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">pin_drop</span>
+              <span data-design-text-token="caption-bold">Start Visit</span>
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Bottom Navigation Bar (5 tabs) -->
+    <nav aria-label="Primary Bottom Navigation" data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="fixed bottom-0 inset-x-0 max-w-[390px] mx-auto z-30 bg-surface-card border-t border-outline-variant px-sm py-sm shadow-sm">
+      <div role="tablist" aria-label="Main Tabs" class="grid grid-cols-5 items-center gap-xs">
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">today</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">Today</span>
+        </button>
+
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">storefront</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">Customers</span>
+        </button>
+
+        <button role="tab" aria-selected="true" tabindex="0" class="flex flex-col items-center justify-center gap-xs py-xs">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full bg-primary text-on-primary">
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">map</span>
+          </span>
+          <span data-design-text-token="caption-bold" class="font-caption text-caption-bold text-primary">Map</span>
+        </button>
+
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">inventory_2</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">Products</span>
+        </button>
+
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">More</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    function setMapFilter(tag, activeBtn) {
+      document.querySelectorAll('.map-chip').forEach((btn) => {
+        const filter = btn.getAttribute('data-map-filter');
+        if (btn === activeBtn) {
+          btn.className = 'map-chip shrink-0 px-md py-xs rounded-full bg-primary text-on-primary font-caption text-caption-bold transition-colors duration-state-change';
+        } else if (filter === 'no-order') {
+          btn.className = 'map-chip shrink-0 px-md py-xs rounded-full bg-warning-container text-on-warning-container font-caption text-caption-bold transition-colors duration-state-change';
+        } else if (filter === 'overdue') {
+          btn.className = 'map-chip shrink-0 px-md py-xs rounded-full bg-error-container text-on-error-container font-caption text-caption-bold transition-colors duration-state-change';
+        } else {
+          btn.className = 'map-chip shrink-0 px-md py-xs rounded-full bg-surface-container-low text-on-surface font-caption text-caption-bold transition-colors duration-state-change';
+        }
+      });
+
+      document.querySelectorAll('[data-map-card="true"]').forEach((card) => {
+        const tags = (card.getAttribute('data-tags') || '').split(' ');
+        card.hidden = !tags.includes(tag);
+      });
+    }
+  </script>
+
+
+</body></html>

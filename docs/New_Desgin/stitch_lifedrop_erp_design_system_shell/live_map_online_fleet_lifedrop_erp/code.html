@@ -1,0 +1,791 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-mode="light" data-palette="emerald"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Map &amp; Online Fleet — LifeDrop ERP</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-primary': '#10B981',
+        'emerald-hover': '#059669',
+        'emerald-secondary': '#14B8A6',
+        'ruby-primary': '#F97316',
+        'ruby-hover': '#EA580C',
+        'ruby-secondary': '#E11D48',
+        'ruby-secondary-hover': '#BE123C',
+        'success': '#10B981',
+        'warning': '#F59E0B',
+        'danger': '#DC2626',
+        'info': '#3B82F6',
+        'light-bg-app': '#F8FAFC',
+        'light-bg-card': '#FFFFFF',
+        'light-bg-elevated': '#F1F5F9',
+        'light-border-subtle': '#E2E8F0',
+        'light-text-main': '#0F172A',
+        'light-text-muted': '#64748B',
+        'light-primary': '#047857',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'dark-bg-app': '#0B1120',
+        'dark-bg-card': '#151E2E',
+        'dark-bg-elevated': '#1E293B',
+        'dark-border-subtle': '#2B3A52',
+        'dark-text-main': '#F8FAFC',
+        'dark-text-muted': '#94A3B8',
+        'dark-primary': '#10B981',
+        'dark-on-primary': '#0B1120',
+        'dark-surface': '#151E2E',
+        'dark-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-rtl': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+
+    :root[data-mode="light"] {
+      --bg-app: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-elevated: #F1F5F9;
+      --border-subtle: #E2E8F0;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --map-ground: #EBF1F6;
+      --map-road: #FFFFFF;
+      --map-arterial: #CBD5E1;
+      --map-park: #D9EFE4;
+      --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px -4px rgba(15, 23, 42, 0.06);
+      --popover-shadow: 0 16px 36px -6px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+      --danger-text: #B91C1C;
+      --danger-bg: rgba(220, 38, 38, 0.10);
+      --success-text: #047857;
+      --success-bg: rgba(16, 185, 129, 0.12);
+      --warning-text: #92400E;
+      --warning-bg: rgba(245, 158, 11, 0.14);
+      --info-text: #1D4ED8;
+      --info-bg: rgba(59, 130, 246, 0.12);
+    }
+
+    :root[data-mode="dark"] {
+      --bg-app: #0B1120;
+      --bg-card: #151E2E;
+      --bg-elevated: #1E293B;
+      --border-subtle: #2B3A52;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --map-ground: #0F172A;
+      --map-road: #1E293B;
+      --map-arterial: #334155;
+      --map-park: #122B29;
+      --card-shadow: 0 2px 6px rgba(2, 6, 23, 0.45), 0 12px 24px -6px rgba(2, 6, 23, 0.55);
+      --popover-shadow: 0 20px 44px -8px rgba(2, 6, 23, 0.78);
+      --danger-text: #FCA5A5;
+      --danger-bg: rgba(220, 38, 38, 0.18);
+      --success-text: #6EE7B7;
+      --success-bg: rgba(16, 185, 129, 0.16);
+      --warning-text: #FCD34D;
+      --warning-bg: rgba(245, 158, 11, 0.16);
+      --info-text: #93C5FD;
+      --info-bg: rgba(59, 130, 246, 0.18);
+    }
+
+    :root[data-palette="emerald"] {
+      --accent-primary: #10B981;
+      --accent-primary-hover: #059669;
+      --accent-secondary: #14B8A6;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-gradient: linear-gradient(135deg, #10B981, #14B8A6);
+      --accent-on-cta: #06281E;
+      --accent-text: #047857;
+    }
+    :root[data-mode="dark"][data-palette="emerald"] { --accent-text: #34D399; }
+
+    :root[data-palette="ruby"] {
+      --accent-primary: #F97316;
+      --accent-primary-hover: #EA580C;
+      --accent-secondary: #E11D48;
+      --accent-soft: rgba(249, 115, 22, 0.14);
+      --accent-gradient: linear-gradient(135deg, #E11D48, #F97316);
+      --accent-on-cta: #0B1120;
+      --accent-text: #C2410C;
+    }
+    :root[data-mode="dark"][data-palette="ruby"] { --accent-text: #FB923C; }
+
+    body { background-color: var(--bg-app); color: var(--text-main); }
+    .themed-card { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--card-shadow); }
+    .themed-elevated { background-color: var(--bg-elevated); border-color: var(--border-subtle); }
+    .themed-border { border-color: var(--border-subtle); }
+    .themed-muted { color: var(--text-muted); }
+    .themed-popover { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--popover-shadow); }
+    .themed-cta { background: var(--accent-gradient); color: var(--accent-on-cta); }
+    .themed-nav-active { background-color: var(--accent-soft); color: var(--accent-text); }
+    .fleet-card-active { border-color: var(--accent-primary) !important; box-shadow: 0 0 0 2px var(--accent-soft), var(--card-shadow); }
+    .map-satellite { filter: saturate(1.15) contrast(1.06); }
+  </style>
+</head>
+<body class="font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- ======================================================================
+       TOP NAVIGATION BAR ONLY (NO LEFT OR RIGHT SIDEBAR ANYWHERE)
+       ====================================================================== -->
+  <header class="sticky top-0 z-30 border-b themed-border" style="background-color: var(--bg-card);">
+    <div class="max-w-[1440px] mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+
+      <!-- Start: LifeDrop Logo + Global Search -->
+      <div class="flex items-center gap-gutter-lg flex-1 min-w-0">
+        <a href="#dashboard" class="flex items-center gap-gutter-sm shrink-0">
+          <div class="w-9 h-9 rounded-xl themed-cta flex items-center justify-center shadow-sm" aria-hidden="true">
+            <span class="material-symbols-outlined text-[20px]">water_drop</span>
+          </div>
+          <span class="font-headline text-headline-md tracking-tight" data-design-text-token="headline-md">LifeDrop</span>
+        </a>
+
+        <label class="relative flex items-center w-full max-w-md">
+          <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Global Search</span>
+          <span class="material-symbols-outlined text-[18px] themed-muted absolute start-3 pointer-events-none" aria-hidden="true">search</span>
+          <input type="search" placeholder="Search products, customers, orders, invoices..." class="w-full rounded-md border themed-elevated ps-10 pe-12 py-gutter-sm font-body text-body-md placeholder:text-light-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+          <span class="absolute end-2.5 px-1.5 py-0.5 rounded font-label text-label-sm themed-card border themed-muted" data-design-text-token="label-sm">⌘K</span>
+        </label>
+      </div>
+
+      <!-- End: Quick Create, Sync, Notifications, Theme Switcher, RTL Toggle, User -->
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <button type="button" class="themed-cta inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg shadow-sm" aria-label="Quick Create">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg">Quick Create</span>
+        </button>
+
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full themed-elevated border" role="status">
+          <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Synced</span>
+        </div>
+
+        <button type="button" aria-label="Notifications, 4 unread" class="relative w-9 h-9 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-light-on-primary font-label text-label-sm flex items-center justify-center tabular-nums" aria-hidden="true">4</span>
+        </button>
+
+        <div class="relative">
+          <button id="theme-toggle-btn" type="button" aria-expanded="false" aria-controls="theme-popover" class="inline-flex items-center gap-gutter-xs px-gutter-sm h-9 rounded-md border themed-elevated font-label text-label-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">palette</span>
+            <span data-design-text-token="label-md">Theme</span>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
+          </button>
+
+          <div id="theme-popover" role="dialog" aria-label="Theme Switcher" hidden class="themed-popover absolute end-0 mt-gutter-sm w-72 rounded-xl border p-gutter-md flex flex-col gap-gutter-md z-50">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm themed-muted uppercase tracking-wider" data-design-text-token="label-sm">Appearance Mode</span>
+              <div class="grid grid-cols-3 gap-gutter-xs p-1 rounded-md themed-elevated border">
+                <button type="button" data-set-mode="light" class="py-1.5 px-2 rounded font-label text-label-md themed-card border shadow-sm flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">light_mode</span>
+                  <span data-design-text-token="label-md">Light</span>
+                </button>
+                <button type="button" data-set-mode="dark" class="py-1.5 px-2 rounded font-label text-label-md themed-muted flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">dark_mode</span>
+                  <span data-design-text-token="label-md">Dark</span>
+                </button>
+                <button type="button" data-set-mode="system" class="py-1.5 px-2 rounded font-label text-label-md themed-muted flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">desktop_windows</span>
+                  <span data-design-text-token="label-md">System</span>
+                </button>
+              </div>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm themed-muted uppercase tracking-wider" data-design-text-token="label-sm">Accent Palette</span>
+              <div class="flex flex-col gap-gutter-xs">
+                <button type="button" data-set-palette="emerald" class="w-full flex items-center justify-between p-gutter-sm rounded-md border themed-nav-active" style="border-color: var(--accent-primary);">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="w-5 h-5 rounded-full" style="background: linear-gradient(135deg, #10B981, #14B8A6);" aria-hidden="true"></span>
+                    <span class="font-label text-label-md" data-design-text-token="label-md">Emerald Green</span>
+                  </div>
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+                </button>
+                <button type="button" data-set-palette="ruby" class="w-full flex items-center justify-between p-gutter-sm rounded-md border themed-card">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="w-5 h-5 rounded-full" style="background: linear-gradient(135deg, #E11D48, #F97316);" aria-hidden="true"></span>
+                    <span class="font-label text-label-md" data-design-text-token="label-md">Ruby &amp; Tangerine</span>
+                  </div>
+                  <span class="w-4 h-4 rounded-full border themed-border" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button id="rtl-toggle-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm h-9 rounded-md themed-elevated border font-label text-label-md" aria-label="Toggle Language and RTL">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">translate</span>
+          <span id="rtl-label" data-design-text-token="label-md">EN / LTR</span>
+        </button>
+
+        <button type="button" aria-label="User menu: Profile, Settings, Logout" class="inline-flex items-center gap-gutter-xs ps-1 pe-2 h-9 rounded-full themed-elevated border">
+          <span class="w-7 h-7 rounded-full themed-cta font-label text-label-sm flex items-center justify-center">AK</span>
+          <span class="material-symbols-outlined text-[16px] themed-muted" aria-hidden="true">expand_more</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Row 2: Centered 12-Module Navigation (Live Map Active) -->
+    <nav aria-label="Primary ERP Modules" class="border-t themed-border">
+      <div class="max-w-[1440px] mx-auto px-gutter-lg h-11 flex items-center justify-center gap-1">
+        <a href="#dashboard" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Dashboard</span>
+        </a>
+        <a href="#products" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Products</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#orders" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Orders</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#customers" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Customers</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#sales-reps" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Sales &amp; Reps</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#live-map" aria-current="page" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-nav-active font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Live Map</span>
+        </a>
+        <a href="#route-history" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Route History</span>
+        </a>
+        <a href="#locations" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Locations</span>
+        </a>
+        <a href="#warehouse" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Warehouse</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#accounting" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Accounting</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#reports" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Reports</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#users" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Users</span>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ======================================================================
+       MAIN FULL-WIDTH LIVE MAP & ONLINE FLEET CONTENT
+       ====================================================================== -->
+  <main class="flex-1 w-full max-w-[1440px] mx-auto px-gutter-lg py-gutter-md flex flex-col gap-gutter-md">
+
+    <!-- 1. UPPER 65-70%: FULL-WIDTH INTERACTIVE MAP CANVAS -->
+    <section aria-label="Live Fleet Map" class="relative w-full h-[540px] rounded-2xl border themed-border overflow-hidden shadow-sm" style="background-color: var(--map-ground);">
+
+      <!-- Vector City Map Layer -->
+      <svg id="fleet-map-svg" viewBox="0 0 1400 540" preserveAspectRatio="xMidYMid slice" class="w-full h-full block" aria-hidden="true">
+        <!-- Parks / Green Zones -->
+        <rect x="60" y="55" width="210" height="120" rx="24" style="fill: var(--map-park);"></rect>
+        <rect x="970" y="320" width="240" height="140" rx="28" style="fill: var(--map-park);"></rect>
+        <circle cx="690" cy="260" r="78" style="fill: var(--map-park); opacity: 0.7;"></circle>
+
+        <!-- Secondary Street Grid -->
+        <g style="stroke: var(--map-road);" stroke-width="6" fill="none">
+          <path d="M0 110 H1400 M0 210 H1400 M0 330 H1400 M0 440 H1400"></path>
+          <path d="M180 0 V540 M390 0 V540 M600 0 V540 M840 0 V540 M1080 0 V540 M1260 0 V540"></path>
+        </g>
+
+        <!-- Primary Ring Roads & Arterials -->
+        <g style="stroke: var(--map-arterial);" stroke-width="10" fill="none" stroke-linecap="round">
+          <ellipse cx="690" cy="260" rx="460" ry="190"></ellipse>
+          <ellipse cx="690" cy="260" rx="230" ry="105"></ellipse>
+          <path d="M80 480 L1320 70"></path>
+          <path d="M140 60 L1250 490"></path>
+        </g>
+
+        <!-- Active GPS Route Polyline -->
+        <path d="M310 175 L460 190 L570 250 L690 260 L820 215" fill="none" stroke="#10B981" stroke-width="4" stroke-dasharray="8 6" stroke-linecap="round"></path>
+        <path d="M980 140 L920 245 L1035 310" fill="none" stroke="#F59E0B" stroke-width="4" stroke-dasharray="6 6" stroke-linecap="round"></path>
+
+        <!-- Map Landmark Labels -->
+        <g style="fill: var(--text-muted);" font-family="Inter, sans-serif" font-size="12" font-weight="600">
+          <text x="115" y="120">Empire World</text>
+          <text x="645" y="264">Erbil Citadel</text>
+          <text x="1030" y="395">Majidi Mall</text>
+          <text x="398" y="425">100m Ring Road</text>
+          <text x="860" y="102">Warehouse A</text>
+        </g>
+      </svg>
+
+      <!-- Floating Top-Left / Top-Center Map Controls -->
+      <div class="absolute top-gutter-md start-gutter-md end-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm pointer-events-none">
+
+        <div class="flex flex-wrap items-center gap-gutter-sm pointer-events-auto">
+          <!-- Search Location -->
+          <label class="relative flex items-center w-64 themed-card rounded-xl border shadow-sm">
+            <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Search location or rep</span>
+            <span class="material-symbols-outlined text-[18px] themed-muted absolute start-3 pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="Search area, route, or rep..." class="w-full rounded-xl border-0 bg-transparent ps-9 pe-3 py-2 font-body text-body-md placeholder:text-light-text-muted focus:ring-0">
+          </label>
+
+          <!-- Filter by Role/Group -->
+          <div class="themed-card rounded-xl border p-1 flex items-center gap-1 shadow-sm" role="group" aria-label="Filter map pins by role">
+            <button type="button" data-map-role="all" class="px-2.5 py-1 rounded-lg themed-nav-active font-label text-label-sm">
+              <span data-design-text-token="label-sm">All</span>
+            </button>
+            <button type="button" data-map-role="visitor" class="px-2.5 py-1 rounded-lg themed-muted font-label text-label-sm">
+              <span data-design-text-token="label-sm">Visitors</span>
+            </button>
+            <button type="button" data-map-role="driver" class="px-2.5 py-1 rounded-lg themed-muted font-label text-label-sm">
+              <span data-design-text-token="label-sm">Drivers</span>
+            </button>
+            <button type="button" data-map-role="admin" class="px-2.5 py-1 rounded-lg themed-muted font-label text-label-sm">
+              <span data-design-text-token="label-sm">Admins</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Floating Top-Right Map Actions -->
+        <div class="flex items-center gap-gutter-xs pointer-events-auto">
+          <button id="toggle-satellite-btn" type="button" class="themed-card border px-gutter-sm py-2 rounded-xl font-label text-label-sm inline-flex items-center gap-1.5 shadow-sm">
+            <span class="material-symbols-outlined text-[16px] themed-muted" aria-hidden="true">satellite_alt</span>
+            <span id="satellite-label" data-design-text-token="label-sm">Satellite</span>
+          </button>
+          <button id="refresh-live-btn" type="button" class="themed-card border px-gutter-sm py-2 rounded-xl font-label text-label-sm inline-flex items-center gap-1.5 shadow-sm">
+            <span class="material-symbols-outlined text-[16px] text-success" aria-hidden="true">refresh</span>
+            <span data-design-text-token="label-sm">Refresh Live</span>
+          </button>
+          <button type="button" aria-label="Fullscreen Map" title="Fullscreen" class="themed-card border w-9 h-9 rounded-xl inline-flex items-center justify-center shadow-sm themed-muted">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">fullscreen</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Live User Pins / Markers -->
+      <!-- Pin 1: Karwan Mohammed (Moving/Online - Green Ring) -->
+      <button type="button" data-pin="karwan" data-role="visitor" data-status="online" style="left: 22%; top: 32%;" class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary rounded-xl">
+        <div class="relative p-1 rounded-full bg-success shadow-md ring-4 ring-white/80">
+          <span class="w-9 h-9 rounded-full themed-cta font-label text-label-sm flex items-center justify-center">KM</span>
+          <span class="w-5 h-5 rounded-full themed-card border absolute -bottom-1 -end-1 flex items-center justify-center" aria-hidden="true">
+            <span class="material-symbols-outlined text-[12px]" style="color: var(--success-text);">directions_walk</span>
+          </span>
+        </div>
+        <span class="px-2 py-0.5 rounded-md themed-card border font-label text-label-sm shadow-sm" data-design-text-token="label-sm">Karwan M.</span>
+      </button>
+
+      <!-- Pin 2: Sara Ali (Moving/Online - Green Ring) -->
+      <button type="button" data-pin="sara" data-role="visitor" data-status="online" style="left: 56%; top: 43%;" class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary rounded-xl">
+        <div class="relative p-1 rounded-full bg-success shadow-md ring-4 ring-white/80">
+          <span class="w-9 h-9 rounded-full themed-card font-label text-label-sm flex items-center justify-center" style="color: var(--info-text);">SA</span>
+          <span class="w-5 h-5 rounded-full themed-card border absolute -bottom-1 -end-1 flex items-center justify-center" aria-hidden="true">
+            <span class="material-symbols-outlined text-[12px]" style="color: var(--success-text);">directions_walk</span>
+          </span>
+        </div>
+        <span class="px-2 py-0.5 rounded-md themed-card border font-label text-label-sm shadow-sm" data-design-text-token="label-sm">Sara Ali</span>
+      </button>
+
+      <!-- Pin 3: Zana Rashid (Idle - Amber Ring, Driver) -->
+      <button type="button" data-pin="zana" data-role="driver" data-status="idle" style="left: 72%; top: 55%;" class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary rounded-xl">
+        <div class="relative p-1 rounded-full bg-warning shadow-md ring-4 ring-white/80">
+          <span class="w-9 h-9 rounded-full themed-card font-label text-label-sm flex items-center justify-center" style="color: var(--warning-text);">ZR</span>
+          <span class="w-5 h-5 rounded-full themed-card border absolute -bottom-1 -end-1 flex items-center justify-center" aria-hidden="true">
+            <span class="material-symbols-outlined text-[12px]" style="color: var(--warning-text);">local_shipping</span>
+          </span>
+        </div>
+        <span class="px-2 py-0.5 rounded-md themed-card border font-label text-label-sm shadow-sm" data-design-text-token="label-sm">Zana R. (Idle)</span>
+      </button>
+
+      <!-- Pin 4: Hawar Karim (Moving/Online - Green Ring, Driver) -->
+      <button type="button" data-pin="hawar" data-role="driver" data-status="online" style="left: 41%; top: 68%;" class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary rounded-xl">
+        <div class="relative p-1 rounded-full bg-success shadow-md ring-4 ring-white/80">
+          <span class="w-9 h-9 rounded-full themed-card font-label text-label-sm flex items-center justify-center" style="color: var(--accent-text);">HK</span>
+          <span class="w-5 h-5 rounded-full themed-card border absolute -bottom-1 -end-1 flex items-center justify-center" aria-hidden="true">
+            <span class="material-symbols-outlined text-[12px]" style="color: var(--success-text);">local_shipping</span>
+          </span>
+        </div>
+        <span class="px-2 py-0.5 rounded-md themed-card border font-label text-label-sm shadow-sm" data-design-text-token="label-sm">Hawar K.</span>
+      </button>
+
+      <!-- Pin 5: Azad Khoshnaw (Offline - Gray Ring, Admin) -->
+      <button type="button" data-pin="azad" data-role="admin" data-status="offline" style="left: 83%; top: 24%;" class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary rounded-xl">
+        <div class="relative p-1 rounded-full shadow-md ring-4 ring-white/80" style="background-color: var(--text-muted);">
+          <span class="w-9 h-9 rounded-full themed-elevated font-label text-label-sm flex items-center justify-center">AK</span>
+          <span class="w-5 h-5 rounded-full themed-card border absolute -bottom-1 -end-1 flex items-center justify-center" aria-hidden="true">
+            <span class="material-symbols-outlined text-[12px] themed-muted">admin_panel_settings</span>
+          </span>
+        </div>
+        <span class="px-2 py-0.5 rounded-md themed-card border font-label text-label-sm shadow-sm themed-muted" data-design-text-token="label-sm">Azad K. (Offline)</span>
+      </button>
+
+      <!-- Floating Selected Telemetry Callout (Bottom-Left of Map) -->
+      <div id="map-telemetry-card" class="absolute bottom-gutter-md start-gutter-md themed-popover rounded-xl border p-gutter-sm flex items-center gap-gutter-md z-10">
+        <div class="w-10 h-10 rounded-full themed-cta font-label text-label-md flex items-center justify-center shrink-0" id="tel-avatar">KM</div>
+        <div>
+          <div class="flex items-center gap-gutter-xs">
+            <span id="tel-name" class="font-title text-title-sm" data-design-text-token="title-sm">Karwan Mohammed</span>
+            <span id="tel-status" class="px-2 py-0.5 rounded-full font-label text-label-sm" style="background: var(--success-bg); color: var(--success-text);" data-design-text-token="label-sm">Moving • 38 km/h</span>
+          </div>
+          <div id="tel-area" class="font-label text-label-sm themed-muted tabular-nums" data-design-text-token="label-sm">Empire World, Erbil • Updated 12s ago</div>
+        </div>
+      </div>
+
+      <!-- Floating Legend & Zoom Controls (Bottom-Right of Map) -->
+      <div class="absolute bottom-gutter-md end-gutter-md flex items-center gap-gutter-sm">
+        <div class="themed-card border rounded-xl px-gutter-sm py-1.5 flex items-center gap-gutter-sm shadow-sm">
+          <span class="inline-flex items-center gap-1 font-label text-label-sm" data-design-text-token="label-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-success" aria-hidden="true"></span> Online
+          </span>
+          <span class="inline-flex items-center gap-1 font-label text-label-sm" data-design-text-token="label-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-warning" aria-hidden="true"></span> Idle
+          </span>
+          <span class="inline-flex items-center gap-1 font-label text-label-sm themed-muted" data-design-text-token="label-sm">
+            <span class="w-2.5 h-2.5 rounded-full" style="background-color: var(--text-muted);" aria-hidden="true"></span> Offline
+          </span>
+        </div>
+
+        <div class="themed-card border rounded-xl flex items-center overflow-hidden shadow-sm">
+          <button type="button" aria-label="Zoom In" class="w-8 h-8 flex items-center justify-center border-e themed-border themed-muted">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          </button>
+          <button type="button" aria-label="Zoom Out" class="w-8 h-8 flex items-center justify-center themed-muted">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">remove</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. BOTTOM PANEL (30-35%): ONLINE NOW HEADER + HORIZONTAL SCROLLABLE USER CARDS -->
+    <section aria-label="Online Fleet List" class="themed-card rounded-2xl border p-gutter-md flex flex-col gap-gutter-md">
+      <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="w-2.5 h-2.5 rounded-full bg-success" aria-hidden="true"></span>
+          <h1 class="font-headline text-headline-md" data-design-text-token="headline-md">Online Now (14)</h1>
+        </div>
+
+        <div role="tablist" aria-label="Filter fleet by status" class="flex items-center gap-1 p-1 rounded-xl themed-elevated border">
+          <button type="button" role="tab" aria-selected="true" data-fleet-tab="all" class="px-gutter-sm py-1 rounded-lg themed-card border font-label text-label-sm shadow-sm">
+            <span data-design-text-token="label-sm">All (18)</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-fleet-tab="online" class="px-gutter-sm py-1 rounded-lg themed-muted font-label text-label-sm">
+            <span data-design-text-token="label-sm">Online (14)</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-fleet-tab="idle" class="px-gutter-sm py-1 rounded-lg themed-muted font-label text-label-sm">
+            <span data-design-text-token="label-sm">Idle (2)</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-fleet-tab="offline" class="px-gutter-sm py-1 rounded-lg themed-muted font-label text-label-sm">
+            <span data-design-text-token="label-sm">Offline (2)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Horizontal Scrollable Fleet Cards -->
+      <div class="flex items-stretch gap-gutter-md overflow-x-auto pb-1">
+
+        <!-- Card 1: Karwan Mohammed -->
+        <div role="button" tabindex="0" data-fleet-card="karwan" data-status="online" data-avatar="KM" data-name="Karwan Mohammed" data-telemetry="Moving • 38 km/h" data-area="Empire World, Erbil • Updated 12s ago" class="fleet-card-active min-w-[270px] flex-1 themed-card rounded-xl border p-gutter-sm flex flex-col gap-gutter-sm cursor-pointer">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="relative shrink-0">
+                <span class="w-10 h-10 rounded-full themed-cta font-label text-label-sm flex items-center justify-center">KM</span>
+                <span class="w-3 h-3 rounded-full bg-success border-2 absolute -bottom-0.5 -end-0.5" style="border-color: var(--bg-card);" aria-hidden="true"></span>
+              </div>
+              <div>
+                <div class="font-title text-title-sm" data-design-text-token="title-sm">Karwan Mohammed</div>
+                <span class="px-2 py-0.5 rounded-full themed-nav-active font-label text-label-sm" data-design-text-token="label-sm">Visitor / Sales Rep</span>
+              </div>
+            </div>
+          </div>
+          <div class="font-label text-label-sm themed-muted tabular-nums" data-design-text-token="label-sm">Empire World, Erbil • 12s ago</div>
+          <div class="grid grid-cols-4 gap-1 pt-1 border-t themed-border">
+            <button type="button" aria-label="WhatsApp Karwan" title="WhatsApp" class="py-1.5 rounded-md flex items-center justify-center" style="background: var(--success-bg); color: var(--success-text);">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chat</span>
+            </button>
+            <button type="button" aria-label="Call Karwan" title="Call" class="py-1.5 rounded-md themed-elevated border flex items-center justify-center themed-muted">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">call</span>
+            </button>
+            <button type="button" aria-label="View History Route" title="View History Route" class="py-1.5 rounded-md themed-elevated border flex items-center justify-center themed-muted">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">route</span>
+            </button>
+            <button type="button" aria-label="Locate on Map" title="Locate on Map" class="py-1.5 rounded-md themed-nav-active flex items-center justify-center">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">my_location</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Card 2: Sara Ali -->
+        <div role="button" tabindex="0" data-fleet-card="sara" data-status="online" data-avatar="SA" data-name="Sara Ali" data-telemetry="Moving • 24 km/h" data-area="Erbil Citadel Zone • Updated 35s ago" class="min-w-[270px] flex-1 themed-card rounded-xl border p-gutter-sm flex flex-col gap-gutter-sm cursor-pointer">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="relative shrink-0">
+                <span class="w-10 h-10 rounded-full font-label text-label-sm flex items-center justify-center" style="background: var(--info-bg); color: var(--info-text);">SA</span>
+                <span class="w-3 h-3 rounded-full bg-success border-2 absolute -bottom-0.5 -end-0.5" style="border-color: var(--bg-card);" aria-hidden="true"></span>
+              </div>
+              <div>
+                <div class="font-title text-title-sm" data-design-text-token="title-sm">Sara Ali</div>
+                <span class="px-2 py-0.5 rounded-full themed-nav-active font-label text-label-sm" data-design-text-token="label-sm">Visitor / Sales Rep</span>
+              </div>
+            </div>
+          </div>
+          <div class="font-label text-label-sm themed-muted tabular-nums" data-design-text-token="label-sm">Erbil Citadel Zone • 35s ago</div>
+          <div class="grid grid-cols-4 gap-1 pt-1 border-t themed-border">
+            <button type="button" aria-label="WhatsApp Sara" title="WhatsApp" class="py-1.5 rounded-md flex items-center justify-center" style="background: var(--success-bg); color: var(--success-text);">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chat</span>
+            </button>
+            <button type="button" aria-label="Call Sara" title="Call" class="py-1.5 rounded-md themed-elevated border flex items-center justify-center themed-muted">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">call</span>
+            </button>
+            <button type="button" aria-label="View History Route" title="View History Route" class="py-1.5 rounded-md themed-elevated border flex items-center justify-center themed-muted">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">route</span>
+            </button>
+            <button type="button" aria-label="Locate on Map" title="Locate on Map" class="py-1.5 rounded-md themed-nav-active flex items-center justify-center">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">my_location</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Card 3: Zana Rashid (Idle) -->
+        <div role="button" tabindex="0" data-fleet-card="zana" data-status="idle" data-avatar="ZR" data-name="Zana Rashid" data-telemetry="Idle • 14m parked" data-area="Majidi Mall Loading Bay • 4m ago" class="min-w-[270px] flex-1 themed-card rounded-xl border p-gutter-sm flex flex-col gap-gutter-sm cursor-pointer">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="relative shrink-0">
+                <span class="w-10 h-10 rounded-full font-label text-label-sm flex items-center justify-center" style="background: var(--warning-bg); color: var(--warning-text);">ZR</span>
+                <span class="w-3 h-3 rounded-full bg-warning border-2 absolute -bottom-0.5 -end-0.5" style="border-color: var(--bg-card);" aria-hidden="true"></span>
+              </div>
+              <div>
+                <div class="font-title text-title-sm" data-design-text-token="title-sm">Zana Rashid</div>
+                <span class="px-2 py-0.5 rounded-full font-label text-label-sm" style="background: var(--warning-bg); color: var(--warning-text);" data-design-text-token="label-sm">Delivery Driver</span>
+              </div>
+            </div>
+          </div>
+          <div class="font-label text-label-sm themed-muted tabular-nums" data-design-text-token="label-sm">Majidi Mall Bay • 4m ago</div>
+          <div class="grid grid-cols-4 gap-1 pt-1 border-t themed-border">
+            <button type="button" aria-label="WhatsApp Zana" title="WhatsApp" class="py-1.5 rounded-md flex items-center justify-center" style="background: var(--success-bg); color: var(--success-text);">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chat</span>
+            </button>
+            <button type="button" aria-label="Call Zana" title="Call" class="py-1.5 rounded-md themed-elevated border flex items-center justify-center themed-muted">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">call</span>
+            </button>
+            <button type="button" aria-label="View History Route" title="View History Route" class="py-1.5 rounded-md themed-elevated border flex items-center justify-center themed-muted">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">route</span>
+            </button>
+            <button type="button" aria-label="Locate on Map" title="Locate on Map" class="py-1.5 rounded-md themed-nav-active flex items-center justify-center">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">my_location</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Card 4: Hawar Karim (Online Driver) -->
+        <div role="button" tabindex="0" data-fleet-card="hawar" data-status="online" data-avatar="HK" data-name="Hawar Karim" data-telemetry="Moving • 52 km/h" data-area="100m Ring Road • Updated 8s ago" class="min-w-[270px] flex-1 themed-card rounded-xl border p-gutter-sm flex flex-col gap-gutter-sm cursor-pointer">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="relative shrink-0">
+                <span class="w-10 h-10 rounded-full themed-nav-active font-label text-label-sm flex items-center justify-center">HK</span>
+                <span class="w-3 h-3 rounded-full bg-success border-2 absolute -bottom-0.5 -end-0.5" style="border-color: var(--bg-card);" aria-hidden="true"></span>
+              </div>
+              <div>
+                <div class="font-title text-title-sm" data-design-text-token="title-sm">Hawar Karim</div>
+                <span class="px-2 py-0.5 rounded-full font-label text-label-sm" style="background: var(--info-bg); color: var(--info-text);" data-design-text-token="label-sm">Delivery Driver</span>
+              </div>
+            </div>
+          </div>
+          <div class="font-label text-label-sm themed-muted tabular-nums" data-design-text-token="label-sm">100m Ring Road • 8s ago</div>
+          <div class="grid grid-cols-4 gap-1 pt-1 border-t themed-border">
+            <button type="button" aria-label="WhatsApp Hawar" title="WhatsApp" class="py-1.5 rounded-md flex items-center justify-center" style="background: var(--success-bg); color: var(--success-text);">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chat</span>
+            </button>
+            <button type="button" aria-label="Call Hawar" title="Call" class="py-1.5 rounded-md themed-elevated border flex items-center justify-center themed-muted">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">call</span>
+            </button>
+            <button type="button" aria-label="View History Route" title="View History Route" class="py-1.5 rounded-md themed-elevated border flex items-center justify-center themed-muted">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">route</span>
+            </button>
+            <button type="button" aria-label="Locate on Map" title="Locate on Map" class="py-1.5 rounded-md themed-nav-active flex items-center justify-center">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">my_location</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var popover = document.getElementById('theme-popover');
+      var toggleBtn = document.getElementById('theme-toggle-btn');
+      var rtlBtn = document.getElementById('rtl-toggle-btn');
+      var rtlLabel = document.getElementById('rtl-label');
+
+      if (toggleBtn && popover) {
+        toggleBtn.addEventListener('click', function () {
+          var isHidden = popover.hasAttribute('hidden');
+          if (isHidden) {
+            popover.removeAttribute('hidden');
+            toggleBtn.setAttribute('aria-expanded', 'true');
+          } else {
+            popover.setAttribute('hidden', '');
+            toggleBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+
+      document.querySelectorAll('[data-set-mode]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var m = btn.getAttribute('data-set-mode');
+          root.setAttribute('data-mode', m === 'system' ? 'light' : m);
+        });
+      });
+
+      document.querySelectorAll('[data-set-palette]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          root.setAttribute('data-palette', btn.getAttribute('data-set-palette'));
+        });
+      });
+
+      if (rtlBtn) {
+        rtlBtn.addEventListener('click', function () {
+          var isRtl = root.getAttribute('dir') === 'rtl';
+          root.setAttribute('dir', isRtl ? 'ltr' : 'rtl');
+          if (rtlLabel) rtlLabel.textContent = isRtl ? 'EN / LTR' : 'کوردی / RTL';
+        });
+      }
+
+      // Satellite toggle
+      var satBtn = document.getElementById('toggle-satellite-btn');
+      var satLabel = document.getElementById('satellite-label');
+      var mapSvg = document.getElementById('fleet-map-svg');
+      if (satBtn && mapSvg) {
+        satBtn.addEventListener('click', function () {
+          var isSat = mapSvg.classList.toggle('map-satellite');
+          if (satLabel) satLabel.textContent = isSat ? 'Map View' : 'Satellite';
+        });
+      }
+
+      // Fleet Card & Pin Selection
+      var fleetCards = document.querySelectorAll('[data-fleet-card]');
+      var telAvatar = document.getElementById('tel-avatar');
+      var telName = document.getElementById('tel-name');
+      var telStatus = document.getElementById('tel-status');
+      var telArea = document.getElementById('tel-area');
+
+      function selectFleetUser(userId) {
+        fleetCards.forEach(function (c) {
+          if (c.getAttribute('data-fleet-card') === userId) {
+            c.classList.add('fleet-card-active');
+            if (telAvatar) telAvatar.textContent = c.getAttribute('data-avatar');
+            if (telName) telName.textContent = c.getAttribute('data-name');
+            if (telStatus) telStatus.textContent = c.getAttribute('data-telemetry');
+            if (telArea) telArea.textContent = c.getAttribute('data-area');
+          } else {
+            c.classList.remove('fleet-card-active');
+          }
+        });
+      }
+
+      fleetCards.forEach(function (card) {
+        card.addEventListener('click', function () {
+          selectFleetUser(card.getAttribute('data-fleet-card'));
+        });
+      });
+
+      document.querySelectorAll('[data-pin]').forEach(function (pin) {
+        pin.addEventListener('click', function () {
+          selectFleetUser(pin.getAttribute('data-pin'));
+        });
+      });
+
+      // Fleet Status Tabs
+      var fleetTabs = document.querySelectorAll('[data-fleet-tab]');
+      fleetTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var status = tab.getAttribute('data-fleet-tab');
+          fleetTabs.forEach(function (t) {
+            t.setAttribute('aria-selected', 'false');
+            t.classList.remove('themed-card', 'border', 'shadow-sm');
+            t.classList.add('themed-muted');
+          });
+          tab.setAttribute('aria-selected', 'true');
+          tab.classList.add('themed-card', 'border', 'shadow-sm');
+          tab.classList.remove('themed-muted');
+
+          fleetCards.forEach(function (card) {
+            if (status === 'all' || card.getAttribute('data-status') === status) {
+              card.removeAttribute('hidden');
+            } else {
+              card.setAttribute('hidden', '');
+            }
+          });
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

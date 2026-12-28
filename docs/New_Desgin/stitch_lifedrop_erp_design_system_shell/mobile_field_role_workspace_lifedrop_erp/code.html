@@ -1,0 +1,287 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-mode="light" data-palette="emerald"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mobile Field &amp; Role Workspace — LifeDrop ERP</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-primary': '#10B981',
+        'emerald-hover': '#059669',
+        'emerald-secondary': '#14B8A6',
+        'ruby-primary': '#F97316',
+        'ruby-hover': '#EA580C',
+        'ruby-secondary': '#E11D48',
+        'ruby-secondary-hover': '#BE123C',
+        'success': '#10B981',
+        'warning': '#F59E0B',
+        'danger': '#DC2626',
+        'info': '#3B82F6',
+        'light-bg-app': '#F8FAFC',
+        'light-bg-card': '#FFFFFF',
+        'light-bg-elevated': '#F1F5F9',
+        'light-border-subtle': '#E2E8F0',
+        'light-text-main': '#0F172A',
+        'light-text-muted': '#64748B',
+        'light-primary': '#047857',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'dark-bg-app': '#0B1120',
+        'dark-bg-card': '#151E2E',
+        'dark-bg-elevated': '#1E293B',
+        'dark-border-subtle': '#2B3A52',
+        'dark-text-main': '#F8FAFC',
+        'dark-text-muted': '#94A3B8',
+        'dark-primary': '#10B981',
+        'dark-on-primary': '#0B1120',
+        'dark-surface': '#151E2E',
+        'dark-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-rtl': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    :root[data-mode="light"] {
+      --bg-app: #F8FAFC; --bg-card: #FFFFFF; --bg-elevated: #F1F5F9; --border-subtle: #E2E8F0;
+      --text-main: #0F172A; --text-muted: #475569;
+      --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px -4px rgba(15, 23, 42, 0.06);
+      --danger-text: #B91C1C; --danger-bg: rgba(220, 38, 38, 0.10);
+      --success-text: #047857; --success-bg: rgba(16, 185, 129, 0.12);
+      --warning-text: #92400E; --warning-bg: rgba(245, 158, 11, 0.14);
+      --info-text: #1D4ED8; --info-bg: rgba(59, 130, 246, 0.12);
+    }
+    :root[data-mode="dark"] {
+      --bg-app: #0B1120; --bg-card: #151E2E; --bg-elevated: #1E293B; --border-subtle: #2B3A52;
+      --text-main: #F8FAFC; --text-muted: #94A3B8;
+      --card-shadow: 0 2px 6px rgba(2, 6, 23, 0.45);
+      --danger-text: #FCA5A5; --danger-bg: rgba(220, 38, 38, 0.18);
+      --success-text: #6EE7B7; --success-bg: rgba(16, 185, 129, 0.16);
+      --warning-text: #FCD34D; --warning-bg: rgba(245, 158, 11, 0.16);
+      --info-text: #93C5FD; --info-bg: rgba(59, 130, 246, 0.18);
+    }
+    :root[data-palette="emerald"] {
+      --accent-primary: #10B981; --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-gradient: linear-gradient(135deg, #10B981, #14B8A6); --accent-on-cta: #06281E; --accent-text: #047857;
+    }
+    :root[data-mode="dark"][data-palette="emerald"] { --accent-text: #34D399; }
+    body { background-color: var(--bg-app); color: var(--text-main); }
+    .themed-card { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--card-shadow); }
+    .themed-elevated { background-color: var(--bg-elevated); border-color: var(--border-subtle); }
+    .themed-border { border-color: var(--border-subtle); }
+    .themed-muted { color: var(--text-muted); }
+    .themed-cta { background: var(--accent-gradient); color: var(--accent-on-cta); }
+    .themed-nav-active { background-color: var(--accent-soft); color: var(--accent-text); }
+  </style>
+</head>
+<body class="font-body min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- MOBILE TOP NAVIGATION BAR (NO SIDEBAR) -->
+  <header class="sticky top-0 z-40 border-b themed-border" style="background-color: var(--bg-card);">
+    <div class="px-gutter-md h-14 flex items-center justify-between gap-2">
+      <a href="#dashboard" class="flex items-center gap-1.5 shrink-0">
+        <div class="w-8 h-8 rounded-lg themed-cta flex items-center justify-center shadow-sm"><span class="material-symbols-outlined text-[18px]">water_drop</span></div>
+        <span class="font-headline text-headline-md">LifeDrop</span>
+      </a>
+      <div class="flex items-center gap-1.5">
+        <div class="inline-flex items-center gap-1 px-2 py-1 rounded-full themed-elevated border"><span class="w-2 h-2 rounded-full bg-success"></span><span class="font-label text-label-sm">GPS Live</span></div>
+        <button id="rtl-toggle-btn" type="button" class="w-9 h-9 rounded-md themed-elevated border inline-flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">translate</span></button>
+        <button type="button" aria-label="Menu" class="w-9 h-9 rounded-md themed-elevated border inline-flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">menu</span></button>
+      </div>
+    </div>
+
+    <!-- Role Switcher Tabs inside .themed-card container -->
+    <div class="px-gutter-md py-2 border-t themed-border themed-card grid grid-cols-4 gap-1 text-center">
+      <button type="button" data-role="rep" class="role-tab py-1.5 rounded-lg themed-nav-active font-label text-label-sm">Sales Rep</button>
+      <button type="button" data-role="driver" class="role-tab py-1.5 rounded-lg themed-muted font-label text-label-sm">Driver</button>
+      <button type="button" data-role="warehouse" class="role-tab py-1.5 rounded-lg themed-muted font-label text-label-sm">Warehouse</button>
+      <button type="button" data-role="manager" class="role-tab py-1.5 rounded-lg themed-muted font-label text-label-sm">Manager</button>
+    </div>
+  </header>
+
+  <main class="flex-1 px-gutter-md py-gutter-md flex flex-col gap-gutter-md pb-20">
+
+    <!-- 1. FIELD SALES REP VIEW -->
+    <section id="role-rep" class="role-panel flex flex-col gap-3">
+      <div class="themed-card rounded-2xl border p-4 flex items-center justify-between">
+        <div>
+          <div class="font-label text-label-sm themed-muted">Today&#39;s Route • Ankawa Zone</div>
+          <div class="font-headline text-headline-md tabular-nums">6 / 10 Visits Done</div>
+        </div>
+        <button type="button" class="themed-cta px-3.5 h-10 rounded-xl font-label text-label-md inline-flex items-center gap-1"><span class="material-symbols-outlined text-[18px]">add</span><span>New Order</span></button>
+      </div>
+
+      <article class="themed-card rounded-2xl border p-4 flex flex-col gap-3">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="px-2 py-0.5 rounded-full font-label text-label-sm" style="background: var(--info-bg); color: var(--info-text);">Next Stop • 350m</span>
+            <h2 class="font-title text-title-md mt-1">Tigris Wholesale Mart</h2>
+            <p class="font-body text-body-sm themed-muted">Balance Due: <span class="tabular-nums font-title">$2,450.00</span></p>
+          </div>
+          <span class="material-symbols-outlined themed-muted">storefront</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" class="themed-cta h-10 rounded-xl font-label text-label-sm inline-flex items-center justify-center gap-1"><span class="material-symbols-outlined text-[16px]">pin_drop</span><span>Check In</span></button>
+          <button type="button" class="themed-elevated border h-10 rounded-xl font-label text-label-sm inline-flex items-center justify-center gap-1"><span class="material-symbols-outlined text-[16px]">payments</span><span>Collect</span></button>
+          <button type="button" class="themed-elevated border h-10 rounded-xl font-label text-label-sm inline-flex items-center justify-center gap-1"><span class="material-symbols-outlined text-[16px]">call</span><span>Call</span></button>
+        </div>
+      </article>
+    </section>
+
+    <!-- 2. DELIVERY DRIVER VIEW -->
+    <section id="role-driver" class="role-panel flex flex-col gap-3" hidden>
+      <div class="themed-card rounded-2xl border p-4 flex items-center justify-between">
+        <div>
+          <div class="font-label text-label-sm themed-muted">Van #4 • Karwan Hassan</div>
+          <div class="font-headline text-headline-md tabular-nums">4 Drops Remaining</div>
+        </div>
+        <span class="px-2.5 py-1 rounded-full font-label text-label-sm" style="background: var(--success-bg); color: var(--success-text);">Loaded</span>
+      </div>
+      <article class="themed-card rounded-2xl border p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="font-title text-title-md tabular-nums">ORD-2026-8842</div>
+            <div class="font-body text-body-sm themed-muted">Tigris Wholesale Mart • 720 units</div>
+          </div>
+          <span class="font-title text-title-md tabular-nums">$9,420</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" class="themed-cta h-10 rounded-xl font-label text-label-sm inline-flex items-center justify-center gap-1"><span class="material-symbols-outlined text-[17px]">draw</span><span>POD Signature</span></button>
+          <button type="button" class="themed-elevated border h-10 rounded-xl font-label text-label-sm inline-flex items-center justify-center gap-1"><span class="material-symbols-outlined text-[17px]">directions</span><span>Navigate</span></button>
+        </div>
+      </article>
+    </section>
+
+    <!-- 3. WAREHOUSE STAFF VIEW -->
+    <section id="role-warehouse" class="role-panel flex flex-col gap-3" hidden>
+      <div class="themed-card rounded-2xl border p-4 flex items-center justify-between">
+        <div>
+          <div class="font-label text-label-sm themed-muted">Main Warehouse • Pick Queue</div>
+          <div class="font-headline text-headline-md tabular-nums">3 Orders Ready to Pick</div>
+        </div>
+        <button type="button" class="themed-cta w-10 h-10 rounded-xl inline-flex items-center justify-center" aria-label="Scan Barcode"><span class="material-symbols-outlined">qr_code_scanner</span></button>
+      </div>
+      <article class="themed-card rounded-2xl border p-4 flex items-center justify-between">
+        <div>
+          <div class="font-title text-title-sm">Isotonic Saline 1L • Aisle B-04</div>
+          <div class="font-label text-label-sm themed-muted tabular-nums">Batch B-2604A • Pick 400 units</div>
+        </div>
+        <button type="button" class="themed-cta px-3 h-9 rounded-lg font-label text-label-sm">Verify</button>
+      </article>
+    </section>
+
+    <!-- 4. MANAGER APPROVALS VIEW -->
+    <section id="role-manager" class="role-panel flex flex-col gap-3" hidden>
+      <div class="themed-card rounded-2xl border p-4 flex items-center justify-between">
+        <div>
+          <div class="font-label text-label-sm themed-muted">Pending Sign-Offs</div>
+          <div class="font-headline text-headline-md tabular-nums">3 Urgent Approvals</div>
+        </div>
+        <span class="px-2.5 py-1 rounded-full font-label text-label-sm" style="background: var(--warning-bg); color: var(--warning-text);">SLA &lt; 2h</span>
+      </div>
+      <article class="themed-card rounded-2xl border p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="font-title text-title-md tabular-nums">PO-2026-0918</div>
+            <div class="font-body text-body-sm themed-muted">Al-Rafidain Pharma • $28,400</div>
+          </div>
+          <span class="material-symbols-outlined themed-muted">receipt_long</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" class="themed-cta h-10 rounded-xl font-label text-label-sm">Approve</button>
+          <button type="button" class="themed-elevated border h-10 rounded-xl font-label text-label-sm" style="color: var(--danger-text);">Reject</button>
+        </div>
+      </article>
+    </section>
+
+  </main>
+
+  <script>
+    document.querySelectorAll('.role-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.role-tab').forEach(t => {
+          t.classList.remove('themed-nav-active');
+          t.classList.add('themed-muted');
+        });
+        tab.classList.add('themed-nav-active');
+        tab.classList.remove('themed-muted');
+        const role = tab.dataset.role;
+        document.querySelectorAll('.role-panel').forEach(p => {
+          p.hidden = p.id !== `role-${role}`;
+        });
+      });
+    });
+
+    document.getElementById('rtl-toggle-btn').addEventListener('click', () => {
+      const html = document.documentElement;
+      html.setAttribute('dir', html.getAttribute('dir') === 'rtl' ? 'ltr' : 'rtl');
+    });
+  </script>
+
+
+</body></html>

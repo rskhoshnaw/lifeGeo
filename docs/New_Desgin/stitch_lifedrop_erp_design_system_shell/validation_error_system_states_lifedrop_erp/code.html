@@ -1,0 +1,315 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-mode="light" data-palette="emerald"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Validation, Error &amp; System States — LifeDrop ERP</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-primary': '#10B981',
+        'emerald-hover': '#059669',
+        'emerald-secondary': '#14B8A6',
+        'ruby-primary': '#F97316',
+        'ruby-hover': '#EA580C',
+        'ruby-secondary': '#E11D48',
+        'ruby-secondary-hover': '#BE123C',
+        'success': '#10B981',
+        'warning': '#F59E0B',
+        'danger': '#DC2626',
+        'info': '#3B82F6',
+        'light-bg-app': '#F8FAFC',
+        'light-bg-card': '#FFFFFF',
+        'light-bg-elevated': '#F1F5F9',
+        'light-border-subtle': '#E2E8F0',
+        'light-text-main': '#0F172A',
+        'light-text-muted': '#64748B',
+        'light-primary': '#047857',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'dark-bg-app': '#0B1120',
+        'dark-bg-card': '#151E2E',
+        'dark-bg-elevated': '#1E293B',
+        'dark-border-subtle': '#2B3A52',
+        'dark-text-main': '#F8FAFC',
+        'dark-text-muted': '#94A3B8',
+        'dark-primary': '#10B981',
+        'dark-on-primary': '#0B1120',
+        'dark-surface': '#151E2E',
+        'dark-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-rtl': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    :root[data-mode="light"] {
+      --bg-app: #F8FAFC; --bg-card: #FFFFFF; --bg-elevated: #F1F5F9; --border-subtle: #E2E8F0;
+      --text-main: #0F172A; --text-muted: #475569;
+      --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px -4px rgba(15, 23, 42, 0.06);
+      --danger-text: #B91C1C; --danger-bg: rgba(220, 38, 38, 0.10);
+      --success-text: #047857; --success-bg: rgba(16, 185, 129, 0.12);
+      --warning-text: #92400E; --warning-bg: rgba(245, 158, 11, 0.14);
+      --info-text: #1D4ED8; --info-bg: rgba(59, 130, 246, 0.12);
+      --skeleton-base: #E2E8F0;
+    }
+    :root[data-mode="dark"] {
+      --bg-app: #0B1120; --bg-card: #151E2E; --bg-elevated: #1E293B; --border-subtle: #2B3A52;
+      --text-main: #F8FAFC; --text-muted: #94A3B8;
+      --card-shadow: 0 2px 6px rgba(2, 6, 23, 0.45), 0 12px 24px -6px rgba(2, 6, 23, 0.55);
+      --danger-text: #FCA5A5; --danger-bg: rgba(220, 38, 38, 0.18);
+      --success-text: #6EE7B7; --success-bg: rgba(16, 185, 129, 0.16);
+      --warning-text: #FCD34D; --warning-bg: rgba(245, 158, 11, 0.16);
+      --info-text: #93C5FD; --info-bg: rgba(59, 130, 246, 0.18);
+      --skeleton-base: #1E293B;
+    }
+    :root[data-palette="emerald"] {
+      --accent-primary: #10B981; --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-gradient: linear-gradient(135deg, #10B981, #14B8A6); --accent-on-cta: #06281E; --accent-text: #047857;
+    }
+    :root[data-mode="dark"][data-palette="emerald"] { --accent-text: #34D399; }
+    :root[data-palette="ruby"] {
+      --accent-primary: #F97316; --accent-soft: rgba(249, 115, 22, 0.14);
+      --accent-gradient: linear-gradient(135deg, #E11D48, #F97316); --accent-on-cta: #0B1120; --accent-text: #C2410C;
+    }
+    :root[data-mode="dark"][data-palette="ruby"] { --accent-text: #FB923C; }
+    body { background-color: var(--bg-app); color: var(--text-main); }
+    .themed-card { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--card-shadow); }
+    .themed-elevated { background-color: var(--bg-elevated); border-color: var(--border-subtle); }
+    .themed-border { border-color: var(--border-subtle); }
+    .themed-muted { color: var(--text-muted); }
+    .themed-cta { background: var(--accent-gradient); color: var(--accent-on-cta); }
+    .themed-nav-active { background-color: var(--accent-soft); color: var(--accent-text); }
+    .skeleton-bar { background-color: var(--skeleton-base); }
+  </style>
+</head>
+<body class="font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- TOP NAVIGATION BAR ONLY (NO SIDEBAR) -->
+  <header class="sticky top-0 z-30 border-b themed-border" style="background-color: var(--bg-card);">
+    <div class="max-w-[1440px] mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-lg flex-1 min-w-0">
+        <a href="#dashboard" class="flex items-center gap-gutter-sm shrink-0">
+          <div class="w-9 h-9 rounded-xl themed-cta flex items-center justify-center shadow-sm"><span class="material-symbols-outlined text-[20px]">water_drop</span></div>
+          <span class="font-headline text-headline-md tracking-tight">LifeDrop</span>
+        </a>
+        <label class="relative flex items-center w-full max-w-md">
+          <span class="sr-only">Global Search</span>
+          <span class="material-symbols-outlined text-[18px] themed-muted absolute start-3 pointer-events-none">search</span>
+          <input type="search" placeholder="Search products, customers, orders, invoices..." class="w-full rounded-md border themed-elevated ps-10 pe-12 py-gutter-sm font-body text-body-md">
+          <span class="absolute end-2.5 px-1.5 py-0.5 rounded font-label text-label-sm themed-card border themed-muted">⌘K</span>
+        </label>
+      </div>
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <button type="button" class="themed-cta inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg shadow-sm"><span class="material-symbols-outlined text-[18px]">add</span><span>Quick Create</span></button>
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full themed-elevated border"><span class="w-2 h-2 rounded-full bg-success"></span><span class="font-label text-label-sm">Synced</span></div>
+        <button id="rtl-toggle-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm h-9 rounded-md themed-elevated border font-label text-label-md"><span class="material-symbols-outlined text-[18px]">translate</span><span id="rtl-label">EN / LTR</span></button>
+        <button type="button" aria-label="User menu" class="inline-flex items-center gap-gutter-xs ps-1 pe-2 h-9 rounded-full themed-elevated border"><span class="w-7 h-7 rounded-full themed-cta font-label text-label-sm flex items-center justify-center">AK</span></button>
+      </div>
+    </div>
+    <nav aria-label="Primary ERP Modules" class="border-t themed-border">
+      <div class="max-w-[1440px] mx-auto px-gutter-lg h-11 flex items-center justify-center gap-1">
+        <a href="#dashboard" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Dashboard</a>
+        <a href="#products" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Products</a>
+        <a href="#orders" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Orders</a>
+        <a href="#customers" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Customers</a>
+        <a href="#sales-reps" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Sales &amp; Reps</a>
+        <a href="#live-map" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Live Map</a>
+        <a href="#route-history" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Route History</a>
+        <a href="#locations" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Locations</a>
+        <a href="#warehouse" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Warehouse</a>
+        <a href="#accounting" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Accounting</a>
+        <a href="#reports" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Reports</a>
+        <a href="#users" aria-current="page" class="px-2.5 py-1.5 rounded-md themed-nav-active font-label text-label-md whitespace-nowrap">Users</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+    <div>
+      <h1 class="font-headline text-headline-lg tracking-tight">Data Validation, Error &amp; System States</h1>
+      <p class="font-body text-body-md themed-muted">Production-ready guardrails: inline form validation, duplicate detection, destructive confirmations, empty/loading skeletons, RBAC restrictions, and bulk action bars.</p>
+    </div>
+
+    <!-- Saved Views & Bulk Selection Action Bar -->
+    <section class="themed-card rounded-2xl border p-gutter-md flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-label text-label-sm themed-muted">Saved Views:</span>
+        <button type="button" class="px-3 py-1 rounded-lg themed-nav-active font-label text-label-sm">Overdue &gt; 30d (14)</button>
+        <button type="button" class="px-3 py-1 rounded-lg themed-elevated border font-label text-label-sm themed-muted">Erbil High-Value</button>
+        <button type="button" class="px-3 py-1 rounded-lg themed-elevated border font-label text-label-sm themed-muted">+ Save Current Filter</button>
+      </div>
+      <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl border" style="background: var(--info-bg); color: var(--info-text); border-color: transparent;">
+        <span class="material-symbols-outlined text-[18px]">check_box</span>
+        <span class="font-label text-label-md tabular-nums">3 Orders Selected</span>
+        <button type="button" class="px-2.5 py-1 rounded-md themed-card border font-label text-label-sm" style="color: var(--text-main);">Assign Driver</button>
+        <button type="button" class="px-2.5 py-1 rounded-md themed-card border font-label text-label-sm" style="color: var(--text-main);">Print Invoices</button>
+        <button type="button" class="px-2.5 py-1 rounded-md themed-card border font-label text-label-sm" style="color: var(--danger-text);">Cancel Selected</button>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+
+      <!-- 1. Form Validation & Duplicate Warning -->
+      <article class="themed-card rounded-2xl border p-gutter-lg flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline text-headline-md">1. Form Validation &amp; Duplicate Guard</h2>
+          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label text-label-sm" style="background: var(--danger-bg); color: var(--danger-text);"><span class="material-symbols-outlined text-[14px]">error</span><span>2 Errors</span></span>
+        </div>
+
+        <!-- Duplicate Warning Banner -->
+        <div class="p-3 rounded-xl border flex items-start gap-2.5" style="background: var(--warning-bg); color: var(--warning-text); border-color: transparent;">
+          <span class="material-symbols-outlined text-[20px] shrink-0">warning</span>
+          <div class="text-body-sm">
+            <div class="font-title text-title-sm">Possible Duplicate Customer Detected</div>
+            <div>Phone <span class="tabular-nums font-title">+964 750 412 8890</span> is already registered to <strong>Tigris Wholesale Mart (CUS-1042)</strong>.</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm">Customer Name <span style="color: var(--danger-text);">*</span></span>
+            <input type="text" value placeholder="Enter legal business name" class="rounded-md border px-3 h-10 font-body text-body-md" style="border-color: var(--danger-text); background: var(--danger-bg);">
+            <span class="inline-flex items-center gap-1 font-label text-label-sm" style="color: var(--danger-text);"><span class="material-symbols-outlined text-[14px]">error</span><span>Customer name is required.</span></span>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm">Credit Limit (USD) <span style="color: var(--danger-text);">*</span></span>
+            <input type="text" value="-500" class="rounded-md border px-3 h-10 font-body text-body-md tabular-nums" style="border-color: var(--danger-text); background: var(--danger-bg);">
+            <span class="inline-flex items-center gap-1 font-label text-label-sm" style="color: var(--danger-text);"><span class="material-symbols-outlined text-[14px]">error</span><span>Must be greater than $0.00.</span></span>
+          </label>
+        </div>
+      </article>
+
+      <!-- 2. Destructive Action Confirmation Dialog -->
+      <article class="themed-card rounded-2xl border p-gutter-lg flex flex-col justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background: var(--danger-bg); color: var(--danger-text);"><span class="material-symbols-outlined text-[24px]">delete_forever</span></div>
+          <div>
+            <h2 class="font-headline text-headline-md">2. Destructive Confirmation Dialog</h2>
+            <p class="font-body text-body-md themed-muted mt-1">Are you sure you want to void Invoice <strong class="tabular-nums">INV-2026-4490</strong> ($9,420.00)? This will reverse the posted General Ledger entries and notify Accounting.</p>
+          </div>
+        </div>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-sm themed-muted">Void Reason (Required for Audit Log)</span>
+          <input type="text" value="Customer cancelled entire shipment prior to dispatch" class="rounded-md border themed-elevated px-3 h-10 font-body text-body-md">
+        </label>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t themed-border">
+          <button type="button" class="themed-card border px-4 h-10 rounded-md font-label text-label-md">Keep Invoice</button>
+          <button type="button" class="px-4 h-10 rounded-md font-label text-label-md inline-flex items-center gap-1.5" style="background: var(--danger-text); color: #FFFFFF;"><span class="material-symbols-outlined text-[18px]">gavel</span><span>Confirm Void &amp; Reverse GL</span></button>
+        </div>
+      </article>
+
+      <!-- 3. Empty State + RBAC 403 Restricted State -->
+      <article class="themed-card rounded-2xl border p-gutter-lg flex flex-col gap-5">
+        <h2 class="font-headline text-headline-md">3. Empty State &amp; RBAC 403 Guard</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl themed-elevated border text-center flex flex-col items-center gap-2">
+            <div class="w-11 h-11 rounded-full themed-card border flex items-center justify-center themed-muted"><span class="material-symbols-outlined">search_off</span></div>
+            <div class="font-title text-title-sm">No Matching Orders</div>
+            <p class="font-body text-body-sm themed-muted">No orders matched &#34;Al-Noor&#34; in Duhok.</p>
+            <button type="button" class="themed-cta px-3 h-8 rounded-md font-label text-label-sm mt-1">Clear All Filters</button>
+          </div>
+          <div class="p-4 rounded-xl border text-center flex flex-col items-center gap-2" style="background: var(--danger-bg); border-color: transparent;">
+            <div class="w-11 h-11 rounded-full themed-card flex items-center justify-center" style="color: var(--danger-text);"><span class="material-symbols-outlined">lock</span></div>
+            <div class="font-title text-title-sm" style="color: var(--danger-text);">403 — Access Restricted</div>
+            <p class="font-body text-body-sm" style="color: var(--danger-text);">Your role (Sales Rep) cannot view Financial Statements.</p>
+            <button type="button" class="themed-card border px-3 h-8 rounded-md font-label text-label-sm mt-1">Request Access</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- 4. Loading Skeleton & Offline Retry State -->
+      <article class="themed-card rounded-2xl border p-gutter-lg flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline text-headline-md">4. Loading Skeleton &amp; Sync Error</h2>
+          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label text-label-sm" style="background: var(--warning-bg); color: var(--warning-text);"><span class="material-symbols-outlined text-[14px]">cloud_off</span><span>Sync Interrupted</span></span>
+        </div>
+        <div class="p-3 rounded-xl themed-elevated border flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2 font-body text-body-sm"><span class="material-symbols-outlined text-[18px]" style="color: var(--danger-text);">wifi_off</span><span>Failed to fetch live warehouse stock.</span></div>
+          <button type="button" class="themed-card border px-3 h-8 rounded-md font-label text-label-sm">Retry Now</button>
+        </div>
+        <div class="flex flex-col gap-2.5 animate-pulse" aria-label="Loading skeleton preview">
+          <div class="h-4 w-2/3 rounded skeleton-bar"></div>
+          <div class="h-10 w-full rounded-lg skeleton-bar"></div>
+          <div class="h-10 w-full rounded-lg skeleton-bar"></div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    document.getElementById('rtl-toggle-btn').addEventListener('click', () => {
+      const html = document.documentElement;
+      const isRtl = html.getAttribute('dir') === 'rtl';
+      html.setAttribute('dir', isRtl ? 'ltr' : 'rtl');
+      document.getElementById('rtl-label').textContent = isRtl ? 'EN / LTR' : 'KU / RTL';
+    });
+  </script>
+
+
+</body></html>

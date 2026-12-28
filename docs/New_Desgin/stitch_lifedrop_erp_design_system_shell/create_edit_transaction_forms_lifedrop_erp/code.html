@@ -1,0 +1,411 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-mode="light" data-palette="emerald"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create &amp; Edit Forms Hub — LifeDrop ERP</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-primary': '#10B981',
+        'emerald-hover': '#059669',
+        'emerald-secondary': '#14B8A6',
+        'ruby-primary': '#F97316',
+        'ruby-hover': '#EA580C',
+        'ruby-secondary': '#E11D48',
+        'ruby-secondary-hover': '#BE123C',
+        'success': '#10B981',
+        'warning': '#F59E0B',
+        'danger': '#DC2626',
+        'info': '#3B82F6',
+        'light-bg-app': '#F8FAFC',
+        'light-bg-card': '#FFFFFF',
+        'light-bg-elevated': '#F1F5F9',
+        'light-border-subtle': '#E2E8F0',
+        'light-text-main': '#0F172A',
+        'light-text-muted': '#64748B',
+        'light-primary': '#047857',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'dark-bg-app': '#0B1120',
+        'dark-bg-card': '#151E2E',
+        'dark-bg-elevated': '#1E293B',
+        'dark-border-subtle': '#2B3A52',
+        'dark-text-main': '#F8FAFC',
+        'dark-text-muted': '#94A3B8',
+        'dark-primary': '#10B981',
+        'dark-on-primary': '#0B1120',
+        'dark-surface': '#151E2E',
+        'dark-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-rtl': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    :root[data-mode="light"] {
+      --bg-app: #F8FAFC; --bg-card: #FFFFFF; --bg-elevated: #F1F5F9; --border-subtle: #E2E8F0;
+      --text-main: #0F172A; --text-muted: #475569;
+      --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px -4px rgba(15, 23, 42, 0.06);
+      --danger-text: #B91C1C; --danger-bg: rgba(220, 38, 38, 0.10);
+      --success-text: #047857; --success-bg: rgba(16, 185, 129, 0.12);
+      --warning-text: #92400E; --warning-bg: rgba(245, 158, 11, 0.14);
+      --info-text: #1D4ED8; --info-bg: rgba(59, 130, 246, 0.12);
+    }
+    :root[data-mode="dark"] {
+      --bg-app: #0B1120; --bg-card: #151E2E; --bg-elevated: #1E293B; --border-subtle: #2B3A52;
+      --text-main: #F8FAFC; --text-muted: #94A3B8;
+      --card-shadow: 0 2px 6px rgba(2, 6, 23, 0.45), 0 12px 24px -6px rgba(2, 6, 23, 0.55);
+      --danger-text: #FCA5A5; --danger-bg: rgba(220, 38, 38, 0.18);
+      --success-text: #6EE7B7; --success-bg: rgba(16, 185, 129, 0.16);
+      --warning-text: #FCD34D; --warning-bg: rgba(245, 158, 11, 0.16);
+      --info-text: #93C5FD; --info-bg: rgba(59, 130, 246, 0.18);
+    }
+    :root[data-palette="emerald"] {
+      --accent-primary: #10B981; --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-gradient: linear-gradient(135deg, #10B981, #14B8A6); --accent-on-cta: #06281E; --accent-text: #047857;
+    }
+    :root[data-mode="dark"][data-palette="emerald"] { --accent-text: #34D399; }
+    :root[data-palette="ruby"] {
+      --accent-primary: #F97316; --accent-soft: rgba(249, 115, 22, 0.14);
+      --accent-gradient: linear-gradient(135deg, #E11D48, #F97316); --accent-on-cta: #0B1120; --accent-text: #C2410C;
+    }
+    :root[data-mode="dark"][data-palette="ruby"] { --accent-text: #FB923C; }
+    body { background-color: var(--bg-app); color: var(--text-main); }
+    .themed-card { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--card-shadow); }
+    .themed-elevated { background-color: var(--bg-elevated); border-color: var(--border-subtle); }
+    .themed-border { border-color: var(--border-subtle); }
+    .themed-muted { color: var(--text-muted); }
+    .themed-cta { background: var(--accent-gradient); color: var(--accent-on-cta); }
+    .themed-nav-active { background-color: var(--accent-soft); color: var(--accent-text); }
+  </style>
+</head>
+<body class="font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- TOP NAVIGATION BAR ONLY (NO SIDEBAR) -->
+  <header class="sticky top-0 z-30 border-b themed-border" style="background-color: var(--bg-card);">
+    <div class="max-w-[1440px] mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-lg flex-1 min-w-0">
+        <a href="#dashboard" class="flex items-center gap-gutter-sm shrink-0">
+          <div class="w-9 h-9 rounded-xl themed-cta flex items-center justify-center shadow-sm"><span class="material-symbols-outlined text-[20px]">water_drop</span></div>
+          <span class="font-headline text-headline-md tracking-tight">LifeDrop</span>
+        </a>
+        <label class="relative flex items-center w-full max-w-md">
+          <span class="sr-only">Global Search</span>
+          <span class="material-symbols-outlined text-[18px] themed-muted absolute start-3 pointer-events-none">search</span>
+          <input type="search" placeholder="Search products, customers, orders, invoices..." class="w-full rounded-md border themed-elevated ps-10 pe-12 py-gutter-sm font-body text-body-md">
+          <span class="absolute end-2.5 px-1.5 py-0.5 rounded font-label text-label-sm themed-card border themed-muted">⌘K</span>
+        </label>
+      </div>
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <button type="button" class="themed-cta inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg shadow-sm"><span class="material-symbols-outlined text-[18px]">add</span><span>Quick Create</span></button>
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full themed-elevated border"><span class="w-2 h-2 rounded-full bg-success"></span><span class="font-label text-label-sm">Synced</span></div>
+        <button id="rtl-toggle-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm h-9 rounded-md themed-elevated border font-label text-label-md"><span class="material-symbols-outlined text-[18px]">translate</span><span id="rtl-label">EN / LTR</span></button>
+        <button type="button" aria-label="User menu" class="inline-flex items-center gap-gutter-xs ps-1 pe-2 h-9 rounded-full themed-elevated border"><span class="w-7 h-7 rounded-full themed-cta font-label text-label-sm flex items-center justify-center">AK</span></button>
+      </div>
+    </div>
+    <nav aria-label="Primary ERP Modules" class="border-t themed-border">
+      <div class="max-w-[1440px] mx-auto px-gutter-lg h-11 flex items-center justify-center gap-1">
+        <a href="#dashboard" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Dashboard</a>
+        <a href="#products" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Products</a>
+        <a href="#orders" aria-current="page" class="px-2.5 py-1.5 rounded-md themed-nav-active font-label text-label-md whitespace-nowrap">Orders</a>
+        <a href="#customers" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Customers</a>
+        <a href="#sales-reps" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Sales &amp; Reps</a>
+        <a href="#live-map" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Live Map</a>
+        <a href="#route-history" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Route History</a>
+        <a href="#locations" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Locations</a>
+        <a href="#warehouse" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Warehouse</a>
+        <a href="#accounting" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Accounting</a>
+        <a href="#reports" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Reports</a>
+        <a href="#users" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Users</a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- MAIN CONTENT: CREATE & EDIT FORMS WORKSPACE -->
+  <main class="flex-1 max-w-[1200px] w-full mx-auto px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+    <section class="flex flex-wrap items-center justify-between gap-gutter-md">
+      <div>
+        <h1 class="font-headline text-headline-lg tracking-tight">Create &amp; Edit Transaction Forms</h1>
+        <p class="font-body text-body-md themed-muted">Production-ready data entry drawers with live validation, credit-limit checks, and balanced ledger enforcement.</p>
+      </div>
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label text-label-sm" style="background: var(--info-bg); color: var(--info-text);">
+        <span class="material-symbols-outlined text-[15px]">verified_user</span>
+        <span>Role: Admin (Full Write Access)</span>
+      </span>
+    </section>
+
+    <!-- Entity Form Switcher -->
+    <nav aria-label="Entity Forms" class="themed-card rounded-2xl border p-1.5 flex items-center gap-1 overflow-x-auto">
+      <button type="button" data-form-tab="order" class="px-3 py-2 rounded-xl themed-nav-active font-label text-label-md whitespace-nowrap">+ Sales Order</button>
+      <button type="button" data-form-tab="product" class="px-3 py-2 rounded-xl themed-muted font-label text-label-md whitespace-nowrap">+ Product / SKU</button>
+      <button type="button" data-form-tab="customer" class="px-3 py-2 rounded-xl themed-muted font-label text-label-md whitespace-nowrap">+ Customer</button>
+      <button type="button" data-form-tab="jv" class="px-3 py-2 rounded-xl themed-muted font-label text-label-md whitespace-nowrap">+ Journal Voucher</button>
+      <button type="button" data-form-tab="po" class="px-3 py-2 rounded-xl themed-muted font-label text-label-md whitespace-nowrap">+ Purchase Order / GRN</button>
+      <button type="button" data-form-tab="payment" class="px-3 py-2 rounded-xl themed-muted font-label text-label-md whitespace-nowrap">+ Receive / Pay</button>
+    </nav>
+
+    <!-- 1. NEW SALES ORDER FORM -->
+    <section id="form-order" class="themed-card rounded-2xl border p-gutter-lg flex flex-col gap-gutter-lg">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b themed-border pb-4">
+        <div>
+          <h2 class="font-headline text-headline-md">New Sales Order (ORD-2026-8845)</h2>
+          <p class="font-label text-label-sm themed-muted">Fields marked * are required. Stock is reserved upon approval.</p>
+        </div>
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label text-label-sm" style="background: var(--warning-bg); color: var(--warning-text);">
+          <span class="material-symbols-outlined text-[14px]">warning</span>
+          <span>Customer Credit Limit: $10,000 ($8,420 used)</span>
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-sm themed-muted">Customer *</span>
+          <select class="rounded-md border themed-elevated px-3 py-2 font-body text-body-md">
+            <option selected>Tigris Wholesale Mart (AR-1012)</option>
+            <option>Shifa Central Pharmacy (AR-1042)</option>
+            <option>Al-Noor Hypermarket (AR-1108)</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-sm themed-muted">Assigned Sales Rep *</span>
+          <select class="rounded-md border themed-elevated px-3 py-2 font-body text-body-md">
+            <option selected>Zana Mohammed (Ankawa Zone)</option>
+            <option>Sara Ali (Erbil Center)</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-sm themed-muted">Source Warehouse *</span>
+          <select class="rounded-md border themed-elevated px-3 py-2 font-body text-body-md">
+            <option selected>Main Hub (Erbil)</option>
+            <option>Ankawa Branch Depot</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-sm themed-muted">Payment Terms *</span>
+          <select class="rounded-md border themed-elevated px-3 py-2 font-body text-body-md">
+            <option selected>Net 15 Days</option>
+            <option>Cash on Delivery (COD)</option>
+          </select>
+        </label>
+      </div>
+
+      <!-- Order Line Items -->
+      <div class="rounded-xl border themed-border overflow-hidden">
+        <table class="w-full text-start border-collapse">
+          <thead>
+            <tr class="themed-elevated border-b themed-border">
+              <th class="py-2.5 px-3 text-start font-label text-label-sm themed-muted">Product &amp; Batch</th>
+              <th class="py-2.5 px-3 text-end font-label text-label-sm themed-muted">Avail.</th>
+              <th class="py-2.5 px-3 text-end font-label text-label-sm themed-muted">Qty *</th>
+              <th class="py-2.5 px-3 text-end font-label text-label-sm themed-muted">Unit Price</th>
+              <th class="py-2.5 px-3 text-end font-label text-label-sm themed-muted">Discount %</th>
+              <th class="py-2.5 px-3 text-end font-label text-label-sm themed-muted">Line Total</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y themed-border">
+            <tr>
+              <td class="py-2.5 px-3 font-title text-title-sm">Isotonic Saline 1L (Batch B-2604A)</td>
+              <td class="py-2.5 px-3 text-end tabular-nums themed-muted">1,240</td>
+              <td class="py-2.5 px-3 text-end"><input type="number" value="120" class="w-20 rounded border themed-elevated px-2 py-1 text-end tabular-nums"></td>
+              <td class="py-2.5 px-3 text-end tabular-nums">$14.00</td>
+              <td class="py-2.5 px-3 text-end"><input type="number" value="5" class="w-16 rounded border themed-elevated px-2 py-1 text-end tabular-nums"></td>
+              <td class="py-2.5 px-3 text-end tabular-nums font-title">$1,596.00</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-title text-title-sm">Vitamin D3 Complex (Batch B-2611C)</td>
+              <td class="py-2.5 px-3 text-end tabular-nums" style="color: var(--warning-text);">60</td>
+              <td class="py-2.5 px-3 text-end"><input type="number" value="25" class="w-20 rounded border themed-elevated px-2 py-1 text-end tabular-nums"></td>
+              <td class="py-2.5 px-3 text-end tabular-nums">$24.00</td>
+              <td class="py-2.5 px-3 text-end"><input type="number" value="0" class="w-16 rounded border themed-elevated px-2 py-1 text-end tabular-nums"></td>
+              <td class="py-2.5 px-3 text-end tabular-nums font-title">$600.00</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Credit Limit Warning -->
+      <div class="p-3 rounded-xl border flex items-center justify-between gap-3" style="background: var(--warning-bg); border-color: #F59E0B;">
+        <div class="flex items-center gap-2.5" style="color: var(--warning-text);">
+          <span class="material-symbols-outlined text-[20px]">warning</span>
+          <span class="font-body text-body-md">This order ($2,196.00) pushes Tigris Wholesale Mart over their $10,000 credit limit ($10,616.00). Manager approval will be required.</span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-gutter-md pt-2 border-t themed-border">
+        <div class="flex items-center gap-6 tabular-nums">
+          <div><span class="font-label text-label-sm themed-muted block">Subtotal</span><span class="font-title text-title-sm">$2,280.00</span></div>
+          <div><span class="font-label text-label-sm themed-muted block">Discount</span><span class="font-title text-title-sm" style="color: var(--danger-text);">-$84.00</span></div>
+          <div><span class="font-label text-label-sm themed-muted block">Grand Total</span><span class="font-headline text-headline-md" style="color: var(--accent-text);">$2,196.00</span></div>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" class="themed-card border px-4 h-10 rounded-md font-label text-label-md">Save as Draft</button>
+          <button type="button" class="themed-cta px-5 h-10 rounded-md font-label text-label-lg shadow-sm">Submit for Approval</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. NEW PRODUCT FORM -->
+    <section id="form-product" hidden class="themed-card rounded-2xl border p-gutter-lg flex flex-col gap-gutter-md">
+      <h2 class="font-headline text-headline-md">Create / Edit Product SKU</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+        <label class="flex flex-col gap-1"><span class="font-label text-label-sm themed-muted">Product Name *</span><input type="text" placeholder="e.g. Isotonic Saline 1L" class="rounded-md border themed-elevated px-3 py-2"></label>
+        <label class="flex flex-col gap-1"><span class="font-label text-label-sm themed-muted">SKU / Barcode *</span><input type="text" placeholder="LD-SAL-1000" class="rounded-md border themed-elevated px-3 py-2 tabular-nums"></label>
+        <label class="flex flex-col gap-1"><span class="font-label text-label-sm themed-muted">Category *</span><select class="rounded-md border themed-elevated px-3 py-2"><option>Medical Fluids</option><option>Supplements</option><option>Beverages</option></select></label>
+        <label class="flex flex-col gap-1"><span class="font-label text-label-sm themed-muted">Purchase Cost ($) *</span><input type="number" value="9.50" class="rounded-md border themed-elevated px-3 py-2 tabular-nums"></label>
+        <label class="flex flex-col gap-1"><span class="font-label text-label-sm themed-muted">Selling Price ($) *</span><input type="number" value="14.00" class="rounded-md border themed-elevated px-3 py-2 tabular-nums"></label>
+        <label class="flex flex-col gap-1"><span class="font-label text-label-sm themed-muted">Reorder Point (Units) *</span><input type="number" value="400" class="rounded-md border themed-elevated px-3 py-2 tabular-nums"></label>
+      </div>
+      <div class="flex justify-end gap-gutter-sm pt-2"><button type="button" class="themed-cta px-5 h-10 rounded-md font-label text-label-lg">Save Product</button></div>
+    </section>
+
+    <!-- 3. NEW CUSTOMER FORM -->
+    <section id="form-customer" hidden class="themed-card rounded-2xl border p-gutter-lg flex flex-col gap-gutter-md">
+      <h2 class="font-headline text-headline-md">Create / Edit Customer</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+        <label class="flex flex-col gap-1"><span class="font-label text-label-sm themed-muted">Shop / Pharmacy Name *</span><input type="text" placeholder="e.g. Kurdistan Care Pharmacy" class="rounded-md border themed-elevated px-3 py-2"></label>
+        <label class="flex flex-col gap-1"><span class="font-label text-label-sm themed-muted">Phone / WhatsApp *</span><input type="text" placeholder="+964 750 ..." class="rounded-md border themed-elevated px-3 py-2 tabular-nums"></label>
+        <label class="flex flex-col gap-1"><span class="font-label text-label-sm themed-muted">City / Neighborhood *</span><select class="rounded-md border themed-elevated px-3 py-2"><option>Erbil &gt; Ankawa</option><option>Erbil &gt; Empire</option><option>Sulaymaniyah &gt; Salim St</option></select></label>
+        <label class="flex flex-col gap-1"><span class="font-label text-label-sm themed-muted">Credit Limit ($)</span><input type="number" value="5000" class="rounded-md border themed-elevated px-3 py-2 tabular-nums"></label>
+        <label class="flex flex-col gap-1"><span class="font-label text-label-sm themed-muted">Assigned Sales Rep</span><select class="rounded-md border themed-elevated px-3 py-2"><option>Zana Mohammed</option><option>Sara Ali</option></select></label>
+      </div>
+      <div class="flex justify-end gap-gutter-sm pt-2"><button type="button" class="themed-cta px-5 h-10 rounded-md font-label text-label-lg">Save Customer</button></div>
+    </section>
+
+    <!-- 4. NEW JOURNAL VOUCHER FORM -->
+    <section id="form-jv" hidden class="themed-card rounded-2xl border p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-headline-md">New Journal Voucher (JV-2026-1043)</h2>
+        <span class="px-2.5 py-1 rounded-full font-label text-label-sm" style="background: var(--success-bg); color: var(--success-text);">Balanced: Debit $4,820 = Credit $4,820</span>
+      </div>
+      <div class="rounded-xl border themed-border overflow-hidden">
+        <table class="w-full text-start border-collapse">
+          <thead><tr class="themed-elevated border-b themed-border"><th class="py-2 px-3 text-start font-label text-label-sm">GL Account</th><th class="py-2 px-3 text-end font-label text-label-sm">Debit ($)</th><th class="py-2 px-3 text-end font-label text-label-sm">Credit ($)</th></tr></thead>
+          <tbody class="divide-y themed-border">
+            <tr><td class="py-2.5 px-3">6300 • Depreciation Expense — Fleet</td><td class="py-2.5 px-3 text-end tabular-nums">$4,820.00</td><td class="py-2.5 px-3 text-end tabular-nums themed-muted">0.00</td></tr>
+            <tr><td class="py-2.5 px-3">1850 • Accumulated Depreciation — Vehicles</td><td class="py-2.5 px-3 text-end tabular-nums themed-muted">0.00</td><td class="py-2.5 px-3 text-end tabular-nums">$4,820.00</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="flex justify-end gap-gutter-sm"><button type="button" class="themed-cta px-5 h-10 rounded-md font-label text-label-lg">Post Journal Voucher</button></div>
+    </section>
+
+    <!-- 5. PURCHASE ORDER / GRN -->
+    <section id="form-po" hidden class="themed-card rounded-2xl border p-gutter-lg flex flex-col gap-gutter-md">
+      <h2 class="font-headline text-headline-md">New Purchase Order &amp; Goods Receipt (GRN)</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+        <label class="flex flex-col gap-1"><span class="font-label text-label-sm themed-muted">Supplier *</span><select class="rounded-md border themed-elevated px-3 py-2"><option>MedPure Pharma Imports</option><option>Zagros Spring Bottling Co.</option></select></label>
+        <label class="flex flex-col gap-1"><span class="font-label text-label-sm themed-muted">Receiving Warehouse *</span><select class="rounded-md border themed-elevated px-3 py-2"><option>Main Hub (Erbil)</option><option>Ankawa Depot</option></select></label>
+        <label class="flex flex-col gap-1"><span class="font-label text-label-sm themed-muted">Expected Delivery Date *</span><input type="date" value="2026-12-22" class="rounded-md border themed-elevated px-3 py-2 tabular-nums"></label>
+      </div>
+      <div class="flex justify-end gap-gutter-sm"><button type="button" class="themed-cta px-5 h-10 rounded-md font-label text-label-lg">Issue Purchase Order</button></div>
+    </section>
+
+    <!-- 6. RECEIVE / PAY -->
+    <section id="form-payment" hidden class="themed-card rounded-2xl border p-gutter-lg flex flex-col gap-gutter-md">
+      <h2 class="font-headline text-headline-md">Receive Payment / Pay Supplier</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+        <label class="flex flex-col gap-1"><span class="font-label text-label-sm themed-muted">Party (Customer / Supplier) *</span><select class="rounded-md border themed-elevated px-3 py-2"><option>Shifa Central Pharmacy (AR)</option><option>MedPure Pharma Imports (AP)</option></select></label>
+        <label class="flex flex-col gap-1"><span class="font-label text-label-sm themed-muted">Payment Method *</span><select class="rounded-md border themed-elevated px-3 py-2"><option>Bank Transfer (Erbil Bank)</option><option>Cash</option><option>Post-Dated Check</option></select></label>
+        <label class="flex flex-col gap-1"><span class="font-label text-label-sm themed-muted">Amount ($) *</span><input type="number" value="4250.00" class="rounded-md border themed-elevated px-3 py-2 tabular-nums"></label>
+      </div>
+      <div class="flex justify-end gap-gutter-sm"><button type="button" class="themed-cta px-5 h-10 rounded-md font-label text-label-lg">Record Payment</button></div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      var tabs = document.querySelectorAll('[data-form-tab]');
+      var panels = ['order', 'product', 'customer', 'jv', 'po', 'payment'];
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var target = tab.getAttribute('data-form-tab');
+          tabs.forEach(function (t) { t.classList.remove('themed-nav-active'); t.classList.add('themed-muted'); });
+          tab.classList.add('themed-nav-active'); tab.classList.remove('themed-muted');
+          panels.forEach(function (id) {
+            var el = document.getElementById('form-' + id);
+            if (el) { if (id === target) el.removeAttribute('hidden'); else el.setAttribute('hidden', ''); }
+          });
+        });
+      });
+
+      var rtlBtn = document.getElementById('rtl-toggle-btn');
+      var rtlLabel = document.getElementById('rtl-label');
+      if (rtlBtn) {
+        rtlBtn.addEventListener('click', function () {
+          var isRtl = document.documentElement.getAttribute('dir') === 'rtl';
+          document.documentElement.setAttribute('dir', isRtl ? 'ltr' : 'rtl');
+          if (rtlLabel) rtlLabel.textContent = isRtl ? 'EN / LTR' : 'کوردی / RTL';
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

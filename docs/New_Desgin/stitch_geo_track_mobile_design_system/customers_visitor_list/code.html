@@ -1,0 +1,363 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customers / کڕیارەکانم — Geo-Track by Pixeloo</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F3D91',
+        'on-primary': '#FFFFFF',
+        'primary-deep': '#002B73',
+        'primary-container': '#EEF0FF',
+        'on-primary-container': '#001848',
+        'success': '#10B981',
+        'on-success': '#002113',
+        'success-container': '#BEFFDC',
+        'on-success-container': '#003824',
+        'success-text': '#006C49',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#FFEEDE',
+        'on-warning-container': '#472A00',
+        'warning-text': '#855300',
+        'error': '#EF4444',
+        'on-error': '#410004',
+        'error-container': '#FFEDEB',
+        'on-error-container': '#68000A',
+        'error-text': '#B91A24',
+        'visit': '#6366F1',
+        'on-visit': '#070707',
+        'visit-container': '#F2EFFF',
+        'on-visit-container': '#1000A9',
+        'collect': '#059669',
+        'on-collect': '#1C1C1C',
+        'collect-container': '#BEFFDC',
+        'on-collect-container': '#002114',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-container-low': '#F1F5F9',
+        'surface-container': '#E2E8F0',
+        'on-surface-variant': '#64748B',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'nav-clearance': '88px',
+      },
+      fontFamily: {
+        'metric': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+        'rtl': ['"Vazirmatn"', 'sans-serif'],
+      },
+      fontSize: {
+        'metric-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'screen-title': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'card-title': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-medium': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'caption-bold': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'rtl-title': ['20px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'rtl-card-title': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'rtl-body': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'rtl-caption': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-surface flex flex-col relative pb-nav-clearance" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-30 bg-primary text-on-primary px-md py-md shadow-sm">
+      <div class="flex items-center justify-between gap-xs">
+        <div class="min-w-0">
+          <h1 data-design-text-token="rtl-title" class="font-rtl text-rtl-title text-on-primary leading-tight">Customers / کڕیارەکانم</h1>
+        </div>
+
+        <div class="flex items-center gap-xs shrink-0">
+          <button type="button" aria-label="Scan QR or Barcode" class="inline-flex items-center justify-center w-9 h-9 rounded-full hover:bg-primary-deep transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">qr_code_scanner</span>
+          </button>
+          <button type="button" aria-label="Focus search" onclick="document.getElementById(&#39;customer-search&#39;).focus()" class="inline-flex items-center justify-center w-9 h-9 rounded-full hover:bg-primary-deep transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>
+          </button>
+          <button type="button" aria-label="Filter customers" class="inline-flex items-center justify-center w-9 h-9 rounded-full hover:bg-primary-deep transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">tune</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex flex-col gap-md px-lg pt-lg">
+
+      <!-- Search Bar -->
+      <section aria-label="Search Customers">
+        <div class="relative flex items-center">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute start-4 pointer-events-none" aria-hidden="true">search</span>
+          <input id="customer-search" type="search" placeholder="Search name, code, phone, or area..." oninput="filterBySearch(this.value)" class="w-full ps-11 pe-4 py-md rounded-full bg-surface-card border border-outline-variant text-body text-on-surface placeholder:text-on-surface-variant shadow-sm focus:border-primary focus:ring-2 focus:ring-primary-container focus:outline-none">
+        </div>
+      </section>
+
+      <!-- Filter Chips Row (Horizontal Scroll) -->
+      <section aria-label="Customer Filters">
+        <div class="flex items-center gap-sm overflow-x-auto no-scrollbar py-xs">
+          <button type="button" data-filter="all" onclick="setFilter(&#39;all&#39;, this)" class="filter-chip shrink-0 inline-flex items-center gap-xs px-md py-sm rounded-full bg-primary text-on-primary font-caption text-caption-bold tabular-nums transition-colors duration-state-change">
+            <span data-design-text-token="caption-bold">All (120)</span>
+          </button>
+
+          <button type="button" data-filter="visited" onclick="setFilter(&#39;visited&#39;, this)" class="filter-chip shrink-0 inline-flex items-center gap-xs px-md py-sm rounded-full bg-surface-card border border-outline-variant text-on-surface font-caption text-caption-bold tabular-nums transition-colors duration-state-change">
+            <span data-design-text-token="caption-bold">Visited (42)</span>
+          </button>
+
+          <button type="button" data-filter="no-order" onclick="setFilter(&#39;no-order&#39;, this)" class="filter-chip shrink-0 inline-flex items-center gap-xs px-md py-sm rounded-full bg-warning-container border border-warning text-on-warning-container font-caption text-caption-bold tabular-nums transition-colors duration-state-change">
+            <span data-design-text-token="caption-bold">No-Order (4)</span>
+          </button>
+
+          <button type="button" data-filter="debt" onclick="setFilter(&#39;debt&#39;, this)" class="filter-chip shrink-0 inline-flex items-center gap-xs px-md py-sm rounded-full bg-surface-card border border-outline-variant text-on-surface font-caption text-caption-bold transition-colors duration-state-change">
+            <span data-design-text-token="caption-bold">Overdue Debt</span>
+          </button>
+
+          <button type="button" data-filter="nearby" onclick="setFilter(&#39;nearby&#39;, this)" class="filter-chip shrink-0 inline-flex items-center gap-xs px-md py-sm rounded-full bg-surface-card border border-outline-variant text-on-surface font-caption text-caption-bold transition-colors duration-state-change">
+            <span data-design-text-token="caption-bold">Nearby GPS</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Customer List (3 cards demonstrating Swipe-to-Action) -->
+      <section aria-label="Customer List" class="flex flex-col gap-md">
+
+        <!-- 1. Card 1 (Resting) -->
+        <article data-customer-card="true" data-tags="all debt nearby" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-surface-card border border-outline-variant p-lg shadow-sm flex flex-col gap-md">
+          <header class="flex items-start justify-between gap-sm">
+            <div class="flex items-start gap-sm min-w-0">
+              <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums px-sm py-xs rounded bg-success-container text-on-success-container shrink-0">2735</span>
+              <div class="min-w-0 flex flex-col gap-xs">
+                <h2 data-design-text-token="rtl-card-title" class="font-rtl text-rtl-card-title text-on-surface-card leading-snug">سەردەم بازار / كاك سامي باسمه</h2>
+                <p class="font-rtl text-rtl-caption text-on-surface-variant flex items-center gap-xs">
+                  <span class="material-symbols-outlined text-[14px] shrink-0" aria-hidden="true">location_on</span>
+                  <span data-design-text-token="rtl-caption">باسرمه خوار ناحيه</span>
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-xs shrink-0">
+              <button type="button" aria-label="Locate on map" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-error-container text-on-error-container">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">location_on</span>
+              </button>
+              <span class="material-symbols-outlined text-[18px] text-on-surface-variant rtl:rotate-180" aria-hidden="true">chevron_left</span>
+            </div>
+          </header>
+
+          <footer class="flex items-center justify-between gap-sm pt-sm border-t border-outline-variant">
+            <a href="tel:07504670136" class="inline-flex items-center gap-xs text-success-text font-caption text-caption-bold tabular-nums">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">call</span>
+              <span data-design-text-token="caption-bold">07504670136</span>
+            </a>
+            <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums text-error-text">Debt: 200,000 IQD</span>
+          </footer>
+        </article>
+
+        <!-- 2. Card 2 (Leading Swipe Revealed — Visit Purple + Sell Green) -->
+        <div data-customer-card="true" data-tags="all no-order" class="flex flex-col gap-xs">
+          <span data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">Leading Swipe Revealed (Visit &amp; Sell)</span>
+          <div class="rounded-lg border border-outline-variant bg-surface-card shadow-sm overflow-hidden flex items-stretch">
+            <!-- Revealed Leading Action Tiles -->
+            <div class="flex items-stretch shrink-0">
+              <button type="button" class="w-20 bg-visit text-on-visit flex flex-col items-center justify-center gap-xs px-xs py-md">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+                <span data-design-text-token="rtl-caption" class="font-rtl text-rtl-caption text-center leading-tight">زیارة / Visit</span>
+              </button>
+              <button type="button" class="w-20 bg-success text-on-success flex flex-col items-center justify-center gap-xs px-xs py-md">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">shopping_cart</span>
+                <span data-design-text-token="rtl-caption" class="font-rtl text-rtl-caption text-center leading-tight">بیع / Sell</span>
+              </button>
+            </div>
+
+            <!-- Slid Customer Card Content -->
+            <article class="flex-1 min-w-0 p-lg bg-surface-card flex flex-col justify-between gap-sm">
+              <div class="flex items-center gap-sm min-w-0">
+                <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums px-sm py-xs rounded bg-success-container text-on-success-container shrink-0">2701</span>
+                <h2 data-design-text-token="rtl-card-title" class="font-rtl text-rtl-card-title text-on-surface-card leading-snug">فروشکای انس</h2>
+              </div>
+              <div class="flex items-center justify-between gap-xs">
+                <span data-design-text-token="caption-bold" class="font-caption text-caption-bold px-sm py-xs rounded-full bg-warning-container text-on-warning-container">No-Order</span>
+                <span class="font-caption text-caption text-on-surface-variant tabular-nums" data-design-text-token="caption">0750 318 4420</span>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- 3. Card 3 (Trailing Swipe Revealed — Collect Teal + Returns Sky-Blue + More) -->
+        <div data-customer-card="true" data-tags="all visited" class="flex flex-col gap-xs">
+          <span data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">Trailing Swipe Revealed (Collect, Returns &amp; More)</span>
+          <div class="rounded-lg border border-outline-variant bg-surface-card shadow-sm overflow-hidden flex items-stretch">
+            <!-- Slid Customer Card Content -->
+            <article class="flex-1 min-w-0 p-lg bg-surface-card flex flex-col justify-between gap-sm">
+              <div class="flex items-center gap-sm min-w-0">
+                <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums px-sm py-xs rounded bg-success-container text-on-success-container shrink-0">2688</span>
+                <h2 data-design-text-token="rtl-card-title" class="font-rtl text-rtl-card-title text-on-surface-card leading-snug">سؤران بةرامبةر طابؤ</h2>
+              </div>
+              <div class="flex items-center justify-between gap-xs">
+                <span data-design-text-token="caption-bold" class="font-caption text-caption-bold px-sm py-xs rounded-full bg-visit-container text-on-visit-container">Visited</span>
+                <span data-design-text-token="caption" class="font-caption text-caption text-success-text tabular-nums">07504127528</span>
+              </div>
+            </article>
+
+            <!-- Revealed Trailing Action Tiles -->
+            <div class="flex items-stretch shrink-0">
+              <button type="button" class="w-16 bg-collect text-on-collect flex flex-col items-center justify-center gap-xs px-xs py-md">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">payments</span>
+                <span data-design-text-token="rtl-caption" class="font-rtl text-rtl-caption text-center leading-tight">قبض</span>
+              </button>
+              <button type="button" class="w-16 bg-primary-container text-on-primary-container flex flex-col items-center justify-center gap-xs px-xs py-md">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">assignment_return</span>
+                <span data-design-text-token="rtl-caption" class="font-rtl text-rtl-caption text-center leading-tight">المرجوعات</span>
+              </button>
+              <button type="button" aria-label="More options: No-Sale reason and Profile" class="w-12 bg-surface-container text-on-surface flex flex-col items-center justify-center gap-xs px-xs py-md">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_horiz</span>
+                <span data-design-text-token="caption" class="font-caption text-caption">More</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- Floating Action Button (Add Customer / کڕیاری نوێ) -->
+    <button data-component-id="button-fab" data-component-type="button" data-component-variant="icon" type="button" aria-label="Add Customer / کڕیاری نوێ" title="Add Customer / کڕیاری نوێ" class="fixed bottom-24 end-4 z-40 inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary text-on-primary shadow-lg hover:bg-primary-deep active:scale-95 transition-transform duration-state-change">
+      <span class="material-symbols-outlined text-[24px]" aria-hidden="true">add</span>
+    </button>
+
+    <!-- Bottom Navigation Bar (5 tabs) -->
+    <nav aria-label="Primary Bottom Navigation" data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="fixed bottom-0 inset-x-0 max-w-[390px] mx-auto z-30 bg-surface-card border-t border-outline-variant px-sm py-sm shadow-sm">
+      <div role="tablist" aria-label="Main Tabs" class="grid grid-cols-5 items-center gap-xs">
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">today</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">Today</span>
+        </button>
+
+        <button role="tab" aria-selected="true" tabindex="0" class="flex flex-col items-center justify-center gap-xs py-xs">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full bg-primary text-on-primary">
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">storefront</span>
+          </span>
+          <span data-design-text-token="caption-bold" class="font-caption text-caption-bold text-primary">Customers</span>
+        </button>
+
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">map</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">Map</span>
+        </button>
+
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">inventory_2</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">Products</span>
+        </button>
+
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">More</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    function setFilter(tag, activeBtn) {
+      document.querySelectorAll('.filter-chip').forEach((btn) => {
+        const filter = btn.getAttribute('data-filter');
+        if (btn === activeBtn) {
+          btn.className = 'filter-chip shrink-0 inline-flex items-center gap-xs px-md py-sm rounded-full bg-primary text-on-primary font-caption text-caption-bold tabular-nums transition-colors duration-state-change';
+        } else if (filter === 'no-order') {
+          btn.className = 'filter-chip shrink-0 inline-flex items-center gap-xs px-md py-sm rounded-full bg-warning-container border border-warning text-on-warning-container font-caption text-caption-bold tabular-nums transition-colors duration-state-change';
+        } else {
+          btn.className = 'filter-chip shrink-0 inline-flex items-center gap-xs px-md py-sm rounded-full bg-surface-card border border-outline-variant text-on-surface font-caption text-caption-bold tabular-nums transition-colors duration-state-change';
+        }
+      });
+
+      document.querySelectorAll('[data-customer-card="true"]').forEach((card) => {
+        const tags = (card.getAttribute('data-tags') || '').split(' ');
+        card.hidden = !tags.includes(tag);
+      });
+    }
+
+    function filterBySearch(query) {
+      const q = query.trim().toLowerCase();
+      document.querySelectorAll('[data-customer-card="true"]').forEach((card) => {
+        card.hidden = q.length > 0 && !card.textContent.toLowerCase().includes(q);
+      });
+    }
+  </script>
+
+
+</body></html>

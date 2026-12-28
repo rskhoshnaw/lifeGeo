@@ -1,0 +1,694 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-mode="light" data-palette="emerald"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Historical Route (30 Days) — LifeDrop ERP</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-primary': '#10B981',
+        'emerald-hover': '#059669',
+        'emerald-secondary': '#14B8A6',
+        'ruby-primary': '#F97316',
+        'ruby-hover': '#EA580C',
+        'ruby-secondary': '#E11D48',
+        'ruby-secondary-hover': '#BE123C',
+        'success': '#10B981',
+        'warning': '#F59E0B',
+        'danger': '#DC2626',
+        'info': '#3B82F6',
+        'light-bg-app': '#F8FAFC',
+        'light-bg-card': '#FFFFFF',
+        'light-bg-elevated': '#F1F5F9',
+        'light-border-subtle': '#E2E8F0',
+        'light-text-main': '#0F172A',
+        'light-text-muted': '#64748B',
+        'light-primary': '#047857',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'dark-bg-app': '#0B1120',
+        'dark-bg-card': '#151E2E',
+        'dark-bg-elevated': '#1E293B',
+        'dark-border-subtle': '#2B3A52',
+        'dark-text-main': '#F8FAFC',
+        'dark-text-muted': '#94A3B8',
+        'dark-primary': '#10B981',
+        'dark-on-primary': '#0B1120',
+        'dark-surface': '#151E2E',
+        'dark-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-rtl': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+
+    :root[data-mode="light"] {
+      --bg-app: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-elevated: #F1F5F9;
+      --border-subtle: #E2E8F0;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --map-ground: #EBF1F6;
+      --map-road: #FFFFFF;
+      --map-arterial: #CBD5E1;
+      --map-park: #D9EFE4;
+      --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px -4px rgba(15, 23, 42, 0.06);
+      --popover-shadow: 0 16px 36px -6px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+      --danger-text: #B91C1C;
+      --danger-bg: rgba(220, 38, 38, 0.10);
+      --success-text: #047857;
+      --success-bg: rgba(16, 185, 129, 0.12);
+      --warning-text: #92400E;
+      --warning-bg: rgba(245, 158, 11, 0.14);
+      --info-text: #1D4ED8;
+      --info-bg: rgba(59, 130, 246, 0.12);
+    }
+
+    :root[data-mode="dark"] {
+      --bg-app: #0B1120;
+      --bg-card: #151E2E;
+      --bg-elevated: #1E293B;
+      --border-subtle: #2B3A52;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --map-ground: #0F172A;
+      --map-road: #1E293B;
+      --map-arterial: #334155;
+      --map-park: #122B29;
+      --card-shadow: 0 2px 6px rgba(2, 6, 23, 0.45), 0 12px 24px -6px rgba(2, 6, 23, 0.55);
+      --popover-shadow: 0 20px 44px -8px rgba(2, 6, 23, 0.78);
+      --danger-text: #FCA5A5;
+      --danger-bg: rgba(220, 38, 38, 0.18);
+      --success-text: #6EE7B7;
+      --success-bg: rgba(16, 185, 129, 0.16);
+      --warning-text: #FCD34D;
+      --warning-bg: rgba(245, 158, 11, 0.16);
+      --info-text: #93C5FD;
+      --info-bg: rgba(59, 130, 246, 0.18);
+    }
+
+    :root[data-palette="emerald"] {
+      --accent-primary: #10B981;
+      --accent-primary-hover: #059669;
+      --accent-secondary: #14B8A6;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-gradient: linear-gradient(135deg, #10B981, #14B8A6);
+      --accent-on-cta: #06281E;
+      --accent-text: #047857;
+    }
+    :root[data-mode="dark"][data-palette="emerald"] { --accent-text: #34D399; }
+
+    :root[data-palette="ruby"] {
+      --accent-primary: #F97316;
+      --accent-primary-hover: #EA580C;
+      --accent-secondary: #E11D48;
+      --accent-soft: rgba(249, 115, 22, 0.14);
+      --accent-gradient: linear-gradient(135deg, #E11D48, #F97316);
+      --accent-on-cta: #0B1120;
+      --accent-text: #C2410C;
+    }
+    :root[data-mode="dark"][data-palette="ruby"] { --accent-text: #FB923C; }
+
+    body { background-color: var(--bg-app); color: var(--text-main); }
+    .themed-card { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--card-shadow); }
+    .themed-elevated { background-color: var(--bg-elevated); border-color: var(--border-subtle); }
+    .themed-border { border-color: var(--border-subtle); }
+    .themed-muted { color: var(--text-muted); }
+    .themed-popover { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--popover-shadow); }
+    .themed-cta { background: var(--accent-gradient); color: var(--accent-on-cta); }
+    .themed-nav-active { background-color: var(--accent-soft); color: var(--accent-text); }
+    .themed-range { accent-color: var(--accent-primary); }
+  </style>
+</head>
+<body class="font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- ======================================================================
+       TOP NAVIGATION BAR ONLY (NO LEFT OR RIGHT SIDEBAR ANYWHERE)
+       ====================================================================== -->
+  <header class="sticky top-0 z-30 border-b themed-border" style="background-color: var(--bg-card);">
+    <div class="max-w-[1440px] mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+
+      <!-- Start: LifeDrop Logo + Global Search -->
+      <div class="flex items-center gap-gutter-lg flex-1 min-w-0">
+        <a href="#dashboard" class="flex items-center gap-gutter-sm shrink-0">
+          <div class="w-9 h-9 rounded-xl themed-cta flex items-center justify-center shadow-sm" aria-hidden="true">
+            <span class="material-symbols-outlined text-[20px]">water_drop</span>
+          </div>
+          <span class="font-headline text-headline-md tracking-tight" data-design-text-token="headline-md">LifeDrop</span>
+        </a>
+
+        <label class="relative flex items-center w-full max-w-md">
+          <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Global Search</span>
+          <span class="material-symbols-outlined text-[18px] themed-muted absolute start-3 pointer-events-none" aria-hidden="true">search</span>
+          <input type="search" placeholder="Search products, customers, orders, invoices..." class="w-full rounded-md border themed-elevated ps-10 pe-12 py-gutter-sm font-body text-body-md placeholder:text-light-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+          <span class="absolute end-2.5 px-1.5 py-0.5 rounded font-label text-label-sm themed-card border themed-muted" data-design-text-token="label-sm">⌘K</span>
+        </label>
+      </div>
+
+      <!-- End: Quick Create, Sync, Notifications, Theme Switcher, RTL Toggle, User -->
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <button type="button" class="themed-cta inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg shadow-sm" aria-label="Quick Create">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg">Quick Create</span>
+        </button>
+
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full themed-elevated border" role="status">
+          <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Synced</span>
+        </div>
+
+        <button type="button" aria-label="Notifications, 4 unread" class="relative w-9 h-9 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-light-on-primary font-label text-label-sm flex items-center justify-center tabular-nums" aria-hidden="true">4</span>
+        </button>
+
+        <div class="relative">
+          <button id="theme-toggle-btn" type="button" aria-expanded="false" aria-controls="theme-popover" class="inline-flex items-center gap-gutter-xs px-gutter-sm h-9 rounded-md border themed-elevated font-label text-label-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">palette</span>
+            <span data-design-text-token="label-md">Theme</span>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
+          </button>
+
+          <div id="theme-popover" role="dialog" aria-label="Theme Switcher" hidden class="themed-popover absolute end-0 mt-gutter-sm w-72 rounded-xl border p-gutter-md flex flex-col gap-gutter-md z-50">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm themed-muted uppercase tracking-wider" data-design-text-token="label-sm">Appearance Mode</span>
+              <div class="grid grid-cols-3 gap-gutter-xs p-1 rounded-md themed-elevated border">
+                <button type="button" data-set-mode="light" class="py-1.5 px-2 rounded font-label text-label-md themed-card border shadow-sm flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">light_mode</span>
+                  <span data-design-text-token="label-md">Light</span>
+                </button>
+                <button type="button" data-set-mode="dark" class="py-1.5 px-2 rounded font-label text-label-md themed-muted flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">dark_mode</span>
+                  <span data-design-text-token="label-md">Dark</span>
+                </button>
+                <button type="button" data-set-mode="system" class="py-1.5 px-2 rounded font-label text-label-md themed-muted flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">desktop_windows</span>
+                  <span data-design-text-token="label-md">System</span>
+                </button>
+              </div>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm themed-muted uppercase tracking-wider" data-design-text-token="label-sm">Accent Palette</span>
+              <div class="flex flex-col gap-gutter-xs">
+                <button type="button" data-set-palette="emerald" class="w-full flex items-center justify-between p-gutter-sm rounded-md border themed-nav-active" style="border-color: var(--accent-primary);">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="w-5 h-5 rounded-full" style="background: linear-gradient(135deg, #10B981, #14B8A6);" aria-hidden="true"></span>
+                    <span class="font-label text-label-md" data-design-text-token="label-md">Emerald Green</span>
+                  </div>
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+                </button>
+                <button type="button" data-set-palette="ruby" class="w-full flex items-center justify-between p-gutter-sm rounded-md border themed-card">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="w-5 h-5 rounded-full" style="background: linear-gradient(135deg, #E11D48, #F97316);" aria-hidden="true"></span>
+                    <span class="font-label text-label-md" data-design-text-token="label-md">Ruby &amp; Tangerine</span>
+                  </div>
+                  <span class="w-4 h-4 rounded-full border themed-border" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button id="rtl-toggle-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm h-9 rounded-md themed-elevated border font-label text-label-md" aria-label="Toggle Language and RTL">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">translate</span>
+          <span id="rtl-label" data-design-text-token="label-md">EN / LTR</span>
+        </button>
+
+        <button type="button" aria-label="User menu: Profile, Settings, Logout" class="inline-flex items-center gap-gutter-xs ps-1 pe-2 h-9 rounded-full themed-elevated border">
+          <span class="w-7 h-7 rounded-full themed-cta font-label text-label-sm flex items-center justify-center">AK</span>
+          <span class="material-symbols-outlined text-[16px] themed-muted" aria-hidden="true">expand_more</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Row 2: Centered 12-Module Navigation (Route History Active) -->
+    <nav aria-label="Primary ERP Modules" class="border-t themed-border">
+      <div class="max-w-[1440px] mx-auto px-gutter-lg h-11 flex items-center justify-center gap-1">
+        <a href="#dashboard" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Dashboard</span>
+        </a>
+        <a href="#products" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Products</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#orders" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Orders</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#customers" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Customers</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#sales-reps" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Sales &amp; Reps</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#live-map" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Live Map</span>
+        </a>
+        <a href="#route-history" aria-current="page" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-nav-active font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Route History</span>
+        </a>
+        <a href="#locations" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Locations</span>
+        </a>
+        <a href="#warehouse" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Warehouse</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#accounting" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Accounting</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#reports" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Reports</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#users" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Users</span>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ======================================================================
+       MAIN FULL-WIDTH HISTORICAL ROUTE (30 DAYS) CONTENT
+       ====================================================================== -->
+  <main class="flex-1 w-full max-w-[1440px] mx-auto px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+    <!-- 1. TOP CONTROL BAR -->
+    <section aria-label="Historical Route Controls" class="flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <h1 class="font-headline text-headline-lg" data-design-text-token="headline-lg">Historical Route (30 Days)</h1>
+        <span class="inline-flex items-center gap-1.5 px-gutter-sm py-1 rounded-full font-label text-label-sm" style="background: var(--info-bg); color: var(--info-text);" data-design-text-token="label-sm">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">info</span>
+          Exact GPS points are retained for 30 days
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <!-- Visitor / Sales Rep Dropdown with Avatar -->
+        <label class="flex items-center gap-2 themed-card border rounded-md ps-2 pe-2 py-1.5">
+          <span class="w-6 h-6 rounded-full themed-cta font-label text-label-sm flex items-center justify-center shrink-0">KM</span>
+          <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Select Visitor or Sales Rep</span>
+          <select class="border-0 bg-transparent py-0.5 pe-6 font-label text-label-md focus:ring-0">
+            <option>Karwan Mohammed (Route A)</option>
+            <option>Sara Ali (Sulaymaniyah)</option>
+            <option>Hawar Karim (Route B)</option>
+            <option>Zana Rashid (Route C)</option>
+          </select>
+        </label>
+
+        <!-- Monthly Calendar Picker (Last 30 Days) -->
+        <label class="flex items-center gap-1.5 themed-card border rounded-md px-gutter-sm py-1.5">
+          <span class="material-symbols-outlined text-[18px] themed-muted" aria-hidden="true">calendar_month</span>
+          <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Select Day within 30 Days</span>
+          <select class="border-0 bg-transparent py-0.5 pe-6 font-label text-label-md tabular-nums focus:ring-0">
+            <option>Dec 17, 2026 (Yesterday)</option>
+            <option>Dec 16, 2026</option>
+            <option>Dec 15, 2026</option>
+            <option>Last 7 Days Range</option>
+          </select>
+        </label>
+
+        <button id="play-route-btn" type="button" class="themed-cta inline-flex items-center gap-1.5 px-gutter-md py-2 rounded-md font-label text-label-md shadow-sm">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">play_arrow</span>
+          <span data-design-text-token="label-md">Play Route Animation</span>
+        </button>
+
+        <button type="button" class="themed-card border inline-flex items-center gap-1.5 px-gutter-sm py-2 rounded-md font-label text-label-md">
+          <span class="material-symbols-outlined text-[16px] themed-muted" aria-hidden="true">download</span>
+          <span data-design-text-token="label-md">Export GPX/PDF</span>
+        </button>
+
+        <button type="button" class="themed-card border inline-flex items-center gap-1.5 px-gutter-sm py-2 rounded-md font-label text-label-md">
+          <span class="material-symbols-outlined text-[16px] themed-muted" aria-hidden="true">compare_arrows</span>
+          <span data-design-text-token="label-md">Compare Days</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. MAIN LAYOUT: LARGE MAP (65%) + RIGHT PANEL (35%) -->
+    <section aria-label="Route Playback and Stops" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+
+      <!-- LEFT 65% (8 cols): LARGE ROUTE MAP -->
+      <div class="lg:col-span-8 relative min-h-[600px] rounded-2xl border themed-border overflow-hidden shadow-sm" style="background-color: var(--map-ground);">
+
+        <svg viewBox="0 0 900 600" preserveAspectRatio="xMidYMid slice" class="w-full h-full block" aria-hidden="true">
+          <!-- Parks -->
+          <rect x="50" y="55" width="180" height="120" rx="20" style="fill: var(--map-park);"></rect>
+          <rect x="640" y="380" width="210" height="150" rx="24" style="fill: var(--map-park);"></rect>
+
+          <!-- Streets -->
+          <g style="stroke: var(--map-road);" stroke-width="7" fill="none">
+            <path d="M0 120 H900 M0 250 H900 M0 380 H900 M0 490 H900"></path>
+            <path d="M150 0 V600 M330 0 V600 M520 0 V600 M720 0 V600"></path>
+          </g>
+
+          <!-- Arterial -->
+          <g style="stroke: var(--map-arterial);" stroke-width="11" fill="none">
+            <ellipse cx="450" cy="300" rx="310" ry="185"></ellipse>
+            <path d="M80 540 L820 75"></path>
+          </g>
+
+          <!-- Historical Polyline Route -->
+          <path d="M140 470 L210 380 L280 265 L420 215 L540 280 L660 220 L740 140" fill="none" stroke="#10B981" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path>
+
+          <!-- Timestamped Breadcrumb Dots -->
+          <circle cx="210" cy="380" r="5" fill="#10B981" stroke="#FFFFFF" stroke-width="2"></circle>
+          <circle cx="540" cy="280" r="5" fill="#10B981" stroke="#FFFFFF" stroke-width="2"></circle>
+        </svg>
+
+        <!-- Start Flag Marker -->
+        <div style="left: 15.5%; top: 78%;" class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1">
+          <span class="w-8 h-8 rounded-full bg-info text-light-on-primary shadow-md flex items-center justify-center border-2 border-white">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">flag</span>
+          </span>
+          <span class="px-2 py-0.5 rounded-md themed-card border font-label text-label-sm shadow-sm tabular-nums" data-design-text-token="label-sm">Start • 08:15</span>
+        </div>
+
+        <!-- Stop 1 Marker -->
+        <div style="left: 31%; top: 44%;" class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1">
+          <span class="w-8 h-8 rounded-full themed-cta shadow-md flex items-center justify-center border-2 border-white font-label text-label-sm tabular-nums">1</span>
+          <span class="px-2 py-0.5 rounded-md themed-card border font-label text-label-sm shadow-sm tabular-nums" data-design-text-token="label-sm">08:45 • 18m</span>
+        </div>
+
+        <!-- Stop 2 Marker (Highlighted with Dwell-Time Tooltip) -->
+        <div style="left: 46.5%; top: 35.5%;" class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1 z-10">
+          <div class="themed-popover rounded-xl border p-gutter-sm shadow-lg mb-1 min-w-[220px]">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span class="font-title text-title-sm" data-design-text-token="title-sm">Majidi Mall Hypermarket</span>
+              <span class="px-1.5 py-0.5 rounded-full font-label text-label-sm" style="background: var(--success-bg); color: var(--success-text);" data-design-text-token="label-sm">Order</span>
+            </div>
+            <div class="font-label text-label-sm themed-muted tabular-nums mt-0.5" data-design-text-token="label-sm">Arrived 10:14 AM • Dwell: 28m • $1,482</div>
+          </div>
+          <span class="w-9 h-9 rounded-full themed-cta shadow-md flex items-center justify-center border-2 border-white font-label text-label-sm tabular-nums">2</span>
+        </div>
+
+        <!-- Stop 3 Marker -->
+        <div style="left: 73%; top: 36.5%;" class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1">
+          <span class="w-8 h-8 rounded-full themed-cta shadow-md flex items-center justify-center border-2 border-white font-label text-label-sm tabular-nums">3</span>
+          <span class="px-2 py-0.5 rounded-md themed-card border font-label text-label-sm shadow-sm tabular-nums" data-design-text-token="label-sm">12:05 • 22m</span>
+        </div>
+
+        <!-- End Flag Marker -->
+        <div style="left: 82%; top: 23%;" class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1">
+          <span class="w-8 h-8 rounded-full bg-danger text-light-on-primary shadow-md flex items-center justify-center border-2 border-white">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">sports_score</span>
+          </span>
+          <span class="px-2 py-0.5 rounded-md themed-card border font-label text-label-sm shadow-sm tabular-nums" data-design-text-token="label-sm">End • 16:40</span>
+        </div>
+
+        <!-- Bottom-Left Map Legend -->
+        <div class="absolute bottom-gutter-md start-gutter-md themed-card border rounded-xl px-gutter-sm py-1.5 flex flex-wrap items-center gap-gutter-sm shadow-sm">
+          <span class="inline-flex items-center gap-1 font-label text-label-sm" data-design-text-token="label-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-info" aria-hidden="true"></span> Start
+          </span>
+          <span class="inline-flex items-center gap-1 font-label text-label-sm" data-design-text-token="label-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-success" aria-hidden="true"></span> Visited Stop
+          </span>
+          <span class="inline-flex items-center gap-1 font-label text-label-sm" data-design-text-token="label-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-danger" aria-hidden="true"></span> End Point
+          </span>
+        </div>
+      </div>
+
+      <!-- RIGHT 35% (4 cols): PLAYBACK SLIDER + SUMMARY + VISITED PLACES LIST -->
+      <div class="lg:col-span-4 flex flex-col gap-gutter-md">
+
+        <!-- 1. Timeline Playback Slider -->
+        <section aria-label="Timeline Playback" class="themed-card rounded-2xl border p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span class="font-title text-title-sm" data-design-text-token="title-sm">Route Playback</span>
+            <div class="flex items-center gap-1" role="group" aria-label="Playback speed">
+              <button type="button" data-speed="1x" class="px-2 py-0.5 rounded themed-nav-active font-label text-label-sm">1x</button>
+              <button type="button" data-speed="2x" class="px-2 py-0.5 rounded themed-elevated border themed-muted font-label text-label-sm">2x</button>
+              <button type="button" data-speed="4x" class="px-2 py-0.5 rounded themed-elevated border themed-muted font-label text-label-sm">4x</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm">
+            <button id="playback-toggle" type="button" aria-label="Play or Pause Route" class="w-9 h-9 rounded-full themed-cta flex items-center justify-center shrink-0 shadow-sm">
+              <span id="playback-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">play_arrow</span>
+            </button>
+            <input id="playback-slider" type="range" min="0" max="100" value="42" aria-label="Route timeline position" class="w-full themed-range">
+          </div>
+
+          <div class="flex items-center justify-between font-label text-label-sm themed-muted tabular-nums" data-design-text-token="label-sm">
+            <span id="playback-time">10:42 AM • Ankawa Main St</span>
+            <span id="playback-speed-kmh">34 km/h</span>
+          </div>
+        </section>
+
+        <!-- 2. Summary Infographic -->
+        <section aria-label="Route Summary" class="grid grid-cols-2 gap-gutter-sm">
+          <div class="themed-card rounded-xl border p-gutter-sm flex flex-col gap-0.5">
+            <span class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Total Distance</span>
+            <span class="font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">46.8 km</span>
+          </div>
+          <div class="themed-card rounded-xl border p-gutter-sm flex flex-col gap-0.5">
+            <span class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Total Stops</span>
+            <span class="font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">14 Stops</span>
+          </div>
+          <div class="themed-card rounded-xl border p-gutter-sm flex flex-col gap-0.5">
+            <span class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Total Time</span>
+            <span class="font-headline text-headline-md tabular-nums" data-design-text-token="headline-md">8h 25m</span>
+          </div>
+          <div class="themed-card rounded-xl border p-gutter-sm flex flex-col gap-0.5">
+            <span class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Orders Generated</span>
+            <span class="font-headline text-headline-md tabular-nums" style="color: var(--success-text);" data-design-text-token="headline-md">11 ($4,820)</span>
+          </div>
+        </section>
+
+        <!-- 3. Visited Places List -->
+        <section aria-label="Visited Places List" class="themed-card rounded-2xl border p-gutter-md flex flex-col gap-gutter-sm flex-1">
+          <div class="flex items-center justify-between">
+            <h2 class="font-title text-title-sm" data-design-text-token="title-sm">Visited Places List</h2>
+            <span class="font-label text-label-sm themed-muted tabular-nums" data-design-text-token="label-sm">Chronological</span>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm">
+
+            <!-- Stop 1 -->
+            <div class="p-gutter-sm rounded-xl themed-elevated border flex items-center justify-between gap-gutter-xs">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <span class="w-6 h-6 rounded-full themed-cta font-label text-label-sm flex items-center justify-center shrink-0 tabular-nums">1</span>
+                <div class="min-w-0">
+                  <div class="font-title text-title-sm" data-design-text-token="title-sm">Empire Market</div>
+                  <div class="font-label text-label-sm themed-muted tabular-nums" data-design-text-token="label-sm">08:45 AM • 18m dwell</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <span class="px-2 py-0.5 rounded-full themed-card border font-label text-label-sm" style="color: var(--success-text);" data-design-text-token="label-sm">Order</span>
+                <button type="button" aria-label="WhatsApp Empire Market" class="w-7 h-7 rounded-md flex items-center justify-center" style="background: var(--success-bg); color: var(--success-text);"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">chat</span></button>
+                <button type="button" aria-label="Locate Empire Market" class="w-7 h-7 rounded-md themed-card border flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">pin_drop</span></button>
+              </div>
+            </div>
+
+            <!-- Stop 2 (Active Highlight) -->
+            <div class="p-gutter-sm rounded-xl themed-nav-active border flex items-center justify-between gap-gutter-xs" style="border-color: var(--accent-primary);">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <span class="w-6 h-6 rounded-full themed-cta font-label text-label-sm flex items-center justify-center shrink-0 tabular-nums">2</span>
+                <div class="min-w-0">
+                  <div class="font-title text-title-sm" data-design-text-token="title-sm">Majidi Mall Hypermarket</div>
+                  <div class="font-label text-label-sm themed-muted tabular-nums" data-design-text-token="label-sm">10:14 AM • 28m dwell</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <span class="px-2 py-0.5 rounded-full themed-card border font-label text-label-sm" style="color: var(--success-text);" data-design-text-token="label-sm">Order</span>
+                <button type="button" aria-label="WhatsApp Majidi Mall" class="w-7 h-7 rounded-md flex items-center justify-center" style="background: var(--success-bg); color: var(--success-text);"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">chat</span></button>
+                <button type="button" aria-label="Locate Majidi Mall" class="w-7 h-7 rounded-md themed-card border flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">pin_drop</span></button>
+              </div>
+            </div>
+
+            <!-- Stop 3 -->
+            <div class="p-gutter-sm rounded-xl themed-elevated border flex items-center justify-between gap-gutter-xs">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <span class="w-6 h-6 rounded-full themed-cta font-label text-label-sm flex items-center justify-center shrink-0 tabular-nums">3</span>
+                <div class="min-w-0">
+                  <div class="font-title text-title-sm" data-design-text-token="title-sm">Zagros Pharma Supply</div>
+                  <div class="font-label text-label-sm themed-muted tabular-nums" data-design-text-token="label-sm">12:05 PM • 22m dwell</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <span class="px-2 py-0.5 rounded-full themed-card border font-label text-label-sm" style="color: var(--success-text);" data-design-text-token="label-sm">Order</span>
+                <button type="button" aria-label="WhatsApp Zagros Pharma" class="w-7 h-7 rounded-md flex items-center justify-center" style="background: var(--success-bg); color: var(--success-text);"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">chat</span></button>
+                <button type="button" aria-label="Locate Zagros Pharma" class="w-7 h-7 rounded-md themed-card border flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">pin_drop</span></button>
+              </div>
+            </div>
+
+            <!-- Stop 4 (No Order) -->
+            <div class="p-gutter-sm rounded-xl themed-elevated border flex items-center justify-between gap-gutter-xs">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <span class="w-6 h-6 rounded-full themed-card border font-label text-label-sm flex items-center justify-center shrink-0 tabular-nums">4</span>
+                <div class="min-w-0">
+                  <div class="font-title text-title-sm" data-design-text-token="title-sm">Ankawa Mini Mart</div>
+                  <div class="font-label text-label-sm themed-muted tabular-nums" data-design-text-token="label-sm">02:20 PM • 9m dwell</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <span class="px-2 py-0.5 rounded-full themed-card border font-label text-label-sm themed-muted" data-design-text-token="label-sm">Visit Only</span>
+                <button type="button" aria-label="WhatsApp Ankawa Mini Mart" class="w-7 h-7 rounded-md flex items-center justify-center" style="background: var(--success-bg); color: var(--success-text);"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">chat</span></button>
+                <button type="button" aria-label="Locate Ankawa Mini Mart" class="w-7 h-7 rounded-md themed-card border flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">pin_drop</span></button>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var popover = document.getElementById('theme-popover');
+      var toggleBtn = document.getElementById('theme-toggle-btn');
+      var rtlBtn = document.getElementById('rtl-toggle-btn');
+      var rtlLabel = document.getElementById('rtl-label');
+
+      if (toggleBtn && popover) {
+        toggleBtn.addEventListener('click', function () {
+          var isHidden = popover.hasAttribute('hidden');
+          if (isHidden) {
+            popover.removeAttribute('hidden');
+            toggleBtn.setAttribute('aria-expanded', 'true');
+          } else {
+            popover.setAttribute('hidden', '');
+            toggleBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+
+      document.querySelectorAll('[data-set-mode]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var m = btn.getAttribute('data-set-mode');
+          root.setAttribute('data-mode', m === 'system' ? 'light' : m);
+        });
+      });
+
+      document.querySelectorAll('[data-set-palette]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          root.setAttribute('data-palette', btn.getAttribute('data-set-palette'));
+        });
+      });
+
+      if (rtlBtn) {
+        rtlBtn.addEventListener('click', function () {
+          var isRtl = root.getAttribute('dir') === 'rtl';
+          root.setAttribute('dir', isRtl ? 'ltr' : 'rtl');
+          if (rtlLabel) rtlLabel.textContent = isRtl ? 'EN / LTR' : 'کوردی / RTL';
+        });
+      }
+
+      // Playback Speed Buttons
+      var speedBtns = document.querySelectorAll('[data-speed]');
+      speedBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          speedBtns.forEach(function (b) {
+            b.classList.remove('themed-nav-active');
+            b.classList.add('themed-elevated', 'border', 'themed-muted');
+          });
+          btn.classList.add('themed-nav-active');
+          btn.classList.remove('themed-elevated', 'border', 'themed-muted');
+        });
+      });
+
+      // Play/Pause Icon Toggle
+      var playBtn = document.getElementById('playback-toggle');
+      var playIcon = document.getElementById('playback-icon');
+      if (playBtn && playIcon) {
+        playBtn.addEventListener('click', function () {
+          playIcon.textContent = playIcon.textContent === 'play_arrow' ? 'pause' : 'play_arrow';
+        });
+      }
+
+      // Slider Time Update
+      var slider = document.getElementById('playback-slider');
+      var timeLabel = document.getElementById('playback-time');
+      if (slider && timeLabel) {
+        slider.addEventListener('input', function () {
+          var val = parseInt(slider.value, 10);
+          var totalMins = 8 * 60 + 15 + Math.round((val / 100) * 505);
+          var h = Math.floor(totalMins / 60);
+          var m = totalMins % 60;
+          var ampm = h >= 12 ? 'PM' : 'AM';
+          var h12 = h > 12 ? h - 12 : h;
+          timeLabel.textContent = (h12 < 10 ? '0' : '') + h12 + ':' + (m < 10 ? '0' : '') + m + ' ' + ampm + ' • Route A';
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

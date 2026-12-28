@@ -1,0 +1,401 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-mode="light" data-palette="emerald"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notification Center / مرکز اعلان‌ها — LifeDrop ERP</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-primary': '#10B981',
+        'emerald-hover': '#059669',
+        'emerald-secondary': '#14B8A6',
+        'ruby-primary': '#F97316',
+        'ruby-hover': '#EA580C',
+        'ruby-secondary': '#E11D48',
+        'ruby-secondary-hover': '#BE123C',
+        'success': '#10B981',
+        'warning': '#F59E0B',
+        'danger': '#DC2626',
+        'info': '#3B82F6',
+        'light-bg-app': '#F8FAFC',
+        'light-bg-card': '#FFFFFF',
+        'light-bg-elevated': '#F1F5F9',
+        'light-border-subtle': '#E2E8F0',
+        'light-text-main': '#0F172A',
+        'light-text-muted': '#64748B',
+        'light-primary': '#047857',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'dark-bg-app': '#0B1120',
+        'dark-bg-card': '#151E2E',
+        'dark-bg-elevated': '#1E293B',
+        'dark-border-subtle': '#2B3A52',
+        'dark-text-main': '#F8FAFC',
+        'dark-text-muted': '#94A3B8',
+        'dark-primary': '#10B981',
+        'dark-on-primary': '#0B1120',
+        'dark-surface': '#151E2E',
+        'dark-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-rtl': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+
+    :root[data-mode="light"] {
+      --bg-app: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-elevated: #F1F5F9;
+      --border-subtle: #E2E8F0;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px -4px rgba(15, 23, 42, 0.06);
+      --popover-shadow: 0 16px 36px -6px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+      --danger-text: #B91C1C;
+      --danger-bg: rgba(220, 38, 38, 0.10);
+      --success-text: #047857;
+      --success-bg: rgba(16, 185, 129, 0.12);
+      --warning-text: #92400E;
+      --warning-bg: rgba(245, 158, 11, 0.14);
+      --info-text: #1D4ED8;
+      --info-bg: rgba(59, 130, 246, 0.12);
+    }
+
+    :root[data-mode="dark"] {
+      --bg-app: #0B1120;
+      --bg-card: #151E2E;
+      --bg-elevated: #1E293B;
+      --border-subtle: #2B3A52;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --card-shadow: 0 2px 6px rgba(2, 6, 23, 0.45), 0 12px 24px -6px rgba(2, 6, 23, 0.55);
+      --popover-shadow: 0 20px 44px -8px rgba(2, 6, 23, 0.78);
+      --danger-text: #FCA5A5;
+      --danger-bg: rgba(220, 38, 38, 0.18);
+      --success-text: #6EE7B7;
+      --success-bg: rgba(16, 185, 129, 0.16);
+      --warning-text: #FCD34D;
+      --warning-bg: rgba(245, 158, 11, 0.16);
+      --info-text: #93C5FD;
+      --info-bg: rgba(59, 130, 246, 0.18);
+    }
+
+    :root[data-palette="emerald"] {
+      --accent-primary: #10B981;
+      --accent-primary-hover: #059669;
+      --accent-secondary: #14B8A6;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-gradient: linear-gradient(135deg, #10B981, #14B8A6);
+      --accent-on-cta: #06281E;
+      --accent-text: #047857;
+    }
+    :root[data-mode="dark"][data-palette="emerald"] { --accent-text: #34D399; }
+
+    :root[data-palette="ruby"] {
+      --accent-primary: #F97316;
+      --accent-primary-hover: #EA580C;
+      --accent-secondary: #E11D48;
+      --accent-soft: rgba(249, 115, 22, 0.14);
+      --accent-gradient: linear-gradient(135deg, #E11D48, #F97316);
+      --accent-on-cta: #0B1120;
+      --accent-text: #C2410C;
+    }
+    :root[data-mode="dark"][data-palette="ruby"] { --accent-text: #FB923C; }
+
+    body { background-color: var(--bg-app); color: var(--text-main); }
+    .themed-card { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--card-shadow); }
+    .themed-elevated { background-color: var(--bg-elevated); border-color: var(--border-subtle); }
+    .themed-border { border-color: var(--border-subtle); }
+    .themed-muted { color: var(--text-muted); }
+    .themed-popover { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--popover-shadow); }
+    .themed-cta { background: var(--accent-gradient); color: var(--accent-on-cta); }
+    .themed-nav-active { background-color: var(--accent-soft); color: var(--accent-text); }
+  </style>
+</head>
+<body class="font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- TOP NAVIGATION BAR ONLY (NO SIDEBAR) -->
+  <header class="sticky top-0 z-30 border-b themed-border" style="background-color: var(--bg-card);">
+    <div class="max-w-[1440px] mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-lg flex-1 min-w-0">
+        <a href="#dashboard" class="flex items-center gap-gutter-sm shrink-0">
+          <div class="w-9 h-9 rounded-xl themed-cta flex items-center justify-center shadow-sm"><span class="material-symbols-outlined text-[20px]">water_drop</span></div>
+          <span class="font-headline text-headline-md tracking-tight">LifeDrop</span>
+        </a>
+        <label class="relative flex items-center w-full max-w-md">
+          <span class="sr-only font-label text-label-md">Global Search</span>
+          <span class="material-symbols-outlined text-[18px] themed-muted absolute start-3 pointer-events-none">search</span>
+          <input type="search" placeholder="Search products, customers, orders, invoices..." class="w-full rounded-md border themed-elevated ps-10 pe-12 py-gutter-sm font-body text-body-md">
+          <span class="absolute end-2.5 px-1.5 py-0.5 rounded font-label text-label-sm themed-card border themed-muted">⌘K</span>
+        </label>
+      </div>
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <button type="button" class="themed-cta inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg shadow-sm"><span class="material-symbols-outlined text-[18px]">add</span><span>Quick Create</span></button>
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full themed-elevated border"><span class="w-2 h-2 rounded-full bg-success"></span><span class="font-label text-label-sm">Synced</span></div>
+        <button type="button" aria-label="Notifications, 4 unread" class="relative w-9 h-9 rounded-md themed-nav-active border inline-flex items-center justify-center" style="border-color: var(--accent-primary);">
+          <span class="material-symbols-outlined text-[20px]">notifications</span>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-light-on-primary font-label text-label-sm flex items-center justify-center tabular-nums">4</span>
+        </button>
+        <button id="theme-toggle-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm h-9 rounded-md border themed-elevated font-label text-label-md"><span class="material-symbols-outlined text-[18px]">palette</span><span>Theme</span></button>
+        <button id="rtl-toggle-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm h-9 rounded-md themed-elevated border font-label text-label-md"><span class="material-symbols-outlined text-[18px]">translate</span><span id="rtl-label">EN / LTR</span></button>
+        <button type="button" aria-label="User menu" class="inline-flex items-center gap-gutter-xs ps-1 pe-2 h-9 rounded-full themed-elevated border"><span class="w-7 h-7 rounded-full themed-cta font-label text-label-sm flex items-center justify-center">AK</span></button>
+      </div>
+    </div>
+    <nav aria-label="Primary ERP Modules" class="border-t themed-border">
+      <div class="max-w-[1440px] mx-auto px-gutter-lg h-11 flex items-center justify-center gap-1">
+        <a href="#dashboard" aria-current="page" class="px-2.5 py-1.5 rounded-md themed-nav-active font-label text-label-md whitespace-nowrap">Dashboard</a>
+        <a href="#products" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Products</a>
+        <a href="#orders" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Orders</a>
+        <a href="#customers" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Customers</a>
+        <a href="#sales-reps" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Sales &amp; Reps</a>
+        <a href="#live-map" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Live Map</a>
+        <a href="#route-history" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Route History</a>
+        <a href="#locations" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Locations</a>
+        <a href="#warehouse" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Warehouse</a>
+        <a href="#accounting" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Accounting</a>
+        <a href="#reports" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Reports</a>
+        <a href="#users" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Users</a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- MAIN CONTENT: NOTIFICATION CENTER -->
+  <main class="flex-1 max-w-[1080px] w-full mx-auto px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+    <!-- Header & Actions -->
+    <section class="flex flex-wrap items-center justify-between gap-gutter-md">
+      <div>
+        <div class="flex items-center gap-gutter-sm">
+          <h1 class="font-headline text-headline-lg tracking-tight" data-design-text-token="headline-lg">Notification Center / مرکز اعلان‌ها</h1>
+          <span class="px-2.5 py-0.5 rounded-full font-label text-label-sm tabular-nums" style="background: var(--danger-bg); color: var(--danger-text);">4 Unread</span>
+        </div>
+        <p class="font-body text-body-md themed-muted">Real-time approvals, stock &amp; expiry alerts, overdue receivables, and fleet status updates.</p>
+      </div>
+      <div class="flex items-center gap-gutter-sm">
+        <button type="button" class="themed-card border inline-flex items-center gap-1.5 px-3.5 h-10 rounded-md font-label text-label-md">
+          <span class="material-symbols-outlined text-[18px] themed-muted">done_all</span>
+          <span>Mark All as Read</span>
+        </button>
+        <button type="button" class="themed-card border inline-flex items-center gap-1.5 px-3.5 h-10 rounded-md font-label text-label-md">
+          <span class="material-symbols-outlined text-[18px] themed-muted">tune</span>
+          <span>Preferences</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Filter Tabs -->
+    <nav aria-label="Notification Categories" class="themed-card rounded-2xl border p-1.5 flex items-center gap-1 overflow-x-auto">
+      <button type="button" data-notif-filter="all" class="px-3 py-2 rounded-xl themed-nav-active font-label text-label-md whitespace-nowrap">All (6)</button>
+      <button type="button" data-notif-filter="approval" class="px-3 py-2 rounded-xl themed-muted font-label text-label-md whitespace-nowrap">Pending Approvals (2)</button>
+      <button type="button" data-notif-filter="stock" class="px-3 py-2 rounded-xl themed-muted font-label text-label-md whitespace-nowrap">Stock &amp; Expiry (2)</button>
+      <button type="button" data-notif-filter="finance" class="px-3 py-2 rounded-xl themed-muted font-label text-label-md whitespace-nowrap">Payments &amp; AR (1)</button>
+      <button type="button" data-notif-filter="fleet" class="px-3 py-2 rounded-xl themed-muted font-label text-label-md whitespace-nowrap">Fleet &amp; GPS (1)</button>
+    </nav>
+
+    <!-- Notification Feed -->
+    <section id="notif-feed" class="flex flex-col gap-gutter-sm">
+
+      <!-- 1. Approval (Unread) -->
+      <article data-notif-type="approval" class="themed-card rounded-2xl border p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md" style="border-inline-start: 4px solid var(--accent-primary);">
+        <div class="flex items-start gap-3.5 min-w-0 flex-1">
+          <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background: var(--warning-bg); color: var(--warning-text);"><span class="material-symbols-outlined text-[20px]">pending_actions</span></span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-title text-title-sm">Purchase Order PO-2026-0318 Awaiting Approval</span>
+              <span class="w-2 h-2 rounded-full bg-emerald-primary" aria-label="Unread"></span>
+            </div>
+            <p class="font-body text-body-md themed-muted">MedPure Pharma Imports • $18,900.00 (8 SKUs) for Main Hub Erbil.</p>
+            <span class="font-label text-label-sm themed-muted tabular-nums">2 mins ago • Procurement</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" class="px-3.5 h-9 rounded-md themed-cta font-label text-label-sm">Approve PO</button>
+          <button type="button" class="px-3 h-9 rounded-md themed-elevated border font-label text-label-sm">View</button>
+        </div>
+      </article>
+
+      <!-- 2. Stock & Expiry (Unread) -->
+      <article data-notif-type="stock" class="themed-card rounded-2xl border p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md" style="border-inline-start: 4px solid #F59E0B;">
+        <div class="flex items-start gap-3.5 min-w-0 flex-1">
+          <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background: var(--warning-bg); color: var(--warning-text);"><span class="material-symbols-outlined text-[20px]">production_quantity_limits</span></span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-title text-title-sm">Low Stock Alert: Vitamin D3 Complex (Ankawa Depot)</span>
+              <span class="w-2 h-2 rounded-full bg-emerald-primary" aria-label="Unread"></span>
+            </div>
+            <p class="font-body text-body-md themed-muted">Available stock dropped to 60 units (Reorder point: 150 units).</p>
+            <span class="font-label text-label-sm themed-muted tabular-nums">18 mins ago • Warehouse</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" class="px-3.5 h-9 rounded-md themed-cta font-label text-label-sm">Create PO</button>
+          <button type="button" class="px-3 h-9 rounded-md themed-elevated border font-label text-label-sm">Transfer</button>
+        </div>
+      </article>
+
+      <!-- 3. Finance / Overdue Check (Unread) -->
+      <article data-notif-type="finance" class="themed-card rounded-2xl border p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md" style="border-inline-start: 4px solid #DC2626;">
+        <div class="flex items-start gap-3.5 min-w-0 flex-1">
+          <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background: var(--danger-bg); color: var(--danger-text);"><span class="material-symbols-outlined text-[20px]">warning</span></span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-title text-title-sm">Overdue Post-Dated Check CHK-2026-0194</span>
+              <span class="w-2 h-2 rounded-full bg-emerald-primary" aria-label="Unread"></span>
+            </div>
+            <p class="font-body text-body-md themed-muted">Al-Noor Hypermarket • $6,200.00 matured Dec 16 — awaiting bank clearing.</p>
+            <span class="font-label text-label-sm themed-muted tabular-nums">1 hour ago • Accounting AR</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" class="px-3.5 h-9 rounded-md themed-elevated border font-label text-label-sm">Send WhatsApp Reminder</button>
+        </div>
+      </article>
+
+      <!-- 4. Approval (Unread) -->
+      <article data-notif-type="approval" class="themed-card rounded-2xl border p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md" style="border-inline-start: 4px solid var(--accent-primary);">
+        <div class="flex items-start gap-3.5 min-w-0 flex-1">
+          <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background: var(--info-bg); color: var(--info-text);"><span class="material-symbols-outlined text-[20px]">description</span></span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-title text-title-sm">Journal Voucher JV-2026-1042 Pending Sign-Off</span>
+              <span class="w-2 h-2 rounded-full bg-emerald-primary" aria-label="Unread"></span>
+            </div>
+            <p class="font-body text-body-md themed-muted">Monthly cold-chain fleet &amp; chiller depreciation • $4,820.00.</p>
+            <span class="font-label text-label-sm themed-muted tabular-nums">2 hours ago • Accounting</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" class="px-3.5 h-9 rounded-md themed-cta font-label text-label-sm">Approve JV</button>
+        </div>
+      </article>
+
+      <!-- 5. Stock & Expiry (Read) -->
+      <article data-notif-type="stock" class="themed-card rounded-2xl border p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md opacity-90">
+        <div class="flex items-start gap-3.5 min-w-0 flex-1">
+          <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background: var(--warning-bg); color: var(--warning-text);"><span class="material-symbols-outlined text-[20px]">schedule</span></span>
+          <div class="min-w-0">
+            <div class="font-title text-title-sm">Near-Expiry Batch Warning: Probiotic Yogurt 250ml</div>
+            <p class="font-body text-body-md themed-muted">Batch B-2601Y (290 units) expires in 14 days at Main Hub.</p>
+            <span class="font-label text-label-sm themed-muted tabular-nums">Yesterday • Expiry Monitor</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" class="px-3 h-9 rounded-md themed-elevated border font-label text-label-sm">Open Warehouse</button>
+        </div>
+      </article>
+
+      <!-- 6. Fleet & GPS (Read) -->
+      <article data-notif-type="fleet" class="themed-card rounded-2xl border p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md opacity-90">
+        <div class="flex items-start gap-3.5 min-w-0 flex-1">
+          <span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background: var(--success-bg); color: var(--success-text);"><span class="material-symbols-outlined text-[20px]">local_shipping</span></span>
+          <div class="min-w-0">
+            <div class="font-title text-title-sm">Route Completed: Driver Karwan Hassan (Ankawa Zone)</div>
+            <p class="font-body text-body-md themed-muted">14/14 stops delivered • $14,200 collected • 30-day GPS log archived.</p>
+            <span class="font-label text-label-sm themed-muted tabular-nums">Yesterday • Live Fleet</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" class="px-3 h-9 rounded-md themed-elevated border font-label text-label-sm">View Route</button>
+        </div>
+      </article>
+
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      var notifBtns = document.querySelectorAll('[data-notif-filter]');
+      var items = document.querySelectorAll('#notif-feed article[data-notif-type]');
+      notifBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var t = btn.getAttribute('data-notif-filter');
+          notifBtns.forEach(function (b) { b.classList.remove('themed-nav-active'); b.classList.add('themed-muted'); });
+          btn.classList.add('themed-nav-active'); btn.classList.remove('themed-muted');
+          items.forEach(function (item) {
+            if (t === 'all' || item.getAttribute('data-notif-type') === t) item.removeAttribute('hidden');
+            else item.setAttribute('hidden', '');
+          });
+        });
+      });
+
+      var rtlBtn = document.getElementById('rtl-toggle-btn');
+      var rtlLabel = document.getElementById('rtl-label');
+      if (rtlBtn) {
+        rtlBtn.addEventListener('click', function () {
+          var isRtl = document.documentElement.getAttribute('dir') === 'rtl';
+          document.documentElement.setAttribute('dir', isRtl ? 'ltr' : 'rtl');
+          if (rtlLabel) rtlLabel.textContent = isRtl ? 'EN / LTR' : 'کوردی / RTL';
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

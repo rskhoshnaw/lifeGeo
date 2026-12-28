@@ -1,0 +1,335 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-mode="light" data-palette="emerald"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Advanced Business Reports — LifeDrop ERP</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-primary': '#10B981',
+        'emerald-hover': '#059669',
+        'emerald-secondary': '#14B8A6',
+        'ruby-primary': '#F97316',
+        'ruby-hover': '#EA580C',
+        'ruby-secondary': '#E11D48',
+        'ruby-secondary-hover': '#BE123C',
+        'success': '#10B981',
+        'warning': '#F59E0B',
+        'danger': '#DC2626',
+        'info': '#3B82F6',
+        'light-bg-app': '#F8FAFC',
+        'light-bg-card': '#FFFFFF',
+        'light-bg-elevated': '#F1F5F9',
+        'light-border-subtle': '#E2E8F0',
+        'light-text-main': '#0F172A',
+        'light-text-muted': '#64748B',
+        'light-primary': '#047857',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'dark-bg-app': '#0B1120',
+        'dark-bg-card': '#151E2E',
+        'dark-bg-elevated': '#1E293B',
+        'dark-border-subtle': '#2B3A52',
+        'dark-text-main': '#F8FAFC',
+        'dark-text-muted': '#94A3B8',
+        'dark-primary': '#10B981',
+        'dark-on-primary': '#0B1120',
+        'dark-surface': '#151E2E',
+        'dark-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-rtl': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    :root[data-mode="light"] {
+      --bg-app: #F8FAFC; --bg-card: #FFFFFF; --bg-elevated: #F1F5F9; --border-subtle: #E2E8F0;
+      --text-main: #0F172A; --text-muted: #475569;
+      --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px -4px rgba(15, 23, 42, 0.06);
+      --danger-text: #B91C1C; --danger-bg: rgba(220, 38, 38, 0.10);
+      --success-text: #047857; --success-bg: rgba(16, 185, 129, 0.12);
+      --warning-text: #92400E; --warning-bg: rgba(245, 158, 11, 0.14);
+      --info-text: #1D4ED8; --info-bg: rgba(59, 130, 246, 0.12);
+    }
+    :root[data-mode="dark"] {
+      --bg-app: #0B1120; --bg-card: #151E2E; --bg-elevated: #1E293B; --border-subtle: #2B3A52;
+      --text-main: #F8FAFC; --text-muted: #94A3B8;
+      --card-shadow: 0 2px 6px rgba(2, 6, 23, 0.45), 0 12px 24px -6px rgba(2, 6, 23, 0.55);
+      --danger-text: #FCA5A5; --danger-bg: rgba(220, 38, 38, 0.18);
+      --success-text: #6EE7B7; --success-bg: rgba(16, 185, 129, 0.16);
+      --warning-text: #FCD34D; --warning-bg: rgba(245, 158, 11, 0.16);
+      --info-text: #93C5FD; --info-bg: rgba(59, 130, 246, 0.18);
+    }
+    :root[data-palette="emerald"] {
+      --accent-primary: #10B981; --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-gradient: linear-gradient(135deg, #10B981, #14B8A6); --accent-on-cta: #06281E; --accent-text: #047857;
+    }
+    :root[data-mode="dark"][data-palette="emerald"] { --accent-text: #34D399; }
+    body { background-color: var(--bg-app); color: var(--text-main); }
+    .themed-card { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--card-shadow); }
+    .themed-elevated { background-color: var(--bg-elevated); border-color: var(--border-subtle); }
+    .themed-border { border-color: var(--border-subtle); }
+    .themed-muted { color: var(--text-muted); }
+    .themed-cta { background: var(--accent-gradient); color: var(--accent-on-cta); }
+    .themed-nav-active { background-color: var(--accent-soft); color: var(--accent-text); }
+  </style>
+</head>
+<body class="font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- TOP NAVIGATION BAR ONLY (NO SIDEBAR) -->
+  <header class="sticky top-0 z-30 border-b themed-border" style="background-color: var(--bg-card);">
+    <div class="max-w-[1440px] mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-lg flex-1 min-w-0">
+        <a href="#dashboard" class="flex items-center gap-gutter-sm shrink-0">
+          <div class="w-9 h-9 rounded-xl themed-cta flex items-center justify-center shadow-sm"><span class="material-symbols-outlined text-[20px]">water_drop</span></div>
+          <span class="font-headline text-headline-md tracking-tight">LifeDrop</span>
+        </a>
+        <label class="relative flex items-center w-full max-w-md">
+          <span class="sr-only">Global Search</span>
+          <span class="material-symbols-outlined text-[18px] themed-muted absolute start-3 pointer-events-none">search</span>
+          <input type="search" placeholder="Search products, customers, orders, invoices..." class="w-full rounded-md border themed-elevated ps-10 pe-12 py-gutter-sm font-body text-body-md">
+          <span class="absolute end-2.5 px-1.5 py-0.5 rounded font-label text-label-sm themed-card border themed-muted">⌘K</span>
+        </label>
+      </div>
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <button type="button" class="themed-cta inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg shadow-sm"><span class="material-symbols-outlined text-[18px]">add</span><span>Quick Create</span></button>
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full themed-elevated border"><span class="w-2 h-2 rounded-full bg-success"></span><span class="font-label text-label-sm">Synced</span></div>
+        <button id="rtl-toggle-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm h-9 rounded-md themed-elevated border font-label text-label-md"><span class="material-symbols-outlined text-[18px]">translate</span><span id="rtl-label">EN / LTR</span></button>
+        <button type="button" aria-label="User menu" class="inline-flex items-center gap-gutter-xs ps-1 pe-2 h-9 rounded-full themed-elevated border"><span class="w-7 h-7 rounded-full themed-cta font-label text-label-sm flex items-center justify-center">AK</span></button>
+      </div>
+    </div>
+    <nav aria-label="Primary ERP Modules" class="border-t themed-border">
+      <div class="max-w-[1440px] mx-auto px-gutter-lg h-11 flex items-center justify-center gap-1">
+        <a href="#dashboard" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Dashboard</a>
+        <a href="#products" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Products</a>
+        <a href="#orders" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Orders</a>
+        <a href="#customers" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Customers</a>
+        <a href="#sales-reps" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Sales &amp; Reps</a>
+        <a href="#live-map" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Live Map</a>
+        <a href="#route-history" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Route History</a>
+        <a href="#locations" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Locations</a>
+        <a href="#warehouse" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Warehouse</a>
+        <a href="#accounting" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Accounting</a>
+        <a href="#reports" aria-current="page" class="px-2.5 py-1.5 rounded-md themed-nav-active font-label text-label-md whitespace-nowrap">Reports</a>
+        <a href="#users" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Users</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+    <!-- Header & Export Controls -->
+    <section class="flex flex-wrap items-center justify-between gap-gutter-md">
+      <div>
+        <h1 class="font-headline text-headline-lg tracking-tight">Advanced Business Reports</h1>
+        <p class="font-body text-body-md themed-muted">Operational, financial, inventory, fleet, and profitability intelligence with USD/IQD reporting.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="rep-currency" class="themed-card border rounded-md px-3 h-10 font-label text-label-md">
+          <option value="USD">Currency: USD ($)</option>
+          <option value="IQD">Currency: IQD (د.ع)</option>
+        </select>
+        <select class="themed-card border rounded-md px-3 h-10 font-label text-label-md">
+          <option>Q4 2026 (Oct – Dec)</option>
+          <option>December 2026</option>
+          <option>FY 2026</option>
+        </select>
+        <button type="button" class="themed-card border inline-flex items-center gap-1.5 px-3.5 h-10 rounded-md font-label text-label-md"><span class="material-symbols-outlined text-[18px] themed-muted">table_view</span><span>Export Excel</span></button>
+        <button type="button" class="themed-cta inline-flex items-center gap-1.5 px-4 h-10 rounded-md font-label text-label-md shadow-sm"><span class="material-symbols-outlined text-[18px]">picture_as_pdf</span><span>Export PDF</span></button>
+      </div>
+    </section>
+
+    <!-- 7 Report Category Tabs (contained in .themed-card) -->
+    <section class="themed-card rounded-xl border p-1.5 flex flex-wrap items-center gap-1">
+      <button type="button" data-rep="sales" class="rep-tab px-3 py-1.5 rounded-lg themed-nav-active font-label text-label-sm">Sales &amp; Collection</button>
+      <button type="button" data-rep="aging" class="rep-tab px-3 py-1.5 rounded-lg themed-muted font-label text-label-sm">Customer Aging</button>
+      <button type="button" data-rep="valuation" class="rep-tab px-3 py-1.5 rounded-lg themed-muted font-label text-label-sm">Inventory Valuation</button>
+      <button type="button" data-rep="expiry" class="rep-tab px-3 py-1.5 rounded-lg themed-muted font-label text-label-sm">Expiry &amp; Batches</button>
+      <button type="button" data-rep="reps" class="rep-tab px-3 py-1.5 rounded-lg themed-muted font-label text-label-sm">Sales Rep KPIs</button>
+      <button type="button" data-rep="fleet" class="rep-tab px-3 py-1.5 rounded-lg themed-muted font-label text-label-sm">Fleet &amp; Delivery</button>
+      <button type="button" data-rep="profit" class="rep-tab px-3 py-1.5 rounded-lg themed-muted font-label text-label-sm">Profitability</button>
+    </section>
+
+    <!-- Summary KPI Strip -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+      <article class="themed-card rounded-2xl border p-gutter-md">
+        <div class="font-label text-label-sm themed-muted">Gross Invoiced Sales</div>
+        <div class="font-headline text-headline-lg tabular-nums mt-1 rep-money" data-usd="482900">$482,900</div>
+        <div class="font-label text-label-sm mt-1" style="color: var(--success-text);">+14.2% vs prior period</div>
+      </article>
+      <article class="themed-card rounded-2xl border p-gutter-md">
+        <div class="font-label text-label-sm themed-muted">Cash &amp; Bank Collected</div>
+        <div class="font-headline text-headline-lg tabular-nums mt-1 rep-money" data-usd="418250">$418,250</div>
+        <div class="font-label text-label-sm themed-muted mt-1">86.6% Collection Ratio</div>
+      </article>
+      <article class="themed-card rounded-2xl border p-gutter-md">
+        <div class="font-label text-label-sm themed-muted">Inventory Asset Value</div>
+        <div class="font-headline text-headline-lg tabular-nums mt-1 rep-money" data-usd="294600">$294,600</div>
+        <div class="font-label text-label-sm mt-1" style="color: var(--warning-text);">4.8% Expiring &lt; 30d</div>
+      </article>
+      <article class="themed-card rounded-2xl border p-gutter-md">
+        <div class="font-label text-label-sm themed-muted">Net Gross Margin</div>
+        <div class="font-headline text-headline-lg tabular-nums mt-1">28.4%</div>
+        <div class="font-label text-label-sm mt-1" style="color: var(--success-text);">On-Time Fleet: 94.1%</div>
+      </article>
+    </section>
+
+    <!-- Main Report Data Table -->
+    <section class="themed-card rounded-2xl border overflow-hidden">
+      <div class="p-gutter-md border-b themed-border flex flex-wrap items-center justify-between gap-2">
+        <h2 id="rep-table-title" class="font-headline text-headline-md">Sales &amp; Collection Performance by Territory</h2>
+        <span class="font-label text-label-sm themed-muted">Live ERP Snapshot • Updated 1 min ago</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-start border-collapse">
+          <thead>
+            <tr class="themed-elevated border-b themed-border">
+              <th class="py-3 px-4 text-start font-label text-label-sm themed-muted">Territory / Segment</th>
+              <th class="py-3 px-4 text-end font-label text-label-sm themed-muted">Invoiced</th>
+              <th class="py-3 px-4 text-end font-label text-label-sm themed-muted">Collected</th>
+              <th class="py-3 px-4 text-end font-label text-label-sm themed-muted">Outstanding AR</th>
+              <th class="py-3 px-4 text-end font-label text-label-sm themed-muted">Gross Margin</th>
+              <th class="py-3 px-4 text-end font-label text-label-sm themed-muted">Collection %</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y themed-border text-body-sm">
+            <tr>
+              <td class="py-3 px-4 font-title">Erbil Central &amp; Ankawa</td>
+              <td class="py-3 px-4 text-end tabular-nums rep-money" data-usd="214500">$214,500</td>
+              <td class="py-3 px-4 text-end tabular-nums rep-money" data-usd="193050">$193,050</td>
+              <td class="py-3 px-4 text-end tabular-nums rep-money" data-usd="21450">$21,450</td>
+              <td class="py-3 px-4 text-end tabular-nums" style="color: var(--success-text);">30.2%</td>
+              <td class="py-3 px-4 text-end tabular-nums font-title">90.0%</td>
+            </tr>
+            <tr>
+              <td class="py-3 px-4 font-title">Sulaymaniyah Medical Zone</td>
+              <td class="py-3 px-4 text-end tabular-nums rep-money" data-usd="142800">$142,800</td>
+              <td class="py-3 px-4 text-end tabular-nums rep-money" data-usd="121380">$121,380</td>
+              <td class="py-3 px-4 text-end tabular-nums rep-money" data-usd="21420">$21,420</td>
+              <td class="py-3 px-4 text-end tabular-nums" style="color: var(--success-text);">27.8%</td>
+              <td class="py-3 px-4 text-end tabular-nums font-title">85.0%</td>
+            </tr>
+            <tr>
+              <td class="py-3 px-4 font-title">Duhok &amp; Zakho Corridor</td>
+              <td class="py-3 px-4 text-end tabular-nums rep-money" data-usd="78400">$78,400</td>
+              <td class="py-3 px-4 text-end tabular-nums rep-money" data-usd="66640">$66,640</td>
+              <td class="py-3 px-4 text-end tabular-nums rep-money" data-usd="11760">$11,760</td>
+              <td class="py-3 px-4 text-end tabular-nums">26.4%</td>
+              <td class="py-3 px-4 text-end tabular-nums font-title">85.0%</td>
+            </tr>
+            <tr>
+              <td class="py-3 px-4 font-title">Kirkuk Wholesale</td>
+              <td class="py-3 px-4 text-end tabular-nums rep-money" data-usd="47200">$47,200</td>
+              <td class="py-3 px-4 text-end tabular-nums rep-money" data-usd="37180">$37,180</td>
+              <td class="py-3 px-4 text-end tabular-nums rep-money" data-usd="10020">$10,020</td>
+              <td class="py-3 px-4 text-end tabular-nums" style="color: var(--warning-text);">24.1%</td>
+              <td class="py-3 px-4 text-end tabular-nums font-title" style="color: var(--warning-text);">78.8%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const repTitles = {
+      sales: 'Sales & Collection Performance by Territory',
+      aging: 'Customer Outstanding Balances & Aging (0-30 / 31-60 / 61-90+ Days)',
+      valuation: 'Inventory Valuation & Stock Movement (Weighted Average)',
+      expiry: 'Expiry & Batch Tracking (30-Day Critical Window)',
+      reps: 'Sales Representative Quota, Visits & Conversion Performance',
+      fleet: 'Fleet & Delivery Performance (On-Time Rate & Drop Metrics)',
+      profit: 'Profitability by Product, Customer & Territory'
+    };
+
+    document.querySelectorAll('.rep-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.rep-tab').forEach(b => { b.classList.remove('themed-nav-active'); b.classList.add('themed-muted'); });
+        btn.classList.add('themed-nav-active'); btn.classList.remove('themed-muted');
+        document.getElementById('rep-table-title').textContent = repTitles[btn.dataset.rep];
+      });
+    });
+
+    document.getElementById('rep-currency').addEventListener('change', (e) => {
+      const isIqd = e.target.value === 'IQD';
+      document.querySelectorAll('.rep-money').forEach(el => {
+        const usd = parseFloat(el.dataset.usd);
+        el.textContent = isIqd ? Math.round(usd * 1310).toLocaleString('en-US') + ' IQD' : '$' + usd.toLocaleString('en-US');
+      });
+    });
+
+    document.getElementById('rtl-toggle-btn').addEventListener('click', () => {
+      const html = document.documentElement;
+      const isRtl = html.getAttribute('dir') === 'rtl';
+      html.setAttribute('dir', isRtl ? 'ltr' : 'rtl');
+      document.getElementById('rtl-label').textContent = isRtl ? 'EN / LTR' : 'KU / RTL';
+    });
+  </script>
+
+
+</body></html>

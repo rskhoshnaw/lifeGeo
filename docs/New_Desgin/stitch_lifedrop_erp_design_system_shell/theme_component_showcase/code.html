@@ -1,0 +1,689 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LifeDrop — Theme &amp; Component Showcase</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-primary': '#10B981',
+        'emerald-hover': '#059669',
+        'emerald-secondary': '#14B8A6',
+        'ruby-primary': '#F97316',
+        'ruby-hover': '#EA580C',
+        'ruby-secondary': '#E11D48',
+        'ruby-secondary-hover': '#BE123C',
+        'success': '#10B981',
+        'warning': '#F59E0B',
+        'danger': '#DC2626',
+        'info': '#3B82F6',
+        'light-bg-app': '#F8FAFC',
+        'light-bg-card': '#FFFFFF',
+        'light-bg-elevated': '#F1F5F9',
+        'light-border-subtle': '#E2E8F0',
+        'light-text-main': '#0F172A',
+        'light-text-muted': '#64748B',
+        'light-primary': '#047857',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'dark-bg-app': '#0B1120',
+        'dark-bg-card': '#151E2E',
+        'dark-bg-elevated': '#1E293B',
+        'dark-border-subtle': '#2B3A52',
+        'dark-text-main': '#F8FAFC',
+        'dark-text-muted': '#94A3B8',
+        'dark-primary': '#10B981',
+        'dark-on-primary': '#0B1120',
+        'dark-surface': '#151E2E',
+        'dark-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-rtl': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+
+    /* Multi-Theme Semantic CSS Variables */
+    .theme-scope[data-mode="light"] {
+      --bg-app: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-elevated: #F1F5F9;
+      --border-subtle: #E2E8F0;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px -4px rgba(15, 23, 42, 0.06);
+      --danger-text: #B91C1C;
+      --danger-bg: rgba(220, 38, 38, 0.10);
+      --success-text: #047857;
+      --success-bg: rgba(16, 185, 129, 0.12);
+      --warning-text: #92400E;
+      --warning-bg: rgba(245, 158, 11, 0.14);
+      --info-text: #1D4ED8;
+      --info-bg: rgba(59, 130, 246, 0.12);
+    }
+
+    .theme-scope[data-mode="dark"] {
+      --bg-app: #0B1120;
+      --bg-card: #151E2E;
+      --bg-elevated: #1E293B;
+      --border-subtle: #2B3A52;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --card-shadow: 0 2px 6px rgba(2, 6, 23, 0.45), 0 12px 24px -6px rgba(2, 6, 23, 0.55);
+      --danger-text: #FCA5A5;
+      --danger-bg: rgba(220, 38, 38, 0.18);
+      --success-text: #6EE7B7;
+      --success-bg: rgba(16, 185, 129, 0.16);
+      --warning-text: #FCD34D;
+      --warning-bg: rgba(245, 158, 11, 0.16);
+      --info-text: #93C5FD;
+      --info-bg: rgba(59, 130, 246, 0.18);
+    }
+
+    .theme-scope[data-palette="emerald"] {
+      --accent-primary: #10B981;
+      --accent-primary-hover: #059669;
+      --accent-secondary: #14B8A6;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-gradient: linear-gradient(135deg, #10B981, #14B8A6);
+      --accent-on-cta: #06281E;
+      --accent-text: #047857;
+    }
+    .theme-scope[data-mode="dark"][data-palette="emerald"] {
+      --accent-text: #34D399;
+    }
+
+    .theme-scope[data-palette="ruby"] {
+      --accent-primary: #F97316;
+      --accent-primary-hover: #EA580C;
+      --accent-secondary: #E11D48;
+      --accent-secondary-hover: #BE123C;
+      --accent-soft: rgba(249, 115, 22, 0.14);
+      --accent-gradient: linear-gradient(135deg, #E11D48, #F97316);
+      --accent-on-cta: #0B1120;
+      --accent-text: #C2410C;
+    }
+    .theme-scope[data-mode="dark"][data-palette="ruby"] {
+      --accent-text: #FB923C;
+    }
+
+    .themed-app { background-color: var(--bg-app); color: var(--text-main); }
+    .themed-card { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--card-shadow); }
+    .themed-elevated { background-color: var(--bg-elevated); border-color: var(--border-subtle); }
+    .themed-border { border-color: var(--border-subtle); }
+    .themed-muted { color: var(--text-muted); }
+    .themed-cta { background: var(--accent-gradient); color: var(--accent-on-cta); }
+    .themed-focus:focus { outline: none; border-color: var(--accent-primary); box-shadow: 0 0 0 3px var(--accent-soft); }
+  </style>
+</head>
+<body class="bg-light-bg-app text-light-text-main font-body min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <div class="max-w-[1440px] mx-auto px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+    <!-- Showcase Header -->
+    <header class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-border-subtle">
+      <div class="flex items-center gap-gutter-md">
+        <div class="w-10 h-10 rounded-xl bg-light-primary flex items-center justify-center text-light-on-primary shadow-sm" aria-hidden="true">
+          <span class="material-symbols-outlined text-[22px]">water_drop</span>
+        </div>
+        <div>
+          <h1 class="font-headline text-headline-lg text-light-text-main" data-design-text-token="headline-lg">LifeDrop Design System — Theme &amp; Component Matrix</h1>
+          <p class="font-body text-body-md text-light-text-muted" data-design-text-token="body-md">Identical ERP components rendered across all 4 Mode × Accent Palette combinations using semantic CSS variables.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-gutter-sm">
+        <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-bg-card border border-light-border-subtle font-label text-label-md text-light-text-main">
+          <span class="w-2 h-2 rounded-full bg-emerald-primary" aria-hidden="true"></span>
+          <span data-design-text-token="label-md">Outfit + Inter / Vazirmatn</span>
+        </span>
+        <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-bg-card border border-light-border-subtle font-label text-label-md text-light-text-main">
+          <span data-design-text-token="label-md">8px Grid • No Sidebars</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- 2x2 Matrix of All 4 Theme Combinations -->
+    <main class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-stretch">
+
+      <!-- ============================================================
+           PANEL 1: LIGHT + EMERALD GREEN
+           ============================================================ -->
+      <section class="theme-scope themed-app rounded-2xl border themed-border p-gutter-lg flex flex-col gap-gutter-md" data-mode="light" data-palette="emerald" aria-label="Light Mode + Emerald Green">
+        <div class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b themed-border">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="w-3 h-3 rounded-full" style="background: var(--accent-gradient);" aria-hidden="true"></span>
+            <h2 class="font-headline text-headline-md" data-design-text-token="headline-md">1. Light + Emerald Green</h2>
+          </div>
+          <span class="px-gutter-sm py-gutter-xs rounded-full themed-elevated font-label text-label-sm themed-muted" data-design-text-token="label-sm">Default Day Ops</span>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <article class="themed-card rounded-xl border p-gutter-md flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md themed-muted" data-design-text-token="label-md">Net Revenue</span>
+              <span class="material-symbols-outlined text-[18px]" style="color: var(--accent-text);" aria-hidden="true">trending_up</span>
+            </div>
+            <p class="font-headline text-headline-lg tabular-nums" data-design-text-token="headline-lg">$184,920</p>
+            <span class="font-label text-label-sm tabular-nums" style="color: var(--accent-text);" data-design-text-token="label-sm">+12.4% vs last mo</span>
+          </article>
+          <article class="themed-card rounded-xl border p-gutter-md flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md themed-muted" data-design-text-token="label-md">Active Shipments</span>
+              <span class="material-symbols-outlined text-[18px]" style="color: var(--accent-text);" aria-hidden="true">local_shipping</span>
+            </div>
+            <p class="font-headline text-headline-lg tabular-nums" data-design-text-token="headline-lg">1,428</p>
+            <span class="font-label text-label-sm tabular-nums themed-muted" data-design-text-token="label-sm">98.2% on-time</span>
+          </article>
+        </div>
+
+        <!-- Buttons & Badges -->
+        <div class="themed-card rounded-xl border p-gutter-md flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button type="button" class="themed-cta inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg transition-opacity hover:opacity-90">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg">Create Order</span>
+            </button>
+            <button type="button" class="themed-card border inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg">
+              <span data-design-text-token="label-lg">Export CSV</span>
+            </button>
+            <button type="button" aria-label="Filter table" class="themed-elevated w-9 h-9 rounded-md inline-flex items-center justify-center themed-muted">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm" style="background: var(--success-bg); color: var(--success-text);">
+              <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm">Delivered</span>
+            </span>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm" style="background: var(--warning-bg); color: var(--warning-text);">
+              <span class="w-2 h-2 rounded-full bg-warning" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm">Pending</span>
+            </span>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm" style="background: var(--danger-bg); color: var(--danger-text);">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">error</span>
+              <span data-design-text-token="label-sm">Overdue</span>
+            </span>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm" style="background: var(--info-bg); color: var(--info-text);">
+              <span class="w-2 h-2 rounded-full bg-info" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm">In Transit</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Input & Mini Chart -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+          <div class="themed-card rounded-xl border p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md" data-design-text-token="label-md">Quick SKU Lookup</span>
+              <input type="text" value="LD-PHARMA-402" class="themed-elevated themed-focus w-full rounded-md border px-gutter-sm py-gutter-sm font-body text-body-md">
+            </label>
+            <span class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Focus ring uses --accent-primary</span>
+          </div>
+          <div class="themed-card rounded-xl border p-gutter-md flex flex-col justify-between gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md themed-muted" data-design-text-token="label-md">7-Day Dispatch</span>
+              <span class="font-label text-label-sm tabular-nums" style="color: var(--accent-text);" data-design-text-token="label-sm">+18.2%</span>
+            </div>
+            <svg viewBox="0 0 200 48" class="w-full h-12" aria-label="7-Day Dispatch Trend">
+              <defs>
+                <linearGradient id="grad-emerald-light" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#10B981" stop-opacity="0.32"></stop>
+                  <stop offset="100%" stop-color="#10B981" stop-opacity="0.0"></stop>
+                </linearGradient>
+              </defs>
+              <path d="M0,38 L33,30 L66,34 L100,20 L133,24 L166,10 L200,14 L200,48 L0,48 Z" fill="url(#grad-emerald-light)"></path>
+              <path d="M0,38 L33,30 L66,34 L100,20 L133,24 L166,10 L200,14" fill="none" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Sample Table Row -->
+        <div class="themed-card rounded-xl border overflow-hidden">
+          <table class="w-full text-start border-collapse">
+            <thead class="themed-elevated border-b themed-border">
+              <tr>
+                <th class="w-10 px-gutter-sm py-gutter-sm text-start"><input type="checkbox" aria-label="Select row" class="rounded"></th>
+                <th class="px-gutter-sm py-gutter-sm text-start font-label text-label-md" data-design-text-token="label-md">Order</th>
+                <th class="px-gutter-sm py-gutter-sm text-start font-label text-label-md" data-design-text-token="label-md">Customer</th>
+                <th class="px-gutter-sm py-gutter-sm text-end font-label text-label-md" data-design-text-token="label-md">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="px-gutter-sm py-gutter-sm"><input type="checkbox" checked aria-label="Select ORD-9042" class="rounded"></td>
+                <td class="px-gutter-sm py-gutter-sm font-label text-label-md tabular-nums" data-design-text-token="label-md">#ORD-9042</td>
+                <td class="px-gutter-sm py-gutter-sm font-body text-body-md" data-design-text-token="body-md">Zagros Pharma Supply</td>
+                <td class="px-gutter-sm py-gutter-sm font-label text-label-md tabular-nums text-end" data-design-text-token="label-md">$4,280.00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           PANEL 2: DARK + EMERALD GREEN
+           ============================================================ -->
+      <section class="theme-scope themed-app rounded-2xl border themed-border p-gutter-lg flex flex-col gap-gutter-md" data-mode="dark" data-palette="emerald" aria-label="Dark Mode + Emerald Green">
+        <div class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b themed-border">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="w-3 h-3 rounded-full" style="background: var(--accent-gradient);" aria-hidden="true"></span>
+            <h2 class="font-headline text-headline-md" data-design-text-token="headline-md">2. Dark + Emerald Green</h2>
+          </div>
+          <span class="px-gutter-sm py-gutter-xs rounded-full themed-elevated font-label text-label-sm themed-muted" data-design-text-token="label-sm">Night Dispatch</span>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <article class="themed-card rounded-xl border p-gutter-md flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md themed-muted" data-design-text-token="label-md">Net Revenue</span>
+              <span class="material-symbols-outlined text-[18px]" style="color: var(--accent-text);" aria-hidden="true">trending_up</span>
+            </div>
+            <p class="font-headline text-headline-lg tabular-nums" data-design-text-token="headline-lg">$184,920</p>
+            <span class="font-label text-label-sm tabular-nums" style="color: var(--accent-text);" data-design-text-token="label-sm">+12.4% vs last mo</span>
+          </article>
+          <article class="themed-card rounded-xl border p-gutter-md flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md themed-muted" data-design-text-token="label-md">Active Shipments</span>
+              <span class="material-symbols-outlined text-[18px]" style="color: var(--accent-text);" aria-hidden="true">local_shipping</span>
+            </div>
+            <p class="font-headline text-headline-lg tabular-nums" data-design-text-token="headline-lg">1,428</p>
+            <span class="font-label text-label-sm tabular-nums themed-muted" data-design-text-token="label-sm">98.2% on-time</span>
+          </article>
+        </div>
+
+        <!-- Buttons & Badges -->
+        <div class="themed-card rounded-xl border p-gutter-md flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button type="button" class="themed-cta inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg transition-opacity hover:opacity-90">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg">Create Order</span>
+            </button>
+            <button type="button" class="themed-card border inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg">
+              <span data-design-text-token="label-lg">Export CSV</span>
+            </button>
+            <button type="button" aria-label="Filter table" class="themed-elevated w-9 h-9 rounded-md inline-flex items-center justify-center themed-muted">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm" style="background: var(--success-bg); color: var(--success-text);">
+              <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm">Delivered</span>
+            </span>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm" style="background: var(--warning-bg); color: var(--warning-text);">
+              <span class="w-2 h-2 rounded-full bg-warning" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm">Pending</span>
+            </span>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm" style="background: var(--danger-bg); color: var(--danger-text);">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">error</span>
+              <span data-design-text-token="label-sm">Overdue</span>
+            </span>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm" style="background: var(--info-bg); color: var(--info-text);">
+              <span class="w-2 h-2 rounded-full bg-info" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm">In Transit</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Input & Mini Chart -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+          <div class="themed-card rounded-xl border p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md" data-design-text-token="label-md">Quick SKU Lookup</span>
+              <input type="text" value="LD-PHARMA-402" class="themed-elevated themed-focus w-full rounded-md border px-gutter-sm py-gutter-sm font-body text-body-md">
+            </label>
+            <span class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Focus ring uses --accent-primary</span>
+          </div>
+          <div class="themed-card rounded-xl border p-gutter-md flex flex-col justify-between gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md themed-muted" data-design-text-token="label-md">7-Day Dispatch</span>
+              <span class="font-label text-label-sm tabular-nums" style="color: var(--accent-text);" data-design-text-token="label-sm">+18.2%</span>
+            </div>
+            <svg viewBox="0 0 200 48" class="w-full h-12" aria-label="7-Day Dispatch Trend">
+              <defs>
+                <linearGradient id="grad-emerald-dark" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#10B981" stop-opacity="0.38"></stop>
+                  <stop offset="100%" stop-color="#10B981" stop-opacity="0.0"></stop>
+                </linearGradient>
+              </defs>
+              <path d="M0,38 L33,30 L66,34 L100,20 L133,24 L166,10 L200,14 L200,48 L0,48 Z" fill="url(#grad-emerald-dark)"></path>
+              <path d="M0,38 L33,30 L66,34 L100,20 L133,24 L166,10 L200,14" fill="none" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Sample Table Row -->
+        <div class="themed-card rounded-xl border overflow-hidden">
+          <table class="w-full text-start border-collapse">
+            <thead class="themed-elevated border-b themed-border">
+              <tr>
+                <th class="w-10 px-gutter-sm py-gutter-sm text-start"><input type="checkbox" aria-label="Select row" class="rounded"></th>
+                <th class="px-gutter-sm py-gutter-sm text-start font-label text-label-md" data-design-text-token="label-md">Order</th>
+                <th class="px-gutter-sm py-gutter-sm text-start font-label text-label-md" data-design-text-token="label-md">Customer</th>
+                <th class="px-gutter-sm py-gutter-sm text-end font-label text-label-md" data-design-text-token="label-md">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="px-gutter-sm py-gutter-sm"><input type="checkbox" checked aria-label="Select ORD-9042" class="rounded"></td>
+                <td class="px-gutter-sm py-gutter-sm font-label text-label-md tabular-nums" data-design-text-token="label-md">#ORD-9042</td>
+                <td class="px-gutter-sm py-gutter-sm font-body text-body-md" data-design-text-token="body-md">Zagros Pharma Supply</td>
+                <td class="px-gutter-sm py-gutter-sm font-label text-label-md tabular-nums text-end" data-design-text-token="label-md">$4,280.00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           PANEL 3: LIGHT + RUBY & TANGERINE
+           ============================================================ -->
+      <section class="theme-scope themed-app rounded-2xl border themed-border p-gutter-lg flex flex-col gap-gutter-md" data-mode="light" data-palette="ruby" aria-label="Light Mode + Ruby &amp; Tangerine">
+        <div class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b themed-border">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="w-3 h-3 rounded-full" style="background: var(--accent-gradient);" aria-hidden="true"></span>
+            <h2 class="font-headline text-headline-md" data-design-text-token="headline-md">3. Light + Ruby &amp; Tangerine</h2>
+          </div>
+          <span class="px-gutter-sm py-gutter-xs rounded-full themed-elevated font-label text-label-sm themed-muted" data-design-text-token="label-sm">High-Energy Sales</span>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <article class="themed-card rounded-xl border p-gutter-md flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md themed-muted" data-design-text-token="label-md">Net Revenue</span>
+              <span class="material-symbols-outlined text-[18px]" style="color: var(--accent-text);" aria-hidden="true">trending_up</span>
+            </div>
+            <p class="font-headline text-headline-lg tabular-nums" data-design-text-token="headline-lg">$184,920</p>
+            <span class="font-label text-label-sm tabular-nums" style="color: var(--accent-text);" data-design-text-token="label-sm">+12.4% vs last mo</span>
+          </article>
+          <article class="themed-card rounded-xl border p-gutter-md flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md themed-muted" data-design-text-token="label-md">Active Shipments</span>
+              <span class="material-symbols-outlined text-[18px]" style="color: var(--accent-text);" aria-hidden="true">local_shipping</span>
+            </div>
+            <p class="font-headline text-headline-lg tabular-nums" data-design-text-token="headline-lg">1,428</p>
+            <span class="font-label text-label-sm tabular-nums themed-muted" data-design-text-token="label-sm">98.2% on-time</span>
+          </article>
+        </div>
+
+        <!-- Buttons & Badges -->
+        <div class="themed-card rounded-xl border p-gutter-md flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button type="button" class="themed-cta inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg transition-opacity hover:opacity-90">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg">Create Order</span>
+            </button>
+            <button type="button" class="themed-card border inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg">
+              <span data-design-text-token="label-lg">Export CSV</span>
+            </button>
+            <button type="button" aria-label="Filter table" class="themed-elevated w-9 h-9 rounded-md inline-flex items-center justify-center themed-muted">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm" style="background: var(--success-bg); color: var(--success-text);">
+              <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm">Delivered</span>
+            </span>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm" style="background: var(--warning-bg); color: var(--warning-text);">
+              <span class="w-2 h-2 rounded-full bg-warning" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm">Pending</span>
+            </span>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm" style="background: var(--danger-bg); color: var(--danger-text);">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">error</span>
+              <span data-design-text-token="label-sm">Overdue</span>
+            </span>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm" style="background: var(--info-bg); color: var(--info-text);">
+              <span class="w-2 h-2 rounded-full bg-info" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm">In Transit</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Input & Mini Chart -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+          <div class="themed-card rounded-xl border p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md" data-design-text-token="label-md">Quick SKU Lookup</span>
+              <input type="text" value="LD-PHARMA-402" class="themed-elevated themed-focus w-full rounded-md border px-gutter-sm py-gutter-sm font-body text-body-md">
+            </label>
+            <span class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Focus ring uses --accent-primary</span>
+          </div>
+          <div class="themed-card rounded-xl border p-gutter-md flex flex-col justify-between gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md themed-muted" data-design-text-token="label-md">7-Day Dispatch</span>
+              <span class="font-label text-label-sm tabular-nums" style="color: var(--accent-text);" data-design-text-token="label-sm">+18.2%</span>
+            </div>
+            <svg viewBox="0 0 200 48" class="w-full h-12" aria-label="7-Day Dispatch Trend">
+              <defs>
+                <linearGradient id="grad-ruby-light" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#F97316" stop-opacity="0.32"></stop>
+                  <stop offset="100%" stop-color="#E11D48" stop-opacity="0.0"></stop>
+                </linearGradient>
+                <linearGradient id="stroke-ruby-light" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#E11D48"></stop>
+                  <stop offset="100%" stop-color="#F97316"></stop>
+                </linearGradient>
+              </defs>
+              <path d="M0,38 L33,30 L66,34 L100,20 L133,24 L166,10 L200,14 L200,48 L0,48 Z" fill="url(#grad-ruby-light)"></path>
+              <path d="M0,38 L33,30 L66,34 L100,20 L133,24 L166,10 L200,14" fill="none" stroke="url(#stroke-ruby-light)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Sample Table Row -->
+        <div class="themed-card rounded-xl border overflow-hidden">
+          <table class="w-full text-start border-collapse">
+            <thead class="themed-elevated border-b themed-border">
+              <tr>
+                <th class="w-10 px-gutter-sm py-gutter-sm text-start"><input type="checkbox" aria-label="Select row" class="rounded"></th>
+                <th class="px-gutter-sm py-gutter-sm text-start font-label text-label-md" data-design-text-token="label-md">Order</th>
+                <th class="px-gutter-sm py-gutter-sm text-start font-label text-label-md" data-design-text-token="label-md">Customer</th>
+                <th class="px-gutter-sm py-gutter-sm text-end font-label text-label-md" data-design-text-token="label-md">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="px-gutter-sm py-gutter-sm"><input type="checkbox" checked aria-label="Select ORD-9042" class="rounded"></td>
+                <td class="px-gutter-sm py-gutter-sm font-label text-label-md tabular-nums" data-design-text-token="label-md">#ORD-9042</td>
+                <td class="px-gutter-sm py-gutter-sm font-body text-body-md" data-design-text-token="body-md">Zagros Pharma Supply</td>
+                <td class="px-gutter-sm py-gutter-sm font-label text-label-md tabular-nums text-end" data-design-text-token="label-md">$4,280.00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           PANEL 4: DARK + RUBY & TANGERINE
+           ============================================================ -->
+      <section class="theme-scope themed-app rounded-2xl border themed-border p-gutter-lg flex flex-col gap-gutter-md" data-mode="dark" data-palette="ruby" aria-label="Dark Mode + Ruby &amp; Tangerine">
+        <div class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b themed-border">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="w-3 h-3 rounded-full" style="background: var(--accent-gradient);" aria-hidden="true"></span>
+            <h2 class="font-headline text-headline-md" data-design-text-token="headline-md">4. Dark + Ruby &amp; Tangerine</h2>
+          </div>
+          <span class="px-gutter-sm py-gutter-xs rounded-full themed-elevated font-label text-label-sm themed-muted" data-design-text-token="label-sm">Executive Command</span>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <article class="themed-card rounded-xl border p-gutter-md flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md themed-muted" data-design-text-token="label-md">Net Revenue</span>
+              <span class="material-symbols-outlined text-[18px]" style="color: var(--accent-text);" aria-hidden="true">trending_up</span>
+            </div>
+            <p class="font-headline text-headline-lg tabular-nums" data-design-text-token="headline-lg">$184,920</p>
+            <span class="font-label text-label-sm tabular-nums" style="color: var(--accent-text);" data-design-text-token="label-sm">+12.4% vs last mo</span>
+          </article>
+          <article class="themed-card rounded-xl border p-gutter-md flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md themed-muted" data-design-text-token="label-md">Active Shipments</span>
+              <span class="material-symbols-outlined text-[18px]" style="color: var(--accent-text);" aria-hidden="true">local_shipping</span>
+            </div>
+            <p class="font-headline text-headline-lg tabular-nums" data-design-text-token="headline-lg">1,428</p>
+            <span class="font-label text-label-sm tabular-nums themed-muted" data-design-text-token="label-sm">98.2% on-time</span>
+          </article>
+        </div>
+
+        <!-- Buttons & Badges -->
+        <div class="themed-card rounded-xl border p-gutter-md flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button type="button" class="themed-cta inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg transition-opacity hover:opacity-90">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg">Create Order</span>
+            </button>
+            <button type="button" class="themed-card border inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg">
+              <span data-design-text-token="label-lg">Export CSV</span>
+            </button>
+            <button type="button" aria-label="Filter table" class="themed-elevated w-9 h-9 rounded-md inline-flex items-center justify-center themed-muted">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm" style="background: var(--success-bg); color: var(--success-text);">
+              <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm">Delivered</span>
+            </span>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm" style="background: var(--warning-bg); color: var(--warning-text);">
+              <span class="w-2 h-2 rounded-full bg-warning" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm">Pending</span>
+            </span>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm" style="background: var(--danger-bg); color: var(--danger-text);">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">error</span>
+              <span data-design-text-token="label-sm">Overdue</span>
+            </span>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm" style="background: var(--info-bg); color: var(--info-text);">
+              <span class="w-2 h-2 rounded-full bg-info" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm">In Transit</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Input & Mini Chart -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+          <div class="themed-card rounded-xl border p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md" data-design-text-token="label-md">Quick SKU Lookup</span>
+              <input type="text" value="LD-PHARMA-402" class="themed-elevated themed-focus w-full rounded-md border px-gutter-sm py-gutter-sm font-body text-body-md">
+            </label>
+            <span class="font-label text-label-sm themed-muted" data-design-text-token="label-sm">Focus ring uses --accent-primary</span>
+          </div>
+          <div class="themed-card rounded-xl border p-gutter-md flex flex-col justify-between gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md themed-muted" data-design-text-token="label-md">7-Day Dispatch</span>
+              <span class="font-label text-label-sm tabular-nums" style="color: var(--accent-text);" data-design-text-token="label-sm">+18.2%</span>
+            </div>
+            <svg viewBox="0 0 200 48" class="w-full h-12" aria-label="7-Day Dispatch Trend">
+              <defs>
+                <linearGradient id="grad-ruby-dark" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#F97316" stop-opacity="0.38"></stop>
+                  <stop offset="100%" stop-color="#E11D48" stop-opacity="0.0"></stop>
+                </linearGradient>
+                <linearGradient id="stroke-ruby-dark" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#E11D48"></stop>
+                  <stop offset="100%" stop-color="#F97316"></stop>
+                </linearGradient>
+              </defs>
+              <path d="M0,38 L33,30 L66,34 L100,20 L133,24 L166,10 L200,14 L200,48 L0,48 Z" fill="url(#grad-ruby-dark)"></path>
+              <path d="M0,38 L33,30 L66,34 L100,20 L133,24 L166,10 L200,14" fill="none" stroke="url(#stroke-ruby-dark)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Sample Table Row -->
+        <div class="themed-card rounded-xl border overflow-hidden">
+          <table class="w-full text-start border-collapse">
+            <thead class="themed-elevated border-b themed-border">
+              <tr>
+                <th class="w-10 px-gutter-sm py-gutter-sm text-start"><input type="checkbox" aria-label="Select row" class="rounded"></th>
+                <th class="px-gutter-sm py-gutter-sm text-start font-label text-label-md" data-design-text-token="label-md">Order</th>
+                <th class="px-gutter-sm py-gutter-sm text-start font-label text-label-md" data-design-text-token="label-md">Customer</th>
+                <th class="px-gutter-sm py-gutter-sm text-end font-label text-label-md" data-design-text-token="label-md">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="px-gutter-sm py-gutter-sm"><input type="checkbox" checked aria-label="Select ORD-9042" class="rounded"></td>
+                <td class="px-gutter-sm py-gutter-sm font-label text-label-md tabular-nums" data-design-text-token="label-md">#ORD-9042</td>
+                <td class="px-gutter-sm py-gutter-sm font-body text-body-md" data-design-text-token="body-md">Zagros Pharma Supply</td>
+                <td class="px-gutter-sm py-gutter-sm font-label text-label-md tabular-nums text-end" data-design-text-token="label-md">$4,280.00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+
+</body></html>

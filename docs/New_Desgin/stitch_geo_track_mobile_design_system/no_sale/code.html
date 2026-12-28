@@ -1,0 +1,195 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>No Sale / أسباب عدم البيع — Geo-Track by Pixeloo</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F3D91',
+        'on-primary': '#FFFFFF',
+        'primary-deep': '#002B73',
+        'primary-container': '#EEF0FF',
+        'on-primary-container': '#001848',
+        'success': '#10B981',
+        'on-success': '#002113',
+        'success-container': '#BEFFDC',
+        'on-success-container': '#003824',
+        'success-text': '#006C49',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#FFEEDE',
+        'on-warning-container': '#472A00',
+        'warning-text': '#855300',
+        'error': '#EF4444',
+        'on-error': '#410004',
+        'error-container': '#FFEDEB',
+        'on-error-container': '#68000A',
+        'error-text': '#B91A24',
+        'visit': '#6366F1',
+        'on-visit': '#070707',
+        'visit-container': '#F2EFFF',
+        'on-visit-container': '#1000A9',
+        'collect': '#059669',
+        'on-collect': '#1C1C1C',
+        'collect-container': '#BEFFDC',
+        'on-collect-container': '#002114',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-container-low': '#F1F5F9',
+        'surface-container': '#E2E8F0',
+        'on-surface-variant': '#64748B',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'nav-clearance': '88px',
+      },
+      fontFamily: {
+        'metric': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+        'rtl': ['"Vazirmatn"', 'sans-serif'],
+      },
+      fontSize: {
+        'metric-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'screen-title': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'card-title': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-medium': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'caption-bold': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'rtl-title': ['20px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'rtl-card-title': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'rtl-body': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'rtl-caption': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-surface flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-30 bg-primary text-on-primary px-md py-md shadow-sm">
+      <div class="flex items-center gap-sm">
+        <button type="button" aria-label="Back" class="inline-flex items-center justify-center w-9 h-9 rounded-full hover:bg-primary-deep transition-colors duration-state-change shrink-0">
+          <span class="material-symbols-outlined text-[20px] rtl:rotate-180" aria-hidden="true">arrow_back</span>
+        </button>
+        <div class="min-w-0">
+          <h1 data-design-text-token="screen-title" class="font-title text-screen-title text-on-primary leading-tight">No Sale</h1>
+          <p data-design-text-token="rtl-caption" class="font-rtl text-rtl-caption text-primary-container">لا بيع / أسباب عدم البيع</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Checklist -->
+    <main class="flex-1 flex flex-col gap-md px-lg pt-lg pb-lg">
+      <h2 data-design-text-token="card-title" class="font-title text-card-title text-on-surface">Reasons for no sale</h2>
+
+      <div class="rounded-lg bg-surface-card border border-outline-variant shadow-sm divide-y divide-outline-variant">
+        <label class="flex items-center gap-md p-lg cursor-pointer hover:bg-surface-container-low">
+          <input type="checkbox" class="w-5 h-5 rounded-sm border-outline text-primary focus:ring-primary">
+          <span data-design-text-token="rtl-body" class="font-rtl text-rtl-body text-on-surface">معزول (Isolated)</span>
+        </label>
+
+        <label class="flex items-center gap-md p-lg cursor-pointer hover:bg-surface-container-low">
+          <input type="checkbox" class="w-5 h-5 rounded-sm border-outline text-primary focus:ring-primary">
+          <span data-design-text-token="rtl-body" class="font-rtl text-rtl-body text-on-surface">مواد باقي (Remaining stock)</span>
+        </label>
+
+        <label class="flex items-center gap-md p-lg cursor-pointer hover:bg-surface-container-low">
+          <input type="checkbox" checked class="w-5 h-5 rounded-sm border-outline text-primary focus:ring-primary">
+          <span data-design-text-token="rtl-body" class="font-rtl text-rtl-body text-on-surface">ماعندو فلوس (No cash)</span>
+        </label>
+
+        <label class="flex items-center gap-md p-lg cursor-pointer hover:bg-surface-container-low">
+          <input type="checkbox" class="w-5 h-5 rounded-sm border-outline text-primary focus:ring-primary">
+          <span data-design-text-token="rtl-body" class="font-rtl text-rtl-body text-on-surface">على دين كبير (High debt)</span>
+        </label>
+
+        <label class="flex items-center gap-md p-lg cursor-pointer hover:bg-surface-container-low">
+          <input type="checkbox" class="w-5 h-5 rounded-sm border-outline text-primary focus:ring-primary">
+          <span data-design-text-token="rtl-body" class="font-rtl text-rtl-body text-on-surface">عندو اشكال ب اسعار (Price issue)</span>
+        </label>
+
+        <label class="flex items-center gap-md p-lg cursor-pointer hover:bg-surface-container-low">
+          <input type="checkbox" class="w-5 h-5 rounded-sm border-outline text-primary focus:ring-primary">
+          <span data-design-text-token="rtl-body" class="font-rtl text-rtl-body text-on-surface">ابو المحل ما موجود (Owner absent)</span>
+        </label>
+
+        <div class="p-lg flex flex-col gap-sm">
+          <label class="flex items-center gap-md cursor-pointer">
+            <input type="checkbox" class="w-5 h-5 rounded-sm border-outline text-primary focus:ring-primary">
+            <span data-design-text-token="rtl-body" class="font-rtl text-rtl-body text-on-surface">اخرى (Other)</span>
+          </label>
+          <textarea rows="2" placeholder="Optional note..." class="w-full rounded-md border border-outline bg-surface text-body text-on-surface p-sm focus:border-primary focus:ring-primary"></textarea>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Sticky Action -->
+    <footer class="sticky bottom-0 z-30 bg-surface-card border-t border-outline-variant p-lg shadow-lg">
+      <button type="button" class="w-full py-md px-xl rounded-full bg-success text-on-success font-rtl text-rtl-card-title shadow-sm hover:opacity-95 active:scale-95 transition-transform duration-state-change">
+        <span data-design-text-token="rtl-card-title">Register / تسجيل</span>
+      </button>
+    </footer>
+
+  </div>
+
+
+</body></html>

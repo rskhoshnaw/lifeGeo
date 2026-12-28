@@ -1,0 +1,431 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Map / الخريطة الحية — Manager — Geo-Track by Pixeloo</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F3D91',
+        'on-primary': '#FFFFFF',
+        'primary-deep': '#002B73',
+        'primary-container': '#EEF0FF',
+        'on-primary-container': '#001848',
+        'success': '#10B981',
+        'on-success': '#002113',
+        'success-container': '#BEFFDC',
+        'on-success-container': '#003824',
+        'success-text': '#006C49',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#FFEEDE',
+        'on-warning-container': '#472A00',
+        'warning-text': '#855300',
+        'error': '#EF4444',
+        'on-error': '#410004',
+        'error-container': '#FFEDEB',
+        'on-error-container': '#68000A',
+        'error-text': '#B91A24',
+        'visit': '#6366F1',
+        'on-visit': '#070707',
+        'visit-container': '#F2EFFF',
+        'on-visit-container': '#1000A9',
+        'collect': '#059669',
+        'on-collect': '#1C1C1C',
+        'collect-container': '#BEFFDC',
+        'on-collect-container': '#002114',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-container-low': '#F1F5F9',
+        'surface-container': '#E2E8F0',
+        'on-surface-variant': '#64748B',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'nav-clearance': '88px',
+      },
+      fontFamily: {
+        'metric': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+        'rtl': ['"Vazirmatn"', 'sans-serif'],
+      },
+      fontSize: {
+        'metric-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'screen-title': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'card-title': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-medium': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'caption-bold': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'rtl-title': ['20px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'rtl-card-title': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'rtl-body': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'rtl-caption': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-surface flex flex-col relative pb-nav-clearance" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-30 bg-primary text-on-primary px-md py-md shadow-sm">
+      <div class="flex items-center justify-between gap-xs">
+        <div class="min-w-0">
+          <h1 data-design-text-token="rtl-title" class="font-rtl text-rtl-title text-on-primary leading-tight">Live Map / الخريطة الحية</h1>
+        </div>
+        <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-primary-deep text-on-primary font-caption text-caption-bold tabular-nums shrink-0">
+          <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+          <span data-design-text-token="caption-bold">35 Units</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Top ~55%: Full-bleed Map (Northern Iraq: Erbil, Mosul, Kirkuk) -->
+    <section aria-label="Fleet Live Map" class="relative w-full h-[360px] bg-surface-container-low overflow-hidden">
+      <svg viewBox="0 0 390 360" class="w-full h-full block" aria-hidden="true">
+        <rect width="390" height="360" fill="#EEF2F6"></rect>
+        <!-- Urban blocks -->
+        <rect x="44" y="64" width="76" height="58" rx="12" fill="#E2E8F0" opacity="0.65"></rect>
+        <rect x="208" y="108" width="94" height="72" rx="12" fill="#E2E8F0" opacity="0.65"></rect>
+        <rect x="252" y="244" width="84" height="64" rx="12" fill="#E2E8F0" opacity="0.65"></rect>
+        <!-- Rivers -->
+        <path d="M 140 0 C 155 80, 130 160, 165 240 C 185 285, 175 325, 190 360" fill="none" stroke="#CBD5E1" stroke-width="10" stroke-linecap="round" opacity="0.7"></path>
+        <!-- Highways: Mosul - Erbil - Kirkuk -->
+        <path d="M 0 96 Q 115 96, 245 144 T 390 156" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"></path>
+        <path d="M 245 144 Q 272 212, 294 278 L 312 360" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"></path>
+        <path d="M 82 96 L 68 320" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"></path>
+        <!-- City Labels -->
+        <text x="64" y="84" fill="#64748B" font-family="Inter, sans-serif" font-size="11" font-weight="600">Mosul</text>
+        <text x="236" y="156" fill="#64748B" font-family="Inter, sans-serif" font-size="12" font-weight="700">Erbil</text>
+        <text x="276" y="284" fill="#64748B" font-family="Inter, sans-serif" font-size="11" font-weight="600">Kirkuk</text>
+      </svg>
+
+      <!-- Dark Navy Cluster Markers ("2", "3", "14", "15") -->
+      <button type="button" aria-label="Cluster of 15 units in Erbil" class="absolute top-32 left-56 w-10 h-10 rounded-full bg-primary-deep text-on-primary ring-2 ring-surface-card shadow-md flex items-center justify-center font-caption text-caption-bold tabular-nums">
+        <span data-design-text-token="caption-bold">15</span>
+      </button>
+
+      <button type="button" aria-label="Cluster of 14 units in Mosul" class="absolute top-20 left-16 w-10 h-10 rounded-full bg-primary-deep text-on-primary ring-2 ring-surface-card shadow-md flex items-center justify-center font-caption text-caption-bold tabular-nums">
+        <span data-design-text-token="caption-bold">14</span>
+      </button>
+
+      <button type="button" aria-label="Cluster of 3 units in Kirkuk" class="absolute top-60 left-64 w-9 h-9 rounded-full bg-primary-deep text-on-primary ring-2 ring-surface-card shadow-md flex items-center justify-center font-caption text-caption-bold tabular-nums">
+        <span data-design-text-token="caption-bold">3</span>
+      </button>
+
+      <button type="button" aria-label="Cluster of 2 units" class="absolute top-44 left-28 w-8 h-8 rounded-full bg-primary-deep text-on-primary ring-2 ring-surface-card shadow-md flex items-center justify-center font-caption text-caption-bold tabular-nums">
+        <span data-design-text-token="caption-bold">2</span>
+      </button>
+
+      <!-- Single Truck/Van Icons with Orange Roof Stripe -->
+      <button type="button" aria-label="Unit Kia 213886" class="absolute top-12 left-40 w-8 h-8 rounded-md bg-surface-card border border-outline shadow-md overflow-hidden flex flex-col items-center justify-between">
+        <span class="w-full h-1.5 bg-warning block" aria-hidden="true"></span>
+        <span class="material-symbols-outlined text-[16px] text-primary pb-0.5" aria-hidden="true">local_shipping</span>
+      </button>
+
+      <button type="button" aria-label="Unit Canter 166489" class="absolute top-52 left-48 w-8 h-8 rounded-md bg-surface-card border border-outline shadow-md overflow-hidden flex flex-col items-center justify-between">
+        <span class="w-full h-1.5 bg-warning block" aria-hidden="true"></span>
+        <span class="material-symbols-outlined text-[16px] text-primary pb-0.5" aria-hidden="true">local_shipping</span>
+      </button>
+
+      <!-- Floating Controls Bottom Corner (Fixed physical right) -->
+      <div class="absolute bottom-6 right-3 z-20 flex flex-col gap-sm">
+        <button type="button" aria-label="Map Layers" class="w-10 h-10 rounded-full bg-surface-card text-on-surface border border-outline-variant shadow-md flex items-center justify-center hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">layers</span>
+        </button>
+        <button type="button" aria-label="My Location" class="w-10 h-10 rounded-full bg-primary text-on-primary shadow-md flex items-center justify-center hover:bg-primary-deep">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">near_me</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Bottom ~45%: Rounded White Bottom Sheet -->
+    <section aria-label="Fleet Monitoring Sheet" class="relative z-20 -mt-4 flex-1 rounded-t-lg bg-surface-card border-t border-outline-variant shadow-lg px-lg pt-md pb-lg flex flex-col gap-md">
+      <!-- Drag Handle -->
+      <div class="w-10 h-1 rounded-full bg-outline mx-auto" aria-hidden="true"></div>
+
+      <!-- Segmented Toggle Pill: Units | Summary -->
+      <div role="tablist" aria-label="Map Sheet View" class="grid grid-cols-2 p-xs rounded-full bg-surface-container-low border border-outline-variant">
+        <button role="tab" id="tab-units" aria-selected="true" aria-controls="panel-units" tabindex="0" onclick="switchSheetTab(&#39;units&#39;)" class="py-sm px-md rounded-full bg-primary text-on-primary font-caption text-caption-bold text-center transition-colors duration-state-change">
+          <span data-design-text-token="caption-bold">Units</span>
+        </button>
+        <button role="tab" id="tab-summary" aria-selected="false" aria-controls="panel-summary" tabindex="-1" onclick="switchSheetTab(&#39;summary&#39;)" class="py-sm px-md rounded-full text-on-surface font-caption text-caption-bold text-center transition-colors duration-state-change">
+          <span data-design-text-token="caption-bold">Summary</span>
+        </button>
+      </div>
+
+      <!-- Panel 1: Units -->
+      <div role="tabpanel" id="panel-units" aria-labelledby="tab-units" tabindex="0" class="flex flex-col gap-md">
+        <!-- Search Bar + Settings Gear -->
+        <div class="flex items-center gap-sm">
+          <div class="relative flex-1 flex items-center">
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute start-3 pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="Search among 35 units" class="w-full ps-9 pe-3 py-sm rounded-full bg-surface border border-outline-variant text-body text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-primary">
+          </div>
+          <button type="button" aria-label="Unit display settings" class="w-9 h-9 rounded-full bg-surface-container-low text-on-surface flex items-center justify-center shrink-0 hover:bg-surface-container">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+          </button>
+        </div>
+
+        <!-- 3 Unit Cards -->
+        <div class="flex flex-col gap-sm">
+          <!-- Unit 1 -->
+          <article class="rounded-lg bg-surface border border-outline-variant p-md flex flex-col gap-sm">
+            <div class="flex items-start justify-between gap-sm">
+              <div class="flex items-start gap-sm min-w-0">
+                <div class="w-10 h-10 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">local_shipping</span>
+                </div>
+                <div class="min-w-0">
+                  <h2 data-design-text-token="rtl-body" class="font-rtl text-rtl-body font-semibold text-on-surface leading-snug">(2)-4627-Kia 213886 - رشاد</h2>
+                  <p data-design-text-token="rtl-caption" class="font-rtl text-rtl-caption text-on-surface-variant">محافظة الموصل • الموصل - صناعة الكرامة</p>
+                </div>
+              </div>
+              <button type="button" aria-label="Unit options" class="p-xs rounded-full text-on-surface-variant hover:bg-surface-container-low shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_horiz</span>
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-xs">
+              <span data-design-text-token="caption-bold" class="font-caption text-caption-bold px-sm py-0.5 rounded-full bg-primary-container text-on-primary-container">P</span>
+              <span class="material-symbols-outlined text-[14px] text-success-text" aria-hidden="true">satellite_alt</span>
+              <span data-design-text-token="caption" class="font-caption text-caption tabular-nums text-on-surface-variant inline-flex items-center gap-xs">
+                <span class="material-symbols-outlined text-[13px]" aria-hidden="true">schedule</span>0h 16min
+              </span>
+              <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums px-sm py-0.5 rounded-full bg-warning-container text-on-warning-container">9 min</span>
+            </div>
+          </article>
+
+          <!-- Unit 2 -->
+          <article class="rounded-lg bg-surface border border-outline-variant p-md flex flex-col gap-sm">
+            <div class="flex items-start justify-between gap-sm">
+              <div class="flex items-start gap-sm min-w-0">
+                <div class="w-10 h-10 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">local_shipping</span>
+                </div>
+                <div class="min-w-0">
+                  <h2 data-design-text-token="rtl-body" class="font-rtl text-rtl-body font-semibold text-on-surface leading-snug">(3)-Canter 166489 - أبو عبدالله</h2>
+                  <p data-design-text-token="rtl-caption" class="font-rtl text-rtl-caption text-on-surface-variant text-balance">مقر شركة السراج 2026 • مخازن الكوير • محافظة أربيل</p>
+                </div>
+              </div>
+              <button type="button" aria-label="Unit options" class="p-xs rounded-full text-on-surface-variant hover:bg-surface-container-low shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_horiz</span>
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-xs">
+              <span data-design-text-token="caption-bold" class="font-caption text-caption-bold px-sm py-0.5 rounded-full bg-primary-container text-on-primary-container">P</span>
+              <span data-design-text-token="caption" class="font-caption text-caption tabular-nums text-on-surface-variant inline-flex items-center gap-xs">
+                <span class="material-symbols-outlined text-[13px]" aria-hidden="true">schedule</span>1h 55min
+              </span>
+              <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums px-sm py-0.5 rounded-full bg-warning-container text-on-warning-container">9 min</span>
+            </div>
+          </article>
+
+          <!-- Unit 3 -->
+          <article class="rounded-lg bg-surface border border-outline-variant p-md flex flex-col gap-sm">
+            <div class="flex items-start justify-between gap-sm">
+              <div class="flex items-start gap-sm min-w-0">
+                <div class="w-10 h-10 rounded-md bg-success-container text-on-success-container flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">local_shipping</span>
+                </div>
+                <div class="min-w-0">
+                  <h2 data-design-text-token="rtl-body" class="font-rtl text-rtl-body font-semibold text-on-surface leading-snug">(4)-Kia-25737 - أبو عزام</h2>
+                  <p data-design-text-token="rtl-caption" class="font-rtl text-rtl-caption text-on-surface-variant">محافظة الموصل • الموصل - حي العامل</p>
+                </div>
+              </div>
+              <button type="button" aria-label="Unit options" class="p-xs rounded-full text-on-surface-variant hover:bg-surface-container-low shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_horiz</span>
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-xs">
+              <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums px-sm py-0.5 rounded-full bg-success-container text-on-success-container">0 km/h</span>
+              <span data-design-text-token="caption" class="font-caption text-caption tabular-nums text-on-surface-variant inline-flex items-center gap-xs">
+                <span class="material-symbols-outlined text-[13px]" aria-hidden="true">schedule</span>0h 27min
+              </span>
+              <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums px-sm py-0.5 rounded-full bg-primary-container text-on-primary-container">3.65 km</span>
+              <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums px-sm py-0.5 rounded-full bg-warning-container text-on-warning-container">1 min</span>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Panel 2: Summary Tab Variant -->
+      <div role="tabpanel" id="panel-summary" aria-labelledby="tab-summary" tabindex="0" hidden class="rounded-lg bg-surface border border-outline-variant divide-y divide-outline-variant">
+        <button type="button" class="w-full flex items-center justify-between p-md text-start hover:bg-surface-container-low">
+          <div class="flex items-center gap-sm">
+            <span class="material-symbols-outlined text-[18px] text-success-text" aria-hidden="true">sensors</span>
+            <span data-design-text-token="body-medium" class="font-body text-body-medium tabular-nums text-on-surface">34 Online</span>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant rtl:rotate-180" aria-hidden="true">chevron_right</span>
+        </button>
+
+        <button type="button" class="w-full flex items-center justify-between p-md text-start hover:bg-surface-container-low">
+          <div class="flex items-center gap-sm">
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">wifi_off</span>
+            <span data-design-text-token="body-medium" class="font-body text-body-medium tabular-nums text-on-surface">1 Offline</span>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant rtl:rotate-180" aria-hidden="true">chevron_right</span>
+        </button>
+
+        <button type="button" class="w-full flex items-center justify-between p-md text-start hover:bg-surface-container-low">
+          <div class="flex items-center gap-sm">
+            <span class="material-symbols-outlined text-[18px] text-success-text" aria-hidden="true">navigation</span>
+            <span data-design-text-token="body-medium" class="font-body text-body-medium tabular-nums text-on-surface">6 Moving</span>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant rtl:rotate-180" aria-hidden="true">chevron_right</span>
+        </button>
+
+        <button type="button" class="w-full flex items-center justify-between p-md text-start hover:bg-surface-container-low">
+          <div class="flex items-center gap-sm">
+            <span class="material-symbols-outlined text-[18px] text-error-text" aria-hidden="true">stop_circle</span>
+            <span data-design-text-token="body-medium" class="font-body text-body-medium tabular-nums text-on-surface">25 Stationary</span>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant rtl:rotate-180" aria-hidden="true">chevron_right</span>
+        </button>
+
+        <button type="button" class="w-full flex items-center justify-between p-md text-start hover:bg-surface-container-low">
+          <div class="flex items-center gap-sm">
+            <span class="material-symbols-outlined text-[18px] text-error-text" aria-hidden="true">key</span>
+            <span data-design-text-token="body-medium" class="font-body text-body-medium tabular-nums text-on-surface">3 Stationary with ignition on</span>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant rtl:rotate-180" aria-hidden="true">chevron_right</span>
+        </button>
+
+        <button type="button" class="w-full flex items-center justify-between p-md text-start hover:bg-surface-container-low">
+          <div class="flex items-center gap-sm">
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">help</span>
+            <span data-design-text-token="body-medium" class="font-body text-body-medium tabular-nums text-on-surface">1 No actual state</span>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant rtl:rotate-180" aria-hidden="true">chevron_right</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Bottom Navigation Bar (5 tabs for Manager) -->
+    <nav aria-label="Manager Bottom Navigation" data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="fixed bottom-0 inset-x-0 max-w-[390px] mx-auto z-30 bg-surface-card border-t border-outline-variant px-xs py-sm shadow-sm">
+      <div role="tablist" aria-label="Manager Tabs" class="grid grid-cols-5 items-center gap-xs">
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">Dashboard</span>
+        </button>
+
+        <button role="tab" aria-selected="true" tabindex="0" class="flex flex-col items-center justify-center gap-xs py-xs">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full bg-primary text-on-primary">
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">map</span>
+          </span>
+          <span data-design-text-token="caption-bold" class="font-caption text-caption-bold text-primary">Live Map</span>
+        </button>
+
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">groups</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">Team</span>
+        </button>
+
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">account_balance</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">Finance</span>
+        </button>
+
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">Reports</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    function switchSheetTab(tab) {
+      const tabUnits = document.getElementById('tab-units');
+      const tabSummary = document.getElementById('tab-summary');
+      const panelUnits = document.getElementById('panel-units');
+      const panelSummary = document.getElementById('panel-summary');
+
+      if (tab === 'units') {
+        tabUnits.setAttribute('aria-selected', 'true');
+        tabSummary.setAttribute('aria-selected', 'false');
+        tabUnits.className = 'py-sm px-md rounded-full bg-primary text-on-primary font-caption text-caption-bold text-center transition-colors duration-state-change';
+        tabSummary.className = 'py-sm px-md rounded-full text-on-surface font-caption text-caption-bold text-center transition-colors duration-state-change';
+        panelUnits.hidden = false;
+        panelSummary.hidden = true;
+      } else {
+        tabUnits.setAttribute('aria-selected', 'false');
+        tabSummary.setAttribute('aria-selected', 'true');
+        tabSummary.className = 'py-sm px-md rounded-full bg-primary text-on-primary font-caption text-caption-bold text-center transition-colors duration-state-change';
+        tabUnits.className = 'py-sm px-md rounded-full text-on-surface font-caption text-caption-bold text-center transition-colors duration-state-change';
+        panelUnits.hidden = true;
+        panelSummary.hidden = false;
+      }
+    }
+  </script>
+
+
+</body></html>

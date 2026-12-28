@@ -1,0 +1,380 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Today / ئەمڕۆ — Geo-Track by Pixeloo</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F3D91',
+        'on-primary': '#FFFFFF',
+        'primary-deep': '#002B73',
+        'primary-container': '#EEF0FF',
+        'on-primary-container': '#001848',
+        'success': '#10B981',
+        'on-success': '#002113',
+        'success-container': '#BEFFDC',
+        'on-success-container': '#003824',
+        'success-text': '#006C49',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#FFEEDE',
+        'on-warning-container': '#472A00',
+        'warning-text': '#855300',
+        'error': '#EF4444',
+        'on-error': '#410004',
+        'error-container': '#FFEDEB',
+        'on-error-container': '#68000A',
+        'error-text': '#B91A24',
+        'visit': '#6366F1',
+        'on-visit': '#070707',
+        'visit-container': '#F2EFFF',
+        'on-visit-container': '#1000A9',
+        'collect': '#059669',
+        'on-collect': '#1C1C1C',
+        'collect-container': '#BEFFDC',
+        'on-collect-container': '#002114',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-container-low': '#F1F5F9',
+        'surface-container': '#E2E8F0',
+        'on-surface-variant': '#64748B',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'nav-clearance': '88px',
+      },
+      fontFamily: {
+        'metric': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+        'rtl': ['"Vazirmatn"', 'sans-serif'],
+      },
+      fontSize: {
+        'metric-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'screen-title': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'card-title': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-medium': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'caption-bold': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'rtl-title': ['20px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'rtl-card-title': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'rtl-body': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'rtl-caption': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-surface flex flex-col relative pb-nav-clearance" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-30 bg-primary text-on-primary px-md py-md shadow-sm">
+      <div class="flex items-center justify-between gap-xs">
+        <div class="flex items-center gap-sm min-w-0">
+          <!-- Avatar -->
+          <div aria-label="Ahmed Avatar" class="w-9 h-9 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-title text-caption-bold shrink-0">
+            <span data-design-text-token="caption-bold">AH</span>
+          </div>
+          <div class="min-w-0">
+            <h1 data-design-text-token="card-title" class="font-rtl text-rtl-card-title text-on-primary leading-tight">بەخێربێیت، ئەحمەد / Welcome, Ahmed</h1>
+            <p data-design-text-token="caption" class="font-rtl text-rtl-caption text-primary-container">Field Rep / ویزیتۆر</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-xs shrink-0">
+          <!-- Language Pill -->
+          <button id="lang-pill" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" onclick="toggleDir()" class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-primary-deep text-on-primary font-rtl text-rtl-caption border border-primary-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">translate</span>
+            <span id="lang-label" data-design-text-token="rtl-caption">کوردی</span>
+          </button>
+
+          <!-- Online Cloud Icon -->
+          <button type="button" aria-label="Sync Online" class="inline-flex items-center justify-center w-8 h-8 rounded-full hover:bg-primary-deep">
+            <span class="material-symbols-outlined text-[18px] text-success" aria-hidden="true">cloud_done</span>
+          </button>
+
+          <!-- Notification Bell with Badge "3" -->
+          <button type="button" aria-label="Notifications: 3 unread" class="relative inline-flex items-center justify-center w-8 h-8 rounded-full hover:bg-primary-deep">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">notifications</span>
+            <span data-design-text-token="caption-bold" class="absolute -top-0.5 -end-0.5 min-w-[16px] h-4 px-xs rounded-full bg-error-text text-on-primary font-caption text-caption-bold flex items-center justify-center tabular-nums">3</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex flex-col gap-lg px-lg pt-lg">
+
+      <!-- Shift Control Hero Card: Primary Inactive State -->
+      <section aria-label="Shift Control" class="flex flex-col gap-md">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-gradient-to-br from-primary to-primary-deep text-on-primary p-xl shadow-lg flex flex-col gap-lg">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="rtl-card-title" class="font-rtl text-rtl-card-title text-on-primary">دەوام: ناچالاک / Shift: Inactive</span>
+            <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-primary-deep text-primary-container font-caption text-caption">
+              <span class="w-2 h-2 rounded-full bg-outline" aria-hidden="true"></span>
+              <span data-design-text-token="caption">Standby</span>
+            </span>
+          </div>
+
+          <button data-component-id="button-hero-pill" data-component-type="button" data-component-variant="secondary" type="button" class="w-full inline-flex items-center justify-center gap-sm px-xl py-md rounded-full bg-surface-card text-primary font-rtl text-rtl-card-title shadow-sm hover:bg-primary-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_arrow</span>
+            <span data-design-text-token="rtl-card-title">دەستپێکردنی دەوام / Start Shift</span>
+          </button>
+
+          <p data-design-text-token="caption" class="font-caption text-caption text-primary-container flex items-center gap-xs">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">my_location</span>
+            <span>GPS tracking is mandatory during shift</span>
+          </p>
+        </article>
+
+        <!-- Active State Variant Reference Card -->
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="caption-bold" class="font-caption text-caption-bold uppercase tracking-wider text-on-surface">Active Shift State Variant</span>
+        </div>
+
+        <article data-component-id="card-elevated-active" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-gradient-to-br from-primary-deep to-collect text-on-primary p-xl shadow-lg flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm">
+              <span class="relative flex h-2.5 w-2.5 shrink-0">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-success"></span>
+              </span>
+              <span data-design-text-token="caption-bold" class="font-caption text-caption-bold text-on-primary">GPS Active</span>
+            </div>
+            <span data-design-text-token="caption-bold" class="font-caption text-caption-bold px-sm py-xs rounded-full bg-success-container text-on-success-container">Shift Active</span>
+          </div>
+
+          <div class="flex items-baseline justify-between gap-sm">
+            <p data-design-text-token="metric-lg" class="font-metric text-metric-lg tabular-nums text-on-primary">02:18:45</p>
+            <div class="flex items-center gap-xs flex-wrap justify-end">
+              <span data-design-text-token="caption" class="font-caption text-caption tabular-nums px-sm py-xs rounded-full bg-primary-deep text-on-primary">Started 08:30</span>
+              <span data-design-text-token="caption" class="font-caption text-caption tabular-nums px-sm py-xs rounded-full bg-primary-deep text-on-primary">Visits 5/12</span>
+            </div>
+          </div>
+
+          <button type="button" class="w-full inline-flex items-center justify-center gap-sm px-lg py-sm rounded-full bg-warning-container text-on-warning-container border border-warning font-rtl text-rtl-body font-semibold hover:bg-warning transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">stop_circle</span>
+            <span data-design-text-token="rtl-body">End Shift / کۆتاییهێنان بە دەوام</span>
+          </button>
+        </article>
+      </section>
+
+      <!-- Daily Progress Bar Card -->
+      <section aria-label="Daily Progress">
+        <article class="rounded-lg bg-surface-card border border-outline-variant p-lg shadow-sm flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 data-design-text-token="body-medium" class="font-body text-body-medium text-on-surface-card tabular-nums">Today&#39;s Visits: 5 of 12 completed</h2>
+            <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums text-success-text">42%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-surface-container-low overflow-hidden">
+            <div class="h-full w-[42%] rounded-full bg-success"></div>
+          </div>
+          <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant tabular-nums">7 remaining</p>
+        </article>
+      </section>
+
+      <!-- Today's Plan Section -->
+      <section aria-label="Today&#39;s Plan" class="flex flex-col gap-md">
+        <header class="flex items-center justify-between gap-sm">
+          <h2 data-design-text-token="rtl-card-title" class="font-rtl text-rtl-card-title text-on-surface">پلانی ئەمڕۆ / Today&#39;s Plan</h2>
+          <a href="#plan" class="inline-flex items-center gap-xs text-primary font-caption text-caption-bold hover:underline">
+            <span data-design-text-token="caption-bold">View All</span>
+            <span class="material-symbols-outlined text-[16px] rtl:rotate-180" aria-hidden="true">chevron_right</span>
+          </a>
+        </header>
+
+        <!-- Stop 1 -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-surface-card border border-outline-variant p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-start justify-between gap-sm">
+            <div class="flex items-start gap-sm min-w-0">
+              <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">1</span>
+              <div class="min-w-0 flex flex-col gap-xs">
+                <div class="flex items-center gap-xs flex-wrap">
+                  <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums px-sm py-xs rounded bg-success-container text-on-success-container">2735</span>
+                  <h3 data-design-text-token="rtl-card-title" class="font-rtl text-rtl-card-title text-on-surface-card">سەردەم بازار / كاك سامي</h3>
+                </div>
+                <p class="font-rtl text-rtl-caption text-on-surface-variant flex items-center gap-xs">
+                  <span class="material-symbols-outlined text-[14px] shrink-0" aria-hidden="true">location_on</span>
+                  <span data-design-text-token="rtl-caption">باسرمه خوار ناحيه</span>
+                </p>
+              </div>
+            </div>
+            <span data-design-text-token="caption-bold" class="font-caption text-caption-bold px-sm py-xs rounded-full bg-warning-container text-on-warning-container shrink-0">Pending</span>
+          </div>
+
+          <footer class="flex items-center justify-between gap-sm pt-sm border-t border-outline-variant">
+            <div class="flex items-center gap-xs">
+              <button type="button" class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-success-container text-on-success-container font-caption text-caption-bold">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">call</span>
+                <span data-design-text-token="caption-bold">Call</span>
+              </button>
+              <button type="button" class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-primary-container text-on-primary-container font-caption text-caption-bold">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">open_in_new</span>
+                <span data-design-text-token="caption-bold">Navigate</span>
+              </button>
+            </div>
+            <button type="button" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-visit-container text-on-visit-container font-caption text-caption-bold">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">pin_drop</span>
+              <span data-design-text-token="caption-bold">Start Visit</span>
+            </button>
+          </footer>
+        </article>
+
+        <!-- Stop 2 -->
+        <article class="rounded-lg bg-surface-card border border-outline-variant p-lg shadow-sm flex items-center justify-between gap-sm">
+          <div class="flex items-center gap-sm min-w-0">
+            <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums w-6 h-6 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">2</span>
+            <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums px-sm py-xs rounded bg-success-container text-on-success-container shrink-0">2701</span>
+            <h3 data-design-text-token="rtl-card-title" class="font-rtl text-rtl-card-title text-on-surface-card">فروشکای انس</h3>
+          </div>
+          <span data-design-text-token="caption-bold" class="font-caption text-caption-bold px-sm py-xs rounded-full bg-warning-container text-on-warning-container shrink-0">Pending</span>
+        </article>
+
+        <!-- Stop 3 -->
+        <article class="rounded-lg bg-surface-card border border-outline-variant p-lg shadow-sm flex items-center justify-between gap-sm">
+          <div class="flex items-center gap-sm min-w-0">
+            <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums w-6 h-6 rounded-full bg-success-container text-on-success-container flex items-center justify-center shrink-0">3</span>
+            <div class="min-w-0">
+              <h3 data-design-text-token="rtl-card-title" class="font-rtl text-rtl-card-title text-on-surface-card">سؤران بةرامبةر طابؤ</h3>
+              <p class="font-caption text-caption text-success-text tabular-nums flex items-center gap-xs">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">call</span>
+                <span data-design-text-token="caption">07504127528</span>
+              </p>
+            </div>
+          </div>
+          <span data-design-text-token="caption-bold" class="font-caption text-caption-bold px-sm py-xs rounded-full bg-success-container text-on-success-container shrink-0">Completed</span>
+        </article>
+      </section>
+
+      <!-- No-Order Customers Shortcut Card -->
+      <section aria-label="No-Order Customers">
+        <a href="#no-order" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="flex items-center justify-between gap-md rounded-lg bg-surface-card border border-warning p-lg shadow-sm hover:bg-warning-container transition-colors duration-state-change">
+          <div class="flex items-center gap-md min-w-0">
+            <div class="w-10 h-10 rounded-md bg-warning-container text-on-warning-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">remove_shopping_cart</span>
+            </div>
+            <div class="min-w-0">
+              <h3 data-design-text-token="rtl-card-title" class="font-rtl text-rtl-card-title text-on-surface-card leading-snug">مشتریان بدون سفارش / No-Order Customers</h3>
+              <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant">Customers with no order today</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-xs shrink-0">
+            <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums px-sm py-xs rounded-full bg-warning text-on-warning">4</span>
+            <span class="material-symbols-outlined text-[20px] text-on-surface-variant rtl:rotate-180" aria-hidden="true">chevron_right</span>
+          </div>
+        </a>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar (5 tabs) -->
+    <nav aria-label="Primary Bottom Navigation" data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="fixed bottom-0 inset-x-0 max-w-[390px] mx-auto z-30 bg-surface-card border-t border-outline-variant px-sm py-sm shadow-sm">
+      <div role="tablist" aria-label="Main Tabs" class="grid grid-cols-5 items-center gap-xs">
+        <button role="tab" aria-selected="true" tabindex="0" class="flex flex-col items-center justify-center gap-xs py-xs">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full bg-primary text-on-primary">
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">today</span>
+          </span>
+          <span data-design-text-token="caption-bold" class="font-caption text-caption-bold text-primary">Today</span>
+        </button>
+
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">storefront</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">Customers</span>
+        </button>
+
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">map</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">Map</span>
+        </button>
+
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">inventory_2</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">Products</span>
+        </button>
+
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">More</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    function toggleDir() {
+      const html = document.documentElement;
+      const next = (html.getAttribute('dir') || 'ltr') === 'ltr' ? 'rtl' : 'ltr';
+      html.setAttribute('dir', next);
+      html.setAttribute('lang', next === 'rtl' ? 'ckb' : 'en');
+      document.getElementById('lang-label').textContent = next === 'rtl' ? 'EN' : 'کوردی';
+    }
+  </script>
+
+
+</body></html>

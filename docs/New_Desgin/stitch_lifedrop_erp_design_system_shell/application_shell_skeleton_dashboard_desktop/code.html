@@ -1,0 +1,519 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-mode="light" data-palette="emerald"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LifeDrop — Application Shell &amp; Skeleton Dashboard (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-primary': '#10B981',
+        'emerald-hover': '#059669',
+        'emerald-secondary': '#14B8A6',
+        'ruby-primary': '#F97316',
+        'ruby-hover': '#EA580C',
+        'ruby-secondary': '#E11D48',
+        'ruby-secondary-hover': '#BE123C',
+        'success': '#10B981',
+        'warning': '#F59E0B',
+        'danger': '#DC2626',
+        'info': '#3B82F6',
+        'light-bg-app': '#F8FAFC',
+        'light-bg-card': '#FFFFFF',
+        'light-bg-elevated': '#F1F5F9',
+        'light-border-subtle': '#E2E8F0',
+        'light-text-main': '#0F172A',
+        'light-text-muted': '#64748B',
+        'light-primary': '#047857',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'dark-bg-app': '#0B1120',
+        'dark-bg-card': '#151E2E',
+        'dark-bg-elevated': '#1E293B',
+        'dark-border-subtle': '#2B3A52',
+        'dark-text-main': '#F8FAFC',
+        'dark-text-muted': '#94A3B8',
+        'dark-primary': '#10B981',
+        'dark-on-primary': '#0B1120',
+        'dark-surface': '#151E2E',
+        'dark-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-rtl': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+
+    :root[data-mode="light"] {
+      --bg-app: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-elevated: #F1F5F9;
+      --border-subtle: #E2E8F0;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px -4px rgba(15, 23, 42, 0.06);
+      --popover-shadow: 0 12px 32px -4px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+      --skeleton-base: #E2E8F0;
+      --skeleton-hi: #F1F5F9;
+    }
+
+    :root[data-mode="dark"] {
+      --bg-app: #0B1120;
+      --bg-card: #151E2E;
+      --bg-elevated: #1E293B;
+      --border-subtle: #2B3A52;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --card-shadow: 0 2px 6px rgba(2, 6, 23, 0.45), 0 12px 24px -6px rgba(2, 6, 23, 0.55);
+      --popover-shadow: 0 16px 36px -6px rgba(2, 6, 23, 0.72);
+      --skeleton-base: #1E293B;
+      --skeleton-hi: #2B3A52;
+    }
+
+    :root[data-palette="emerald"] {
+      --accent-primary: #10B981;
+      --accent-primary-hover: #059669;
+      --accent-secondary: #14B8A6;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-gradient: linear-gradient(135deg, #10B981, #14B8A6);
+      --accent-on-cta: #06281E;
+      --accent-text: #047857;
+    }
+    :root[data-mode="dark"][data-palette="emerald"] { --accent-text: #34D399; }
+
+    :root[data-palette="ruby"] {
+      --accent-primary: #F97316;
+      --accent-primary-hover: #EA580C;
+      --accent-secondary: #E11D48;
+      --accent-soft: rgba(249, 115, 22, 0.14);
+      --accent-gradient: linear-gradient(135deg, #E11D48, #F97316);
+      --accent-on-cta: #FFFFFF;
+      --accent-text: #C2410C;
+    }
+    :root[data-mode="dark"][data-palette="ruby"] { --accent-text: #FB923C; }
+
+    body { background-color: var(--bg-app); color: var(--text-main); }
+    .themed-card { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--card-shadow); }
+    .themed-elevated { background-color: var(--bg-elevated); border-color: var(--border-subtle); }
+    .themed-border { border-color: var(--border-subtle); }
+    .themed-muted { color: var(--text-muted); }
+    .themed-popover { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--popover-shadow); }
+    .themed-cta { background: var(--accent-gradient); color: var(--accent-on-cta); }
+    .themed-nav-active { background-color: var(--accent-soft); color: var(--accent-text); }
+    .skeleton-bar { background-color: var(--skeleton-base); }
+  </style>
+</head>
+<body class="font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- ======================================================================
+       TOP NAVIGATION BAR ONLY (NO LEFT OR RIGHT SIDEBAR ANYWHERE)
+       ====================================================================== -->
+  <header class="sticky top-0 z-40 border-b themed-border" style="background-color: var(--bg-card);">
+    <!-- Row 1: Brand, Global Search, Utility Actions & Open Theme Switcher -->
+    <div class="max-w-[1440px] mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+
+      <!-- Start: LifeDrop Logo + Global Search -->
+      <div class="flex items-center gap-gutter-lg flex-1 min-w-0">
+        <a href="#dashboard" class="flex items-center gap-gutter-sm shrink-0">
+          <div class="w-9 h-9 rounded-xl themed-cta flex items-center justify-center shadow-sm" aria-hidden="true">
+            <span class="material-symbols-outlined text-[20px]">water_drop</span>
+          </div>
+          <span class="font-headline text-headline-md tracking-tight" data-design-text-token="headline-md">LifeDrop</span>
+        </a>
+
+        <label class="relative flex items-center w-full max-w-md">
+          <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Global Search</span>
+          <span class="material-symbols-outlined text-[18px] themed-muted absolute start-3 pointer-events-none" aria-hidden="true">search</span>
+          <input type="search" placeholder="Search products, customers, orders, invoices..." class="w-full rounded-md border themed-elevated ps-10 pe-12 py-gutter-sm font-body text-body-md placeholder:text-light-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+          <span class="absolute end-2.5 px-1.5 py-0.5 rounded text-label-sm font-label themed-card border themed-muted" data-design-text-token="label-sm">⌘K</span>
+        </label>
+      </div>
+
+      <!-- End: Quick Create, Notifications, Sync Status, Theme Switcher (OPEN), RTL Toggle, User Avatar -->
+      <div class="flex items-center gap-gutter-sm shrink-0">
+
+        <!-- Quick Create (+) -->
+        <button type="button" class="themed-cta inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg shadow-sm" aria-label="Quick Create">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg">Quick Create</span>
+        </button>
+
+        <!-- Online / Sync Status -->
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full themed-elevated border" role="status">
+          <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Synced</span>
+        </div>
+
+        <!-- Notification Bell with Badge -->
+        <button type="button" aria-label="Notifications, 4 unread" class="relative w-9 h-9 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-light-on-primary font-label text-label-sm flex items-center justify-center tabular-nums" aria-hidden="true">4</span>
+        </button>
+
+        <!-- Theme Switcher Button + OPEN Popover -->
+        <div class="relative">
+          <button id="theme-toggle-btn" type="button" aria-expanded="true" aria-controls="theme-popover" class="inline-flex items-center gap-gutter-xs px-gutter-sm h-9 rounded-md border themed-nav-active font-label text-label-md" style="border-color: var(--accent-primary);">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">palette</span>
+            <span data-design-text-token="label-md">Theme</span>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
+          </button>
+
+          <!-- OPEN Theme Switcher Popover -->
+          <div id="theme-popover" role="dialog" aria-label="Theme Switcher" class="themed-popover absolute end-0 mt-gutter-sm w-72 rounded-xl border p-gutter-md flex flex-col gap-gutter-md z-50">
+            <!-- Mode Selector -->
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm themed-muted uppercase tracking-wider" data-design-text-token="label-sm">Appearance Mode</span>
+              <div class="grid grid-cols-3 gap-gutter-xs p-1 rounded-md themed-elevated border">
+                <button type="button" data-set-mode="light" class="mode-btn py-1.5 px-2 rounded font-label text-label-md themed-card border shadow-sm flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">light_mode</span>
+                  <span data-design-text-token="label-md">Light</span>
+                </button>
+                <button type="button" data-set-mode="dark" class="mode-btn py-1.5 px-2 rounded font-label text-label-md themed-muted flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">dark_mode</span>
+                  <span data-design-text-token="label-md">Dark</span>
+                </button>
+                <button type="button" data-set-mode="system" class="mode-btn py-1.5 px-2 rounded font-label text-label-md themed-muted flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">desktop_windows</span>
+                  <span data-design-text-token="label-md">System</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Accent Palette Selector -->
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm themed-muted uppercase tracking-wider" data-design-text-token="label-sm">Accent Palette</span>
+              <div class="flex flex-col gap-gutter-xs">
+                <button type="button" data-set-palette="emerald" class="palette-btn w-full flex items-center justify-between p-gutter-sm rounded-md border themed-nav-active" style="border-color: var(--accent-primary);">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="w-5 h-5 rounded-full" style="background: linear-gradient(135deg, #10B981, #14B8A6);" aria-hidden="true"></span>
+                    <span class="font-label text-label-md" data-design-text-token="label-md">Emerald Green</span>
+                  </div>
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+                </button>
+                <button type="button" data-set-palette="ruby" class="palette-btn w-full flex items-center justify-between p-gutter-sm rounded-md border themed-card">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="w-5 h-5 rounded-full" style="background: linear-gradient(135deg, #E11D48, #F97316);" aria-hidden="true"></span>
+                    <span class="font-label text-label-md" data-design-text-token="label-md">Ruby &amp; Tangerine</span>
+                  </div>
+                  <span class="w-4 h-4 rounded-full border themed-border" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Language / RTL Toggle -->
+        <button id="rtl-toggle-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm h-9 rounded-md themed-elevated border font-label text-label-md" aria-label="Toggle Language and RTL">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">translate</span>
+          <span id="rtl-label" data-design-text-token="label-md">EN / LTR</span>
+        </button>
+
+        <!-- User Avatar Dropdown -->
+        <button type="button" aria-label="User menu: Profile, Settings, Logout" class="inline-flex items-center gap-gutter-xs ps-1 pe-2 h-9 rounded-full themed-elevated border">
+          <span class="w-7 h-7 rounded-full themed-cta font-label text-label-sm flex items-center justify-center">AK</span>
+          <span class="material-symbols-outlined text-[16px] themed-muted" aria-hidden="true">expand_more</span>
+        </button>
+
+      </div>
+    </div>
+
+    <!-- Row 2: Center Module Links with Dropdown Mega-Menu Indicators (12 Modules) -->
+    <nav aria-label="Primary ERP Modules" class="border-t themed-border">
+      <div class="max-w-[1440px] mx-auto px-gutter-lg h-11 flex items-center justify-center gap-1">
+        <a href="#dashboard" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md themed-nav-active font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Dashboard</span>
+        </a>
+        <a href="#products" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted hover:themed-elevated font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Products</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#orders" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Orders</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#customers" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Customers</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#sales-reps" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Sales &amp; Reps</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#live-map" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Live Map</span>
+        </a>
+        <a href="#route-history" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Route History</span>
+        </a>
+        <a href="#locations" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Locations</span>
+        </a>
+        <a href="#warehouse" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Warehouse</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#accounting" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Accounting</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#reports" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Reports</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span>
+        </a>
+        <a href="#users" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">
+          <span data-design-text-token="label-md">Users</span>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ======================================================================
+       FULL-WIDTH SKELETON DASHBOARD SHELL
+       ====================================================================== -->
+  <main class="flex-1 w-full max-w-[1440px] mx-auto px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+    <!-- Page Header Skeleton / Title -->
+    <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex flex-col gap-gutter-xs">
+        <h1 class="font-headline text-headline-lg" data-design-text-token="headline-lg">Operations Overview</h1>
+        <p class="font-body text-body-md themed-muted" data-design-text-token="body-md">Skeleton Dashboard Shell — 8px spacing rhythm, responsive full-width grid, zero sidebars.</p>
+      </div>
+      <div class="flex items-center gap-gutter-sm">
+        <div class="h-9 w-32 rounded-md skeleton-bar"></div>
+        <div class="h-9 w-28 rounded-md skeleton-bar"></div>
+      </div>
+    </div>
+
+    <!-- 4-Column KPI Skeleton Row -->
+    <section aria-label="KPI Summary Skeleton" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg">
+      <article class="themed-card rounded-2xl border p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <div class="h-3.5 w-24 rounded skeleton-bar"></div>
+          <div class="w-8 h-8 rounded-md skeleton-bar"></div>
+        </div>
+        <div class="h-8 w-36 rounded skeleton-bar"></div>
+        <div class="h-3 w-28 rounded skeleton-bar"></div>
+      </article>
+      <article class="themed-card rounded-2xl border p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <div class="h-3.5 w-28 rounded skeleton-bar"></div>
+          <div class="w-8 h-8 rounded-md skeleton-bar"></div>
+        </div>
+        <div class="h-8 w-28 rounded skeleton-bar"></div>
+        <div class="h-3 w-32 rounded skeleton-bar"></div>
+      </article>
+      <article class="themed-card rounded-2xl border p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <div class="h-3.5 w-24 rounded skeleton-bar"></div>
+          <div class="w-8 h-8 rounded-md skeleton-bar"></div>
+        </div>
+        <div class="h-8 w-32 rounded skeleton-bar"></div>
+        <div class="h-3 w-24 rounded skeleton-bar"></div>
+      </article>
+      <article class="themed-card rounded-2xl border p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <div class="h-3.5 w-28 rounded skeleton-bar"></div>
+          <div class="w-8 h-8 rounded-md skeleton-bar"></div>
+        </div>
+        <div class="h-8 w-24 rounded skeleton-bar"></div>
+        <div class="h-3 w-32 rounded skeleton-bar"></div>
+      </article>
+    </section>
+
+    <!-- 12-Column Main Analytics + Activity Skeleton Row -->
+    <section aria-label="Analytics and Feed Skeleton" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+      <!-- Primary Chart Card Skeleton (8 cols) -->
+      <article class="lg:col-span-8 themed-card rounded-2xl border p-gutter-lg flex flex-col gap-gutter-lg">
+        <div class="flex items-center justify-between">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="h-5 w-48 rounded skeleton-bar"></div>
+            <div class="h-3.5 w-64 rounded skeleton-bar"></div>
+          </div>
+          <div class="h-8 w-36 rounded-md skeleton-bar"></div>
+        </div>
+        <div class="h-56 w-full rounded-xl themed-elevated border flex items-end justify-between p-gutter-md gap-gutter-sm">
+          <div class="w-full h-24 rounded-t skeleton-bar"></div>
+          <div class="w-full h-36 rounded-t skeleton-bar"></div>
+          <div class="w-full h-28 rounded-t skeleton-bar"></div>
+          <div class="w-full h-44 rounded-t skeleton-bar"></div>
+          <div class="w-full h-32 rounded-t skeleton-bar"></div>
+          <div class="w-full h-48 rounded-t skeleton-bar"></div>
+          <div class="w-full h-40 rounded-t skeleton-bar"></div>
+        </div>
+      </article>
+
+      <!-- Side Summary Card Skeleton (4 cols) -->
+      <article class="lg:col-span-4 themed-card rounded-2xl border p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="h-5 w-40 rounded skeleton-bar"></div>
+        <div class="flex flex-col gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-10 h-10 rounded-full skeleton-bar shrink-0"></div>
+            <div class="flex-1 flex flex-col gap-gutter-xs">
+              <div class="h-3.5 w-3/4 rounded skeleton-bar"></div>
+              <div class="h-3 w-1/2 rounded skeleton-bar"></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-10 h-10 rounded-full skeleton-bar shrink-0"></div>
+            <div class="flex-1 flex flex-col gap-gutter-xs">
+              <div class="h-3.5 w-4/5 rounded skeleton-bar"></div>
+              <div class="h-3 w-2/5 rounded skeleton-bar"></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-10 h-10 rounded-full skeleton-bar shrink-0"></div>
+            <div class="flex-1 flex flex-col gap-gutter-xs">
+              <div class="h-3.5 w-2/3 rounded skeleton-bar"></div>
+              <div class="h-3 w-1/2 rounded skeleton-bar"></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-10 h-10 rounded-full skeleton-bar shrink-0"></div>
+            <div class="flex-1 flex flex-col gap-gutter-xs">
+              <div class="h-3.5 w-3/4 rounded skeleton-bar"></div>
+              <div class="h-3 w-1/3 rounded skeleton-bar"></div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Full-Width Data Table Skeleton -->
+    <section aria-label="Recent Orders Table Skeleton" class="themed-card rounded-2xl border overflow-hidden">
+      <div class="p-gutter-lg border-b themed-border flex items-center justify-between gap-gutter-md">
+        <div class="h-5 w-44 rounded skeleton-bar"></div>
+        <div class="flex items-center gap-gutter-sm">
+          <div class="h-9 w-56 rounded-md skeleton-bar"></div>
+          <div class="h-9 w-24 rounded-md skeleton-bar"></div>
+        </div>
+      </div>
+      <div class="divide-y themed-border">
+        <div class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+          <div class="h-4 w-24 rounded skeleton-bar"></div>
+          <div class="h-4 w-48 rounded skeleton-bar"></div>
+          <div class="h-6 w-20 rounded-full skeleton-bar"></div>
+          <div class="h-4 w-24 rounded skeleton-bar"></div>
+        </div>
+        <div class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+          <div class="h-4 w-24 rounded skeleton-bar"></div>
+          <div class="h-4 w-40 rounded skeleton-bar"></div>
+          <div class="h-6 w-20 rounded-full skeleton-bar"></div>
+          <div class="h-4 w-24 rounded skeleton-bar"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var popover = document.getElementById('theme-popover');
+      var toggleBtn = document.getElementById('theme-toggle-btn');
+      var rtlBtn = document.getElementById('rtl-toggle-btn');
+      var rtlLabel = document.getElementById('rtl-label');
+
+      if (toggleBtn && popover) {
+        toggleBtn.addEventListener('click', function () {
+          var isHidden = popover.hasAttribute('hidden');
+          if (isHidden) {
+            popover.removeAttribute('hidden');
+            toggleBtn.setAttribute('aria-expanded', 'true');
+          } else {
+            popover.setAttribute('hidden', '');
+            toggleBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+
+      document.querySelectorAll('[data-set-mode]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var mode = btn.getAttribute('data-set-mode');
+          var resolved = mode === 'system' ? 'light' : mode;
+          root.setAttribute('data-mode', resolved);
+        });
+      });
+
+      document.querySelectorAll('[data-set-palette]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var palette = btn.getAttribute('data-set-palette');
+          root.setAttribute('data-palette', palette);
+        });
+      });
+
+      if (rtlBtn) {
+        rtlBtn.addEventListener('click', function () {
+          var isRtl = root.getAttribute('dir') === 'rtl';
+          root.setAttribute('dir', isRtl ? 'ltr' : 'rtl');
+          if (rtlLabel) rtlLabel.textContent = isRtl ? 'EN / LTR' : 'کوردی / RTL';
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

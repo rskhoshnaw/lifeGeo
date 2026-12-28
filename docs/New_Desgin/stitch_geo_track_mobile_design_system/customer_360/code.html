@@ -1,0 +1,247 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer 360 / الملف الشخصي للعميل — Geo-Track by Pixeloo</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F3D91',
+        'on-primary': '#FFFFFF',
+        'primary-deep': '#002B73',
+        'primary-container': '#EEF0FF',
+        'on-primary-container': '#001848',
+        'success': '#10B981',
+        'on-success': '#002113',
+        'success-container': '#BEFFDC',
+        'on-success-container': '#003824',
+        'success-text': '#006C49',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#FFEEDE',
+        'on-warning-container': '#472A00',
+        'warning-text': '#855300',
+        'error': '#EF4444',
+        'on-error': '#410004',
+        'error-container': '#FFEDEB',
+        'on-error-container': '#68000A',
+        'error-text': '#B91A24',
+        'visit': '#6366F1',
+        'on-visit': '#070707',
+        'visit-container': '#F2EFFF',
+        'on-visit-container': '#1000A9',
+        'collect': '#059669',
+        'on-collect': '#1C1C1C',
+        'collect-container': '#BEFFDC',
+        'on-collect-container': '#002114',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-container-low': '#F1F5F9',
+        'surface-container': '#E2E8F0',
+        'on-surface-variant': '#64748B',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'nav-clearance': '88px',
+      },
+      fontFamily: {
+        'metric': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+        'rtl': ['"Vazirmatn"', 'sans-serif'],
+      },
+      fontSize: {
+        'metric-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'screen-title': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'card-title': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-medium': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'caption-bold': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'rtl-title': ['20px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'rtl-card-title': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'rtl-body': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'rtl-caption': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-surface flex flex-col pb-2xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar with Back Arrow -->
+    <header class="sticky top-0 z-30 bg-primary text-on-primary px-md py-md shadow-sm">
+      <div class="flex items-center gap-sm">
+        <button type="button" aria-label="Back to customers" class="inline-flex items-center justify-center w-9 h-9 rounded-full hover:bg-primary-deep transition-colors duration-state-change shrink-0">
+          <span class="material-symbols-outlined text-[20px] rtl:rotate-180" aria-hidden="true">arrow_back</span>
+        </button>
+        <div class="min-w-0">
+          <h1 data-design-text-token="rtl-title" class="font-rtl text-rtl-title text-on-primary leading-tight">الملف الشخصي للعميل</h1>
+          <p data-design-text-token="caption" class="font-caption text-caption text-primary-container">Customer 360 Profile</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex flex-col gap-md px-lg pt-lg">
+
+      <!-- Header Card -->
+      <article class="rounded-lg bg-surface-card border border-outline-variant p-lg shadow-sm flex flex-col gap-md">
+        <div class="flex items-start justify-between gap-sm">
+          <div class="flex items-start gap-sm min-w-0">
+            <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums px-sm py-xs rounded bg-success-container text-on-success-container shrink-0">2678</span>
+            <div class="min-w-0 flex flex-col gap-xs">
+              <h2 data-design-text-token="rtl-card-title" class="font-rtl text-rtl-card-title text-on-surface-card leading-snug">ئیرۆن مارکیت / ئاکار</h2>
+              <p class="font-caption text-caption text-on-surface-variant flex items-center gap-xs">
+                <span class="material-symbols-outlined text-[14px] shrink-0" aria-hidden="true">location_on</span>
+                <span data-design-text-token="caption">Erbil, 60m Road • Zone B</span>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-sm pt-sm border-t border-outline-variant">
+          <a href="tel:07508123390" class="inline-flex items-center gap-xs text-success-text font-caption text-caption-bold tabular-nums">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">call</span>
+            <span data-design-text-token="caption-bold">0750 812 3390</span>
+          </a>
+          <span data-design-text-token="rtl-caption" class="font-rtl text-rtl-caption px-sm py-xs rounded-full bg-primary-container text-on-primary-container">Credit: غیر محدود / Unlimited</span>
+        </div>
+      </article>
+
+      <!-- Quick Action Circles (4) -->
+      <section aria-label="Quick Customer Actions" class="grid grid-cols-4 gap-sm">
+        <button type="button" class="flex flex-col items-center gap-xs p-sm rounded-lg bg-surface-card border border-outline-variant shadow-sm">
+          <span class="w-11 h-11 rounded-full bg-visit-container text-on-visit-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">call</span>
+          </span>
+          <span data-design-text-token="caption-bold" class="font-caption text-caption-bold text-on-surface">Call</span>
+        </button>
+
+        <button type="button" class="flex flex-col items-center gap-xs p-sm rounded-lg bg-surface-card border border-outline-variant shadow-sm">
+          <span class="w-11 h-11 rounded-full bg-warning-container text-on-warning-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">event</span>
+          </span>
+          <span data-design-text-token="caption-bold" class="font-caption text-caption-bold text-on-surface">Follow-up</span>
+        </button>
+
+        <button type="button" class="flex flex-col items-center gap-xs p-sm rounded-lg bg-surface-card border border-outline-variant shadow-sm">
+          <span class="w-11 h-11 rounded-full bg-surface-container text-on-surface flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">block</span>
+          </span>
+          <span data-design-text-token="caption-bold" class="font-caption text-caption-bold text-on-surface">No-Sale</span>
+        </button>
+
+        <button type="button" class="flex flex-col items-center gap-xs p-sm rounded-lg bg-surface-card border border-outline-variant shadow-sm">
+          <span class="w-11 h-11 rounded-full bg-error-container text-on-error-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">receipt_long</span>
+          </span>
+          <span data-design-text-token="caption-bold" class="font-caption text-caption-bold text-on-surface">Order Log</span>
+        </button>
+      </section>
+
+      <!-- Internal Segmented Tabs (Horizontal Scroll) -->
+      <section aria-label="Profile Sections">
+        <div role="tablist" aria-label="Customer 360 Tabs" class="flex items-center gap-sm overflow-x-auto no-scrollbar py-xs">
+          <button role="tab" aria-selected="true" class="shrink-0 px-md py-sm rounded-full bg-primary text-on-primary font-rtl text-rtl-caption">
+            <span data-design-text-token="rtl-caption">Financial / المالية</span>
+          </button>
+          <button role="tab" aria-selected="false" class="shrink-0 px-md py-sm rounded-full bg-surface-card border border-outline-variant text-on-surface font-rtl text-rtl-caption">
+            <span data-design-text-token="rtl-caption">Debts / الديون</span>
+          </button>
+          <button role="tab" aria-selected="false" class="shrink-0 px-md py-sm rounded-full bg-surface-card border border-outline-variant text-on-surface font-rtl text-rtl-caption">
+            <span data-design-text-token="rtl-caption">Orders / الطلبات</span>
+          </button>
+          <button role="tab" aria-selected="false" class="shrink-0 px-md py-sm rounded-full bg-surface-card border border-outline-variant text-on-surface font-rtl text-rtl-caption">
+            <span data-design-text-token="rtl-caption">Visits / السجلات</span>
+          </button>
+          <button role="tab" aria-selected="false" class="shrink-0 px-md py-sm rounded-full bg-surface-card border border-outline-variant text-on-surface font-rtl text-rtl-caption">
+            <span data-design-text-token="rtl-caption">Profile / الملف الشخصي</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Financial Summary Card (Red Accent Top) -->
+      <article class="rounded-lg bg-surface-card border border-outline-variant shadow-sm overflow-hidden flex flex-col">
+        <div class="bg-error-container text-on-error-container px-lg py-md flex items-center justify-between gap-sm border-b border-error">
+          <span data-design-text-token="rtl-body" class="font-rtl text-rtl-body font-semibold">Selected Balance / الحالة المحددة</span>
+          <span data-design-text-token="card-title" class="font-title text-card-title tabular-nums">200,000 IQD</span>
+        </div>
+
+        <div class="p-lg flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="body" class="font-body text-body text-on-surface-variant">Cheque received (0)</span>
+            <span data-design-text-token="body-medium" class="font-body text-body-medium tabular-nums text-on-surface">0</span>
+          </div>
+          <div class="flex items-center justify-between gap-sm pt-sm border-t border-outline-variant">
+            <span data-design-text-token="body" class="font-body text-body text-on-surface-variant">Spending in progress (0)</span>
+            <span data-design-text-token="body-medium" class="font-body text-body-medium tabular-nums text-on-surface">0</span>
+          </div>
+          <div class="flex items-center justify-between gap-sm pt-sm border-t border-outline-variant">
+            <span data-design-text-token="body" class="font-body text-body text-on-surface-variant">Returned cheques (0)</span>
+            <span data-design-text-token="body-medium" class="font-body text-body-medium tabular-nums text-on-surface">0</span>
+          </div>
+        </div>
+      </article>
+
+    </main>
+  </div>
+
+
+</body></html>

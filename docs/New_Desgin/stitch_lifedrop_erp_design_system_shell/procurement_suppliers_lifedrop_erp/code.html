@@ -1,0 +1,567 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-mode="light" data-palette="emerald"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Procurement &amp; Suppliers / خرید و تامین‌کنندگان — LifeDrop ERP</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-primary': '#10B981',
+        'emerald-hover': '#059669',
+        'emerald-secondary': '#14B8A6',
+        'ruby-primary': '#F97316',
+        'ruby-hover': '#EA580C',
+        'ruby-secondary': '#E11D48',
+        'ruby-secondary-hover': '#BE123C',
+        'success': '#10B981',
+        'warning': '#F59E0B',
+        'danger': '#DC2626',
+        'info': '#3B82F6',
+        'light-bg-app': '#F8FAFC',
+        'light-bg-card': '#FFFFFF',
+        'light-bg-elevated': '#F1F5F9',
+        'light-border-subtle': '#E2E8F0',
+        'light-text-main': '#0F172A',
+        'light-text-muted': '#64748B',
+        'light-primary': '#047857',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'dark-bg-app': '#0B1120',
+        'dark-bg-card': '#151E2E',
+        'dark-bg-elevated': '#1E293B',
+        'dark-border-subtle': '#2B3A52',
+        'dark-text-main': '#F8FAFC',
+        'dark-text-muted': '#94A3B8',
+        'dark-primary': '#10B981',
+        'dark-on-primary': '#0B1120',
+        'dark-surface': '#151E2E',
+        'dark-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-rtl': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+
+    :root[data-mode="light"] {
+      --bg-app: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-elevated: #F1F5F9;
+      --border-subtle: #E2E8F0;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px -4px rgba(15, 23, 42, 0.06);
+      --popover-shadow: 0 16px 36px -6px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+      --danger-text: #B91C1C;
+      --danger-bg: rgba(220, 38, 38, 0.10);
+      --success-text: #047857;
+      --success-bg: rgba(16, 185, 129, 0.12);
+      --warning-text: #92400E;
+      --warning-bg: rgba(245, 158, 11, 0.14);
+      --info-text: #1D4ED8;
+      --info-bg: rgba(59, 130, 246, 0.12);
+    }
+
+    :root[data-mode="dark"] {
+      --bg-app: #0B1120;
+      --bg-card: #151E2E;
+      --bg-elevated: #1E293B;
+      --border-subtle: #2B3A52;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --card-shadow: 0 2px 6px rgba(2, 6, 23, 0.45), 0 12px 24px -6px rgba(2, 6, 23, 0.55);
+      --popover-shadow: 0 20px 44px -8px rgba(2, 6, 23, 0.78);
+      --danger-text: #FCA5A5;
+      --danger-bg: rgba(220, 38, 38, 0.18);
+      --success-text: #6EE7B7;
+      --success-bg: rgba(16, 185, 129, 0.16);
+      --warning-text: #FCD34D;
+      --warning-bg: rgba(245, 158, 11, 0.16);
+      --info-text: #93C5FD;
+      --info-bg: rgba(59, 130, 246, 0.18);
+    }
+
+    :root[data-palette="emerald"] {
+      --accent-primary: #10B981;
+      --accent-primary-hover: #059669;
+      --accent-secondary: #14B8A6;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-gradient: linear-gradient(135deg, #10B981, #14B8A6);
+      --accent-on-cta: #06281E;
+      --accent-text: #047857;
+    }
+    :root[data-mode="dark"][data-palette="emerald"] { --accent-text: #34D399; }
+
+    :root[data-palette="ruby"] {
+      --accent-primary: #F97316;
+      --accent-primary-hover: #EA580C;
+      --accent-secondary: #E11D48;
+      --accent-soft: rgba(249, 115, 22, 0.14);
+      --accent-gradient: linear-gradient(135deg, #E11D48, #F97316);
+      --accent-on-cta: #0B1120;
+      --accent-text: #C2410C;
+    }
+    :root[data-mode="dark"][data-palette="ruby"] { --accent-text: #FB923C; }
+
+    body { background-color: var(--bg-app); color: var(--text-main); }
+    .themed-card { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--card-shadow); }
+    .themed-elevated { background-color: var(--bg-elevated); border-color: var(--border-subtle); }
+    .themed-border { border-color: var(--border-subtle); }
+    .themed-muted { color: var(--text-muted); }
+    .themed-popover { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--popover-shadow); }
+    .themed-cta { background: var(--accent-gradient); color: var(--accent-on-cta); }
+    .themed-nav-active { background-color: var(--accent-soft); color: var(--accent-text); }
+  </style>
+</head>
+<body class="font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- TOP NAVIGATION BAR ONLY (NO SIDEBAR) -->
+  <header class="sticky top-0 z-30 border-b themed-border" style="background-color: var(--bg-card);">
+    <div class="max-w-[1440px] mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-lg flex-1 min-w-0">
+        <a href="#dashboard" class="flex items-center gap-gutter-sm shrink-0">
+          <div class="w-9 h-9 rounded-xl themed-cta flex items-center justify-center shadow-sm" aria-hidden="true">
+            <span class="material-symbols-outlined text-[20px]">water_drop</span>
+          </div>
+          <span class="font-headline text-headline-md tracking-tight" data-design-text-token="headline-md">LifeDrop</span>
+        </a>
+
+        <label class="relative flex items-center w-full max-w-md">
+          <span class="sr-only font-label text-label-md" data-design-text-token="label-md">Global Search</span>
+          <span class="material-symbols-outlined text-[18px] themed-muted absolute start-3 pointer-events-none" aria-hidden="true">search</span>
+          <input type="search" placeholder="Search products, customers, orders, invoices..." class="w-full rounded-md border themed-elevated ps-10 pe-12 py-gutter-sm font-body text-body-md placeholder:text-light-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+          <span class="absolute end-2.5 px-1.5 py-0.5 rounded font-label text-label-sm themed-card border themed-muted" data-design-text-token="label-sm">⌘K</span>
+        </label>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <button type="button" class="themed-cta inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary" aria-label="Quick Create">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg">Quick Create</span>
+        </button>
+
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full themed-elevated border" role="status">
+          <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Synced</span>
+        </div>
+
+        <button type="button" aria-label="Notifications, 4 unread" class="relative w-9 h-9 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-light-on-primary font-label text-label-sm flex items-center justify-center tabular-nums" aria-hidden="true">4</span>
+        </button>
+
+        <div class="relative">
+          <button id="theme-toggle-btn" type="button" aria-expanded="false" aria-controls="theme-popover" class="inline-flex items-center gap-gutter-xs px-gutter-sm h-9 rounded-md border themed-elevated font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">palette</span>
+            <span data-design-text-token="label-md">Theme</span>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
+          </button>
+
+          <div id="theme-popover" role="dialog" aria-label="Theme Switcher" hidden class="themed-popover absolute end-0 mt-gutter-sm w-72 rounded-xl border p-gutter-md flex flex-col gap-gutter-md z-50">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm themed-muted uppercase tracking-wider" data-design-text-token="label-sm">Appearance Mode</span>
+              <div class="grid grid-cols-3 gap-gutter-xs p-1 rounded-md themed-elevated border">
+                <button type="button" data-set-mode="light" class="py-1.5 px-2 rounded font-label text-label-md themed-card border shadow-sm flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">light_mode</span>
+                  <span data-design-text-token="label-md">Light</span>
+                </button>
+                <button type="button" data-set-mode="dark" class="py-1.5 px-2 rounded font-label text-label-md themed-muted flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">dark_mode</span>
+                  <span data-design-text-token="label-md">Dark</span>
+                </button>
+                <button type="button" data-set-mode="system" class="py-1.5 px-2 rounded font-label text-label-md themed-muted flex items-center justify-center gap-1">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">desktop_windows</span>
+                  <span data-design-text-token="label-md">System</span>
+                </button>
+              </div>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm themed-muted uppercase tracking-wider" data-design-text-token="label-sm">Accent Palette</span>
+              <div class="flex flex-col gap-gutter-xs">
+                <button type="button" data-set-palette="emerald" class="w-full flex items-center justify-between p-gutter-sm rounded-md border themed-nav-active" style="border-color: var(--accent-primary);">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="w-5 h-5 rounded-full" style="background: linear-gradient(135deg, #10B981, #14B8A6);" aria-hidden="true"></span>
+                    <span class="font-label text-label-md" data-design-text-token="label-md">Emerald Green</span>
+                  </div>
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+                </button>
+                <button type="button" data-set-palette="ruby" class="w-full flex items-center justify-between p-gutter-sm rounded-md border themed-card">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="w-5 h-5 rounded-full" style="background: linear-gradient(135deg, #E11D48, #F97316);" aria-hidden="true"></span>
+                    <span class="font-label text-label-md" data-design-text-token="label-md">Ruby &amp; Tangerine</span>
+                  </div>
+                  <span class="w-4 h-4 rounded-full border themed-border" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button id="rtl-toggle-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm h-9 rounded-md themed-elevated border font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary" aria-label="Toggle Language and RTL">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">translate</span>
+          <span id="rtl-label" data-design-text-token="label-md">EN / LTR</span>
+        </button>
+
+        <button type="button" aria-label="User menu: Profile, Settings, Logout" class="inline-flex items-center gap-gutter-xs ps-1 pe-2 h-9 rounded-full themed-elevated border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-primary">
+          <span class="w-7 h-7 rounded-full themed-cta font-label text-label-sm flex items-center justify-center">AK</span>
+          <span class="material-symbols-outlined text-[16px] themed-muted" aria-hidden="true">expand_more</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Row 2: Centered 12-Module Navigation (Warehouse Active as Parent) -->
+    <nav aria-label="Primary ERP Modules" class="border-t themed-border">
+      <div class="max-w-[1440px] mx-auto px-gutter-lg h-11 flex items-center justify-center gap-1">
+        <a href="#dashboard" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Dashboard</span></a>
+        <a href="#products" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Products</span><span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span></a>
+        <a href="#orders" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Orders</span><span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span></a>
+        <a href="#customers" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Customers</span><span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span></a>
+        <a href="#sales-reps" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Sales &amp; Reps</span><span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span></a>
+        <a href="#live-map" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Live Map</span></a>
+        <a href="#route-history" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Route History</span></a>
+        <a href="#locations" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Locations</span></a>
+        <a href="#warehouse" aria-current="page" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-nav-active font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Warehouse</span><span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span></a>
+        <a href="#accounting" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Accounting</span><span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span></a>
+        <a href="#reports" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Reports</span><span class="material-symbols-outlined text-[14px]" aria-hidden="true">expand_more</span></a>
+        <a href="#users" class="inline-flex items-center gap-0.5 px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Users</span></a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- MAIN CONTENT: PROCUREMENT & SUPPLIERS -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+    <!-- Sub-Navigation Tabs -->
+    <nav aria-label="Procurement Sections" class="themed-card rounded-2xl border p-1.5 flex items-center gap-1 overflow-x-auto">
+      <button type="button" data-po-tab="orders" aria-selected="true" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl themed-nav-active font-label text-label-md whitespace-nowrap">
+        <span class="material-symbols-outlined text-[17px]" aria-hidden="true">receipt_long</span>
+        <span>Purchase Orders</span>
+      </button>
+      <button type="button" data-po-tab="suppliers" aria-selected="false" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl themed-muted font-label text-label-md whitespace-nowrap">
+        <span class="material-symbols-outlined text-[17px]" aria-hidden="true">factory</span>
+        <span>Suppliers Directory</span>
+      </button>
+      <button type="button" data-po-tab="grn" aria-selected="false" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl themed-muted font-label text-label-md whitespace-nowrap">
+        <span class="material-symbols-outlined text-[17px]" aria-hidden="true">inventory</span>
+        <span>Goods Receipts (GRN)</span>
+      </button>
+      <button type="button" data-po-tab="returns" aria-selected="false" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl themed-muted font-label text-label-md whitespace-nowrap">
+        <span class="material-symbols-outlined text-[17px]" aria-hidden="true">assignment_return</span>
+        <span>Supplier Bills &amp; Returns</span>
+      </button>
+    </nav>
+
+    <!-- Header & Buttons -->
+    <section class="flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex flex-col gap-1">
+        <h1 class="font-headline text-headline-lg tracking-tight" data-design-text-token="headline-lg">Procurement &amp; Suppliers / خرید و تامین‌کنندگان</h1>
+        <p class="font-body text-body-md themed-muted">Manage vendor contracts, purchase orders, incoming goods receipts, and supplier payables.</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <button type="button" class="themed-cta inline-flex items-center gap-1.5 px-gutter-md h-10 rounded-md font-label text-label-lg shadow-sm">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_shopping_cart</span>
+          <span>+ New Purchase Order</span>
+        </button>
+        <button type="button" class="themed-card border inline-flex items-center gap-1.5 px-3.5 h-10 rounded-md font-label text-label-md">
+          <span class="material-symbols-outlined text-[18px] themed-muted" aria-hidden="true">domain_add</span>
+          <span>+ Add Supplier</span>
+        </button>
+        <button type="button" class="themed-card border inline-flex items-center gap-1.5 px-3.5 h-10 rounded-md font-label text-label-md">
+          <span class="material-symbols-outlined text-[18px]" style="color: var(--success-text);" aria-hidden="true">inventory</span>
+          <span>Receive Goods (GRN)</span>
+        </button>
+        <button type="button" class="themed-card border inline-flex items-center gap-1.5 px-3.5 h-10 rounded-md font-label text-label-md">
+          <span class="material-symbols-outlined text-[18px] themed-muted" aria-hidden="true">download</span>
+          <span>Export POs</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 4 KPI Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+      <article class="themed-card rounded-2xl border p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-md themed-muted">Active Suppliers</span>
+          <span class="w-9 h-9 rounded-xl flex items-center justify-center themed-nav-active" aria-hidden="true"><span class="material-symbols-outlined text-[20px]">factory</span></span>
+        </div>
+        <div class="font-headline text-headline-lg tabular-nums">28</div>
+        <div class="font-label text-label-sm themed-muted tabular-nums">12 pharma • 16 beverage</div>
+      </article>
+
+      <article class="themed-card rounded-2xl border p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-md themed-muted">Open Purchase Orders</span>
+          <span class="w-9 h-9 rounded-xl flex items-center justify-center" style="background: var(--info-bg); color: var(--info-text);" aria-hidden="true"><span class="material-symbols-outlined text-[20px]">receipt_long</span></span>
+        </div>
+        <div class="font-headline text-headline-lg tabular-nums">14</div>
+        <div class="font-label text-label-sm tabular-nums" style="color: var(--info-text);">$84,200 total value</div>
+      </article>
+
+      <article class="themed-card rounded-2xl border p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-md themed-muted">Awaiting Goods Receipt</span>
+          <span class="w-9 h-9 rounded-xl flex items-center justify-center" style="background: var(--warning-bg); color: var(--warning-text);" aria-hidden="true"><span class="material-symbols-outlined text-[20px]">local_shipping</span></span>
+        </div>
+        <div class="font-headline text-headline-lg tabular-nums" style="color: var(--warning-text);">5</div>
+        <div class="font-label text-label-sm themed-muted tabular-nums">2 arriving today</div>
+      </article>
+
+      <article class="themed-card rounded-2xl border p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-md themed-muted">Payables Due This Week</span>
+          <span class="w-9 h-9 rounded-xl flex items-center justify-center" style="background: var(--danger-bg); color: var(--danger-text);" aria-hidden="true"><span class="material-symbols-outlined text-[20px]">payments</span></span>
+        </div>
+        <div class="font-headline text-headline-lg tabular-nums" style="color: var(--danger-text);">$24,500</div>
+        <div class="font-label text-label-sm themed-muted tabular-nums">4 supplier invoices</div>
+      </article>
+    </section>
+
+    <!-- Purchase Orders Table -->
+    <section class="themed-card rounded-2xl border overflow-hidden flex flex-col">
+      <div class="p-gutter-lg border-b themed-border flex flex-wrap items-center justify-between gap-gutter-md">
+        <div>
+          <h2 class="font-headline text-headline-md" data-design-text-token="headline-md">Purchase Orders &amp; Receiving</h2>
+          <p class="font-body text-body-md themed-muted">Track vendor fulfillment, warehouse receiving progress, and bill matching.</p>
+        </div>
+
+        <div class="inline-flex items-center gap-1 p-1 rounded-lg themed-card border">
+          <button type="button" data-po-filter="all" class="px-2.5 py-1 rounded-md themed-nav-active font-label text-label-sm">All (14)</button>
+          <button type="button" data-po-filter="pending" class="px-2.5 py-1 rounded-md themed-muted font-label text-label-sm">Pending Approval</button>
+          <button type="button" data-po-filter="transit" class="px-2.5 py-1 rounded-md themed-muted font-label text-label-sm">In Transit</button>
+          <button type="button" data-po-filter="received" class="px-2.5 py-1 rounded-md themed-muted font-label text-label-sm">Received</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-start border-collapse">
+          <thead>
+            <tr class="themed-elevated border-b themed-border">
+              <th class="py-3 px-gutter-md text-start font-label text-label-sm themed-muted uppercase tracking-wider">PO # / Date</th>
+              <th class="py-3 px-gutter-md text-start font-label text-label-sm themed-muted uppercase tracking-wider">Supplier</th>
+              <th class="py-3 px-gutter-md text-start font-label text-label-sm themed-muted uppercase tracking-wider">Destination</th>
+              <th class="py-3 px-gutter-md text-start font-label text-label-sm themed-muted uppercase tracking-wider">Receiving Progress</th>
+              <th class="py-3 px-gutter-md text-end font-label text-label-sm themed-muted uppercase tracking-wider">Total Amount</th>
+              <th class="py-3 px-gutter-md text-start font-label text-label-sm themed-muted uppercase tracking-wider">Status</th>
+              <th class="py-3 px-gutter-md text-end font-label text-label-sm themed-muted uppercase tracking-wider">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="po-table-body" class="divide-y themed-border">
+            <tr data-po-status="pending">
+              <td class="py-3.5 px-gutter-md whitespace-nowrap">
+                <div class="font-title text-title-sm tabular-nums">PO-2026-0318</div>
+                <div class="font-label text-label-sm themed-muted tabular-nums">Dec 18, 2026</div>
+              </td>
+              <td class="py-3.5 px-gutter-md">
+                <div class="font-title text-title-sm">MedPure Pharma Imports</div>
+                <div class="font-label text-label-sm themed-muted">8 SKUs • Net 30</div>
+              </td>
+              <td class="py-3.5 px-gutter-md whitespace-nowrap font-body text-body-md">Main Hub (Erbil)</td>
+              <td class="py-3.5 px-gutter-md whitespace-nowrap">
+                <div class="flex items-center justify-between text-label-sm font-label tabular-nums mb-1"><span>0 / 2,400 units</span><span>0%</span></div>
+                <div class="w-28 h-2 rounded-full themed-elevated overflow-hidden"><div class="h-full" style="width: 0%; background: var(--accent-primary);"></div></div>
+              </td>
+              <td class="py-3.5 px-gutter-md text-end whitespace-nowrap font-title text-title-sm tabular-nums">$18,900.00</td>
+              <td class="py-3.5 px-gutter-md whitespace-nowrap">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label text-label-sm" style="background: var(--warning-bg); color: var(--warning-text);">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">pending_actions</span>
+                  <span>Pending Approval</span>
+                </span>
+              </td>
+              <td class="py-3.5 px-gutter-md text-end whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" aria-label="View PO" title="View" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span></button>
+                  <button type="button" aria-label="Approve PO" title="Approve" class="w-8 h-8 rounded-md border inline-flex items-center justify-center" style="background: var(--success-bg); color: var(--success-text); border-color: var(--border-subtle);"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">task_alt</span></button>
+                  <button type="button" aria-label="Print PO" title="Print" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">print</span></button>
+                </div>
+              </td>
+            </tr>
+
+            <tr data-po-status="transit">
+              <td class="py-3.5 px-gutter-md whitespace-nowrap">
+                <div class="font-title text-title-sm tabular-nums">PO-2026-0315</div>
+                <div class="font-label text-label-sm themed-muted tabular-nums">Dec 15, 2026</div>
+              </td>
+              <td class="py-3.5 px-gutter-md">
+                <div class="font-title text-title-sm">Zagros Spring Bottling Co.</div>
+                <div class="font-label text-label-sm themed-muted">4 SKUs • ETA Today 14:00</div>
+              </td>
+              <td class="py-3.5 px-gutter-md whitespace-nowrap font-body text-body-md">Ankawa Depot</td>
+              <td class="py-3.5 px-gutter-md whitespace-nowrap">
+                <div class="flex items-center justify-between text-label-sm font-label tabular-nums mb-1"><span>1,200 / 3,000 units</span><span>40%</span></div>
+                <div class="w-28 h-2 rounded-full themed-elevated overflow-hidden"><div class="h-full rounded-full" style="width: 40%; background: #3B82F6;"></div></div>
+              </td>
+              <td class="py-3.5 px-gutter-md text-end whitespace-nowrap font-title text-title-sm tabular-nums">$11,400.00</td>
+              <td class="py-3.5 px-gutter-md whitespace-nowrap">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label text-label-sm" style="background: var(--info-bg); color: var(--info-text);">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">local_shipping</span>
+                  <span>In Transit (Partial)</span>
+                </span>
+              </td>
+              <td class="py-3.5 px-gutter-md text-end whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" aria-label="View PO" title="View" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span></button>
+                  <button type="button" aria-label="Receive Goods" title="Receive Goods (GRN)" class="w-8 h-8 rounded-md border inline-flex items-center justify-center" style="background: var(--info-bg); color: var(--info-text); border-color: var(--border-subtle);"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">inventory</span></button>
+                  <button type="button" aria-label="Print PO" title="Print" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">print</span></button>
+                </div>
+              </td>
+            </tr>
+
+            <tr data-po-status="received">
+              <td class="py-3.5 px-gutter-md whitespace-nowrap">
+                <div class="font-title text-title-sm tabular-nums">PO-2026-0309</div>
+                <div class="font-label text-label-sm themed-muted tabular-nums">Dec 11, 2026</div>
+              </td>
+              <td class="py-3.5 px-gutter-md">
+                <div class="font-title text-title-sm">BioVita Nutraceuticals</div>
+                <div class="font-label text-label-sm themed-muted">12 SKUs • GRN-2026-190</div>
+              </td>
+              <td class="py-3.5 px-gutter-md whitespace-nowrap font-body text-body-md">Main Hub (Erbil)</td>
+              <td class="py-3.5 px-gutter-md whitespace-nowrap">
+                <div class="flex items-center justify-between text-label-sm font-label tabular-nums mb-1"><span>1,800 / 1,800 units</span><span>100%</span></div>
+                <div class="w-28 h-2 rounded-full themed-elevated overflow-hidden"><div class="h-full rounded-full" style="width: 100%; background: var(--accent-primary);"></div></div>
+              </td>
+              <td class="py-3.5 px-gutter-md text-end whitespace-nowrap font-title text-title-sm tabular-nums">$24,650.00</td>
+              <td class="py-3.5 px-gutter-md whitespace-nowrap">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label text-label-sm" style="background: var(--success-bg); color: var(--success-text);">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+                  <span>Received</span>
+                </span>
+              </td>
+              <td class="py-3.5 px-gutter-md text-end whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" aria-label="View PO" title="View" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span></button>
+                  <button type="button" aria-label="Pay Supplier Bill" title="Pay Supplier" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">payments</span></button>
+                  <button type="button" aria-label="Print PO" title="Print" class="w-8 h-8 rounded-md themed-elevated border inline-flex items-center justify-center themed-muted"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">print</span></button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var popover = document.getElementById('theme-popover');
+      var toggleBtn = document.getElementById('theme-toggle-btn');
+      var rtlBtn = document.getElementById('rtl-toggle-btn');
+      var rtlLabel = document.getElementById('rtl-label');
+
+      if (toggleBtn && popover) {
+        toggleBtn.addEventListener('click', function () {
+          var isHidden = popover.hasAttribute('hidden');
+          if (isHidden) {
+            popover.removeAttribute('hidden');
+            toggleBtn.setAttribute('aria-expanded', 'true');
+          } else {
+            popover.setAttribute('hidden', '');
+            toggleBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+      document.querySelectorAll('[data-set-mode]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var m = btn.getAttribute('data-set-mode');
+          root.setAttribute('data-mode', m === 'system' ? 'light' : m);
+        });
+      });
+      document.querySelectorAll('[data-set-palette]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          root.setAttribute('data-palette', btn.getAttribute('data-set-palette'));
+        });
+      });
+      if (rtlBtn) {
+        rtlBtn.addEventListener('click', function () {
+          var isRtl = root.getAttribute('dir') === 'rtl';
+          root.setAttribute('dir', isRtl ? 'ltr' : 'rtl');
+          if (rtlLabel) rtlLabel.textContent = isRtl ? 'EN / LTR' : 'کوردی / RTL';
+        });
+      }
+
+      var poFilters = document.querySelectorAll('[data-po-filter]');
+      var poRows = document.querySelectorAll('#po-table-body tr[data-po-status]');
+      poFilters.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var status = btn.getAttribute('data-po-filter');
+          poFilters.forEach(function (b) { b.classList.remove('themed-nav-active'); b.classList.add('themed-muted'); });
+          btn.classList.add('themed-nav-active'); btn.classList.remove('themed-muted');
+          poRows.forEach(function (row) {
+            if (status === 'all' || row.getAttribute('data-po-status') === status) row.removeAttribute('hidden');
+            else row.setAttribute('hidden', '');
+          });
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,442 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Finance &amp; Inventory / المالية والمخزون — Manager — Geo-Track by Pixeloo</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F3D91',
+        'on-primary': '#FFFFFF',
+        'primary-deep': '#002B73',
+        'primary-container': '#EEF0FF',
+        'on-primary-container': '#001848',
+        'success': '#10B981',
+        'on-success': '#002113',
+        'success-container': '#BEFFDC',
+        'on-success-container': '#003824',
+        'success-text': '#006C49',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#FFEEDE',
+        'on-warning-container': '#472A00',
+        'warning-text': '#855300',
+        'error': '#EF4444',
+        'on-error': '#410004',
+        'error-container': '#FFEDEB',
+        'on-error-container': '#68000A',
+        'error-text': '#B91A24',
+        'visit': '#6366F1',
+        'on-visit': '#070707',
+        'visit-container': '#F2EFFF',
+        'on-visit-container': '#1000A9',
+        'collect': '#059669',
+        'on-collect': '#1C1C1C',
+        'collect-container': '#BEFFDC',
+        'on-collect-container': '#002114',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-container-low': '#F1F5F9',
+        'surface-container': '#E2E8F0',
+        'on-surface-variant': '#64748B',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'nav-clearance': '88px',
+      },
+      fontFamily: {
+        'metric': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+        'rtl': ['"Vazirmatn"', 'sans-serif'],
+      },
+      fontSize: {
+        'metric-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'screen-title': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'card-title': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-medium': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'caption-bold': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'rtl-title': ['20px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'rtl-card-title': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'rtl-body': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'rtl-caption': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-surface flex flex-col relative pb-nav-clearance" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-30 bg-primary text-on-primary px-md py-md shadow-sm">
+      <div class="flex items-center justify-between gap-xs">
+        <div class="min-w-0">
+          <h1 data-design-text-token="screen-title" class="font-title text-screen-title text-on-primary leading-tight">Finance &amp; Inventory</h1>
+          <p data-design-text-token="rtl-caption" class="font-rtl text-rtl-caption text-primary-container">المالية والمخزون</p>
+        </div>
+
+        <div class="flex items-center gap-xs shrink-0">
+          <button type="button" aria-label="Refresh financial data" class="inline-flex items-center justify-center w-9 h-9 rounded-full hover:bg-primary-deep transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">sync</span>
+          </button>
+          <button type="button" aria-label="Currency and Export" class="inline-flex items-center justify-center w-9 h-9 rounded-full hover:bg-primary-deep transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">currency_exchange</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex flex-col gap-md px-lg pt-lg">
+
+      <!-- Internal Segmented Tabs: Finance | Inventory -->
+      <section aria-label="Finance and Inventory Switcher">
+        <div role="tablist" aria-label="Finance or Inventory" class="grid grid-cols-2 p-xs rounded-full bg-surface-container-low border border-outline-variant">
+          <button role="tab" id="tab-finance" aria-selected="true" aria-controls="panel-finance" tabindex="0" onclick="switchFinTab(&#39;finance&#39;)" class="py-sm px-md rounded-full bg-primary text-on-primary font-rtl text-rtl-caption text-center transition-colors duration-state-change">
+            <span data-design-text-token="rtl-caption">Finance / المالية</span>
+          </button>
+          <button role="tab" id="tab-inventory" aria-selected="false" aria-controls="panel-inventory" tabindex="-1" onclick="switchFinTab(&#39;inventory&#39;)" class="py-sm px-md rounded-full text-on-surface font-rtl text-rtl-caption text-center transition-colors duration-state-change">
+            <span data-design-text-token="rtl-caption">Inventory / المخزون</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Tab 1: Finance Content -->
+      <div role="tabpanel" id="panel-finance" aria-labelledby="tab-finance" tabindex="0" class="flex flex-col gap-md">
+
+        <!-- Two Currency Balance Cards -->
+        <section aria-label="Currency Balances" class="grid grid-cols-2 gap-md items-stretch">
+          <!-- Iraqi Dinar Card -->
+          <article class="h-full rounded-lg bg-surface-card border border-outline-variant p-md shadow-sm flex flex-col justify-between gap-sm">
+            <div class="flex items-center gap-xs">
+              <svg viewBox="0 0 24 16" class="w-5 h-3.5 rounded-sm border border-outline-variant shrink-0" aria-hidden="true">
+                <rect width="24" height="5.3" y="0" fill="#CE1126"></rect>
+                <rect width="24" height="5.4" y="5.3" fill="#FFFFFF"></rect>
+                <rect width="24" height="5.3" y="10.7" fill="#000000"></rect>
+              </svg>
+              <span data-design-text-token="rtl-caption" class="font-rtl text-rtl-caption text-on-surface-variant">دينار / Iraqi Dinar</span>
+            </div>
+
+            <div class="flex items-baseline justify-between gap-xs">
+              <p data-design-text-token="screen-title" class="font-title text-screen-title tabular-nums text-on-surface">1,650</p>
+              <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums text-success-text inline-flex items-center gap-0.5">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">arrow_drop_up</span>0
+              </span>
+            </div>
+
+            <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant tabular-nums">2026/12/14 - 08:44</p>
+          </article>
+
+          <!-- USD Card -->
+          <article class="h-full rounded-lg bg-surface-card border border-outline-variant p-md shadow-sm flex flex-col justify-between gap-sm">
+            <div class="flex items-center gap-xs">
+              <svg viewBox="0 0 24 16" class="w-5 h-3.5 rounded-sm border border-outline-variant shrink-0" aria-hidden="true">
+                <rect width="24" height="16" fill="#FFFFFF"></rect>
+                <rect width="24" height="2.3" y="0" fill="#B22234"></rect>
+                <rect width="24" height="2.3" y="4.6" fill="#B22234"></rect>
+                <rect width="24" height="2.3" y="9.2" fill="#B22234"></rect>
+                <rect width="24" height="2.2" y="13.8" fill="#B22234"></rect>
+                <rect width="10" height="9" x="0" y="0" fill="#3C3B6E"></rect>
+              </svg>
+              <span data-design-text-token="rtl-caption" class="font-rtl text-rtl-caption text-on-surface-variant">دولار / USD</span>
+            </div>
+
+            <div class="flex items-baseline justify-between gap-xs">
+              <p data-design-text-token="screen-title" class="font-title text-screen-title tabular-nums text-on-surface">1</p>
+              <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums text-success-text inline-flex items-center gap-0.5">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">arrow_drop_up</span>0
+              </span>
+            </div>
+
+            <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant tabular-nums">2026/12/14 - 08:44</p>
+          </article>
+        </section>
+
+        <!-- Sub-tabs Row -->
+        <div class="flex items-center gap-sm overflow-x-auto no-scrollbar py-xs">
+          <button type="button" class="shrink-0 px-md py-xs rounded-full bg-primary text-on-primary font-rtl text-rtl-caption">
+            <span data-design-text-token="rtl-caption">Financial Reports / التقارير المالية</span>
+          </button>
+          <button type="button" class="shrink-0 px-md py-xs rounded-full bg-surface-card border border-outline-variant text-on-surface font-rtl text-rtl-caption">
+            <span data-design-text-token="rtl-caption">Exchange Price List / لوحة أسعار الصرف</span>
+          </button>
+          <button type="button" class="shrink-0 px-md py-xs rounded-full bg-surface-card border border-outline-variant text-on-surface font-rtl text-rtl-caption">
+            <span data-design-text-token="rtl-caption">Collections / قبض</span>
+          </button>
+        </div>
+
+        <!-- Comprehensive Report Card -->
+        <article class="rounded-lg bg-surface-card border border-outline-variant shadow-sm overflow-hidden">
+          <header class="px-lg py-md bg-surface-container-low border-b border-outline-variant flex items-center justify-between gap-sm">
+            <h2 data-design-text-token="rtl-card-title" class="font-rtl text-rtl-card-title text-on-surface">تقرير شامل - هذا اليوم</h2>
+            <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums px-sm py-xs rounded-full bg-primary-container text-on-primary-container">إجمالي القبض: 0</span>
+          </header>
+
+          <div class="divide-y divide-outline-variant">
+            <div class="flex items-center justify-between px-lg py-md">
+              <div class="flex items-center gap-md">
+                <span class="w-9 h-9 rounded-md bg-warning-container text-on-warning-container flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sell</span>
+                </span>
+                <span data-design-text-token="rtl-body" class="font-rtl text-rtl-body text-on-surface">Discount / الخصم</span>
+              </div>
+              <span data-design-text-token="card-title" class="font-title text-card-title tabular-nums text-on-surface">0</span>
+            </div>
+
+            <div class="flex items-center justify-between px-lg py-md">
+              <div class="flex items-center gap-md">
+                <span class="w-9 h-9 rounded-md bg-success-container text-on-success-container flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">attach_money</span>
+                </span>
+                <span data-design-text-token="rtl-body" class="font-rtl text-rtl-body text-on-surface">Cash / نقد</span>
+              </div>
+              <span data-design-text-token="card-title" class="font-title text-card-title tabular-nums text-on-surface">0</span>
+            </div>
+
+            <div class="flex items-center justify-between px-lg py-md">
+              <div class="flex items-center gap-md">
+                <span class="w-9 h-9 rounded-md bg-visit-container text-on-visit-container flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">credit_card</span>
+                </span>
+                <span data-design-text-token="rtl-body" class="font-rtl text-rtl-body text-on-surface">Bank Transfer / التحويل المصرفي</span>
+              </div>
+              <span data-design-text-token="card-title" class="font-title text-card-title tabular-nums text-on-surface">0</span>
+            </div>
+
+            <div class="flex items-center justify-between px-lg py-md">
+              <div class="flex items-center gap-md">
+                <span class="w-9 h-9 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">fact_check</span>
+                </span>
+                <span data-design-text-token="rtl-body" class="font-rtl text-rtl-body text-on-surface">Cheques / التحقق من (0)</span>
+              </div>
+              <span data-design-text-token="card-title" class="font-title text-card-title tabular-nums text-on-surface">0</span>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Tab 2: Inventory Content + Customer Exit Flow -->
+      <div role="tabpanel" id="panel-inventory" aria-labelledby="tab-inventory" tabindex="0" hidden class="flex flex-col gap-md">
+        <!-- Inventory Modules List -->
+        <section aria-label="Inventory Modules" class="rounded-lg bg-surface-card border border-outline-variant shadow-sm divide-y divide-outline-variant">
+          <button type="button" class="w-full flex items-center justify-between px-lg py-md text-start hover:bg-surface-container-low">
+            <div class="flex items-center gap-md">
+              <span class="w-9 h-9 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">inventory</span>
+              </span>
+              <span data-design-text-token="rtl-body" class="font-rtl text-rtl-body text-on-surface">Inventory Report / تقرير المخزون</span>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant rtl:rotate-180" aria-hidden="true">chevron_right</span>
+          </button>
+
+          <button type="button" class="w-full flex items-center justify-between px-lg py-md text-start hover:bg-surface-container-low">
+            <div class="flex items-center gap-md">
+              <span class="w-9 h-9 rounded-md bg-visit-container text-on-visit-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">swap_horiz</span>
+              </span>
+              <span data-design-text-token="rtl-body" class="font-rtl text-rtl-body text-on-surface">Transfer Warehouse / نقل مخزن</span>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant rtl:rotate-180" aria-hidden="true">chevron_right</span>
+          </button>
+
+          <button type="button" class="w-full flex items-center justify-between px-lg py-md text-start hover:bg-surface-container-low">
+            <div class="flex items-center gap-md">
+              <span class="w-9 h-9 rounded-md bg-success-container text-on-success-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">list_alt</span>
+              </span>
+              <span data-design-text-token="rtl-body" class="font-rtl text-rtl-body text-on-surface">Goods Log / سجل السلع</span>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant rtl:rotate-180" aria-hidden="true">chevron_right</span>
+          </button>
+
+          <button type="button" class="w-full flex items-center justify-between px-lg py-md text-start hover:bg-surface-container-low">
+            <div class="flex items-center gap-md">
+              <span class="w-9 h-9 rounded-md bg-warning-container text-on-warning-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">calendar_view_day</span>
+              </span>
+              <span data-design-text-token="rtl-body" class="font-rtl text-rtl-body text-on-surface">Goods Schedule / تقرير جدول السلع</span>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant rtl:rotate-180" aria-hidden="true">chevron_right</span>
+          </button>
+
+          <button type="button" class="w-full flex items-center justify-between px-lg py-md text-start hover:bg-surface-container-low">
+            <div class="flex items-center gap-md">
+              <span class="w-9 h-9 rounded-md bg-collect-container text-on-collect-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">redeem</span>
+              </span>
+              <span data-design-text-token="rtl-body" class="font-rtl text-rtl-body text-on-surface">Goods &amp; Gifts / تقرير السلع والهدايا</span>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant rtl:rotate-180" aria-hidden="true">chevron_right</span>
+          </button>
+        </section>
+
+        <!-- Customer Exit / الخروج من العملاء Card -->
+        <article class="rounded-lg bg-surface-card border border-outline-variant p-lg shadow-sm flex flex-col gap-md">
+          <h2 data-design-text-token="rtl-card-title" class="font-rtl text-rtl-card-title text-on-surface">Customer Exit / الخروج من العملاء</h2>
+
+          <div class="grid grid-cols-2 gap-sm">
+            <select aria-label="Currency" class="rounded-md border border-outline bg-surface text-body text-on-surface py-sm px-md">
+              <option>Dinar (IQD)</option>
+              <option>USD ($)</option>
+            </select>
+            <select aria-label="Visitor" class="rounded-md border border-outline bg-surface text-body text-on-surface py-sm px-md">
+              <option>Ahmed Hassan</option>
+              <option>Karwan Ali</option>
+            </select>
+          </div>
+
+          <div class="rounded-md border-2 border-error bg-error-container text-on-error-container p-md flex items-center justify-between">
+            <span data-design-text-token="caption-bold" class="font-caption text-caption-bold">Selected Balance</span>
+            <span data-design-text-token="card-title" class="font-title text-card-title tabular-nums">200,000 IQD</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-sm">
+            <input type="number" placeholder="Cash / Cheque" class="rounded-md border border-outline bg-surface text-body text-on-surface py-sm px-md tabular-nums">
+            <input type="text" placeholder="Doc Number" class="rounded-md border border-outline bg-surface text-body text-on-surface py-sm px-md tabular-nums">
+          </div>
+
+          <button type="button" class="w-full py-md px-xl rounded-full bg-success text-on-success font-body text-body-medium">
+            <span data-design-text-token="body-medium">Register</span>
+          </button>
+        </article>
+      </div>
+
+    </main>
+
+    <!-- Floating Refresh FAB -->
+    <button id="refresh-fab" type="button" aria-label="Refresh Finance" class="fixed bottom-24 end-4 z-40 inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary text-on-primary shadow-lg hover:bg-primary-deep active:scale-95 transition-transform duration-state-change">
+      <span class="material-symbols-outlined text-[24px]" aria-hidden="true">refresh</span>
+    </button>
+
+    <!-- Bottom Navigation Bar (5 tabs for Manager) -->
+    <nav aria-label="Manager Bottom Navigation" data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="fixed bottom-0 inset-x-0 max-w-[390px] mx-auto z-30 bg-surface-card border-t border-outline-variant px-xs py-sm shadow-sm">
+      <div role="tablist" aria-label="Manager Tabs" class="grid grid-cols-5 items-center gap-xs">
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">Dashboard</span>
+        </button>
+
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">map</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">Live Map</span>
+        </button>
+
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">groups</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">Team</span>
+        </button>
+
+        <button role="tab" aria-selected="true" tabindex="0" class="flex flex-col items-center justify-center gap-xs py-xs">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full bg-primary text-on-primary">
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">account_balance</span>
+          </span>
+          <span data-design-text-token="caption-bold" class="font-caption text-caption-bold text-primary">Finance</span>
+        </button>
+
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bar_chart</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">Reports</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    function switchFinTab(tab) {
+      const tabFin = document.getElementById('tab-finance');
+      const tabInv = document.getElementById('tab-inventory');
+      const panelFin = document.getElementById('panel-finance');
+      const panelInv = document.getElementById('panel-inventory');
+      const fab = document.getElementById('refresh-fab');
+
+      if (tab === 'finance') {
+        tabFin.setAttribute('aria-selected', 'true');
+        tabInv.setAttribute('aria-selected', 'false');
+        tabFin.className = 'py-sm px-md rounded-full bg-primary text-on-primary font-rtl text-rtl-caption text-center transition-colors duration-state-change';
+        tabInv.className = 'py-sm px-md rounded-full text-on-surface font-rtl text-rtl-caption text-center transition-colors duration-state-change';
+        panelFin.hidden = false;
+        panelInv.hidden = true;
+        fab.hidden = false;
+      } else {
+        tabFin.setAttribute('aria-selected', 'false');
+        tabInv.setAttribute('aria-selected', 'true');
+        tabInv.className = 'py-sm px-md rounded-full bg-primary text-on-primary font-rtl text-rtl-caption text-center transition-colors duration-state-change';
+        tabFin.className = 'py-sm px-md rounded-full text-on-surface font-rtl text-rtl-caption text-center transition-colors duration-state-change';
+        panelFin.hidden = true;
+        panelInv.hidden = false;
+        fab.hidden = true;
+      }
+    }
+  </script>
+
+
+</body></html>

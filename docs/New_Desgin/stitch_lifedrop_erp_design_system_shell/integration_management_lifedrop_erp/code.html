@@ -1,0 +1,341 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-mode="light" data-palette="emerald"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Integration Management — LifeDrop ERP</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-primary': '#10B981',
+        'emerald-hover': '#059669',
+        'emerald-secondary': '#14B8A6',
+        'ruby-primary': '#F97316',
+        'ruby-hover': '#EA580C',
+        'ruby-secondary': '#E11D48',
+        'ruby-secondary-hover': '#BE123C',
+        'success': '#10B981',
+        'warning': '#F59E0B',
+        'danger': '#DC2626',
+        'info': '#3B82F6',
+        'light-bg-app': '#F8FAFC',
+        'light-bg-card': '#FFFFFF',
+        'light-bg-elevated': '#F1F5F9',
+        'light-border-subtle': '#E2E8F0',
+        'light-text-main': '#0F172A',
+        'light-text-muted': '#64748B',
+        'light-primary': '#047857',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'dark-bg-app': '#0B1120',
+        'dark-bg-card': '#151E2E',
+        'dark-bg-elevated': '#1E293B',
+        'dark-border-subtle': '#2B3A52',
+        'dark-text-main': '#F8FAFC',
+        'dark-text-muted': '#94A3B8',
+        'dark-primary': '#10B981',
+        'dark-on-primary': '#0B1120',
+        'dark-surface': '#151E2E',
+        'dark-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-rtl': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    :root[data-mode="light"] {
+      --bg-app: #F8FAFC; --bg-card: #FFFFFF; --bg-elevated: #F1F5F9; --border-subtle: #E2E8F0;
+      --text-main: #0F172A; --text-muted: #475569;
+      --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px -4px rgba(15, 23, 42, 0.06);
+      --danger-text: #B91C1C; --danger-bg: rgba(220, 38, 38, 0.10);
+      --success-text: #047857; --success-bg: rgba(16, 185, 129, 0.12);
+      --warning-text: #92400E; --warning-bg: rgba(245, 158, 11, 0.14);
+      --info-text: #1D4ED8; --info-bg: rgba(59, 130, 246, 0.12);
+    }
+    :root[data-mode="dark"] {
+      --bg-app: #0B1120; --bg-card: #151E2E; --bg-elevated: #1E293B; --border-subtle: #2B3A52;
+      --text-main: #F8FAFC; --text-muted: #94A3B8;
+      --card-shadow: 0 2px 6px rgba(2, 6, 23, 0.45), 0 12px 24px -6px rgba(2, 6, 23, 0.55);
+      --danger-text: #FCA5A5; --danger-bg: rgba(220, 38, 38, 0.18);
+      --success-text: #6EE7B7; --success-bg: rgba(16, 185, 129, 0.16);
+      --warning-text: #FCD34D; --warning-bg: rgba(245, 158, 11, 0.16);
+      --info-text: #93C5FD; --info-bg: rgba(59, 130, 246, 0.18);
+    }
+    :root[data-palette="emerald"] {
+      --accent-primary: #10B981; --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-gradient: linear-gradient(135deg, #10B981, #14B8A6); --accent-on-cta: #06281E; --accent-text: #047857;
+    }
+    :root[data-mode="dark"][data-palette="emerald"] { --accent-text: #34D399; }
+    body { background-color: var(--bg-app); color: var(--text-main); }
+    .themed-card { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--card-shadow); }
+    .themed-elevated { background-color: var(--bg-elevated); border-color: var(--border-subtle); }
+    .themed-border { border-color: var(--border-subtle); }
+    .themed-muted { color: var(--text-muted); }
+    .themed-cta { background: var(--accent-gradient); color: var(--accent-on-cta); }
+    .themed-nav-active { background-color: var(--accent-soft); color: var(--accent-text); }
+  </style>
+</head>
+<body class="font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- TOP NAVIGATION BAR ONLY (NO SIDEBAR) -->
+  <header class="sticky top-0 z-30 border-b themed-border" style="background-color: var(--bg-card);">
+    <div class="max-w-[1440px] mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-lg flex-1 min-w-0">
+        <a href="#dashboard" class="flex items-center gap-gutter-sm shrink-0">
+          <div class="w-9 h-9 rounded-xl themed-cta flex items-center justify-center shadow-sm"><span class="material-symbols-outlined text-[20px]">water_drop</span></div>
+          <span class="font-headline text-headline-md tracking-tight">LifeDrop</span>
+        </a>
+        <label class="relative flex items-center w-full max-w-md">
+          <span class="sr-only">Global Search</span>
+          <span class="material-symbols-outlined text-[18px] themed-muted absolute start-3 pointer-events-none">search</span>
+          <input type="search" placeholder="Search products, customers, orders, invoices..." class="w-full rounded-md border themed-elevated ps-10 pe-12 py-gutter-sm font-body text-body-md">
+          <span class="absolute end-2.5 px-1.5 py-0.5 rounded font-label text-label-sm themed-card border themed-muted">⌘K</span>
+        </label>
+      </div>
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <button type="button" class="themed-cta inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg shadow-sm"><span class="material-symbols-outlined text-[18px]">add</span><span>Quick Create</span></button>
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full themed-elevated border"><span class="w-2 h-2 rounded-full bg-success"></span><span class="font-label text-label-sm">Synced</span></div>
+        <button id="rtl-toggle-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm h-9 rounded-md themed-elevated border font-label text-label-md"><span class="material-symbols-outlined text-[18px]">translate</span><span id="rtl-label">EN / LTR</span></button>
+        <button type="button" aria-label="User menu" class="inline-flex items-center gap-gutter-xs ps-1 pe-2 h-9 rounded-full themed-elevated border"><span class="w-7 h-7 rounded-full themed-cta font-label text-label-sm flex items-center justify-center">AK</span></button>
+      </div>
+    </div>
+    <nav aria-label="Primary ERP Modules" class="border-t themed-border">
+      <div class="max-w-[1440px] mx-auto px-gutter-lg h-11 flex items-center justify-center gap-1">
+        <a href="#dashboard" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Dashboard</a>
+        <a href="#products" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Products</a>
+        <a href="#orders" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Orders</a>
+        <a href="#customers" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Customers</a>
+        <a href="#sales-reps" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Sales &amp; Reps</a>
+        <a href="#live-map" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Live Map</a>
+        <a href="#route-history" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Route History</a>
+        <a href="#locations" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Locations</a>
+        <a href="#warehouse" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Warehouse</a>
+        <a href="#accounting" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Accounting</a>
+        <a href="#reports" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Reports</a>
+        <a href="#users" aria-current="page" class="px-2.5 py-1.5 rounded-md themed-nav-active font-label text-label-md whitespace-nowrap">Users</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+    <section class="flex flex-wrap items-center justify-between gap-gutter-md">
+      <div>
+        <h1 class="font-headline text-headline-lg tracking-tight">Integration Management &amp; Data Exchange</h1>
+        <p class="font-body text-body-md themed-muted">Configure messaging gateways, GPS fleet telemetry, payment/bank feeds, Excel/CSV bulk tools, and REST API webhooks.</p>
+      </div>
+      <button type="button" class="themed-cta inline-flex items-center gap-1.5 px-4 h-10 rounded-md font-label text-label-md shadow-sm"><span class="material-symbols-outlined text-[18px]">sync</span><span>Test All Connections</span></button>
+    </section>
+
+    <!-- 4 Integration Cards Grid -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+
+      <!-- 1. WhatsApp & SMS Gateway -->
+      <article class="themed-card rounded-2xl border p-gutter-lg flex flex-col gap-4">
+        <div class="flex items-start justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl flex items-center justify-center" style="background: var(--success-bg); color: var(--success-text);"><span class="material-symbols-outlined">chat</span></div>
+            <div>
+              <h2 class="font-headline text-headline-md">WhatsApp Business &amp; SMS Gateway</h2>
+              <p class="font-label text-label-sm themed-muted">Meta Cloud API + Iraq Local SMS Fallback</p>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full font-label text-label-sm" style="background: var(--success-bg); color: var(--success-text);">Connected</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="flex flex-col gap-1"><span class="font-label text-label-sm themed-muted">Sender Number</span><input type="text" value="+964 750 100 4400" class="rounded-md border themed-elevated px-3 h-10 font-body text-body-sm tabular-nums"></label>
+          <label class="flex flex-col gap-1"><span class="font-label text-label-sm themed-muted">SMS Fallback Provider</span><select class="rounded-md border themed-elevated px-3 h-10 font-body text-body-sm"><option>Korek / Asiacell SMPP</option><option>Twilio Programmable SMS</option></select></label>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t themed-border">
+          <span class="font-label text-label-sm themed-muted tabular-nums">1,420 invoices dispatched this month</span>
+          <button type="button" class="themed-card border px-3 h-9 rounded-md font-label text-label-sm">Send Test Message</button>
+        </div>
+      </article>
+
+      <!-- 2. GPS & Fleet Tracking -->
+      <article class="themed-card rounded-2xl border p-gutter-lg flex flex-col gap-4">
+        <div class="flex items-start justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl flex items-center justify-center" style="background: var(--info-bg); color: var(--info-text);"><span class="material-symbols-outlined">satellite_alt</span></div>
+            <div>
+              <h2 class="font-headline text-headline-md">GPS &amp; Fleet Telemetry</h2>
+              <p class="font-label text-label-sm themed-muted">Traccar / Teltonika Hardware &amp; Mobile SDK</p>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full font-label text-label-sm" style="background: var(--success-bg); color: var(--success-text);">18 Devices Live</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="flex flex-col gap-1"><span class="font-label text-label-sm themed-muted">Ping Interval</span><select class="rounded-md border themed-elevated px-3 h-10 font-body text-body-sm"><option>Every 15 Seconds (Active)</option><option>Every 30 Seconds</option></select></label>
+          <label class="flex flex-col gap-1"><span class="font-label text-label-sm themed-muted">Route Retention</span><input type="text" value="30 Days Exact GPS Points" readonly class="rounded-md border themed-elevated px-3 h-10 font-body text-body-sm"></label>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t themed-border">
+          <span class="font-label text-label-sm themed-muted">Last telemetry packet: 4s ago</span>
+          <button type="button" class="themed-card border px-3 h-9 rounded-md font-label text-label-sm">Calibrate Geofences</button>
+        </div>
+      </article>
+
+      <!-- 3. Payment Gateway & Bank Feeds -->
+      <article class="themed-card rounded-2xl border p-gutter-lg flex flex-col gap-4">
+        <div class="flex items-start justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl flex items-center justify-center" style="background: var(--warning-bg); color: var(--warning-text);"><span class="material-symbols-outlined">account_balance</span></div>
+            <div>
+              <h2 class="font-headline text-headline-md">Payment Gateways &amp; Bank Feeds</h2>
+              <p class="font-label text-label-sm themed-muted">ZainCash, FastPay, QiCard &amp; Cihan Bank SFTP</p>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full font-label text-label-sm" style="background: var(--warning-bg); color: var(--warning-text);">1 Pending Re-Auth</span>
+        </div>
+        <div class="flex flex-col gap-2 text-body-sm">
+          <div class="p-2.5 rounded-xl themed-elevated border flex items-center justify-between">
+            <span class="font-title">ZainCash Merchant API</span>
+            <span class="font-label text-label-sm" style="color: var(--success-text);">Active • IQD/USD</span>
+          </div>
+          <div class="p-2.5 rounded-xl themed-elevated border flex items-center justify-between">
+            <span class="font-title">Cihan Bank Daily Statement Feed</span>
+            <span class="font-label text-label-sm" style="color: var(--danger-text);">Token Expired — Reconnect</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- 4. Import / Export Center (Excel & CSV) -->
+      <article class="themed-card rounded-2xl border p-gutter-lg flex flex-col gap-4">
+        <div class="flex items-start justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl flex items-center justify-center" style="background: var(--info-bg); color: var(--info-text);"><span class="material-symbols-outlined">upload_file</span></div>
+            <div>
+              <h2 class="font-headline text-headline-md">Import / Export Center (Excel &amp; CSV)</h2>
+              <p class="font-label text-label-sm themed-muted">Bulk onboarding with schema validation &amp; rollback</p>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" class="themed-elevated border p-3 rounded-xl text-start hover:opacity-90">
+            <div class="font-title text-title-sm">Import Products / Prices</div>
+            <div class="font-label text-label-sm themed-muted">.xlsx or .csv template</div>
+          </button>
+          <button type="button" class="themed-elevated border p-3 rounded-xl text-start hover:opacity-90">
+            <div class="font-title text-title-sm">Import Customers &amp; AR</div>
+            <div class="font-label text-label-sm themed-muted">Opening balances</div>
+          </button>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t themed-border">
+          <span class="font-label text-label-sm themed-muted">Last import: 142 SKUs (0 errors)</span>
+          <button type="button" class="themed-cta px-3.5 h-9 rounded-md font-label text-label-sm">Upload Spreadsheet</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- 5. API Keys & Webhook Status Table -->
+    <section class="themed-card rounded-2xl border overflow-hidden">
+      <div class="p-gutter-md border-b themed-border flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-headline text-headline-md">REST API Keys &amp; Webhook Endpoints</h2>
+          <p class="font-label text-label-sm themed-muted">Production credentials for ERP-to-Warehouse &amp; BI connectors</p>
+        </div>
+        <button type="button" class="themed-card border px-3 h-9 rounded-md font-label text-label-sm">+ Generate API Key</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-start border-collapse">
+          <thead>
+            <tr class="themed-elevated border-b themed-border">
+              <th class="py-2.5 px-4 text-start font-label text-label-sm themed-muted">Integration Name</th>
+              <th class="py-2.5 px-4 text-start font-label text-label-sm themed-muted">Key / Endpoint</th>
+              <th class="py-2.5 px-4 text-start font-label text-label-sm themed-muted">Scopes</th>
+              <th class="py-2.5 px-4 text-start font-label text-label-sm themed-muted">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y themed-border text-body-sm">
+            <tr>
+              <td class="py-3 px-4 font-title">Erbil WMS Scanner Bridge</td>
+              <td class="py-3 px-4 font-label tabular-nums themed-muted">ld_live_••••••••88a2</td>
+              <td class="py-3 px-4">orders:read, stock:write</td>
+              <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full font-label text-label-sm" style="background: var(--success-bg); color: var(--success-text);">200 OK • 42ms</span></td>
+            </tr>
+            <tr>
+              <td class="py-3 px-4 font-title">Invoice Webhook (Accounting)</td>
+              <td class="py-3 px-4 font-label themed-muted">https://api.lifedrop.iq/hooks/inv</td>
+              <td class="py-3 px-4">invoice.posted, payment.settled</td>
+              <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full font-label text-label-sm" style="background: var(--success-bg); color: var(--success-text);">Active • 99.98%</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    document.getElementById('rtl-toggle-btn').addEventListener('click', () => {
+      const html = document.documentElement;
+      const isRtl = html.getAttribute('dir') === 'rtl';
+      html.setAttribute('dir', isRtl ? 'ltr' : 'rtl');
+      document.getElementById('rtl-label').textContent = isRtl ? 'EN / LTR' : 'KU / RTL';
+    });
+  </script>
+
+
+</body></html>

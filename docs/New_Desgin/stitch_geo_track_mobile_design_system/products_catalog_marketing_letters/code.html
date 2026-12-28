@@ -1,0 +1,374 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Products / بەرهەمەکان — Geo-Track by Pixeloo</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F3D91',
+        'on-primary': '#FFFFFF',
+        'primary-deep': '#002B73',
+        'primary-container': '#EEF0FF',
+        'on-primary-container': '#001848',
+        'success': '#10B981',
+        'on-success': '#002113',
+        'success-container': '#BEFFDC',
+        'on-success-container': '#003824',
+        'success-text': '#006C49',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#FFEEDE',
+        'on-warning-container': '#472A00',
+        'warning-text': '#855300',
+        'error': '#EF4444',
+        'on-error': '#410004',
+        'error-container': '#FFEDEB',
+        'on-error-container': '#68000A',
+        'error-text': '#B91A24',
+        'visit': '#6366F1',
+        'on-visit': '#070707',
+        'visit-container': '#F2EFFF',
+        'on-visit-container': '#1000A9',
+        'collect': '#059669',
+        'on-collect': '#1C1C1C',
+        'collect-container': '#BEFFDC',
+        'on-collect-container': '#002114',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-container-low': '#F1F5F9',
+        'surface-container': '#E2E8F0',
+        'on-surface-variant': '#64748B',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'nav-clearance': '88px',
+      },
+      fontFamily: {
+        'metric': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+        'rtl': ['"Vazirmatn"', 'sans-serif'],
+      },
+      fontSize: {
+        'metric-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'screen-title': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'card-title': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-medium': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'caption-bold': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'rtl-title': ['20px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'rtl-card-title': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'rtl-body': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'rtl-caption': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-surface flex flex-col relative pb-nav-clearance" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-30 bg-primary text-on-primary px-md py-md shadow-sm">
+      <div class="flex items-center justify-between gap-xs">
+        <div class="min-w-0">
+          <h1 data-design-text-token="rtl-title" class="font-rtl text-rtl-title text-on-primary leading-tight">Products / بەرهەمەکان</h1>
+        </div>
+
+        <div class="flex items-center gap-xs shrink-0">
+          <button type="button" aria-label="Search products" onclick="document.getElementById(&#39;product-search&#39;).focus()" class="inline-flex items-center justify-center w-9 h-9 rounded-full hover:bg-primary-deep transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>
+          </button>
+          <button type="button" aria-label="Scan product barcode" class="inline-flex items-center justify-center w-9 h-9 rounded-full hover:bg-primary-deep transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">qr_code_scanner</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex flex-col gap-lg px-lg pt-lg">
+
+      <!-- Internal Segmented Tabs -->
+      <section aria-label="Catalog Sections">
+        <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+          <div role="tablist" aria-label="Products and Marketing Letters" class="grid grid-cols-2 p-xs rounded-full bg-surface-container-low border border-outline-variant">
+            <button role="tab" id="tab-products" aria-selected="true" aria-controls="panel-products" tabindex="0" onclick="switchCatalogTab(&#39;products&#39;)" class="py-sm px-sm rounded-full bg-primary text-on-primary font-rtl text-rtl-caption text-center transition-colors duration-state-change">
+              <span data-design-text-token="rtl-caption">Products / بەرهەمەکان</span>
+            </button>
+            <button role="tab" id="tab-letters" aria-selected="false" aria-controls="panel-letters" tabindex="-1" onclick="switchCatalogTab(&#39;letters&#39;)" class="py-sm px-sm rounded-full text-on-surface font-rtl text-rtl-caption text-center transition-colors duration-state-change">
+              <span data-design-text-token="rtl-caption">Marketing Letters / نامە</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 1 Panel: Products -->
+      <div role="tabpanel" id="panel-products" aria-labelledby="tab-products" tabindex="0" class="flex flex-col gap-md">
+        <!-- Search Bar + Van Stock Selector -->
+        <div class="flex flex-col gap-sm">
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute start-4 pointer-events-none" aria-hidden="true">search</span>
+            <input id="product-search" type="search" placeholder="Search medicine or product..." oninput="filterProducts(this.value)" class="w-full ps-11 pe-4 py-md rounded-full bg-surface-card border border-outline-variant text-body text-on-surface placeholder:text-on-surface-variant shadow-sm focus:border-primary focus:ring-2 focus:ring-primary-container focus:outline-none">
+          </div>
+
+          <div class="flex items-center justify-between gap-sm">
+            <button type="button" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-primary-container text-on-primary-container font-caption text-caption-bold border border-outline-variant">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">local_shipping</span>
+              <span data-design-text-token="caption-bold">Van #2 Stock</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
+            </button>
+            <span data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant tabular-nums">3 items shown</span>
+          </div>
+        </div>
+
+        <!-- Product List Cards -->
+        <div class="flex flex-col gap-md">
+
+          <!-- Product 1: Amoxicillin 500mg -->
+          <article data-product-card="true" class="rounded-lg bg-surface-card border border-outline-variant p-lg shadow-sm flex flex-col gap-md">
+            <div class="flex items-start justify-between gap-sm">
+              <div class="min-w-0 flex flex-col gap-xs">
+                <h2 data-design-text-token="card-title" class="font-title text-card-title text-on-surface-card">Amoxicillin 500mg</h2>
+                <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant tabular-nums">Box 20 caps • Batch B-2026 • Exp 2027/08</p>
+              </div>
+              <button type="button" aria-label="Add Amoxicillin 500mg to order" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary-container text-on-primary-container border border-outline-variant shadow-sm hover:bg-primary hover:text-on-primary active:scale-95 transition-transform duration-state-change shrink-0">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+              </button>
+            </div>
+
+            <footer class="flex items-center justify-between gap-sm pt-sm border-t border-outline-variant">
+              <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums px-sm py-xs rounded-full bg-success-container text-on-success-container">45 boxes</span>
+              <span data-design-text-token="card-title" class="font-title text-card-title tabular-nums text-primary">12,000 IQD</span>
+            </footer>
+          </article>
+
+          <!-- Product 2: Paracetamol 500mg -->
+          <article data-product-card="true" class="rounded-lg bg-surface-card border border-outline-variant p-lg shadow-sm flex flex-col gap-md">
+            <div class="flex items-start justify-between gap-sm">
+              <div class="min-w-0 flex flex-col gap-xs">
+                <h2 data-design-text-token="card-title" class="font-title text-card-title text-on-surface-card">Paracetamol 500mg</h2>
+                <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant tabular-nums">Box 24 tabs • Batch P-4102 • Exp 2028/03</p>
+              </div>
+              <button type="button" aria-label="Add Paracetamol 500mg to order" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary-container text-on-primary-container border border-outline-variant shadow-sm hover:bg-primary hover:text-on-primary active:scale-95 transition-transform duration-state-change shrink-0">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+              </button>
+            </div>
+
+            <footer class="flex items-center justify-between gap-sm pt-sm border-t border-outline-variant">
+              <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums px-sm py-xs rounded-full bg-success-container text-on-success-container">120 boxes</span>
+              <span data-design-text-token="card-title" class="font-title text-card-title tabular-nums text-primary">3,500 IQD</span>
+            </footer>
+          </article>
+
+          <!-- Product 3: Vitamin C 1000mg (Low Stock Amber) -->
+          <article data-product-card="true" class="rounded-lg bg-surface-card border border-outline-variant p-lg shadow-sm flex flex-col gap-md">
+            <div class="flex items-start justify-between gap-sm">
+              <div class="min-w-0 flex flex-col gap-xs">
+                <h2 data-design-text-token="card-title" class="font-title text-card-title text-on-surface-card">Vitamin C 1000mg</h2>
+                <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant tabular-nums">Tube 20 eff. tabs • Batch V-1109 • Exp 2027/05</p>
+              </div>
+              <button type="button" aria-label="Add Vitamin C 1000mg to order" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary-container text-on-primary-container border border-outline-variant shadow-sm hover:bg-primary hover:text-on-primary active:scale-95 transition-transform duration-state-change shrink-0">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+              </button>
+            </div>
+
+            <footer class="flex items-center justify-between gap-sm pt-sm border-t border-outline-variant">
+              <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums px-sm py-xs rounded-full bg-warning-container text-on-warning-container inline-flex items-center gap-xs">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">warning</span>
+                <span>8 boxes</span>
+              </span>
+              <span data-design-text-token="card-title" class="font-title text-card-title tabular-nums text-primary">6,500 IQD</span>
+            </footer>
+          </article>
+
+        </div>
+      </div>
+
+      <!-- Tab 2 Panel: Marketing Letters -->
+      <div role="tabpanel" id="panel-letters" aria-labelledby="tab-letters" tabindex="0" hidden class="flex flex-col gap-md">
+        <article class="rounded-lg bg-surface-card border border-outline-variant p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-start justify-between gap-sm">
+            <div class="flex items-start gap-sm min-w-0">
+              <div class="w-10 h-10 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">mail</span>
+              </div>
+              <div class="min-w-0 flex flex-col gap-xs">
+                <h2 data-design-text-token="card-title" class="font-title text-card-title text-on-surface-card">Q4 Antibiotic Bonus Campaign</h2>
+                <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant tabular-nums">Dec 12, 2026 • Pharma Promo</p>
+              </div>
+            </div>
+            <span data-design-text-token="caption-bold" class="font-caption text-caption-bold px-sm py-xs rounded-full bg-visit-container text-on-visit-container shrink-0">New</span>
+          </div>
+          <div class="flex justify-end pt-sm border-t border-outline-variant">
+            <button type="button" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-primary text-on-primary font-caption text-caption-bold">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">picture_as_pdf</span>
+              <span data-design-text-token="caption-bold">Read / View PDF</span>
+            </button>
+          </div>
+        </article>
+
+        <article class="rounded-lg bg-surface-card border border-outline-variant p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-start justify-between gap-sm">
+            <div class="flex items-start gap-sm min-w-0">
+              <div class="w-10 h-10 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">mail</span>
+              </div>
+              <div class="min-w-0 flex flex-col gap-xs">
+                <h2 data-design-text-token="card-title" class="font-title text-card-title text-on-surface-card">Winter Immunity — Vitamin C Offer</h2>
+                <p data-design-text-token="caption" class="font-caption text-caption text-on-surface-variant tabular-nums">Dec 05, 2026 • Seasonal</p>
+              </div>
+            </div>
+          </div>
+          <div class="flex justify-end pt-sm border-t border-outline-variant">
+            <button type="button" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface-container-low text-primary font-caption text-caption-bold">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">picture_as_pdf</span>
+              <span data-design-text-token="caption-bold">Read / View PDF</span>
+            </button>
+          </div>
+        </article>
+      </div>
+
+    </main>
+
+    <!-- Floating Filter / Sort Button -->
+    <button id="floating-sort-btn" type="button" aria-label="Filter and sort products" class="fixed bottom-24 end-4 z-40 inline-flex items-center gap-xs px-lg py-md rounded-full bg-primary text-on-primary shadow-lg hover:bg-primary-deep active:scale-95 transition-transform duration-state-change">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">tune</span>
+      <span data-design-text-token="caption-bold" class="font-caption text-caption-bold">Filter / Sort</span>
+    </button>
+
+    <!-- Bottom Navigation Bar (5 tabs) -->
+    <nav aria-label="Primary Bottom Navigation" data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="fixed bottom-0 inset-x-0 max-w-[390px] mx-auto z-30 bg-surface-card border-t border-outline-variant px-sm py-sm shadow-sm">
+      <div role="tablist" aria-label="Main Tabs" class="grid grid-cols-5 items-center gap-xs">
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">today</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">Today</span>
+        </button>
+
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">storefront</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">Customers</span>
+        </button>
+
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">map</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">Map</span>
+        </button>
+
+        <button role="tab" aria-selected="true" tabindex="0" class="flex flex-col items-center justify-center gap-xs py-xs">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full bg-primary text-on-primary">
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">inventory_2</span>
+          </span>
+          <span data-design-text-token="caption-bold" class="font-caption text-caption-bold text-primary">Products</span>
+        </button>
+
+        <button role="tab" aria-selected="false" tabindex="-1" class="flex flex-col items-center justify-center gap-xs py-xs text-on-surface-variant hover:text-on-surface">
+          <span class="inline-flex items-center justify-center px-md py-xs rounded-full">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </span>
+          <span data-design-text-token="caption" class="font-caption text-caption">More</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    function switchCatalogTab(tab) {
+      const tabProducts = document.getElementById('tab-products');
+      const tabLetters = document.getElementById('tab-letters');
+      const panelProducts = document.getElementById('panel-products');
+      const panelLetters = document.getElementById('panel-letters');
+      const sortBtn = document.getElementById('floating-sort-btn');
+
+      if (tab === 'products') {
+        tabProducts.setAttribute('aria-selected', 'true');
+        tabLetters.setAttribute('aria-selected', 'false');
+        tabProducts.className = 'py-sm px-sm rounded-full bg-primary text-on-primary font-rtl text-rtl-caption text-center transition-colors duration-state-change';
+        tabLetters.className = 'py-sm px-sm rounded-full text-on-surface font-rtl text-rtl-caption text-center transition-colors duration-state-change';
+        panelProducts.hidden = false;
+        panelLetters.hidden = true;
+        sortBtn.hidden = false;
+      } else {
+        tabProducts.setAttribute('aria-selected', 'false');
+        tabLetters.setAttribute('aria-selected', 'true');
+        tabLetters.className = 'py-sm px-sm rounded-full bg-primary text-on-primary font-rtl text-rtl-caption text-center transition-colors duration-state-change';
+        tabProducts.className = 'py-sm px-sm rounded-full text-on-surface font-rtl text-rtl-caption text-center transition-colors duration-state-change';
+        panelProducts.hidden = true;
+        panelLetters.hidden = false;
+        sortBtn.hidden = true;
+      }
+    }
+
+    function filterProducts(query) {
+      const q = query.trim().toLowerCase();
+      document.querySelectorAll('[data-product-card="true"]').forEach((card) => {
+        card.hidden = q.length > 0 && !card.textContent.toLowerCase().includes(q);
+      });
+    }
+  </script>
+
+
+</body></html>

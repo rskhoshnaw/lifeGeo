@@ -1,0 +1,436 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-mode="light" data-palette="emerald"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document Templates &amp; Management — LifeDrop ERP</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-primary': '#10B981',
+        'emerald-hover': '#059669',
+        'emerald-secondary': '#14B8A6',
+        'ruby-primary': '#F97316',
+        'ruby-hover': '#EA580C',
+        'ruby-secondary': '#E11D48',
+        'ruby-secondary-hover': '#BE123C',
+        'success': '#10B981',
+        'warning': '#F59E0B',
+        'danger': '#DC2626',
+        'info': '#3B82F6',
+        'light-bg-app': '#F8FAFC',
+        'light-bg-card': '#FFFFFF',
+        'light-bg-elevated': '#F1F5F9',
+        'light-border-subtle': '#E2E8F0',
+        'light-text-main': '#0F172A',
+        'light-text-muted': '#64748B',
+        'light-primary': '#047857',
+        'light-on-primary': '#FFFFFF',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#0F172A',
+        'dark-bg-app': '#0B1120',
+        'dark-bg-card': '#151E2E',
+        'dark-bg-elevated': '#1E293B',
+        'dark-border-subtle': '#2B3A52',
+        'dark-text-main': '#F8FAFC',
+        'dark-text-muted': '#94A3B8',
+        'dark-primary': '#10B981',
+        'dark-on-primary': '#0B1120',
+        'dark-surface': '#151E2E',
+        'dark-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-rtl': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    :root[data-mode="light"] {
+      --bg-app: #F8FAFC; --bg-card: #FFFFFF; --bg-elevated: #F1F5F9; --border-subtle: #E2E8F0;
+      --text-main: #0F172A; --text-muted: #475569;
+      --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px -4px rgba(15, 23, 42, 0.06);
+      --danger-text: #B91C1C; --danger-bg: rgba(220, 38, 38, 0.10);
+      --success-text: #047857; --success-bg: rgba(16, 185, 129, 0.12);
+      --warning-text: #92400E; --warning-bg: rgba(245, 158, 11, 0.14);
+      --info-text: #1D4ED8; --info-bg: rgba(59, 130, 246, 0.12);
+    }
+    :root[data-mode="dark"] {
+      --bg-app: #0B1120; --bg-card: #151E2E; --bg-elevated: #1E293B; --border-subtle: #2B3A52;
+      --text-main: #F8FAFC; --text-muted: #94A3B8;
+      --card-shadow: 0 2px 6px rgba(2, 6, 23, 0.45), 0 12px 24px -6px rgba(2, 6, 23, 0.55);
+      --danger-text: #FCA5A5; --danger-bg: rgba(220, 38, 38, 0.18);
+      --success-text: #6EE7B7; --success-bg: rgba(16, 185, 129, 0.16);
+      --warning-text: #FCD34D; --warning-bg: rgba(245, 158, 11, 0.16);
+      --info-text: #93C5FD; --info-bg: rgba(59, 130, 246, 0.18);
+    }
+    :root[data-palette="emerald"] {
+      --accent-primary: #10B981; --accent-soft: rgba(16, 185, 129, 0.14);
+      --accent-gradient: linear-gradient(135deg, #10B981, #14B8A6); --accent-on-cta: #06281E; --accent-text: #047857;
+    }
+    :root[data-mode="dark"][data-palette="emerald"] { --accent-text: #34D399; }
+    :root[data-palette="ruby"] {
+      --accent-primary: #F97316; --accent-soft: rgba(249, 115, 22, 0.14);
+      --accent-gradient: linear-gradient(135deg, #E11D48, #F97316); --accent-on-cta: #0B1120; --accent-text: #C2410C;
+    }
+    :root[data-mode="dark"][data-palette="ruby"] { --accent-text: #FB923C; }
+    body { background-color: var(--bg-app); color: var(--text-main); }
+    .themed-card { background-color: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--card-shadow); }
+    .themed-elevated { background-color: var(--bg-elevated); border-color: var(--border-subtle); }
+    .themed-border { border-color: var(--border-subtle); }
+    .themed-muted { color: var(--text-muted); }
+    .themed-cta { background: var(--accent-gradient); color: var(--accent-on-cta); }
+    .themed-nav-active { background-color: var(--accent-soft); color: var(--accent-text); }
+    @media print {
+      header, .no-print { display: none !important; }
+      body { background: #FFFFFF !important; color: #0F172A !important; }
+      .print-sheet { box-shadow: none !important; border: none !important; width: 100% !important; }
+    }
+  </style>
+</head>
+<body class="font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- TOP NAVIGATION BAR ONLY (NO SIDEBAR) -->
+  <header class="sticky top-0 z-30 border-b themed-border" style="background-color: var(--bg-card);">
+    <div class="max-w-[1440px] mx-auto px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-lg flex-1 min-w-0">
+        <a href="#dashboard" class="flex items-center gap-gutter-sm shrink-0">
+          <div class="w-9 h-9 rounded-xl themed-cta flex items-center justify-center shadow-sm"><span class="material-symbols-outlined text-[20px]">water_drop</span></div>
+          <span class="font-headline text-headline-md tracking-tight">LifeDrop</span>
+        </a>
+        <label class="relative flex items-center w-full max-w-md">
+          <span class="sr-only">Global Search</span>
+          <span class="material-symbols-outlined text-[18px] themed-muted absolute start-3 pointer-events-none">search</span>
+          <input type="search" placeholder="Search products, customers, orders, invoices..." class="w-full rounded-md border themed-elevated ps-10 pe-12 py-gutter-sm font-body text-body-md">
+          <span class="absolute end-2.5 px-1.5 py-0.5 rounded font-label text-label-sm themed-card border themed-muted">⌘K</span>
+        </label>
+      </div>
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <button type="button" class="themed-cta inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md font-label text-label-lg shadow-sm"><span class="material-symbols-outlined text-[18px]">add</span><span>Quick Create</span></button>
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full themed-elevated border"><span class="w-2 h-2 rounded-full bg-success"></span><span class="font-label text-label-sm">Synced</span></div>
+        <button id="rtl-toggle-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm h-9 rounded-md themed-elevated border font-label text-label-md"><span class="material-symbols-outlined text-[18px]">translate</span><span id="rtl-label">EN / LTR</span></button>
+        <button type="button" aria-label="User menu" class="inline-flex items-center gap-gutter-xs ps-1 pe-2 h-9 rounded-full themed-elevated border"><span class="w-7 h-7 rounded-full themed-cta font-label text-label-sm flex items-center justify-center">AK</span></button>
+      </div>
+    </div>
+    <nav aria-label="Primary ERP Modules" class="border-t themed-border">
+      <div class="max-w-[1440px] mx-auto px-gutter-lg h-11 flex items-center justify-center gap-1">
+        <a href="#dashboard" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Dashboard</a>
+        <a href="#products" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Products</a>
+        <a href="#orders" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Orders</a>
+        <a href="#customers" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Customers</a>
+        <a href="#sales-reps" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Sales &amp; Reps</a>
+        <a href="#live-map" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Live Map</a>
+        <a href="#route-history" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Route History</a>
+        <a href="#locations" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Locations</a>
+        <a href="#warehouse" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Warehouse</a>
+        <a href="#accounting" aria-current="page" class="px-2.5 py-1.5 rounded-md themed-nav-active font-label text-label-md whitespace-nowrap">Accounting</a>
+        <a href="#reports" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Reports</a>
+        <a href="#users" class="px-2.5 py-1.5 rounded-md themed-muted font-label text-label-md whitespace-nowrap">Users</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+    <!-- Header & Action Bar -->
+    <section class="no-print flex flex-wrap items-center justify-between gap-gutter-md">
+      <div>
+        <h1 class="font-headline text-headline-lg tracking-tight">Professional Document Templates &amp; Management</h1>
+        <p class="font-body text-body-md themed-muted">PDF-ready, printable templates with USD/IQD dual-currency, QR verification, numbering sequences, and revision tracking.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Currency Switcher in .themed-card -->
+        <div class="themed-card border rounded-lg p-1 flex items-center gap-1">
+          <button type="button" data-curr="USD" class="curr-btn px-2.5 py-1 rounded themed-nav-active font-label text-label-sm">USD ($)</button>
+          <button type="button" data-curr="IQD" class="curr-btn px-2.5 py-1 rounded themed-muted font-label text-label-sm">IQD (د.ع)</button>
+          <button type="button" data-curr="DUAL" class="curr-btn px-2.5 py-1 rounded themed-muted font-label text-label-sm">Dual</button>
+        </div>
+        <button type="button" onclick="window.print()" class="themed-card border inline-flex items-center gap-1.5 px-3.5 h-10 rounded-md font-label text-label-md"><span class="material-symbols-outlined text-[18px] themed-muted">print</span><span>Print</span></button>
+        <button type="button" class="themed-card border inline-flex items-center gap-1.5 px-3.5 h-10 rounded-md font-label text-label-md"><span class="material-symbols-outlined text-[18px] themed-muted">picture_as_pdf</span><span>Download PDF</span></button>
+        <button type="button" class="themed-card border inline-flex items-center gap-1.5 px-3.5 h-10 rounded-md font-label text-label-md"><span class="material-symbols-outlined text-[18px] themed-muted">mail</span><span>Email</span></button>
+        <button type="button" class="themed-cta inline-flex items-center gap-1.5 px-4 h-10 rounded-md font-label text-label-md shadow-sm"><span class="material-symbols-outlined text-[18px]">chat</span><span>Send WhatsApp</span></button>
+      </div>
+    </section>
+
+    <!-- Template Selector Pills (contained in .themed-card) -->
+    <section class="no-print themed-card rounded-xl border p-1.5 flex flex-wrap items-center gap-1">
+      <button type="button" data-tpl="invoice" class="tpl-tab px-3 py-1.5 rounded-lg themed-nav-active font-label text-label-md">Sales &amp; Tax Invoice</button>
+      <button type="button" data-tpl="delivery" class="tpl-tab px-3 py-1.5 rounded-lg themed-muted font-label text-label-md">Delivery Note &amp; Receipt</button>
+      <button type="button" data-tpl="po" class="tpl-tab px-3 py-1.5 rounded-lg themed-muted font-label text-label-md">Purchase Order &amp; GRN</button>
+      <button type="button" data-tpl="voucher" class="tpl-tab px-3 py-1.5 rounded-lg themed-muted font-label text-label-md">Payment &amp; Journal Voucher</button>
+      <button type="button" data-tpl="statement" class="tpl-tab px-3 py-1.5 rounded-lg themed-muted font-label text-label-md">Customer / Supplier Statement</button>
+      <button type="button" data-tpl="credit" class="tpl-tab px-3 py-1.5 rounded-lg themed-muted font-label text-label-md">Credit &amp; Debit Note</button>
+    </section>
+
+    <!-- Split Layout: Left 8 Cols A4 PDF Preview | Right 4 Cols Numbering Sequences & Revision History -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+      <!-- A4 PDF-READY PREVIEW SHEET -->
+      <article class="lg:col-span-8 print-sheet themed-card rounded-2xl border p-8 flex flex-col gap-6">
+        <!-- Company Branding & QR Header -->
+        <div class="flex flex-wrap items-start justify-between gap-4 pb-6 border-b themed-border">
+          <div class="flex items-start gap-3">
+            <div class="w-12 h-12 rounded-xl themed-cta flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[26px]">water_drop</span></div>
+            <div>
+              <div class="font-headline text-headline-md">LifeDrop Distribution &amp; Medical Supply LLC</div>
+              <div class="font-body text-body-sm themed-muted">100m Ring Road, Industrial Zone B • Erbil, Kurdistan Region, Iraq</div>
+              <div class="font-label text-label-sm themed-muted tabular-nums">Tax ID: IQ-99401288 • Tel: +964 750 100 4400 • erp@lifedrop.iq</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-4">
+            <div class="text-end">
+              <div id="doc-type-title" class="font-headline text-headline-md uppercase tracking-wide" style="color: var(--accent-text);">TAX INVOICE</div>
+              <div id="doc-number" class="font-title text-title-md tabular-nums">INV-2026-4490</div>
+              <div class="font-label text-label-sm themed-muted tabular-nums">Issue: Dec 18, 2026 • Due: Jan 02, 2027</div>
+            </div>
+            <!-- SVG QR Verification Code -->
+            <div class="p-1.5 rounded-lg border themed-border bg-white shrink-0" title="Scan to verify invoice">
+              <svg width="56" height="56" viewBox="0 0 28 28" aria-label="Document QR Code">
+                <rect width="28" height="28" fill="#ffffff"></rect>
+                <path d="M2 2h8v8H2zM4 4v4h4V4zM18 2h8v8h-8zM20 4v4h4V4zM2 18h8v8H2zM4 20v4h4v-4zM12 2h2v4h-2zM12 8h4v2h-4zM12 12h6v2h-6zM2 12h4v2H2zM8 14h2v2H8zM14 16h4v2h-4zM20 12h6v2h-6zM22 16h4v4h-4zM12 20h4v6h-4zM18 22h4v4h-4zM24 22h2v4h-2z" fill="#0F172A"></path>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Party & Metadata Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl themed-elevated border">
+          <div>
+            <div id="party-label" class="font-label text-label-sm themed-muted uppercase">Bill To / Customer</div>
+            <div id="party-name" class="font-title text-title-md mt-0.5">Tigris Wholesale Mart</div>
+            <div class="font-body text-body-sm themed-muted">Empire District, Main St • Erbil • VAT: IQ-441092</div>
+            <div class="font-label text-label-sm themed-muted tabular-nums">+964 750 412 8890</div>
+          </div>
+          <div class="sm:text-end">
+            <div class="font-label text-label-sm themed-muted uppercase">Reference &amp; Settlement</div>
+            <div class="font-body text-body-sm mt-0.5">Order Ref: <strong class="tabular-nums">ORD-2026-8842</strong></div>
+            <div class="font-body text-body-sm themed-muted">Sales Rep: Zana Kareem • Van #4</div>
+            <div class="font-label text-label-sm themed-muted tabular-nums">FX Rate: 1 USD = 1,310 IQD</div>
+          </div>
+        </div>
+
+        <!-- Document Line Items Table -->
+        <div class="overflow-x-auto border themed-border rounded-xl">
+          <table class="w-full text-start border-collapse">
+            <thead>
+              <tr class="themed-elevated border-b themed-border">
+                <th class="py-2.5 px-3 text-start font-label text-label-sm themed-muted">#</th>
+                <th class="py-2.5 px-3 text-start font-label text-label-sm themed-muted">Description &amp; Batch</th>
+                <th class="py-2.5 px-3 text-end font-label text-label-sm themed-muted">Qty</th>
+                <th class="py-2.5 px-3 text-end font-label text-label-sm themed-muted">Unit Price</th>
+                <th class="py-2.5 px-3 text-end font-label text-label-sm themed-muted">Line Total</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y themed-border text-body-sm">
+              <tr>
+                <td class="py-2.5 px-3 tabular-nums">1</td>
+                <td class="py-2.5 px-3"><div class="font-title">Isotonic Saline 1L</div><div class="font-label text-label-sm themed-muted tabular-nums">SKU LD-SAL-1000 • Batch B-2604A (Exp 11/2027)</div></td>
+                <td class="py-2.5 px-3 text-end tabular-nums">400</td>
+                <td class="py-2.5 px-3 text-end tabular-nums money" data-usd="14.00">$14.00</td>
+                <td class="py-2.5 px-3 text-end tabular-nums font-title money" data-usd="5600.00">$5,600.00</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 tabular-nums">2</td>
+                <td class="py-2.5 px-3"><div class="font-title">Vitamin D3 Complex (Box/30)</div><div class="font-label text-label-sm themed-muted tabular-nums">SKU LD-VIT-030 • Batch B-2611C (Exp 08/2028)</div></td>
+                <td class="py-2.5 px-3 text-end tabular-nums">120</td>
+                <td class="py-2.5 px-3 text-end tabular-nums money" data-usd="24.00">$24.00</td>
+                <td class="py-2.5 px-3 text-end tabular-nums font-title money" data-usd="2880.00">$2,880.00</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 tabular-nums">3</td>
+                <td class="py-2.5 px-3"><div class="font-title">Alpine Spring Water 500ml (Case)</div><div class="font-label text-label-sm themed-muted tabular-nums">SKU LD-WAT-500 • Batch B-2612W</div></td>
+                <td class="py-2.5 px-3 text-end tabular-nums">200</td>
+                <td class="py-2.5 px-3 text-end tabular-nums money" data-usd="4.70">$4.70</td>
+                <td class="py-2.5 px-3 text-end tabular-nums font-title money" data-usd="940.00">$940.00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Totals & Signatures -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 items-end pt-2">
+          <div class="grid grid-cols-2 gap-4 pt-6">
+            <div class="border-t themed-border pt-2">
+              <div class="font-label text-label-sm themed-muted">Prepared By</div>
+              <div class="font-title text-title-sm">Azad Kareem</div>
+            </div>
+            <div class="border-t themed-border pt-2">
+              <div class="font-label text-label-sm themed-muted">Customer / Receiver Stamp</div>
+              <div class="font-title text-title-sm themed-muted">Signature &amp; Date</div>
+            </div>
+          </div>
+          <div class="p-4 rounded-xl themed-elevated border flex flex-col gap-1.5 text-body-sm">
+            <div class="flex justify-between"><span class="themed-muted">Subtotal</span><span class="tabular-nums money" data-usd="9420.00">$9,420.00</span></div>
+            <div class="flex justify-between"><span class="themed-muted">Discount (0%)</span><span class="tabular-nums money" data-usd="0.00">$0.00</span></div>
+            <div class="flex justify-between"><span class="themed-muted">Tax / VAT (0% Medical Exempt)</span><span class="tabular-nums money" data-usd="0.00">$0.00</span></div>
+            <div class="flex justify-between pt-2 border-t themed-border font-headline text-headline-md">
+              <span>Grand Total</span>
+              <span class="tabular-nums money" data-usd="9420.00">$9,420.00</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- RIGHT PANEL: DOCUMENT NUMBERING & REVISION HISTORY -->
+      <aside class="no-print lg:col-span-4 flex flex-col gap-gutter-lg">
+        <!-- Numbering Sequences -->
+        <section class="themed-card rounded-2xl border p-gutter-md flex flex-col gap-3">
+          <div class="flex items-center justify-between border-b themed-border pb-2.5">
+            <h2 class="font-headline text-headline-md">Numbering Sequences</h2>
+            <span class="material-symbols-outlined themed-muted">tag</span>
+          </div>
+          <div class="flex flex-col gap-2 text-body-sm">
+            <div class="p-2.5 rounded-xl themed-elevated border flex items-center justify-between">
+              <div><div class="font-title">Sales Invoice</div><div class="font-label text-label-sm themed-muted tabular-nums">INV-{YYYY}-####</div></div>
+              <span class="px-2 py-0.5 rounded font-label text-label-sm themed-card border tabular-nums">Next: 4491</span>
+            </div>
+            <div class="p-2.5 rounded-xl themed-elevated border flex items-center justify-between">
+              <div><div class="font-title">Purchase Order</div><div class="font-label text-label-sm themed-muted tabular-nums">PO-{YYYY}-####</div></div>
+              <span class="px-2 py-0.5 rounded font-label text-label-sm themed-card border tabular-nums">Next: 0919</span>
+            </div>
+            <div class="p-2.5 rounded-xl themed-elevated border flex items-center justify-between">
+              <div><div class="font-title">Journal Voucher</div><div class="font-label text-label-sm themed-muted tabular-nums">JV-{YYYY}-####</div></div>
+              <span class="px-2 py-0.5 rounded font-label text-label-sm themed-card border tabular-nums">Next: 0412</span>
+            </div>
+            <div class="p-2.5 rounded-xl themed-elevated border flex items-center justify-between">
+              <div><div class="font-title">Credit / Debit Note</div><div class="font-label text-label-sm themed-muted tabular-nums">CN-{YYYY}-####</div></div>
+              <span class="px-2 py-0.5 rounded font-label text-label-sm themed-card border tabular-nums">Next: 0108</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Revision & Share History -->
+        <section class="themed-card rounded-2xl border p-gutter-md flex flex-col gap-3">
+          <div class="flex items-center justify-between border-b themed-border pb-2.5">
+            <h2 class="font-headline text-headline-md">Revision &amp; Delivery Log</h2>
+            <span class="material-symbols-outlined themed-muted">history_edu</span>
+          </div>
+          <div class="flex flex-col gap-3 text-body-sm">
+            <div class="flex items-start gap-2.5">
+              <span class="w-2 h-2 rounded-full mt-2 shrink-0" style="background: var(--success-text);"></span>
+              <div><div class="font-title">v1.2 • Sent via WhatsApp</div><div class="font-label text-label-sm themed-muted">To +964 750 412 8890 • 10:45 AM</div></div>
+            </div>
+            <div class="flex items-start gap-2.5">
+              <span class="w-2 h-2 rounded-full mt-2 shrink-0" style="background: var(--info-text);"></span>
+              <div><div class="font-title">v1.1 • Approved &amp; QR Signed</div><div class="font-label text-label-sm themed-muted">By Azad Kareem • 09:18 AM</div></div>
+            </div>
+            <div class="flex items-start gap-2.5">
+              <span class="w-2 h-2 rounded-full mt-2 shrink-0 themed-muted" style="background: var(--text-muted);"></span>
+              <div><div class="font-title">v1.0 • Auto-Generated from Order</div><div class="font-label text-label-sm themed-muted">ORD-2026-8842 • 08:32 AM</div></div>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const docMeta = {
+      invoice: { title: 'TAX INVOICE', num: 'INV-2026-4490', partyLabel: 'Bill To / Customer', party: 'Tigris Wholesale Mart' },
+      delivery: { title: 'DELIVERY NOTE & RECEIPT', num: 'DN-2026-2214', partyLabel: 'Deliver To', party: 'Tigris Wholesale Mart (Dock 2)' },
+      po: { title: 'PURCHASE ORDER', num: 'PO-2026-0918', partyLabel: 'Supplier / Vendor', party: 'Al-Rafidain Pharma Supply' },
+      voucher: { title: 'PAYMENT VOUCHER', num: 'PV-2026-3081', partyLabel: 'Payee', party: 'Alpine Bottling Co.' },
+      statement: { title: 'CUSTOMER STATEMENT', num: 'STM-2026-1042', partyLabel: 'Account Holder', party: 'Tigris Wholesale Mart' },
+      credit: { title: 'CREDIT NOTE', num: 'CN-2026-0107', partyLabel: 'Credit Issued To', party: 'Kurdistan Medical Hub' }
+    };
+
+    document.querySelectorAll('.tpl-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tpl-tab').forEach(b => { b.classList.remove('themed-nav-active'); b.classList.add('themed-muted'); });
+        btn.classList.add('themed-nav-active'); btn.classList.remove('themed-muted');
+        const m = docMeta[btn.dataset.tpl];
+        document.getElementById('doc-type-title').textContent = m.title;
+        document.getElementById('doc-number').textContent = m.num;
+        document.getElementById('party-label').textContent = m.partyLabel;
+        document.getElementById('party-name').textContent = m.party;
+      });
+    });
+
+    const FX = 1310;
+    document.querySelectorAll('.curr-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.curr-btn').forEach(b => { b.classList.remove('themed-nav-active'); b.classList.add('themed-muted'); });
+        btn.classList.add('themed-nav-active'); btn.classList.remove('themed-muted');
+        const mode = btn.dataset.curr;
+        document.querySelectorAll('.money').forEach(el => {
+          const usd = parseFloat(el.dataset.usd);
+          const iqd = Math.round(usd * FX).toLocaleString('en-US');
+          const usdFmt = '$' + usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          if (mode === 'USD') el.textContent = usdFmt;
+          else if (mode === 'IQD') el.textContent = iqd + ' IQD';
+          else el.textContent = usdFmt + ' (' + iqd + ' IQD)';
+        });
+      });
+    });
+
+    document.getElementById('rtl-toggle-btn').addEventListener('click', () => {
+      const html = document.documentElement;
+      const isRtl = html.getAttribute('dir') === 'rtl';
+      html.setAttribute('dir', isRtl ? 'ltr' : 'rtl');
+      document.getElementById('rtl-label').textContent = isRtl ? 'EN / LTR' : 'KU / RTL';
+    });
+  </script>
+
+
+</body></html>

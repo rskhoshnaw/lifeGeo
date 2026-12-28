@@ -1,0 +1,260 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>End Shift &amp; Add Customer — Geo-Track by Pixeloo</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F3D91',
+        'on-primary': '#FFFFFF',
+        'primary-deep': '#002B73',
+        'primary-container': '#EEF0FF',
+        'on-primary-container': '#001848',
+        'success': '#10B981',
+        'on-success': '#002113',
+        'success-container': '#BEFFDC',
+        'on-success-container': '#003824',
+        'success-text': '#006C49',
+        'warning': '#F59E0B',
+        'on-warning': '#2A1700',
+        'warning-container': '#FFEEDE',
+        'on-warning-container': '#472A00',
+        'warning-text': '#855300',
+        'error': '#EF4444',
+        'on-error': '#410004',
+        'error-container': '#FFEDEB',
+        'on-error-container': '#68000A',
+        'error-text': '#B91A24',
+        'visit': '#6366F1',
+        'on-visit': '#070707',
+        'visit-container': '#F2EFFF',
+        'on-visit-container': '#1000A9',
+        'collect': '#059669',
+        'on-collect': '#1C1C1C',
+        'collect-container': '#BEFFDC',
+        'on-collect-container': '#002114',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-container-low': '#F1F5F9',
+        'surface-container': '#E2E8F0',
+        'on-surface-variant': '#64748B',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        'nav-clearance': '88px',
+      },
+      fontFamily: {
+        'metric': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'caption': ['"Inter"', 'sans-serif'],
+        'rtl': ['"Vazirmatn"', 'sans-serif'],
+      },
+      fontSize: {
+        'metric-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'screen-title': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'card-title': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-medium': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'caption': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'caption-bold': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'rtl-title': ['20px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'rtl-card-title': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'rtl-body': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'rtl-caption': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Vazirmatn:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-surface flex flex-col pb-2xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-30 bg-primary text-on-primary px-md py-md shadow-sm">
+      <div class="flex items-center gap-sm">
+        <button type="button" aria-label="Back" class="inline-flex items-center justify-center w-9 h-9 rounded-full hover:bg-primary-deep transition-colors duration-state-change shrink-0">
+          <span class="material-symbols-outlined text-[20px] rtl:rotate-180" aria-hidden="true">arrow_back</span>
+        </button>
+        <div class="min-w-0">
+          <h1 data-design-text-token="screen-title" class="font-title text-screen-title text-on-primary leading-tight">Shift &amp; Quick Add</h1>
+          <p data-design-text-token="caption" class="font-caption text-caption text-primary-container">Modal &amp; Bottom Sheet Flows</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex flex-col gap-xl px-lg pt-lg">
+
+      <!-- 1. End Shift Bottom Sheet -->
+      <section aria-label="End Shift Bottom Sheet" class="rounded-lg bg-surface-card border border-outline-variant shadow-lg p-lg flex flex-col gap-md">
+        <div class="w-10 h-1 rounded-full bg-outline mx-auto" aria-hidden="true"></div>
+
+        <header class="flex items-center justify-between gap-sm">
+          <h2 data-design-text-token="screen-title" class="font-title text-screen-title text-on-surface-card">End Shift Summary</h2>
+          <span data-design-text-token="caption-bold" class="font-caption text-caption-bold px-sm py-xs rounded-full bg-primary-container text-on-primary-container">Route A-04</span>
+        </header>
+
+        <!-- Shift KPI Grid -->
+        <div class="grid grid-cols-2 gap-sm">
+          <div class="rounded-md bg-surface-container-low p-md flex flex-col gap-xs">
+            <span data-design-text-token="caption" class="font-caption text-caption text-on-surface">Duration</span>
+            <span data-design-text-token="card-title" class="font-title text-card-title tabular-nums text-on-surface">06h 20m</span>
+          </div>
+          <div class="rounded-md bg-surface-container-low p-md flex flex-col gap-xs">
+            <span data-design-text-token="caption" class="font-caption text-caption text-on-surface">Visits</span>
+            <span data-design-text-token="card-title" class="font-title text-card-title tabular-nums text-on-surface">10 / 12</span>
+          </div>
+          <div class="rounded-md bg-surface-container-low p-md flex flex-col gap-xs">
+            <span data-design-text-token="caption" class="font-caption text-caption text-on-surface">Orders</span>
+            <span data-design-text-token="card-title" class="font-title text-card-title tabular-nums text-on-surface">6</span>
+          </div>
+          <div class="rounded-md bg-success-container p-md flex flex-col gap-xs">
+            <span data-design-text-token="caption" class="font-caption text-caption text-on-success-container">Collected</span>
+            <span data-design-text-token="card-title" class="font-title text-card-title tabular-nums text-on-success-container">450,000 IQD</span>
+          </div>
+        </div>
+
+        <!-- Mandatory Note / Odometer -->
+        <div class="flex flex-col gap-xs">
+          <label for="odometer-input" data-design-text-token="caption-bold" class="font-caption text-caption-bold text-on-surface">Odometer / Closing Note *</label>
+          <input id="odometer-input" type="text" placeholder="e.g., 48,290 km — All cash reconciled" class="w-full rounded-md border border-outline bg-surface text-body text-on-surface py-sm px-md focus:border-primary focus:ring-primary">
+        </div>
+
+        <!-- Warning if GPS Off -->
+        <div role="alert" class="flex items-center gap-sm px-md py-sm rounded-md bg-warning-container text-on-warning-container border border-warning">
+          <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">gps_off</span>
+          <p data-design-text-token="caption-bold" class="font-caption text-caption-bold">GPS is off — enable location to log closing coordinates</p>
+        </div>
+
+        <button type="button" class="w-full py-md px-xl rounded-full bg-primary text-on-primary font-body text-body-medium font-semibold shadow-sm hover:bg-primary-deep">
+          <span data-design-text-token="body-medium">Confirm End Shift</span>
+        </button>
+      </section>
+
+      <!-- 2. Add Customer Quick Modal -->
+      <section aria-label="Add Customer Quick Modal" class="rounded-lg bg-surface-card border border-outline-variant shadow-lg p-lg flex flex-col gap-md">
+        <header class="flex items-center justify-between gap-sm pb-sm border-b border-outline-variant">
+          <h2 data-design-text-token="card-title" class="font-title text-card-title text-on-surface-card">Add Customer / کڕیاری نوێ</h2>
+          <button type="button" aria-label="Close modal" class="p-xs rounded-full text-on-surface-variant hover:bg-surface-container-low">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </header>
+
+        <div class="flex flex-col gap-sm">
+          <div class="flex flex-col gap-xs">
+            <label for="cust-name" data-design-text-token="caption-bold" class="font-caption text-caption-bold text-on-surface">Customer Name</label>
+            <input id="cust-name" type="text" placeholder="Pharmacy or Market name" class="w-full rounded-md border border-outline bg-surface text-body text-on-surface py-sm px-md focus:border-primary focus:ring-primary">
+          </div>
+
+          <div class="grid grid-cols-2 gap-sm">
+            <div class="flex flex-col gap-xs">
+              <label for="cust-phone" data-design-text-token="caption-bold" class="font-caption text-caption-bold text-on-surface">Phone</label>
+              <input id="cust-phone" type="tel" placeholder="0750..." class="w-full rounded-md border border-outline bg-surface text-body text-on-surface py-sm px-md tabular-nums focus:border-primary focus:ring-primary">
+            </div>
+            <div class="flex flex-col gap-xs">
+              <label for="cust-area" data-design-text-token="caption-bold" class="font-caption text-caption-bold text-on-surface">Area</label>
+              <input id="cust-area" type="text" placeholder="Erbil / Soran" class="w-full rounded-md border border-outline bg-surface text-body text-on-surface py-sm px-md focus:border-primary focus:ring-primary">
+            </div>
+          </div>
+
+          <!-- Customer Type Segmented Pills -->
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="caption-bold" class="font-caption text-caption-bold text-on-surface">Customer Type</span>
+            <div class="grid grid-cols-2 gap-sm">
+              <button type="button" id="type-pharmacy" onclick="setCustType(&#39;pharmacy&#39;)" class="py-sm px-md rounded-full bg-primary text-on-primary font-caption text-caption-bold text-center">
+                <span data-design-text-token="caption-bold">Pharmacy</span>
+              </button>
+              <button type="button" id="type-market" onclick="setCustType(&#39;market&#39;)" class="py-sm px-md rounded-full bg-surface-container-low text-on-surface border border-outline-variant font-caption text-caption-bold text-center">
+                <span data-design-text-token="caption-bold">Market</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- GPS Auto-Location Pin -->
+          <div class="flex items-center justify-between gap-sm p-md rounded-md bg-success-container text-on-success-container">
+            <div class="flex items-center gap-xs">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">location_on</span>
+              <span data-design-text-token="caption-bold" class="font-caption text-caption-bold tabular-nums">36.1911° N, 44.0092° E</span>
+            </div>
+            <span data-design-text-token="caption" class="font-caption text-caption">GPS Auto-Pinned</span>
+          </div>
+        </div>
+
+        <button type="button" class="w-full py-md px-xl rounded-full bg-success text-on-success font-body text-body-medium font-semibold shadow-sm hover:opacity-95">
+          <span data-design-text-token="body-medium">Save Customer</span>
+        </button>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    function setCustType(type) {
+      const ph = document.getElementById('type-pharmacy');
+      const mk = document.getElementById('type-market');
+      if (type === 'pharmacy') {
+        ph.className = 'py-sm px-md rounded-full bg-primary text-on-primary font-caption text-caption-bold text-center';
+        mk.className = 'py-sm px-md rounded-full bg-surface-container-low text-on-surface border border-outline-variant font-caption text-caption-bold text-center';
+      } else {
+        mk.className = 'py-sm px-md rounded-full bg-primary text-on-primary font-caption text-caption-bold text-center';
+        ph.className = 'py-sm px-md rounded-full bg-surface-container-low text-on-surface border border-outline-variant font-caption text-caption-bold text-center';
+      }
+    }
+  </script>
+
+
+</body></html>
