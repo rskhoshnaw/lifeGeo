@@ -106,6 +106,13 @@ describe('dashboard (plan step 5.144)', () => {
     expect(onOpen).toHaveBeenCalledWith('map')
   })
 
+  it('puts the live map in the first row, above the figures and the charts', async () => {
+    show(me('reports.read', 'payments.manage'), all)
+    const map = await screen.findByRole('article', { name: 'Live map' })
+    const others = [screen.getByRole('button', { name: /^Sales \(orders\)/ }), screen.getByRole('article', { name: /last 7 days/ }), screen.getByRole('article', { name: 'Best-selling products' })]
+    for (const other of others) expect(map.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('shows only the status when the server sends no positions, and no map at all without the page', async () => {
     show(me('reports.read'), all, { liveMap: async () => [person('a', true, false)] })
     const panel = within(await screen.findByRole('article', { name: 'Live map' }))

@@ -148,6 +148,8 @@ export function DashboardPage({ admin, me, pages, onOpen }: { admin: AdminApi; m
       {placed && <p role="status" className="tile text-green-800">{placed}</p>}
       {kpis.error && <p role="alert" className="text-sm text-red-700">{kpis.error}</p>}
 
+      {showMap && <LiveTeam entries={live.data} error={live.error} onOpen={() => onOpen('map')} />}
+
       <div className={`grid gap-4 sm:grid-cols-2 xl:grid-cols-5 ${dim}`} aria-busy={stale}>
         {showReports && showOrders && (
           <KpiCard label={t('web.dash.kpiSales')} icon={Banknote} tone="brand" value={c ? <MoneyValue list={sales} /> : '…'} onOpen={() => onOpen('reports')}
@@ -192,8 +194,6 @@ export function DashboardPage({ admin, me, pages, onOpen }: { admin: AdminApi; m
         )}
         <div className="grid min-w-0 lg:col-span-5"><ApprovalQueue admin={admin} me={me} pages={pages} version={version} onOpen={onOpen} /></div>
       </div>
-
-      {showMap && <LiveTeam entries={live.data} error={live.error} onOpen={() => onOpen('map')} />}
 
       <div className="grid gap-6 lg:grid-cols-2">
         {showOrders && (
