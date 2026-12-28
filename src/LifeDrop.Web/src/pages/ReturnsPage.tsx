@@ -2,6 +2,8 @@ import { iraqTime } from '../components/when.ts'
 import { AddButton, PageHead } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { Field } from '../components/Field.tsx'
+import { askReason } from '../components/ask.tsx'
+import { LoadState } from '../components/states.tsx'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { AdminApi, can, iraqToday, Permissions, returnReasons, type CustomerReturn, type Me, type ReturnDestination, type ReturnReason } from '../api/admin.ts'
 import { Badge, type Tone } from '../components/Badge.tsx'
@@ -18,30 +20,31 @@ const statuses = ['', 'requested', 'approved', 'rejected', 'cancelled']
 export const defaultDestination = (reason: ReturnReason): ReturnDestination => (reason === 'damaged' || reason === 'expired' ? 'damaged' : 'warehouse')
 
 // Customer returns (plan step 5.54): the list of what the field sent back, with the goods of each, and for the sales manager approve / reject. Below, the damaged and expired goods of a period.
-export function ReturnsPage({ admin, me }: { admin: AdminApi; me: Me }) {
+export function ReturnsPage({ admin, me, startNew = false }: { admin: AdminApi; me: Me; startNew?: boolean }) {
   const [status, setStatus] = useState('')
   const [open, setOpen] = useState<string | null>(null)
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState(startNew)
   const [message, setMessage] = useState<string | null>(null)
   const list = useLoad(useCallback(() => admin.returns(status), [admin, status]))
   const canApprove = can(me, ...Permissions.approveReturns)
   const canCreate = can(me, ...Permissions.createReturns)
   const action = useAction(() => list.reload())
 
-  function approve(r: CustomerReturn) {
-    const note = window.prompt(t('web.returns.approveNote'))
-    if (note !== null) void action.run(() => admin.approveReturn(r.id, note.trim() || null))
+  const askNote = (r: CustomerReturn) => askReason(`${t('web.returns.approve')} · ${r.number}`, t('web.returns.approveNote'), { optional: true, danger: false, confirm: t('web.returns.approve') })
+  async function approve(r: CustomerReturn) {
+    const note = await askNote(r)
+    if (note !== null) void action.run(() => admin.approveReturn(r.id, note || null))
   }
-  function approveLines(r: CustomerReturn, lines: number[]) {
-    const note = window.prompt(t('web.returns.approveNote'))
-    if (note !== null) void action.run(() => admin.approveReturn(r.id, note.trim() || null, lines))
+  async function approveLines(r: CustomerReturn, lines: number[]) {
+    const note = await askNote(r)
+    if (note !== null) void action.run(() => admin.approveReturn(r.id, note || null, lines))
   }
-  function reject(r: CustomerReturn) {
-    const reason = window.prompt(t('web.returns.rejectReason'))?.trim()
+  async function reject(r: CustomerReturn) {
+    const reason = await askReason(`${t('web.returns.reject')} · ${r.number}`, t('web.returns.rejectReason'), { confirm: t('web.returns.reject') })
     if (reason) void action.run(() => admin.rejectReturn(r.id, reason))
   }
-  function cancel(r: CustomerReturn) {
-    const reason = window.prompt(t('web.returns.cancelReason'))?.trim()
+  async function cancel(r: CustomerReturn) {
+    const reason = await askReason(`${t('web.returns.cancel')} · ${r.number}`, t('web.returns.cancelReason'), { confirm: t('web.returns.cancel') })
     if (reason) void action.run(() => admin.cancelReturn(r.id, reason))
   }
 
@@ -58,13 +61,13 @@ export function ReturnsPage({ admin, me }: { admin: AdminApi; me: Me }) {
         </select></Field>
       </div>
       {message && <p role="status" className="text-sm text-green-700">{message}</p>}
-      {(list.error ?? action.error) && <p role="alert" className="text-sm text-red-700">{list.error ?? action.error}</p>}
+      {action.error && <p role="alert" className="text-sm text-red-700">{action.error}</p>}
       {creating && (
         <FormModal title={t('web.returns.new')} wide onClose={() => setCreating(false)}>
           <NewReturnForm admin={admin} onSent={(text) => { setMessage(text); setCreating(false); list.reload() }} />
         </FormModal>
       )}
-      {list.data && list.data.length === 0 && <p className="text-sm text-slate-500">{t('web.returns.none')}</p>}
+      <LoadState load={list} empty={t('web.returns.none')} action={status ? { label: t('web.state.clearFilters'), onClick: () => setStatus('') } : undefined} />
       {list.data && list.data.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>

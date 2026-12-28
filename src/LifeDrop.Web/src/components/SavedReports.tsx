@@ -1,3 +1,4 @@
+import { confirmAction } from './ask.tsx'
 import { useCallback, useState, type FormEvent } from 'react'
 import { AdminApi, type KpiReport, type ReportRun, type SavedReport, type SaveReport } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
@@ -72,8 +73,8 @@ export function SavedReports({ admin, filter, onOpen }: { admin: AdminApi; filte
     if (detail?.report) onOpen(detail.report)
   }
 
-  function remove(report: SavedReport) {
-    if (window.confirm(t('web.saved.confirmDelete', { name: report.name }))) void action.run(() => admin.deleteSavedReport(report.id))
+  async function remove(report: SavedReport) {
+    if (await confirmAction({ title: t('web.saved.confirmDelete', { name: report.name }), confirm: t('web.ask.yes'), danger: true })) void action.run(() => admin.deleteSavedReport(report.id))
   }
 
   return (

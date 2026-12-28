@@ -1,3 +1,5 @@
+import { askReason } from '../components/ask.tsx'
+import { LoadState } from '../components/states.tsx'
 import { AddButton, PageHead } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { Field } from '../components/Field.tsx'
@@ -29,20 +31,20 @@ const finished = ['Completed', 'Failed', 'Cancelled']
 
 // Visit planning (plan step 1.18): one day's plan within the user's area, with create, reassign and cancel.
 // The server checks scope and state on every action; the buttons only follow /me and the visit's status.
-export function VisitsPage({ admin, me }: { admin: AdminApi; me: Me }) {
+export function VisitsPage({ admin, me, startNew = false }: { admin: AdminApi; me: Me; startNew?: boolean }) {
   const [date, setDate] = useState(iraqToday)
   const plan = useLoad(useCallback(() => admin.visitPlan(date), [admin, date]))
   const users = useLoad(useCallback(() => admin.users(), [admin]))
   const canCancel = can(me, ...Permissions.cancelVisits)
-  const [dialog, setDialog] = useState<'new' | 'places' | 'templates' | null>(null)
+  const [dialog, setDialog] = useState<'new' | 'places' | 'templates' | null>(startNew ? 'new' : null)
   const [edit, setEdit] = useState<{ visit: PlannedVisit; day: string; assignee: string } | null>(null)
   const action = useAction(() => {
     setEdit(null)
     plan.reload()
   })
 
-  function cancel(visit: PlannedVisit) {
-    const reason = window.prompt(t('web.visits.cancelPrompt', { customer: visit.customerName ?? visit.customerId }))?.trim()
+  async function cancel(visit: PlannedVisit) {
+    const reason = await askReason(t('web.visits.cancel'), t('web.visits.cancelPrompt', { customer: visit.customerName ?? visit.customerId }), { confirm: t('web.ask.cancelIt') })
     if (!reason) return
     void action.run(() => admin.cancelVisit(visit.id, reason))
   }
@@ -57,15 +59,15 @@ export function VisitsPage({ admin, me }: { admin: AdminApi; me: Me }) {
     void action.run(() => admin.reorderPlan(date, ids, visit.userId))
   }
 
-  function postpone(visit: PlannedVisit, day: string) {
+  async function postpone(visit: PlannedVisit, day: string) {
     if (!day) return
-    const reason = window.prompt(t('web.visits.postponePrompt', { customer: visit.customerName ?? visit.customerId }))
+    const reason = await askReason(t('web.ask.moveVisit', { date: `\u2066${day}\u2069` }), t('web.visits.postponePrompt', { customer: visit.customerName ?? visit.customerId }), { optional: true, danger: false })
     if (reason === null) return
-    void action.run(() => admin.postponeVisit(visit.id, day, reason.trim()))
+    void action.run(() => admin.postponeVisit(visit.id, day, reason))
   }
 
   const [formFor, setFormFor] = useState<PlannedVisit | null>(null)
-  const error = action.error ?? plan.error ?? users.error
+  const error = action.error ?? users.error
   return (
     <section className="space-y-8 p-6">
       <PageHead title={t('web.visits.title')}>
@@ -82,7 +84,7 @@ export function VisitsPage({ admin, me }: { admin: AdminApi; me: Me }) {
           <Field><input type="date" aria-label={t('web.visits.planDate')} className="rounded border px-2 py-1 text-sm" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></Field>
         </div>
         {error && <p role="alert" className="mb-3 text-sm text-red-700">{error}</p>}
-        {plan.data?.length === 0 && <p className="text-slate-600">{t('web.visits.none')}</p>}
+        <LoadState load={plan} empty={t('web.visits.none')} />
         {plan.data && plan.data.length > 0 && (
           <div className="table-scroll"><table className="w-full text-start text-sm">
             <thead>

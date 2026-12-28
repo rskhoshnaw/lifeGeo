@@ -5,6 +5,12 @@ import { expiryStatus } from '../pages/productView.ts'
 import { t } from '../i18n.ts'
 import { useAction, useLoad } from './useLoad.ts'
 import { unitLabel } from '../pages/productView.ts'
+import { ask } from './ask.tsx'
+
+const askDamaged = async (product: string, now: number) => (await ask({
+  title: `${t('web.stock.setDamaged')} · ${product}`, confirm: t('web.ask.yes'),
+  fields: [{ label: t('web.stock.damagedPrompt'), initial: String(now), required: true, check: (v) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? null : t('web.error.badData')) }],
+}))?.[0]
 
 const number = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 3 })
 
@@ -45,7 +51,7 @@ function DamagedControls({ admin, r, canEdit, onChanged }: { admin: AdminApi; r:
           )}
           {damaged > 0 && (
             <button type="button" className="rounded border px-2 py-0.5" aria-label={`${t('web.stock.setDamaged')} ${r.productName}`} disabled={action.busy}
-              onClick={() => { const text = window.prompt(t('web.stock.damagedPrompt'), String(damaged)); if (text !== null && Number.isFinite(Number(text)) && Number(text) >= 0) void action.run(() => admin.setDamagedStock(r.warehouseId, r.productId, Number(text))) }}>
+              onClick={async () => { const text = await askDamaged(r.productName, damaged); if (text !== undefined) void action.run(() => admin.setDamagedStock(r.warehouseId, r.productId, Number(text))) }}>
               {t('web.stock.setDamaged')}
             </button>
           )}

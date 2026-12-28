@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { answerAsk } from '../test-ask.ts'
 import { ReturnsPage, defaultDestination } from './ReturnsPage.tsx'
 import type { AdminApi, CustomerReturn, Me } from '../api/admin.ts'
 
@@ -39,15 +40,16 @@ describe('customer returns page', () => {
     const rejectReturn = vi.fn().mockResolvedValue(undefined)
     const api = admin({ approveReturn, rejectReturn })
     const user = userEvent.setup()
-    vi.spyOn(window, 'prompt').mockReturnValueOnce('fine').mockReturnValueOnce('not our goods')
     render(<ReturnsPage admin={api} me={manager} />)
     await user.click(await screen.findByRole('button', { name: /Goods R-000001/ }))
     expect(screen.getByText('Damaged / expired (apart)')).toBeInTheDocument()
     expect(screen.getByText('Back to the warehouse')).toBeInTheDocument()
     expect(screen.getByText('Paracetamol')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Approve R-000001' }))
+    await answerAsk([' fine '])
     expect(approveReturn).toHaveBeenCalledWith('r1', 'fine')
     await user.click(screen.getByRole('button', { name: 'Reject R-000001' }))
+    await answerAsk(['not our goods'])
     expect(rejectReturn).toHaveBeenCalledWith('r1', 'not our goods')
     expect(screen.getByText('Damaged and expired goods')).toBeInTheDocument()   // the period report is under the list
   })
@@ -55,12 +57,12 @@ describe('customer returns page', () => {
   it('shows no decision buttons without returns.approve, and the author can cancel while it is requested', async () => {
     const reader = { ...manager, id: 'rep', permissions: ['returns.create', 'returns.read'] } as Me
     const cancelReturn = vi.fn().mockResolvedValue(undefined)
-    vi.spyOn(window, 'prompt').mockReturnValueOnce('mistake')
     const user = userEvent.setup()
     render(<ReturnsPage admin={admin({ cancelReturn })} me={reader} />)
     await screen.findByRole('button', { name: /Goods R-000001/ })
     expect(screen.queryByRole('button', { name: 'Approve R-000001' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Cancel return R-000001' }))
+    await answerAsk(['mistake'])
     expect(cancelReturn).toHaveBeenCalledWith('r1', 'mistake')
   })
 
@@ -117,12 +119,12 @@ describe('customer returns page', () => {
   it('approves only the ticked lines row by row and rejects the rest', async () => {
     const approveReturn = vi.fn().mockResolvedValue(undefined)
     const user = userEvent.setup()
-    vi.spyOn(window, 'prompt').mockReturnValueOnce('only the vitamins')
     render(<ReturnsPage admin={admin({ approveReturn })} me={manager} />)
     await user.click(await screen.findByRole('button', { name: /Goods R-000001/ }))
     expect(screen.queryByRole('button', { name: /Approve the/ })).toBeNull()   // every line is ticked at first: nothing to narrow down
     await user.click(screen.getByRole('checkbox', { name: 'Approve Paracetamol' }))   // untick the damaged line
     await user.click(screen.getByRole('button', { name: 'Approve the 1 ticked of 2 (reject the rest)' }))
+    await answerAsk(['only the vitamins'])
     expect(approveReturn).toHaveBeenCalledWith('r1', 'only the vitamins', [2])
   })
 

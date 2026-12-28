@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { answerAsk } from '../test-ask.ts'
 import type { AdminApi } from '../api/admin.ts'
 import { LapsedCustomers } from './LapsedCustomers.tsx'
 import { CustomerSegments } from './CustomerSegments.tsx'
@@ -62,20 +63,20 @@ describe('customer classes (step 5.91)', () => {
   it('shows the counts, lists on request and changes only the priorities that differ, after confirmation', async () => {
     const customerSegments = vi.fn().mockResolvedValue([seg('1', 'C1', 'A', 'normal', 'high'), seg('2', 'C2', 'B', 'normal', 'normal'), seg('3', 'C3', 'none', 'normal', 'low'), seg('4', 'C4', 'A', 'high', 'high')])
     const setCustomerPriority = vi.fn().mockImplementation(async (r: { customerIds: string[] }) => ({ updated: r.customerIds.length }))
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
     render(<CustomerSegments admin={{ customerSegments, setCustomerPriority } as unknown as AdminApi} canPrioritise />)
     expect(await screen.findByText('A: 2 · B: 1 · C: 0 · No orders: 1')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Show the list' }))
     expect(screen.getByText('C1 · Name C1')).toBeInTheDocument()
     const apply = screen.getByRole('button', { name: 'Set the suggested priority (2)' })           // C1 and C3 differ; C2 and C4 are right already
     await userEvent.click(apply)
+    await answerAsk(null)
     expect(setCustomerPriority).not.toHaveBeenCalled()                                           // declined
     await userEvent.click(apply)
+    await answerAsk()
     await waitFor(() => expect(setCustomerPriority).toHaveBeenCalledTimes(2))
     expect(setCustomerPriority).toHaveBeenCalledWith({ priority: 'high', customerIds: ['1'] })
     expect(setCustomerPriority).toHaveBeenCalledWith({ priority: 'low', customerIds: ['3'] })
     expect(await screen.findByRole('status')).toHaveTextContent('Priority changed for 2 customers.')
-    expect(confirm).toHaveBeenCalledTimes(2)
   })
 
   it('has no apply button for someone who may not give priorities, and a quiet note on failure', async () => {

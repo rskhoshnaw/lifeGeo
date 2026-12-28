@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { answerAsk } from '../test-ask.ts'
 import type { AdminApi, Place, Province } from '../api/admin.ts'
 import { ProvincesPanel } from './ProvincesPanel.tsx'
 
@@ -19,7 +20,6 @@ describe('provinces (step 5.78)', () => {
       createProvince, setCityProvince, updateProvince, deleteProvince,
     } as unknown as AdminApi
     const user = userEvent.setup()
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     vi.spyOn(window, 'prompt').mockReturnValue('Kurdistan region')
     render(<ProvincesPanel admin={admin} />)
     expect(await screen.findByText('2 cities')).toBeInTheDocument()
@@ -38,6 +38,7 @@ describe('provinces (step 5.78)', () => {
 
     expect(screen.getByRole('button', { name: 'Delete Kurdistan' })).toBeDisabled()                               // two cities still belong to it
     await user.click(screen.getByRole('button', { name: 'Delete South' }))
+    await answerAsk()
     await waitFor(() => expect(deleteProvince).toHaveBeenCalledWith('p2'))
   })
 

@@ -1770,6 +1770,8 @@ export class AdminApi {
   setDamagedStock = (warehouseId: string, productId: string, quantity: number) => this.send('PUT', `/warehouses/${warehouseId}/damaged/${productId}`, { quantity })
   orders = (before?: Order) =>
     this.get<Order[]>(before ? `/orders?limit=50&before=${encodeURIComponent(before.createdAt)}&beforeId=${before.id}` : '/orders?limit=50')
+  // The newest 100, for the search of the top bar (the server cannot search orders by text).
+  latestOrders = () => this.get<Order[]>('/orders?limit=100')
   order = (id: string) => this.get<Order>(`/orders/${id}`)
   // Plan step 5.104: orders delivered short or not delivered in the last N days (warehouse officer: own warehouses; managers: their scope).
   deliveryIssues = (days = 30) => this.get<Order[]>(`/orders/delivery-issues?days=${days}`)

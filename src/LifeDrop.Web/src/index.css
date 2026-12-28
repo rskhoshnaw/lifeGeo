@@ -448,6 +448,37 @@
     background: var(--color-brand-700);
     color: var(--color-white);
   }
+  .tool-button.danger-button {
+    border-color: transparent;
+    background: var(--color-red-700);
+    color: var(--color-white);
+  }
+  .tool-button.danger-button:hover:not(:disabled), .tool-button.bg-brand-700:hover:not(:disabled) {
+    filter: brightness(0.9);
+  }
+  .tool-button.danger-button:hover:not(:disabled) {
+    background: var(--color-red-700);
+  }
+  .tool-button.bg-brand-700:hover:not(:disabled) {
+    background: var(--color-brand-700);
+  }
+  .quick-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-width: 2.5rem;
+    height: 2.5rem;
+    background: var(--color-brand-700);
+    color: var(--color-white);
+    white-space: nowrap;
+  }
+  .quick-button:hover {
+    background: var(--color-brand-800);
+  }
+  @media (min-width: 1024px) {
+    .quick-button { padding-inline: 0.75rem 1rem; }
+  }
   .data-table th, .data-table td {
     padding: 0.65rem 0.75rem;
   }
@@ -577,12 +608,14 @@ main table td {
 main table { overflow-wrap: normal; }
 main table td:has(> button, > input, > select) { white-space: nowrap; }
 main table td:first-child { min-width: 6rem; }
+/* The boxes to tick rows: a narrow column; the name of the row stands in the next one. */
+main table :is(th, td).tick-cell { min-width: 0; width: 2.75rem; padding-inline-end: 0; }
 .form-body .rounded.border:is(.p-2, .p-3, .p-4) { border-color: var(--color-slate-200); border-radius: var(--radius-lg); }
 main table tr { border: 0; }
 main table tbody:last-child > tr:last-child > td { border-bottom: 0; }
 main table tbody tr:nth-child(even):not([class*="bg-"]) { background: color-mix(in srgb, var(--color-slate-50) 60%, transparent); }
 main table tbody tr:hover:not([class*="bg-"]) { background: color-mix(in srgb, var(--color-brand-50) 70%, transparent); }
-main table tbody td:first-child { font-weight: 600; color: var(--color-slate-900); }
+main table tbody :is(td:first-child, .tick-cell + td) { font-weight: 600; color: var(--color-slate-900); }
 main table td > button.border { padding: 0.3rem 0.75rem; font-size: 0.85rem; }
 /* A table inside a card or another table has no second frame. */
 main :is(.panel, table, .rounded.border) .table-scroll { border-radius: var(--radius-md); }

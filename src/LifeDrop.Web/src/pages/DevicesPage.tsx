@@ -5,6 +5,7 @@ import { Badge } from '../components/Badge.tsx'
 import { t, type TextKey } from '../i18n.ts'
 import { useAction, useLoad } from '../components/useLoad.ts'
 import { SortTh, useSort } from '../components/sort.tsx'
+import { confirmAction } from '../components/ask.tsx'
 
 const filters: { value: DeviceStatus | 'all'; label: TextKey }[] = [
   { value: 'pending', label: 'web.devices.pending' },
@@ -23,8 +24,8 @@ export function DevicesPage({ admin }: { admin: AdminApi }) {
   const action = useAction(devices.reload)
   const sorted = useSort(devices.data, { user: (d) => d.userEmail ?? d.userId, device: (d) => d.adminLabel || d.label, app: (d) => d.appVersion, registered: (d) => d.registeredAt, status: (d) => d.status })
 
-  function block(device: Device) {
-    if (!window.confirm(t('web.devices.confirmBlock', { device: device.label, user: device.userEmail ?? device.userId }))) return
+  async function block(device: Device) {
+    if (!(await confirmAction({ title: t('web.action.block'), text: t('web.devices.confirmBlock', { device: device.label, user: device.userEmail ?? device.userId }), confirm: t('web.action.block'), danger: true }))) return
     void action.run(() => admin.blockDevice(device.id))
   }
 
@@ -33,8 +34,8 @@ export function DevicesPage({ admin }: { admin: AdminApi }) {
     if (label !== null) void action.run(() => admin.setDeviceLabel(device.id, label.trim() || null))
   }
 
-  function remove(device: Device) {
-    if (window.confirm(t('web.devices.confirmDelete', { device: device.adminLabel ?? device.label, user: device.userEmail ?? device.userId }))) void action.run(() => admin.deleteDevice(device.id))
+  async function remove(device: Device) {
+    if (await confirmAction({ title: t('web.devices.confirmDelete', { device: device.adminLabel ?? device.label, user: device.userEmail ?? device.userId }), confirm: t('web.ask.yes'), danger: true })) void action.run(() => admin.deleteDevice(device.id))
   }
 
   return (

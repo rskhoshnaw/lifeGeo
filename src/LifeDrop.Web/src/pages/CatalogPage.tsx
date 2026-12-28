@@ -1,6 +1,8 @@
 import { AddButton, PageHead, Status } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { Field } from '../components/Field.tsx'
+import { ask } from '../components/ask.tsx'
+import { LoadState } from '../components/states.tsx'
 import { compressImage } from '../lib/compressImage.ts'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { moneyProblemKey, parseMoney } from './moneyInput.ts'
@@ -11,18 +13,20 @@ import { useAction, useLoad } from '../components/useLoad.ts'
 
 const money = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 3 })
 
+const askLastDay = async (title: string, target: string) => (await ask({ title, confirm: t('web.catalog.endRule'), fields: [{ label: t('web.ask.lastDay', { target }), type: 'date', required: true }] }))?.[0]
+
 // Products and prices (plan step 2.1): everyone with catalog.read looks; the sales manager (catalog.manage) adds and edits products and
 // price rules. The server decides which price a customer pays; the check at the bottom shows exactly that.
-export function CatalogPage({ admin, me }: { admin: AdminApi; me: Me }) {
+export function CatalogPage({ admin, me, startNew = false, openId = null }: { admin: AdminApi; me: Me; startNew?: boolean; openId?: string | null }) {
   const canManage = can(me, ...Permissions.manageCatalog)
   const [search, setSearch] = useState('')
   const [inactive, setInactive] = useState(false)
-  const [editing, setEditing] = useState<Product | 'new' | null>(null)
+  const [editing, setEditing] = useState<Product | 'new' | null>(startNew ? 'new' : null)
   const [newCount, setNewCount] = useState(0)   // a new key empties the form after "Save and new product"
   const [view, setView] = useState<'gallery' | 'table'>('gallery')
   const [filters, setFilters] = useState<ProductFilters>({ text: '', specialty: '', manufacturer: '', stock: '' })
   // The product whose details are open, as an id: the details have Previous / Next over the products on screen (owner request 2026-11-27)
-  const [detailsId, setDetailsId] = useState<string | null>(null)
+  const [detailsId, setDetailsId] = useState<string | null>(openId)
   const [rulesFor, setRulesFor] = useState<Product | null>(null)
   const products = useLoad(useCallback(() => admin.products(canManage && inactive, search.trim()), [admin, canManage, inactive, search]))
   const quick = useAction(products.reload)
@@ -32,12 +36,15 @@ export function CatalogPage({ admin, me }: { admin: AdminApi; me: Me }) {
     name: p.name, nameCkb: p.nameCkb, nameAr: p.nameAr, nameEn: p.nameEn, unit: p.unit, currency: p.currency, basePrice: p.basePrice, status: p.status, ...change,
   })
 
-  function changePrice(p: Product) {
-    const text = window.prompt(t('web.catalog.pricePrompt', { code: p.code, currency: p.currency }), String(p.basePrice))
-    if (text === null || text.trim() === '') return
-    const parsed = parseMoney(text, p.currency)
-    if (parsed.problem) window.alert(t(moneyProblemKey(parsed.problem), { currency: p.currency }))
-    else void quick.run(() => admin.updateProduct(p.id, asInput(p, { basePrice: parsed.value })))
+  async function changePrice(p: Product) {
+    const check = (text: string) => {
+      const { problem } = parseMoney(text, p.currency)
+      return problem ? t(moneyProblemKey(problem), { currency: p.currency }) : null
+    }
+    const answer = await ask({ title: `${t('web.catalog.changePrice')} · ${p.name}`, confirm: t('web.catalog.changePrice'), fields: [{ label: t('web.catalog.pricePrompt', { code: p.code, currency: p.currency }), initial: String(p.basePrice), required: true, check }] })
+    if (!answer) return
+    const parsed = parseMoney(answer[0]!, p.currency)
+    if (!parsed.problem) void quick.run(() => admin.updateProduct(p.id, asInput(p, { basePrice: parsed.value })))
   }
 
   const makers = [...new Set((products.data ?? []).map((p) => p.manufacturer?.trim()).filter((m): m is string => !!m))].sort((a, b) => a.localeCompare(b))
@@ -99,7 +106,8 @@ export function CatalogPage({ admin, me }: { admin: AdminApi; me: Me }) {
         />
         </FormModal>
       )}
-      {(products.error ?? quick.error) && <p role="alert" className="text-sm text-red-700">{products.error ?? quick.error}</p>}
+      {quick.error && <p role="alert" className="text-sm text-red-700">{quick.error}</p>}
+      <LoadState load={products} />
       {products.data && view === 'gallery' && (
         <>
           {shown.length === 0 && <p className="text-sm text-slate-500">{t('web.catalog.noResults')}</p>}
@@ -166,7 +174,7 @@ export function CatalogPage({ admin, me }: { admin: AdminApi; me: Me }) {
                       <button className="rounded border px-2 py-1" aria-label={t('web.catalog.editProduct', { code: p.code })} onClick={() => setEditing(p)}>
                         {t('web.places.edit')}
                       </button>
-                      <button className="rounded border px-2 py-1" aria-label={`${t('web.catalog.changePrice')} ${p.code}`} disabled={quick.busy} onClick={() => changePrice(p)}>
+                      <button className="rounded border px-2 py-1" aria-label={`${t('web.catalog.changePrice')} ${p.code}`} disabled={quick.busy} onClick={() => void changePrice(p)}>
                         {t('web.catalog.changePrice')}
                       </button>
                       <button
@@ -453,8 +461,8 @@ function CityPrices({ admin, product, canManage }: { admin: AdminApi; product: P
     })
   }
 
-  function end(row: CityPrice) {
-    const day = window.prompt(t('web.catalog.endPrompt', { target: row.cityName }))?.trim()
+  async function end(row: CityPrice) {
+    const day = await askLastDay(t('web.catalog.endPriceFor', { target: row.cityName }), row.cityName)
     if (day) void action.run(() => admin.endCityPrice(row.id, day))
   }
 
@@ -607,8 +615,8 @@ export function CustomerDiscounts({ admin, customerId, canManage, onChanged }: {
     })
   }
 
-  function end(d: CustomerDiscount) {
-    const day = window.prompt(t('web.catalog.endPrompt', { target: discountText(d) }))?.trim()
+  async function end(d: CustomerDiscount) {
+    const day = await askLastDay(t('web.catalog.endDiscountFor', { value: discountText(d) }), discountText(d))
     if (day) void action.run(() => admin.endDiscount(d.id, day))
   }
 

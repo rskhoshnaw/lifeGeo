@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { answerAsk } from '../test-ask.ts'
 import { customerFilterQuery, type AdminApi, type UserSummary } from '../api/admin.ts'
 import { CustomerFilterBar } from './CustomerFilterBar.tsx'
 import { CustomerOwnerBar } from './CustomerOwnerBar.tsx'
@@ -45,11 +46,12 @@ describe('customer filters and hand-over (plan step 5.28)', () => {
     render(<CustomerOwnerBar admin={{ setCustomerOwner } as unknown as AdminApi} users={users} ticked={[]} onDone={() => {}} />)
     await userEvent.selectOptions(screen.getByLabelText('New owner'), 'u2')
     await userEvent.selectOptions(screen.getByLabelText('Everything owned by…'), 'u1')
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
     await userEvent.click(screen.getByRole('button', { name: "Give all of that user's customers" }))
+    expect(await screen.findByText('Give every customer of ann@x.com to bob@x.com?')).toBeInTheDocument()
+    await answerAsk(null)
     expect(setCustomerOwner).not.toHaveBeenCalled()
-    expect(confirm).toHaveBeenCalledWith('Give every customer of ann@x.com to bob@x.com?')
     await userEvent.click(screen.getByRole('button', { name: "Give all of that user's customers" }))
+    await answerAsk()
     expect(setCustomerOwner).toHaveBeenCalledWith({ ownerUserId: 'u2', fromUserId: 'u1' })
   })
 })

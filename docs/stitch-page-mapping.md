@@ -22,7 +22,7 @@
 | 10 | `enterprise_readiness_system_wide_audit_lifedrop_erp` | Enterprise Readiness & Audit | `AuditPage` + `ClientErrorsPage` | متوسط | |
 | 11 | `executive_dashboard_lifedrop_erp` | Executive Dashboard | `HomePage` | متوسط | |
 | 12 | `financial_statements_lifedrop_erp` | Financial Statements | `ReportsPage` | پایین | صورت‌های مالی در پنل فعلی صفحهٔ مستقل ندارد |
-| 13 | `global_command_palette_k_lifedrop_erp` | Global Command Palette (⌘K) | **جدید** (در `Shell.tsx`) | — | جستجوی سراسری؛ در پنل فعلی نیست |
+| 13 | `global_command_palette_k_lifedrop_erp` | Global Command Palette (⌘K) | `PageSearch.tsx`، `recordSearch.ts` | — | ساخته شد: صفحه، کار سریع، مشتری، محصول و ۱۰۰ سفارش آخر؛ فاکتور و جستجوی کامل سفارش API ندارند |
 | 14 | `historical_route_30_days_lifedrop_erp` | Historical Route (30 Days) | `RouteHistoryPage` | بالا | |
 | 15 | `integration_management_lifedrop_erp` | Integration Management | `PlatformPage` | پایین | |
 | 16 | `live_map_online_fleet_lifedrop_erp` | Live Map & Online Fleet | `LiveMapPage` | بالا | |
@@ -39,7 +39,7 @@
 | 27 | `system_settings_lifedrop_erp` | System Settings | `AccountPage` | پایین | تنظیمات سیستم جدا از حساب کاربری است؛ بررسی شود |
 | 28 | `theme_component_showcase` | Theme & Component Showcase | بدون صفحه (مرجع کامپوننت) | — | فقط مرجع توکن‌ها |
 | 29 | `users_roles_lifedrop_erp` | Users & Roles | `UsersPage` + `RolesPanel` | بالا | |
-| 30 | `validation_error_system_states_lifedrop_erp` | Validation, Error & System States | **جدید** (الگوی مشترک: خطا، خالی، بارگذاری) | — | الگوی کامپوننتی؛ در همهٔ صفحه‌ها استفاده می‌شود |
+| 30 | `validation_error_system_states_lifedrop_erp` | Validation, Error & System States | `states.tsx`، `ask.tsx`، `Connection.tsx` | — | ساخته شد؛ در صفحه‌هایی که با `LoadState` کار می‌کنند. بقیه: `docs/PLANNED-FEATURES.md` |
 | 31 | `warehouse_inventory_lifedrop_erp` | Warehouse & Inventory | `WarehousePage` + `WarehousesPage` | بالا | |
 
 ## ۲. صفحه‌های پنل فعلی که در Stitch نیستند
@@ -60,7 +60,7 @@
 
 ## ۵. ساختار منو (اجرا شد: `src/LifeDrop.Web/src/components/nav.ts`)
 
-بدون سایدبار: گروه‌ها در نوار بالا، و صفحه‌های هر گروه به شکل تب بالای همان صفحه. «حساب من»، زبان، تم و خروج در منوی کاربر است.
+بدون سایدبار: گروه‌ها در نوار بالا، و صفحه‌های هر گروه به شکل تب بالای همان صفحه. «حساب من»، زبان، تم (چهار تم و «سیستم») و خروج در منوی کاربر است. جستجوی Ctrl+K، ساخت سریع و نشان «همگام» در نوار بالا هستند.
 
 | گروه | صفحه‌ها |
 |---|---|
@@ -87,3 +87,4 @@
 2. داشبورد — ساخته شد (بدون «سفارش خرید»، «موجودی بانک» و «درصد هدف پولی»؛ API ندارند)
 3. صفحهٔ مشتریان، پروندهٔ مشتری و ویرایش‌ها در پاپ‌آپ یا صفحهٔ جدا — ساخته شد (بدون سقف اعتبار، جمع طلب‌ها و ستون‌های مانده، خرید و آخرین ویزیت در فهرست؛ API ندارند)
 4. بقیهٔ صفحه‌ها — بخش اول ساخته شد: جدول‌ها و فیلدهای همهٔ صفحه‌ها، و پاپ‌آپ در سفارش، پرداخت، مرجوعی، نمونه، پیگیری، انتقال، ویزیت، کاربر، محصول، انبار، بازاریابی و شرکت‌ها. مانده (فقط ظاهر تازه گرفتند، چیدمانشان همان است): انبارها، مکان‌ها، مناطق و تیم‌ها، اهداف، گزارش‌ها، هشدارها، فرم‌ها، واژگان، بازخورد، دستگاه‌ها، نقش‌ها. بخش دوم همین‌ها به‌اضافهٔ منو و صفحهٔ امکانات برنامه‌ریزی‌شده (`docs/PLANNED-FEATURES.md`) است؛ شرح کار: `docs/NEXT-CHAT-PROMPTS.md`، پرامپت ۲
+5. الگوهای مشترک (کار «د») — ساخته شد؛ فهرست و کمبودها: `docs/PLANNED-FEATURES.md`، «الگوهای مشترک»

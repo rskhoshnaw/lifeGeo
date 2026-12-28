@@ -8291,6 +8291,286 @@
   "fa": "مشتریان جدید",
   "tr": "Yeni müşteriler"
  },
+ "web.ask.back": {
+  "en": "Back",
+  "ckb": "گەڕانەوە",
+  "ar": "رجوع",
+  "fa": "بازگشت",
+  "tr": "Geri"
+ },
+ "web.ask.required": {
+  "en": "This field must be filled in.",
+  "ckb": "ئەم خانەیە دەبێت پڕ بکرێتەوە.",
+  "ar": "يجب ملء هذا الحقل.",
+  "fa": "این خانه باید پر شود.",
+  "tr": "Bu alan doldurulmalıdır."
+ },
+ "web.ask.reason": {
+  "en": "Reason (kept in the history)",
+  "ckb": "هۆکار (لە مێژوودا دەمێنێتەوە)",
+  "ar": "السبب (يُحفظ في السجل)",
+  "fa": "دلیل (در سابقه می‌ماند)",
+  "tr": "Neden (geçmişte saklanır)"
+ },
+ "web.ask.positive": {
+  "en": "The amount must be more than zero.",
+  "ckb": "بڕەکە دەبێت لە سفر زیاتر بێت.",
+  "ar": "يجب أن يكون المبلغ أكبر من صفر.",
+  "fa": "مبلغ باید بیشتر از صفر باشد.",
+  "tr": "Tutar sıfırdan büyük olmalıdır."
+ },
+ "web.ask.yes": {
+  "en": "Yes, do it",
+  "ckb": "بەڵێ، ئەنجامی بدە",
+  "ar": "نعم، نفّذ",
+  "fa": "بله، انجام شود",
+  "tr": "Evet, yap"
+ },
+ "web.ask.leave": {
+  "en": "Leave without saving",
+  "ckb": "دەرچوون بەبێ پاشەکەوتکردن",
+  "ar": "خروج بدون حفظ",
+  "fa": "خروج بدون ذخیره",
+  "tr": "Kaydetmeden çık"
+ },
+ "web.ask.cancelIt": {
+  "en": "Yes, cancel it",
+  "ckb": "بەڵێ، هەڵیبوەشێنەوە",
+  "ar": "نعم، ألغِه",
+  "fa": "بله، لغو شود",
+  "tr": "Evet, iptal et"
+ },
+ "web.ask.moveVisit": {
+  "en": "Move the visit to {date}",
+  "ckb": "گواستنەوەی سەردان بۆ {date}",
+  "ar": "نقل الزيارة إلى {date}",
+  "fa": "انتقال ویزیت به {date}",
+  "tr": "Ziyareti {date} gününe taşı"
+ },
+ "web.ask.lastDay": {
+  "en": "Last valid day for {target}",
+  "ckb": "دوا ڕۆژی کارپێکراو بۆ {target}",
+  "ar": "آخر يوم صالح لـ {target}",
+  "fa": "آخرین روز معتبر برای {target}",
+  "tr": "{target} için son geçerli gün"
+ },
+ "web.state.loading": {
+  "en": "Loading…",
+  "ckb": "بارکردن…",
+  "ar": "جارٍ التحميل…",
+  "fa": "در حال بارگذاری…",
+  "tr": "Yükleniyor…"
+ },
+ "web.state.retry": {
+  "en": "Try again",
+  "ckb": "دووبارە هەوڵ بدەوە",
+  "ar": "أعد المحاولة",
+  "fa": "تلاش دوباره",
+  "tr": "Tekrar dene"
+ },
+ "web.state.clearFilters": {
+  "en": "Clear the filters",
+  "ckb": "لابردنی فلتەرەکان",
+  "ar": "مسح عوامل التصفية",
+  "fa": "پاک کردن فیلترها",
+  "tr": "Filtreleri temizle"
+ },
+ "web.state.noAccessHint": {
+  "en": "Your role does not include this. Ask your manager if you need it.",
+  "ckb": "ڕۆڵەکەت ئەمەی تێدا نییە. ئەگەر پێویستتە، داوا لە بەڕێوەبەرەکەت بکە.",
+  "ar": "دورك لا يشمل هذا. اطلبه من مديرك إذا كنت تحتاجه.",
+  "fa": "نقش شما این بخش را ندارد. اگر لازم دارید از مدیرتان بخواهید.",
+  "tr": "Rolünüz bunu kapsamıyor. Gerekirse yöneticinizden isteyin."
+ },
+ "web.sync.ok": {
+  "en": "Synced",
+  "ckb": "هاوکاتە",
+  "ar": "متزامن",
+  "fa": "همگام",
+  "tr": "Eşitlendi"
+ },
+ "web.sync.lost": {
+  "en": "No connection",
+  "ckb": "پەیوەندی نییە",
+  "ar": "لا يوجد اتصال",
+  "fa": "بدون اتصال",
+  "tr": "Bağlantı yok"
+ },
+ "web.sync.last": {
+  "en": "Last answer from the server: {time}",
+  "ckb": "دوا وەڵامی سێرڤەر: {time}",
+  "ar": "آخر رد من الخادم: {time}",
+  "fa": "آخرین پاسخ سرور: {time}",
+  "tr": "Sunucudan son yanıt: {time}"
+ },
+ "web.sync.banner": {
+  "en": "The connection to the server is lost. What you see may be old.",
+  "ckb": "پەیوەندی لەگەڵ سێرڤەر پچڕاوە. ئەوەی دەیبینیت ڕەنگە کۆن بێت.",
+  "ar": "انقطع الاتصال بالخادم. قد يكون ما تراه قديماً.",
+  "fa": "اتصال به سرور قطع است. آنچه می‌بینید ممکن است قدیمی باشد.",
+  "tr": "Sunucu bağlantısı kesildi. Gördükleriniz eski olabilir."
+ },
+ "web.quick.title": {
+  "en": "Quick create",
+  "ckb": "دروستکردنی خێرا",
+  "ar": "إنشاء سريع",
+  "fa": "ساخت سریع",
+  "tr": "Hızlı oluştur"
+ },
+ "web.quick.visit": {
+  "en": "New visit",
+  "ckb": "سەردانی نوێ",
+  "ar": "زيارة جديدة",
+  "fa": "ویزیت جدید",
+  "tr": "Yeni ziyaret"
+ },
+ "web.search.label": {
+  "en": "Search pages, customers, orders, products…",
+  "ckb": "گەڕان لە پەڕە، کڕیار، داواکاری، بەرهەم…",
+  "ar": "ابحث في الصفحات والعملاء والطلبات والمنتجات…",
+  "fa": "جستجوی صفحه، مشتری، سفارش، محصول…",
+  "tr": "Sayfa, müşteri, sipariş, ürün ara…"
+ },
+ "web.search.pages": {
+  "en": "Pages",
+  "ckb": "پەڕەکان",
+  "ar": "الصفحات",
+  "fa": "صفحه‌ها",
+  "tr": "Sayfalar"
+ },
+ "web.search.orders": {
+  "en": "Orders (among the latest 100)",
+  "ckb": "داواکارییەکان (لە دوا ١٠٠)",
+  "ar": "الطلبات (من آخر 100)",
+  "fa": "سفارش‌ها (در ۱۰۰ سفارش آخر)",
+  "tr": "Siparişler (son 100 içinde)"
+ },
+ "web.search.searching": {
+  "en": "Searching…",
+  "ckb": "گەڕان…",
+  "ar": "جارٍ البحث…",
+  "fa": "در حال جستجو…",
+  "tr": "Aranıyor…"
+ },
+ "web.search.none": {
+  "en": "Nothing found.",
+  "ckb": "هیچ نەدۆزرایەوە.",
+  "ar": "لم يُعثر على شيء.",
+  "fa": "چیزی پیدا نشد.",
+  "tr": "Hiçbir şey bulunamadı."
+ },
+ "web.search.failed": {
+  "en": "Could not be searched now: {kinds}",
+  "ckb": "ئێستا ناتوانرێت بگەڕێت لە: {kinds}",
+  "ar": "تعذّر البحث الآن في: {kinds}",
+  "fa": "الان جستجو نشد: {kinds}",
+  "tr": "Şu anda aranamadı: {kinds}"
+ },
+ "web.search.hint": {
+  "en": "Type at least {count} letters to search customers, orders and products.",
+  "ckb": "بۆ گەڕان لە کڕیار و داواکاری و بەرهەم لانیکەم {count} پیت بنووسە.",
+  "ar": "اكتب {count} أحرف على الأقل للبحث في العملاء والطلبات والمنتجات.",
+  "fa": "برای جستجوی مشتری، سفارش و محصول حداقل {count} حرف بنویسید.",
+  "tr": "Müşteri, sipariş ve ürün aramak için en az {count} harf yazın."
+ },
+ "web.bulk.title": {
+  "en": "Selected rows",
+  "ckb": "ڕیزە هەڵبژێردراوەکان",
+  "ar": "الصفوف المحددة",
+  "fa": "ردیف‌های انتخاب‌شده",
+  "tr": "Seçili satırlar"
+ },
+ "web.bulk.all": {
+  "en": "Select all rows",
+  "ckb": "هەڵبژاردنی هەموو ڕیزەکان",
+  "ar": "تحديد كل الصفوف",
+  "fa": "انتخاب همهٔ ردیف‌ها",
+  "tr": "Tüm satırları seç"
+ },
+ "web.bulk.tick": {
+  "en": "Select {name}",
+  "ckb": "هەڵبژاردنی {name}",
+  "ar": "تحديد {name}",
+  "fa": "انتخاب {name}",
+  "tr": "{name} seç"
+ },
+ "web.bulk.count": {
+  "en": "{count} selected",
+  "ckb": "{count} هەڵبژێردراو",
+  "ar": "تم تحديد {count}",
+  "fa": "{count} انتخاب شده",
+  "tr": "{count} seçildi"
+ },
+ "web.bulk.clear": {
+  "en": "Clear selection",
+  "ckb": "لابردنی هەڵبژاردن",
+  "ar": "إلغاء التحديد",
+  "fa": "برداشتن انتخاب",
+  "tr": "Seçimi kaldır"
+ },
+ "web.bulk.csv": {
+  "en": "Download as CSV",
+  "ckb": "داگرتن بە CSV",
+  "ar": "تنزيل بصيغة CSV",
+  "fa": "دریافت CSV",
+  "tr": "CSV olarak indir"
+ },
+ "web.bulk.cancelOrders": {
+  "en": "Cancel {count} orders",
+  "ckb": "هەڵوەشاندنەوەی {count} داواکاری",
+  "ar": "إلغاء {count} طلبات",
+  "fa": "لغو {count} سفارش",
+  "tr": "{count} siparişi iptal et"
+ },
+ "web.bulk.confirmPayments": {
+  "en": "Confirm {count} payments received",
+  "ckb": "پشتڕاستکردنەوەی وەرگرتنی {count} پارەدان",
+  "ar": "تأكيد استلام {count} دفعات",
+  "fa": "تأیید دریافت {count} پرداخت",
+  "tr": "{count} ödemenin alındığını onayla"
+ },
+ "web.bulk.done": {
+  "en": "{count} done.",
+  "ckb": "{count} ئەنجام درا.",
+  "ar": "تم تنفيذ {count}.",
+  "fa": "{count} مورد انجام شد.",
+  "tr": "{count} tamamlandı."
+ },
+ "web.bulk.failed": {
+  "en": "{count} not done:",
+  "ckb": "{count} ئەنجام نەدرا:",
+  "ar": "لم يتم تنفيذ {count}:",
+  "fa": "{count} مورد انجام نشد:",
+  "tr": "{count} tamamlanmadı:"
+ },
+ "web.stages.title": {
+  "en": "Stages of the order",
+  "ckb": "قۆناغەکانی داواکاری",
+  "ar": "مراحل الطلب",
+  "fa": "مراحل سفارش",
+  "tr": "Sipariş aşamaları"
+ },
+ "web.stages.out": {
+  "en": "With the driver",
+  "ckb": "لای شۆفێر",
+  "ar": "لدى السائق",
+  "fa": "نزد راننده",
+  "tr": "Sürücüde"
+ },
+ "web.theme.currentSystem": {
+  "en": "Current · Same as the device",
+  "ckb": "ڕووکاری ئێستا · وەک ئامێرەکە",
+  "ar": "الحالي · مثل الجهاز",
+  "fa": "فعلی · مثل دستگاه",
+  "tr": "Mevcut · Cihazla aynı"
+ },
+ "web.theme.pineSystem": {
+  "en": "Pine green · Same as the device",
+  "ckb": "سەوزی کاژ · وەک ئامێرەکە",
+  "ar": "أخضر صنوبري · مثل الجهاز",
+  "fa": "سبز کاجی · مثل دستگاه",
+  "tr": "Çam yeşili · Cihazla aynı"
+ },
  "web.dialog.close": {
   "en": "Close window",
   "ckb": "داخستنی پەنجەرە",
