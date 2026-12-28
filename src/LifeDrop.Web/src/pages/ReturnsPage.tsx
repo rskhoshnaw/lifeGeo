@@ -1,3 +1,5 @@
+import { ListState } from '../components/States.tsx'
+import type { PageStart } from '../components/pageStart.ts'
 import { askNote, askReason } from '../components/ask.tsx'
 import { iraqTime } from '../components/when.ts'
 import { AddButton, PageHead } from '../components/PageHead.tsx'
@@ -19,10 +21,10 @@ const statuses = ['', 'requested', 'approved', 'rejected', 'cancelled']
 export const defaultDestination = (reason: ReturnReason): ReturnDestination => (reason === 'damaged' || reason === 'expired' ? 'damaged' : 'warehouse')
 
 // Customer returns (plan step 5.54): the list of what the field sent back, with the goods of each, and for the sales manager approve / reject. Below, the damaged and expired goods of a period.
-export function ReturnsPage({ admin, me }: { admin: AdminApi; me: Me }) {
+export function ReturnsPage({ admin, me, start }: { admin: AdminApi; me: Me; start?: PageStart }) {
   const [status, setStatus] = useState('')
   const [open, setOpen] = useState<string | null>(null)
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState(start?.create ?? false)
   const [message, setMessage] = useState<string | null>(null)
   const list = useLoad(useCallback(() => admin.returns(status), [admin, status]))
   const canApprove = can(me, ...Permissions.approveReturns)
@@ -59,13 +61,13 @@ export function ReturnsPage({ admin, me }: { admin: AdminApi; me: Me }) {
         </select></Field>
       </div>
       {message && <p role="status" className="text-sm text-green-700">{message}</p>}
-      {(list.error ?? action.error) && <p role="alert" className="text-sm text-red-700">{list.error ?? action.error}</p>}
+      {action.error && <p role="alert" className="text-sm text-red-700">{action.error}</p>}
       {creating && (
         <FormModal title={t('web.returns.new')} wide onClose={() => setCreating(false)}>
           <NewReturnForm admin={admin} onSent={(text) => { setMessage(text); setCreating(false); list.reload() }} />
         </FormModal>
       )}
-      {list.data && list.data.length === 0 && <p className="text-sm text-slate-500">{t('web.returns.none')}</p>}
+      <ListState load={list} none={t('web.returns.none')} />
       {list.data && list.data.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>

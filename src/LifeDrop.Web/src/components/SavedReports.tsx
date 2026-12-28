@@ -60,7 +60,10 @@ export function SavedReports({ admin, filter, onOpen }: { admin: AdminApi; filte
       ...(frequency === 'none' ? {} : { schedule: { frequency, hour, isActive: true, ...(frequency === 'weekly' ? { weekday } : {}), ...(frequency === 'monthly' ? { dayOfMonth } : {}) } }),
     }
     const done = await action.run(async () => (await admin.saveReport(body), true))
-    if (done) (setSaved(name.trim()), setName(''), setAdding(false))
+    if (!done) return
+    setSaved(name.trim())
+    setName('')
+    setAdding(false)
   }
 
   async function run(report: SavedReport) {

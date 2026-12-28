@@ -1,3 +1,5 @@
+import { ListState } from '../components/States.tsx'
+import type { PageStart } from '../components/pageStart.ts'
 import { askReason } from '../components/ask.tsx'
 import { AddButton, PageHead, Status } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
@@ -9,12 +11,12 @@ import { useAction, useLoad } from '../components/useLoad.ts'
 import { unitLabel } from './productView.ts'
 
 // Pharma samples (plan step 2.6): what reps gave to customers. Reps record them in the app; here managers read the list and void a record with a reason.
-export function SamplesPage({ admin, me }: { admin: AdminApi; me: Me }) {
+export function SamplesPage({ admin, me, start }: { admin: AdminApi; me: Me; start?: PageStart }) {
   const first = useLoad(useCallback(() => admin.samples(), [admin]))
   const [more, setMore] = useState<Sample[]>([])
   const [done, setDone] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState(start?.create ?? false)
   const [saved, setSaved] = useState(false)
   const reload = () => {
     setMore([])
@@ -46,13 +48,13 @@ export function SamplesPage({ admin, me }: { admin: AdminApi; me: Me }) {
         {can(me, ...Permissions.recordSamples) && <AddButton label={t('web.c360.newSample')} onClick={() => { setSaved(false); setCreating(true) }} />}
       </PageHead>
       {saved && <p role="status" className="tile text-sm text-green-800">{t('web.samples.recorded')}</p>}
-      {(first.error || error || action.error) && <p role="alert" className="text-sm text-red-700">{first.error ?? error ?? action.error}</p>}
+      {(error || action.error) && <p role="alert" className="text-sm text-red-700">{error ?? action.error}</p>}
       {creating && (
         <FormModal title={t('web.c360.newSample')} wide onClose={() => setCreating(false)}>
           <NewSample admin={admin} onRecorded={() => { setCreating(false); setSaved(true); reload() }} />
         </FormModal>
       )}
-      {first.data?.length === 0 && <p className="text-slate-600">{t('web.samples.none')}</p>}
+      <ListState load={first} none={t('web.samples.none')} />
       {items.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
@@ -87,7 +89,7 @@ export function SamplesPage({ admin, me }: { admin: AdminApi; me: Me }) {
                 <td>{s.batchNumber ?? ''}</td>
                 <td>{s.expiryDate ?? ''}</td>
                 <td>{s.distributedByEmail ?? ''}</td>
-                <td>{s.createdAt.slice(0, 10)}</td>
+                <td className="whitespace-nowrap">{s.createdAt.slice(0, 10)}</td>
                 <td>
                   <Status value={s.status}>{t(`web.samples.status.${s.status}` as TextKey)}</Status>
                   {s.voidReason ? ` · ${s.voidReason}` : ''}

@@ -1,3 +1,6 @@
+import { ListState } from '../components/States.tsx'
+import { BulkBar, TickAll, useTicks } from '../components/Bulk.tsx'
+import type { PageStart } from '../components/pageStart.ts'
 import { askSure } from '../components/ask.tsx'
 import { useCallback, useState } from 'react'
 import { Archive, ArchiveRestore, Download, Eye, FileUp, Map as MapIcon, Megaphone, Pencil, SlidersHorizontal, UserPlus, UsersRound } from 'lucide-react'
@@ -29,10 +32,10 @@ import { RecordForm } from './PaymentsPage.tsx'
 type View = 'all' | 'pending' | 'lapsed' | 'segments'
 
 // The customers (design guide 4.6): the numbers and the actions on top, then one view at a time. The list stays mounted, so its search, filters and ticks survive a look at another view or an edit.
-export function CustomersPage({ admin, me, pages = [], onOpen = () => {} }: { admin: AdminApi; me: Me; pages?: string[]; onOpen?: (id: string) => void }) {
+export function CustomersPage({ admin, me, pages = [], onOpen = () => {}, start }: { admin: AdminApi; me: Me; pages?: string[]; onOpen?: (id: string) => void; start?: PageStart }) {
   const [reload, setReload] = useState(0)
   const [view, setView] = useState<View>('all')
-  const [dialog, setDialog] = useState<'new' | 'import' | null>(null)
+  const [dialog, setDialog] = useState<'new' | 'import' | null>(start?.create ? 'new' : null)
   const [editing, setEditing] = useState<Customer | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -218,9 +221,10 @@ function CustomerList({ admin, me, pages, version, onEdit, onSaved }: { admin: A
   const [error, setError] = useState<string | null>(null)
   const [quick, setQuick] = useState<Customer | null>(null)
   const [panel, setPanel] = useState<{ kind: CustomerPanel; customer: Customer } | null>(null)
-  const [ticked, setTicked] = useState<string[]>([])
   const action = useAction(first.reload)
   const items = [...(first.data ?? []), ...more.rows]
+  const ticks = useTicks(items)
+  const ticked = ticks.chosen.map((c) => c.id)
   const sorted = useSort(items, { code: (c) => c.code, name: (c) => c.name, phone: (c) => c.phone ?? '', city: (c) => c.placePath?.[0]?.name ?? '', specialty: (c) => c.specialty ?? '', type: (c) => typeLabel(c.type), owner: (c) => c.ownerEmail ?? '', addedBy: (c) => c.createdByEmail ?? '', addedOn: (c) => c.createdAt, approval: (c) => c.approvalStatus, priority: (c) => t(`web.priority.${c.priority}`) })
   const head = { sort: sorted.sort, onSort: sorted.toggle }
 
@@ -252,7 +256,7 @@ function CustomerList({ admin, me, pages, version, onEdit, onSaved }: { admin: A
     ...(!archived && pages.includes('payments') && can(me, 'payments.record') ? ['payment' as const] : []),
   ]
   const bulkDone = () => {
-    setTicked([])
+    ticks.clear()
     first.reload()
   }
   const finish = (message: string) => {
@@ -270,14 +274,14 @@ function CustomerList({ admin, me, pages, version, onEdit, onSaved }: { admin: A
           </button>
           {canArchive && (
             <label className="flex items-center gap-2">
-              <input type="checkbox" checked={archived} onChange={(e) => { setArchived(e.target.checked); setTicked([]) }} />
+              <input type="checkbox" checked={archived} onChange={(e) => { setArchived(e.target.checked); ticks.clear() }} />
               {t('web.customers.showArchived')}
             </label>
           )}
         </div>
         {showFilters && <CustomerFilterBar admin={admin} users={users.data ?? []} filters={filters} onChange={setFilters} />}
       </div>
-      {(error ?? first.error ?? action.error) && <p role="alert" className="text-sm text-red-700">{error ?? first.error ?? action.error}</p>}
+      {(error ?? action.error) && <p role="alert" className="text-sm text-red-700">{error ?? action.error}</p>}
       {first.data && (
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <span className="me-auto text-slate-600">{t('web.customers.shown', { count: items.length })}</span>
@@ -287,13 +291,15 @@ function CustomerList({ admin, me, pages, version, onEdit, onSaved }: { admin: A
           <button className="tool-button" onClick={() => downloadCsv(sorted.rows ?? items)}><Download className="size-4" aria-hidden="true" />{t('web.customers.exportCsv')}</button>
         </div>
       )}
-      {first.data && items.length === 0 && <p className="panel p-8 text-sm text-slate-600">{t('web.customers.noneFound')}</p>}
+      <ListState load={first} none={t('web.customers.noneFound')}>
+        {(activeFilters > 0 || term) && <button className="tool-button" onClick={() => { setFilters({}); setSearch('') }}>{t('web.state.clearFilters')}</button>}
+      </ListState>
       {items.length > 0 && (
         <div className="panel overflow-x-auto">
           <table className="data-table w-full text-sm">
             <thead>
               <tr>
-                {(canPrioritise || canAssign) && <th><span className="sr-only">{t('web.customers.bulk')}</span></th>}
+                {(canPrioritise || canAssign) && <TickAll ticks={ticks} />}
                 <SortTh id="name" also={{ id: 'code', label: t('web.customers.code') }} {...head}>{t('web.customers.name')}</SortTh>
                 <SortTh id="type" also={{ id: 'specialty', label: t('web.customers.specialty') }} {...head}>{t('web.customers.type')}</SortTh>
                 <SortTh id="phone" {...head}>{t('web.customers.phone')}</SortTh>
@@ -310,7 +316,7 @@ function CustomerList({ admin, me, pages, version, onEdit, onSaved }: { admin: A
                 <tr key={customer.id} className="border-t">
                   {(canPrioritise || canAssign) && (
                     <td>
-                      <input type="checkbox" aria-label={t('web.customers.tick', { code: customer.code })} checked={ticked.includes(customer.id)} onChange={(e) => setTicked(e.target.checked ? [...ticked, customer.id] : ticked.filter((id) => id !== customer.id))} />
+                      <input type="checkbox" aria-label={t('web.customers.tick', { code: customer.code })} checked={ticks.has(customer.id)} onChange={() => ticks.toggle(customer.id)} />
                     </td>
                   )}
                   <td>
@@ -354,6 +360,10 @@ function CustomerList({ admin, me, pages, version, onEdit, onSaved }: { admin: A
       )}
       {first.data?.length === 100 && !more.done && <button className="border px-4 py-2 text-sm" onClick={() => void loadMore()}>{t('web.action.loadMore')}</button>}
 
+      <BulkBar ticks={ticks}>
+        <button className="tool-button" onClick={() => downloadCsv(ticks.chosen)}><Download className="size-4" aria-hidden="true" />{t('web.bulk.csv')}</button>
+        <button className="tool-button bg-brand-700" onClick={() => setBulk(true)}><UsersRound className="size-4" aria-hidden="true" />{t('web.customers.bulk')}</button>
+      </BulkBar>
       {bulk && (
         <FormModal title={t('web.customers.bulk')} wide onClose={() => setBulk(false)}>
           <div className="space-y-4">

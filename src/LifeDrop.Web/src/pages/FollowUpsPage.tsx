@@ -1,3 +1,5 @@
+import { ListState } from '../components/States.tsx'
+import type { PageStart } from '../components/pageStart.ts'
 import { askReason } from '../components/ask.tsx'
 import { AddButton, PageHead, Status } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
@@ -11,14 +13,14 @@ const filters = ['', 'pending', 'in_progress', 'completed', 'cancelled']
 
 // Follow-ups (plan step 2.8): reminders for customers with a due day and one responsible user. Reps change the status in the app; here everybody sees the list
 // they may read, makes a new one, and managers cancel or give one to somebody else in their area. "Overdue" is worked out by the server.
-export function FollowUpsPage({ admin, me }: { admin: AdminApi; me: Me }) {
+export function FollowUpsPage({ admin, me, start }: { admin: AdminApi; me: Me; start?: PageStart }) {
   const [status, setStatus] = useState('')
   const [overdueOnly, setOverdueOnly] = useState(false)
   const list = useLoad(useCallback(() => admin.followUps(status, overdueOnly), [admin, status, overdueOnly]))
   const manage = can(me, ...Permissions.manageFollowUps)
   const users = useLoad(useCallback(() => (manage ? admin.users().catch(() => []) : Promise.resolve([])), [admin, manage]))
   const [edit, setEdit] = useState<{ of: FollowUp; subject: string; due: string; assignee: string } | null>(null)
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState(start?.create ?? false)
   const action = useAction(() => {
     setEdit(null)
     list.reload()
@@ -47,7 +49,7 @@ export function FollowUpsPage({ admin, me }: { admin: AdminApi; me: Me }) {
           {t('web.followups.overdueOnly')}
         </label>
       </div>
-      {(list.error || action.error) && <p role="alert" className="text-sm text-red-700">{list.error ?? action.error}</p>}
+      {action.error && <p role="alert" className="text-sm text-red-700">{action.error}</p>}
       {creating && (
         <FormModal title={t('web.c360.newFollowUp')} wide onClose={() => setCreating(false)}>
           <NewFollowUp admin={admin} manage={manage} users={users.data ?? []} onCreated={() => { setCreating(false); list.reload() }} />
@@ -76,7 +78,7 @@ export function FollowUpsPage({ admin, me }: { admin: AdminApi; me: Me }) {
           </div>
         </FormModal>
       )}
-      {list.data?.length === 0 && <p className="text-slate-600">{t('web.followups.none')}</p>}
+      <ListState load={list} none={t('web.followups.none')} />
       {list.data && list.data.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>

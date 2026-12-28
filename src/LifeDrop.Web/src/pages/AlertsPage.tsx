@@ -1,3 +1,4 @@
+import { iraqTime } from '../components/when.ts'
 import { Field } from '../components/Field.tsx'
 import { useCallback, useState } from 'react'
 import { AdminApi, can, Permissions, reviewedAlertKinds, type Alert, type Me, type ShiftAlertSettings } from '../api/admin.ts'
@@ -93,7 +94,7 @@ export function AlertsPage({ admin, me, onChanged }: { admin: AdminApi; me: Me; 
                     {a.subjectEmail ?? ''}
                     {a.customerCode ? ` · ${a.customerCode} ${a.customerName ?? ''}` : ''}
                   </td>
-                  <td><span dir="ltr">{a.occurredAt.slice(0, 16).replace('T', ' ')}</span></td>
+                  <td className="whitespace-nowrap">{iraqTime().format(new Date(a.occurredAt))}</td>
                   <td>
                     <Status value={a.status}>{t(`web.alerts.status.${a.status}` as TextKey)}</Status>
                     {a.handledOutcome ? ` · ${t(`web.alerts.outcome.${a.handledOutcome}` as TextKey)}` : ''}

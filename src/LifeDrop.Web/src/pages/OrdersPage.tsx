@@ -1,6 +1,13 @@
+import { iraqTime } from '../components/when.ts'
+import type { PageStart } from '../components/pageStart.ts'
 import { AddButton, Facts, PageHead, Status } from '../components/PageHead.tsx'
 import { askReason } from '../components/ask.tsx'
-import { Loaded } from '../components/States.tsx'
+import { Download } from 'lucide-react'
+import { BulkBar, BulkResult, each, Tick, TickAll, useTicks } from '../components/Bulk.tsx'
+import { OrderSteps } from '../components/OrderSteps.tsx'
+import { csvText } from '../components/reportCsv.ts'
+import { downloadText } from '../components/download.ts'
+import { ListState, Loaded } from '../components/States.tsx'
 import { Views, type View } from '../components/Tabs.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { Field } from '../components/Field.tsx'
@@ -18,20 +25,41 @@ import { StockShortages } from '../components/StockShortages.tsx'
 import { FinalizeOrder } from '../components/FinalizeOrder.tsx'
 import { unitLabel } from './productView.ts'
 
+const time = iraqTime()
 const money = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 3 })
 const discountText = (d: { kind: 'percent' | 'amount'; value: number }) => (d.kind === 'percent' ? `-${money(d.value)}%` : `-${money(d.value)}`)
 
+// The creator cancels while it is only placed; a manager until it is handed to a driver.
+const mayCancel = (o: Order, me: Me) => (o.status === 'placed' && o.createdBy === me.id) || (['placed', 'preparing', 'ready'].includes(o.status) && can(me, ...Permissions.cancelOrders))
+
 // Orders (plan step 2.2): the list, one order with its lines and cancel, a new order, and the warehouses. Prices always come from the
 // server; the form shows what the server gives now, and the server sets the final price when the order is placed.
-export function OrdersPage({ admin, me }: { admin: AdminApi; me: Me }) {
+export function OrdersPage({ admin, me, start }: { admin: AdminApi; me: Me; start?: PageStart }) {
   const first = useLoad(useCallback(() => admin.orders(), [admin]))
   const [more, setMore] = useState<Order[]>([])
   const [done, setDone] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [open, setOpen] = useState<string | null>(null)
+  const [open, setOpen] = useState<{ id: string; number: string } | null>(start?.open ? { id: start.open.id, number: start.open.label } : null)
   const [placed, setPlaced] = useState<string | null>(null)
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState(start?.create ?? false)
   const items = [...(first.data ?? []), ...more]
+  const ticks = useTicks(items)
+  const [bulk, setBulk] = useState<{ done: number; failed: string[] } | null>(null)
+  const [busy, setBusy] = useState(false)
+  // Only orders this user could also cancel one by one.
+  const cancellable = ticks.chosen.filter((o) => mayCancel(o, me))
+
+  async function cancelChosen() {
+    const reason = await askReason(t('web.bulk.cancelPrompt', { count: cancellable.length }))
+    if (!reason) return
+    setBusy(true)
+    const result = await each(cancellable, (o) => o.number, (o) => admin.cancelOrder(o.id, reason), errorMessage)
+    setBusy(false)
+    setBulk(result)
+    ticks.clear()
+    refresh()
+  }
+  const chosenCsv = () => downloadText('orders-selected.csv', csvText(['number', 'customer code', 'customer', 'warehouse', 'total', 'currency', 'status', 'date'], ticks.chosen.map((o) => [o.number, o.customerCode, o.customerName, o.warehouseName, o.pricesHidden ? null : o.total, o.currency, o.status, o.createdAt.slice(0, 10)])), 'text/csv;charset=utf-8')
 
   async function loadMore() {
     try {
@@ -55,12 +83,14 @@ export function OrdersPage({ admin, me }: { admin: AdminApi; me: Me }) {
         {can(me, ...Permissions.createOrders) && <AddButton label={t('web.orders.new')} onClick={() => { setPlaced(null); setCreating(true) }} />}
       </PageHead>
       {placed && <p role="status" className="tile text-sm text-green-800">{placed}</p>}
-      {(error ?? first.error) && <p role="alert" className="text-sm text-red-700">{error ?? first.error}</p>}
-      {first.data?.length === 0 && <p className="text-slate-600">{t('web.orders.none')}</p>}
+      {bulk && <BulkResult result={bulk} />}
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      <ListState load={first} none={t('web.orders.none')} />
       {first.data && first.data.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
+              <TickAll ticks={ticks} />
               <th className="py-2">{t('web.orders.number')}</th>
               <th>{t('web.orders.customer')}</th>
               <th>{t('web.orders.warehouse')}</th>
@@ -73,7 +103,8 @@ export function OrdersPage({ admin, me }: { admin: AdminApi; me: Me }) {
           <tbody>
             {items.map((o) => (
               <tr key={o.id} className="border-b">
-                <td className="py-2">{o.number}</td>
+                <Tick ticks={ticks} id={o.id} name={o.number} />
+                <td className="whitespace-nowrap py-2">{o.number}</td>
                 <td>
                   {o.customerCode} · {o.customerName}
                 </td>
@@ -82,9 +113,9 @@ export function OrdersPage({ admin, me }: { admin: AdminApi; me: Me }) {
                   {money(o.total)} {o.currency}
                 </td>
                 <td><Status value={o.status}>{t(`web.orders.status.${o.status}` as TextKey)}</Status></td>
-                <td>{o.createdAt.slice(0, 10)}</td>
+                <td className="whitespace-nowrap">{o.createdAt.slice(0, 10)}</td>
                 <td className="text-end">
-                  <button className="rounded border px-2 py-1" aria-label={t('web.orders.details', { number: o.number })} onClick={() => setOpen(open === o.id ? null : o.id)}>
+                  <button className="rounded border px-2 py-1" aria-label={t('web.orders.details', { number: o.number })} onClick={() => setOpen(o)}>
                     {t('web.orders.view')}
                   </button>
                 </td>
@@ -99,10 +130,14 @@ export function OrdersPage({ admin, me }: { admin: AdminApi; me: Me }) {
         </button>
       )}
       {open && (
-        <FormModal title={t('web.orders.details', { number: items.find((o) => o.id === open)?.number ?? '' })} wide onClose={() => setOpen(null)}>
-          <OrderDetails key={open} admin={admin} me={me} orderId={open} onChanged={refresh} />
+        <FormModal title={t('web.orders.details', { number: open.number })} wide onClose={() => setOpen(null)}>
+          <OrderDetails key={open.id} admin={admin} me={me} orderId={open.id} onChanged={refresh} />
         </FormModal>
       )}
+      <BulkBar ticks={ticks}>
+        <button className="tool-button" onClick={chosenCsv}><Download className="size-4" aria-hidden="true" />{t('web.bulk.csv')}</button>
+        {cancellable.length > 0 && <button className="tool-button text-red-700" disabled={busy} onClick={() => void cancelChosen()}>{t('web.bulk.cancelOrders', { count: cancellable.length })}</button>}
+      </BulkBar>
       <OrdersExport admin={admin} />
       <DeliveryIssues admin={admin} />
       {creating && (
@@ -141,8 +176,7 @@ function OrderDetails({ admin, me, orderId, onChanged }: { admin: AdminApi; me: 
     onChanged()
   })
   const o = order.data
-  // The creator cancels while it is only placed; a manager until it is handed to a driver.
-  const canCancel = o !== undefined && o !== null && ((o.status === 'placed' && o.createdBy === me.id) || (['placed', 'preparing', 'ready'].includes(o.status) && can(me, ...Permissions.cancelOrders)))
+  const canCancel = o !== undefined && o !== null && mayCancel(o, me)
 
   async function cancel() {
     if (!o) return
@@ -156,6 +190,7 @@ function OrderDetails({ admin, me, orderId, onChanged }: { admin: AdminApi; me: 
       {o && (
         <>
           <h3 className="font-semibold">{t('web.orders.details', { number: o.number })}</h3>
+          <OrderSteps order={o} />
           <Facts items={[
             [t('web.orders.customer'), `${o.customerCode} · ${o.customerName}`],
             [t('web.orders.warehouse'), o.warehouseName],
@@ -214,7 +249,7 @@ function OrderDetails({ admin, me, orderId, onChanged }: { admin: AdminApi; me: 
               <p className="font-semibold">{t('web.orders.history')}</p>
               {o.history.map((h, i) => (
                 <p key={i} className="text-slate-600">
-                  {h.at.slice(0, 16).replace('T', ' ')} · {t(`web.orders.status.${h.status}` as TextKey)} · {h.actorEmail ?? ''}{h.note ? ` · ${h.note}` : ''}{h.distanceMeters != null ? ` · ${t('web.orders.distance', { meters: h.distanceMeters })}` : ''}
+                  {time.format(new Date(h.at))} · {t(`web.orders.status.${h.status}` as TextKey)} · {h.actorEmail ?? ''}{h.note ? ` · ${h.note}` : ''}{h.distanceMeters != null ? ` · ${t('web.orders.distance', { meters: h.distanceMeters })}` : ''}
                 </p>
               ))}
             </div>

@@ -1,3 +1,4 @@
+import { ListState } from '../components/States.tsx'
 import { askNote } from '../components/ask.tsx'
 import { iraqTime } from '../components/when.ts'
 import { AddButton, PageHead } from '../components/PageHead.tsx'
@@ -54,7 +55,7 @@ export function TransfersPage({ admin }: { admin: AdminApi }) {
             onSave={(lines, note) => void action.run(async () => { await admin.receiveTransfer(receiving.id, lines, note); setReceiving(null) })} />
         </FormModal>
       )}
-      {list.data?.length === 0 && <p className="text-sm text-slate-500">{t('web.transfers.none')}</p>}
+      <ListState load={list} none={t('web.transfers.none')} />
       <div className="space-y-3">
         {list.data?.map((tr) => (
           <article key={tr.id} className="rounded border p-3 text-sm">

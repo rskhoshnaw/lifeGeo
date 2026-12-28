@@ -8,6 +8,9 @@ export function csvCell(value: string | number | null): string {
   return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 
+/** Rows under a heading as CSV text; the mark at the start makes Excel read the letters right. */
+export const csvText = (head: string[], rows: (string | number | null)[][]) => `\ufeff${[head, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n")}\r\n`
+
 export const kpiColumns = [
   'user', 'team', 'visits planned', 'visits completed', 'visits failed', 'completion %', 'failed %', 'visits with a planned time', 'delayed visits', 'delay %',
   'new customers', 'approved new customers', 'orders', 'orders delivered', 'orders not delivered', 'delivery %', 'order total IQD', 'order total USD', 'follow-ups', 'overdue follow-ups', 'overdue %',

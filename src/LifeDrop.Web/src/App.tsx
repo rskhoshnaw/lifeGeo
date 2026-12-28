@@ -21,7 +21,7 @@ import { FormsPage } from './pages/FormsPage.tsx'
 import { isTvOnly, TvPage } from './pages/TvPage.tsx'
 import { ReturnsPage } from './pages/ReturnsPage.tsx'
 import { TransfersPage } from './pages/TransfersPage.tsx'
-import { CustomerFilePage, customerIdFromHash } from './pages/CustomerFilePage.tsx'
+import { CustomerFilePage, customerFileHash, customerIdFromHash } from './pages/CustomerFilePage.tsx'
 import { PlatformPage } from './pages/PlatformPage.tsx'
 import { RouteHistoryPage } from './pages/RouteHistoryPage.tsx'
 import { AlertsPage } from './pages/AlertsPage.tsx'
@@ -48,6 +48,10 @@ import { SystemSettingsPage } from './pages/SystemSettingsPage.tsx'
 import { IntegrationsPage } from './pages/IntegrationsPage.tsx'
 import { I18nProvider } from './components/I18n.tsx'
 import { Shell } from './components/Shell.tsx'
+import { Connection } from './components/Connection.tsx'
+import { Forbidden } from './components/States.tsx'
+import { searchSources } from './components/searchSources.ts'
+import type { PageStart } from './components/pageStart.ts'
 import { setCurrentProfile, setTextOverrides, t, useLang } from './i18n.ts'
 
 type Tab = 'home' | 'map' | 'visits' | 'users' | 'devices' | 'customers' | 'places' | 'catalog' | 'orders' | 'warehouses' | 'payments' | 'cash' | 'returns' | 'transfers' | 'samples' | 'followups' | 'alerts' | 'route' | 'reports' | 'targets' | 'warehouse' | 'wholesaler' | 'marketing' | 'regions' | 'audit' | 'clientErrors' | 'forms' | 'wording' | 'platform' | 'tv' | 'notifications' | 'feedback' | 'approvals' | 'mobileField' | 'purchasing' | 'accounting' | 'statements' | 'documents' | 'advancedReports' | 'bi' | 'systemSettings' | 'integrations' | 'account'
@@ -86,11 +90,14 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
-  const setTab = (next: Tab) => {
-    if (fileOf) window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  // What the top bar asked the page to open with (a new record or one that was found); `n` makes the same page start again.
+  const [start, setStart] = useState<PageStart & { n: number }>({ n: 0 })
+  const setTab = useCallback((next: Tab, how: PageStart = {}) => {
+    if (customerIdFromHash(window.location.hash)) window.history.replaceState(null, '', window.location.pathname + window.location.search)
     setFileOf(null)
     setTabState(next)
-  }
+    setStart((last) => ({ ...how, n: last.n + 1 }))
+  }, [])
   const [unread, setUnread] = useState(0)
   const [alertCount, setAlertCount] = useState(0)
   const [, setWording] = useState('')
@@ -134,7 +141,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       setMe(m)
       if (isTvOnly(m)) setTab('tv')   // a screen account opens on the wall screen
     }, (e: unknown) => setError(errorMessage(e)))
-  }, [admin])
+  }, [admin, setTab])
 
   // Tabs follow the user's permissions and the parts the company switched off; hiding is for convenience only, the server checks every request.
   const shows = (module: string) => !hiddenModules.includes(module)
@@ -185,6 +192,31 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
   ]
   const pages = tabs.filter((x) => x.visible).map((x) => x.id)
   const open = (id: string) => setTab(id as Tab)
+  // Quick create: only what the page itself would offer this user.
+  const make: { id: Tab; label: string; may: readonly string[] }[] = [
+    { id: 'orders', label: t('web.nav.order'), may: Permissions.createOrders },
+    { id: 'payments', label: t('web.nav.payment'), may: Permissions.recordPayments },
+    { id: 'customers', label: t('web.nav.customer'), may: Permissions.editCustomers },
+    { id: 'visits', label: t('web.nav.visit'), may: Permissions.customers },
+    { id: 'returns', label: t('web.nav.return'), may: Permissions.createReturns },
+    { id: 'followups', label: t('web.nav.followUp'), may: Permissions.createFollowUps },
+    { id: 'samples', label: t('web.nav.sample'), may: Permissions.recordSamples },
+    { id: 'catalog', label: t('web.nav.product'), may: Permissions.manageCatalog },
+    { id: 'users', label: t('web.nav.userNew'), may: Permissions.assignRoles },
+  ]
+  const create = make.filter((m) => pages.includes(m.id) && can(me, ...m.may)).map((m) => ({ id: m.id, label: m.label, onCreate: () => setTab(m.id, { create: true }) }))
+  const readsCustomers = can(me, ...Permissions.customers)
+  const findsOrders = pages.includes('orders')
+  const findsProducts = pages.includes('catalog')
+  const lang = useLang()
+  const sources = useMemo(() => {
+    void lang   // the headings are in the user's language
+    return searchSources(admin, { customers: readsCustomers, orders: findsOrders, products: findsProducts }, {
+      customer: (id) => { window.location.hash = customerFileHash(id) },
+      order: (id, label) => setTab('orders', { open: { id, label } }),
+      product: (id, label) => setTab('catalog', { open: { id, label } }),
+    })
+  }, [admin, readsCustomers, findsOrders, findsProducts, setTab, lang])
   const notificationsLabel = unread > 0 ? `${t('web.tab.notifications')} (${unread})` : t('web.tab.notifications')
 
   return (
@@ -197,26 +229,30 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       company={account.tenantCode}
       onSignOut={() => void api.logout()}
       kiosk={me ? isTvOnly(me) : false}
+      create={create}
+      sources={sources}
+      status={<Connection api={api} />}
     >
       {error && <p role="alert" className="p-6 text-sm text-red-700">{error}</p>}
       {me && fileOf && can(me, ...Permissions.customers) && <CustomerFilePage key={fileOf} admin={admin} customerId={fileOf} me={me} onBack={() => setTab('customers')} />}
+      {me && fileOf && !can(me, ...Permissions.customers) && <section className="p-6"><Forbidden /></section>}
       {!fileOf && tab === 'home' && <HomePage account={account} admin={admin} me={me} shortcuts={tabs.filter((x) => x.visible && x.id !== 'home')} onOpen={(id) => setTab(id as Tab)} />}
       {me && !fileOf && tab === 'account' && <AccountPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'users' && <UsersPage admin={admin} me={me} />}
+      {me && !fileOf && tab === 'users' && <UsersPage key={start.n} start={start} admin={admin} me={me} />}
       {me && !fileOf && tab === 'devices' && <DevicesPage admin={admin} />}
-      {me && !fileOf && tab === 'customers' && <CustomersPage admin={admin} me={me} pages={pages} onOpen={open} />}
+      {me && !fileOf && tab === 'customers' && <CustomersPage key={start.n} start={start} admin={admin} me={me} pages={pages} onOpen={open} />}
       {me && !fileOf && tab === 'map' && <LiveMapPage admin={admin} />}
-      {me && !fileOf && tab === 'visits' && <VisitsPage admin={admin} me={me} />}
+      {me && !fileOf && tab === 'visits' && <VisitsPage key={start.n} start={start} admin={admin} me={me} />}
       {me && !fileOf && tab === 'places' && <PlacesPage admin={admin} />}
-      {me && !fileOf && tab === 'catalog' && <CatalogPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'orders' && <OrdersPage admin={admin} me={me} />}
+      {me && !fileOf && tab === 'catalog' && <CatalogPage key={start.n} start={start} admin={admin} me={me} />}
+      {me && !fileOf && tab === 'orders' && <OrdersPage key={start.n} start={start} admin={admin} me={me} />}
       {me && !fileOf && tab === 'warehouses' && <WarehousesPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'payments' && <PaymentsPage admin={admin} me={me} />}
+      {me && !fileOf && tab === 'payments' && <PaymentsPage key={start.n} start={start} admin={admin} me={me} />}
       {me && !fileOf && tab === 'cash' && <section className="p-6"><DailyCash admin={admin} /></section>}
-      {me && !fileOf && tab === 'returns' && <ReturnsPage admin={admin} me={me} />}
+      {me && !fileOf && tab === 'returns' && <ReturnsPage key={start.n} start={start} admin={admin} me={me} />}
       {me && !fileOf && tab === 'transfers' && <TransfersPage admin={admin} />}
-      {me && !fileOf && tab === 'samples' && <SamplesPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'followups' && <FollowUpsPage admin={admin} me={me} />}
+      {me && !fileOf && tab === 'samples' && <SamplesPage key={start.n} start={start} admin={admin} me={me} />}
+      {me && !fileOf && tab === 'followups' && <FollowUpsPage key={start.n} start={start} admin={admin} me={me} />}
       {me && !fileOf && tab === 'alerts' && <AlertsPage admin={admin} me={me} onChanged={refreshAlerts} />}
       {me && !fileOf && tab === 'route' && <RouteHistoryPage admin={admin} />}
       {me && !fileOf && tab === 'reports' && <ReportsPage admin={admin} />}

@@ -1,3 +1,4 @@
+import { isolate } from './when.ts'
 import { Field } from './Field.tsx'
 import { ArrowRight, Boxes, CalendarClock, TriangleAlert } from 'lucide-react'
 import { askValue } from './ask.tsx'
@@ -162,7 +163,7 @@ export function WarehouseStock({ admin, canEdit }: { admin: AdminApi; canEdit: b
           <strong>{t('web.stock.expiring')}</strong>
           <ul>
             {expiring.map((r) => (
-              <li key={r.productId}>{r.productCode} · {r.productName} — {r.expiryDate}</li>
+              <li key={r.productId}>{r.productCode} · {r.productName} — {isolate(r.expiryDate!)}</li>
             ))}
           </ul>
         </div>

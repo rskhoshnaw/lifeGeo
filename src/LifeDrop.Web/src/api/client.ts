@@ -63,9 +63,36 @@ export class ApiClient {
   private readonly suspendedListeners = new Set<(suspended: boolean) => void>()
   private readonly listeners = new Set<() => void>()
 
+  // Whether the last request got an answer (any answer) from the server, and when the last answer came: the panel shows it in the top bar.
+  private online: boolean | null = null
+  private answeredAt: Date | null = null
+  private readonly connectionListeners = new Set<() => void>()
+  get connection(): { online: boolean | null; answeredAt: Date | null } {
+    return { online: this.online, answeredAt: this.answeredAt }
+  }
+  onConnection(listener: () => void): () => void {
+    this.connectionListeners.add(listener)
+    return () => this.connectionListeners.delete(listener)
+  }
+  private heard(online: boolean) {
+    if (online) this.answeredAt = new Date()
+    if (this.online === online) return
+    this.online = online
+    for (const listener of this.connectionListeners) listener()
+  }
+
   constructor(baseUrl: string, fetcher: typeof fetch = (...args) => fetch(...args), storage: Storage = browserSessionStore()) {
     this.baseUrl = baseUrl.replace(/\/+$/, '')
-    this.fetcher = fetcher
+    this.fetcher = async (...args) => {
+      try {
+        const response = await fetcher(...args)
+        this.heard(true)
+        return response
+      } catch (e) {
+        if (!(e instanceof DOMException && e.name === 'AbortError')) this.heard(false)
+        throw e
+      }
+    }
     this.storage = storage
     this.listenToOtherTabs()
   }

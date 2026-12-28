@@ -54,7 +54,7 @@ export function MarketingPage({ admin, me }: { admin: AdminApi; me: Me }) {
                   {c.delivery === 'api' && <span className="text-green-700"> · {t('web.marketing.byApi')}</span>}
                   {c.createdByEmail && <span className="text-slate-500"> · {c.createdByEmail}</span>}
                 </td>
-                <td>{c.createdAt.slice(0, 10)}</td>
+                <td className="whitespace-nowrap">{c.createdAt.slice(0, 10)}</td>
                 <td>{c.queued}</td>
                 <td>{c.sent}</td>
                 <td>{c.skipped}</td>

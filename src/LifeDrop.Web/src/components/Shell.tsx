@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Bell, ChevronDown, LogOut, Menu, Search, User, X } from 'lucide-react'
+import { Bell, ChevronDown, LogOut, Menu, Plus, Search, User, X } from 'lucide-react'
 import { LanguagePicker } from './I18n.tsx'
 import { ThemePicker } from './ThemePicker.tsx'
 import { Credit } from './Credit.tsx'
-import { PageSearch } from './PageSearch.tsx'
+import { PageSearch, type SearchSource } from './PageSearch.tsx'
 import { t } from '../i18n.ts'
 import { SoonMark } from './SoonMark.tsx'
 import { iconFor, isPlanned, menuFor, type NavItem } from './nav.ts'
@@ -21,7 +21,7 @@ export function Logo({ className = 'size-7' }: { className?: string }) {
 // The frame of the signed-in panel (plan step 5.144, no side menu): a top bar with the page search, notifications and the user menu, under it the groups, and above the
 // page the other pages of the same group. On phones the groups open as a sheet under the bar. The menus stay in the document and CSS hides them, so there is one
 // button per page for both sizes. `kiosk` (an account that is only a TV screen): no menu, the page gets the whole width.
-export function Shell({ items, current, onSelect, notifications, email, company, onSignOut, kiosk = false, children }: {
+export function Shell({ items, current, onSelect, notifications, email, company, onSignOut, kiosk = false, create = [], sources, status, children }: {
   items: NavItem[]
   current: string
   onSelect: (id: string) => void
@@ -30,6 +30,10 @@ export function Shell({ items, current, onSelect, notifications, email, company,
   company: string
   onSignOut: () => void
   kiosk?: boolean
+  /** What this user may make from the top bar; each opens the page's own form. */
+  create?: { id: string; label: string; onCreate: () => void }[]
+  sources?: SearchSource[]
+  status?: ReactNode
   children: ReactNode
 }) {
   // What is open: a group's list, the user menu ("user"), the phone sheet ("sheet") or nothing.
@@ -80,6 +84,7 @@ export function Shell({ items, current, onSelect, notifications, email, company,
     setOpen(null)
   }
   const sheet = open === 'sheet'
+  const searchLabel = t(sources?.length ? 'web.search.everything' : 'web.nav.search')
 
   return (
     <div className={`flex min-h-screen flex-col ${kiosk ? '[--shell-h:4rem]' : '[--shell-h:8.25rem] lg:[--shell-h:11.25rem]'}`}>
@@ -92,13 +97,27 @@ export function Shell({ items, current, onSelect, notifications, email, company,
             <span className="text-lg font-bold tracking-tight text-slate-900">LifeDrop</span>
           </div>
           {!kiosk && (
-            <button className="icon-button ms-auto md:ms-4 md:flex md:w-80 md:justify-start md:gap-2.5 md:border md:px-3" aria-label={t('web.nav.search')} onClick={() => { setOpen(null); setSearching(true) }}>
+            <button className="icon-button ms-auto md:ms-4 md:flex md:w-80 md:justify-start md:gap-2.5 md:border md:px-3" aria-label={searchLabel} onClick={() => { setOpen(null); setSearching(true) }}>
               <Search className="size-[1.1rem] shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              <span className="hidden text-sm font-normal text-slate-500 md:inline">{t('web.nav.search')}</span>
+              <span className="hidden text-sm font-normal text-slate-500 min-w-0 truncate md:inline">{searchLabel}</span>
               <kbd className="ms-auto hidden rounded-sm border bg-slate-50 px-1.5 font-sans text-xs text-slate-500 md:inline" dir="ltr">Ctrl K</kbd>
             </button>
           )}
           <div className={`flex items-center gap-1 ${kiosk ? 'ms-auto' : 'md:ms-auto'}`}>
+            {!kiosk && create.length > 0 && (
+              <div className="relative me-1">
+                <button className="flex h-10 items-center gap-1.5 rounded-md bg-brand-700 px-2.5 text-sm font-semibold text-white lg:px-3.5" aria-label={t('web.nav.quickCreate')} aria-expanded={open === 'create'} onClick={(e) => toggle('create', e.currentTarget)}>
+                  <Plus className="size-[1.1rem]" aria-hidden="true" /><span className="max-lg:hidden">{t('web.nav.quickCreate')}</span>
+                </button>
+                <ul className={`popover absolute top-full z-10 mt-2 w-56 p-2 max-sm:fixed max-sm:inset-x-4 max-sm:top-16 max-sm:w-auto sm:end-0 ${open === 'create' ? '' : 'hidden'}`}>
+                  {create.map((c) => {
+                    const Icon = iconFor(c.id)
+                    return <li key={c.id}><button className="nav-item" onClick={() => { setOpen(null); c.onCreate() }}><Icon className="size-[1.1rem] shrink-0" strokeWidth={1.75} aria-hidden="true" /><span>{c.label}</span></button></li>
+                  })}
+                </ul>
+              </div>
+            )}
+            {status}
             <button
               className={`icon-button ${current === notifications.id ? 'bg-brand-50 text-brand-800' : ''}`}
               aria-label={notifications.label}
@@ -224,7 +243,7 @@ export function Shell({ items, current, onSelect, notifications, email, company,
       )}
       <main className={`w-full min-w-0 flex-1 ${kiosk ? '' : 'mx-auto max-w-[100rem]'}`}>{children}</main>
       {!kiosk && <footer className="mt-8 border-t px-6 py-4 text-center"><Credit /></footer>}
-      {searching && <PageSearch menu={menu} onChoose={choose} onClose={() => setSearching(false)} />}
+      {searching && <PageSearch menu={menu} sources={sources} onChoose={choose} onClose={() => setSearching(false)} />}
     </div>
   )
 }

@@ -120,7 +120,7 @@ export function WholesalerPage({ admin }: { admin: AdminApi }) {
                     </div>
                   ))}
                 </td>
-                <td>{o.createdAt.slice(0, 10)}</td>
+                <td className="whitespace-nowrap">{o.createdAt.slice(0, 10)}</td>
                 <td className="print:hidden">
                   {money(o.total)} {o.currency}
                 </td>

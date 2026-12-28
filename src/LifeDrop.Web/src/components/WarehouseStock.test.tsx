@@ -93,7 +93,7 @@ describe('WarehouseStock', () => {
     expect(within(low).queryByText(/Plenty/)).not.toBeInTheDocument()          // above the limit
     expect(within(low).queryByText(/Never counted/)).not.toBeInTheDocument()   // not counted: nothing to warn about
     const expiring = screen.getByText('Expires within 90 days').closest('div')!
-    expect(within(expiring).getByText(new RegExp(`Cough syrup — ${soon}`))).toBeInTheDocument()
+    expect(within(expiring).getByText(new RegExp(`Cough syrup — \u2066${soon}`))).toBeInTheDocument()
     expect(within(expiring).queryByText(/Vitamin C/)).not.toBeInTheDocument()
   })
 

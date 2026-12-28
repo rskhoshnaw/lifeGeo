@@ -27,6 +27,10 @@ export function Skeleton({ rows = 5 }: { rows?: number }) {
   )
 }
 
+export function Forbidden() {
+  return <Box icon={Lock} title={t('web.state.forbiddenTitle')} tone="bg-amber-100 text-amber-800"><p role="alert" className="text-slate-600">{t('web.state.forbiddenHint')}</p></Box>
+}
+
 interface Load<T> { data: T | null; error: string | null; problem: Problem | null; reload: () => void }
 
 /** Shows what `load` brought: the skeleton until the first answer, then the rows, the empty text, or what went wrong. Rows that are already there stay when a later try fails. */
@@ -44,4 +48,9 @@ export function Loaded<T>({ load, none, empty, action, children }: { load: Load<
       {(empty ? empty(data) : Array.isArray(data) && data.length === 0) ? <Empty text={none ?? t('web.reports.none')}>{action}</Empty> : children(data)}
     </>
   )
+}
+
+/** The same states above a table that the page draws itself: nothing at all once there are rows. */
+export function ListState<T>({ load, none, children }: { load: Load<T[]>; none: string; children?: ReactNode }) {
+  return <Loaded load={load} none={none} action={children}>{() => null}</Loaded>
 }

@@ -5,6 +5,8 @@ import { iraqToday } from '../api/admin.ts'
 import { ApiClient } from '../api/client.ts'
 import { placement } from '../components/nav.ts'
 
+const searchBox = /^(Go to a page|Search pages and records)…$/   // the second when the user may read customers, orders or products
+
 vi.mock('../components/LiveMapView.tsx', () => ({ LiveMapView: () => <p>map</p> }))
 
 // The rule of the pages "under construction" (docs/PLANNED-FEATURES.md, section 2), checked through the whole app: the link and the label are there, what has no
@@ -55,15 +57,15 @@ async function openPanel(permissions: string[], over: Over = {}) {
   }) as typeof fetch, sessionStorage)
   const user = userEvent.setup()
   render(<App api={api} />)
-  await screen.findByRole('button', { name: 'Go to a page…' })
+  await screen.findByRole('button', { name: searchBox })
   await waitFor(() => expect(calls.some((c) => c.startsWith('/company-config'))).toBe(true))
   return { user, calls, unknown }
 }
 type Panel = Awaited<ReturnType<typeof openPanel>>
 const main = () => within(screen.getByRole('main'))
 async function find({ user }: Panel, name: string) {
-  await user.click(screen.getByRole('button', { name: 'Go to a page…' }))
-  await user.type(screen.getByRole('combobox', { name: 'Go to a page…' }), name)
+  await user.click(screen.getByRole('button', { name: searchBox }))
+  await user.type(screen.getByRole('combobox', { name: searchBox }), name)
   return screen.queryAllByRole('option').filter((o) => o.textContent?.startsWith(name))
 }
 async function go(panel: Panel, name: string) {

@@ -1,3 +1,4 @@
+import type { PageStart } from '../components/pageStart.ts'
 import { askDay, askValue } from '../components/ask.tsx'
 import { AddButton, PageHead, Status } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
@@ -14,16 +15,16 @@ const money = (value: number) => value.toLocaleString('en-US', { maximumFraction
 
 // Products and prices (plan step 2.1): everyone with catalog.read looks; the sales manager (catalog.manage) adds and edits products and
 // price rules. The server decides which price a customer pays; the check at the bottom shows exactly that.
-export function CatalogPage({ admin, me }: { admin: AdminApi; me: Me }) {
+export function CatalogPage({ admin, me, start }: { admin: AdminApi; me: Me; start?: PageStart }) {
   const canManage = can(me, ...Permissions.manageCatalog)
   const [search, setSearch] = useState('')
   const [inactive, setInactive] = useState(false)
-  const [editing, setEditing] = useState<Product | 'new' | null>(null)
+  const [editing, setEditing] = useState<Product | 'new' | null>(start?.create && canManage ? 'new' : null)
   const [newCount, setNewCount] = useState(0)   // a new key empties the form after "Save and new product"
   const [view, setView] = useState<'gallery' | 'table'>('gallery')
   const [filters, setFilters] = useState<ProductFilters>({ text: '', specialty: '', manufacturer: '', stock: '' })
   // The product whose details are open, as an id: the details have Previous / Next over the products on screen (owner request 2026-11-27)
-  const [detailsId, setDetailsId] = useState<string | null>(null)
+  const [detailsId, setDetailsId] = useState<string | null>(start?.open?.id ?? null)
   const [rulesFor, setRulesFor] = useState<Product | null>(null)
   const products = useLoad(useCallback(() => admin.products(canManage && inactive, search.trim()), [admin, canManage, inactive, search]))
   const quick = useAction(products.reload)

@@ -1,3 +1,4 @@
+import { iraqTime } from '../components/when.ts'
 import { Facts, PageHead, Status } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { Field } from '../components/Field.tsx'
@@ -56,13 +57,13 @@ export function WarehousePage({ admin, me }: { admin: AdminApi; me?: Me }) {
           <tbody>
             {orders.data.map((o) => (
               <tr key={o.id} className="border-b">
-                <td className="py-2">{o.number}</td>
+                <td className="whitespace-nowrap py-2">{o.number}</td>
                 <td>
                   {o.customerCode} · {o.customerName}
                 </td>
                 <td>{o.warehouseName}</td>
                 <td><Status value={o.status}>{t(`web.orders.status.${o.status}` as TextKey)}</Status></td>
-                <td>{o.createdAt.slice(0, 10)}</td>
+                <td className="whitespace-nowrap">{o.createdAt.slice(0, 10)}</td>
                 <td className="text-end">
                   <button className="rounded border px-2 py-1" aria-label={t('web.orders.details', { number: o.number })} onClick={() => { setOpen(o.id); setNumber(o.number) }}>
                     {t('web.orders.view')}
@@ -193,7 +194,7 @@ function WorkOrder({ admin, me, orderId, onChanged }: { admin: AdminApi; me?: Me
               <p className="font-semibold">{t('web.orders.history')}</p>
               {o.history.map((h, i) => (
                 <p key={i} className="text-slate-600">
-                  {h.at.slice(0, 16).replace('T', ' ')} · {t(`web.orders.status.${h.status}` as TextKey)} · {h.actorEmail ?? ''}{h.note ? ` · ${h.note}` : ''}
+                  {iraqTime().format(new Date(h.at))} · {t(`web.orders.status.${h.status}` as TextKey)} · {h.actorEmail ?? ''}{h.note ? ` · ${h.note}` : ''}
                 </p>
               ))}
             </div>

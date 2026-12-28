@@ -1,3 +1,4 @@
+import { unitLabel } from '../pages/productView.ts'
 import { useCallback, useState } from 'react'
 import { Download } from 'lucide-react'
 import { Loaded } from './States.tsx'
@@ -43,11 +44,11 @@ export function StockMovements({ admin }: { admin: AdminApi }) {
               {list.map((r) => (
                 <tr key={`${r.warehouseId}-${r.productId}`} className="border-b">
                   <td className="py-1">{r.warehouseCode} {r.warehouseName}</td>
-                  <td>{r.productCode} {r.productName} ({r.unit})</td>
-                  <td>{qty(r.opening)}</td>
-                  <td>{qty(r.in)}</td>
-                  <td>{qty(r.out)}</td>
-                  <td className="font-semibold">{qty(r.closing)}</td>
+                  <td>{r.productCode} {r.productName} ({unitLabel(r.unit)})</td>
+                  <td><bdi dir="ltr">{qty(r.opening)}</bdi></td>
+                  <td><bdi dir="ltr">{qty(r.in)}</bdi></td>
+                  <td><bdi dir="ltr">{qty(r.out)}</bdi></td>
+                  <td className="font-semibold"><bdi dir="ltr">{qty(r.closing)}</bdi></td>
                 </tr>
               ))}
             </tbody>

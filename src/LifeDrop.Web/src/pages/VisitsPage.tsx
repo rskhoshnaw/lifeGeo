@@ -1,3 +1,5 @@
+import { ListState } from '../components/States.tsx'
+import type { PageStart } from '../components/pageStart.ts'
 import { askNote, askReason } from '../components/ask.tsx'
 import { AddButton, PageHead } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
@@ -30,12 +32,12 @@ const finished = ['Completed', 'Failed', 'Cancelled']
 
 // Visit planning (plan step 1.18): one day's plan within the user's area, with create, reassign and cancel.
 // The server checks scope and state on every action; the buttons only follow /me and the visit's status.
-export function VisitsPage({ admin, me }: { admin: AdminApi; me: Me }) {
+export function VisitsPage({ admin, me, start }: { admin: AdminApi; me: Me; start?: PageStart }) {
   const [date, setDate] = useState(iraqToday)
   const plan = useLoad(useCallback(() => admin.visitPlan(date), [admin, date]))
   const users = useLoad(useCallback(() => admin.users(), [admin]))
   const canCancel = can(me, ...Permissions.cancelVisits)
-  const [dialog, setDialog] = useState<'new' | 'places' | 'templates' | null>(null)
+  const [dialog, setDialog] = useState<'new' | 'places' | 'templates' | null>(start?.create ? 'new' : null)
   const [edit, setEdit] = useState<{ visit: PlannedVisit; day: string; assignee: string } | null>(null)
   const action = useAction(() => {
     setEdit(null)
@@ -66,7 +68,7 @@ export function VisitsPage({ admin, me }: { admin: AdminApi; me: Me }) {
   }
 
   const [formFor, setFormFor] = useState<PlannedVisit | null>(null)
-  const error = action.error ?? plan.error ?? users.error
+  const error = action.error ?? users.error
   return (
     <section className="space-y-8 p-6">
       <PageHead title={t('web.visits.title')}>
@@ -83,7 +85,7 @@ export function VisitsPage({ admin, me }: { admin: AdminApi; me: Me }) {
           <Field><input type="date" aria-label={t('web.visits.planDate')} className="rounded border px-2 py-1 text-sm" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} /></Field>
         </div>
         {error && <p role="alert" className="mb-3 text-sm text-red-700">{error}</p>}
-        {plan.data?.length === 0 && <p className="text-slate-600">{t('web.visits.none')}</p>}
+      <ListState load={plan} none={t('web.visits.none')} />
         {plan.data && plan.data.length > 0 && (
           <div className="table-scroll"><table className="w-full text-start text-sm">
             <thead>
