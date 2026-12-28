@@ -4,6 +4,7 @@ const A = (n, f) => Array.from({ length: n }, (_, i) => f(i)), iqd = (total) => 
 const customer = (i) => ({ customerId: 'c' + i, customerCode: 'C-' + i, customerName: names[i % 5] })
 const line = (i) => ({ lineNo: i + 1, productId: 'x' + i, productCode: 'P-' + i, productName: ['محلول نمونه 1L', 'Vitamin D3 Sample', 'کالای نمونه ۳', 'کرم نمونه 50g'][i % 4], unit: 'box', quantity: 10 * (i + 1), bonus: i === 1 ? 2 : 0, batchNumber: 'B-10' + i, expiryDate: '2027-08-01', listPrice: 12500, unitPrice: 12500, lineTotal: 125000 * (i + 1), preparedQuantity: 10 * (i + 1), deliveredQuantity: 10 * (i + 1), discounts: [] })
 const order = (i) => ({ id: 'o' + i, number: 'ORD-100' + i, ...customer(i), warehouseName: 'انبار نمونه', grossTotal: 1250000, discountPercent: 4, total: 1200000, currency: 'IQD', status: ['on_the_way', 'delivered', 'preparing', 'cancelled', 'delivered'][i], createdAt: `2026-12-2${i}T08:00:00Z`, finalizedAt: i === 2 ? null : `2026-12-2${i}T10:00:00Z`, invoiceNumber: i === 2 ? null : 410 + i, invoiceYear: 2026, paidAmount: 500000, balance: 700000, createdByEmail: 'rep1@example.com', driverEmail: 'driver@example.com', note: 'تحویل صبح', items: A(4, line), history: [], delivery: { address: 'خیابان نمونه، کنار پل', phone: '0750 000 0000', latitude: 36.19, longitude: 44.01, receiverName: 'شخص نمونه', deliveryNote: null } })
+const rate = (i) => ({ id: 9 - i, date: `2026-12-${28 - 5 * i}`, rate: 1500 + 2.5 * i, note: i === 1 ? 'یادداشت نمونه' : null, createdBy: 'finance@example.com', createdAt: '2026-12-28T08:00:00Z' })
 
 /** What the planned pages read and no other page does, or in more detail. */
 function planned(p) {
@@ -11,6 +12,9 @@ function planned(p) {
   if (one) return order(Number(one[2]))
   if (p.startsWith('/deliveries')) return [order(0), order(1)]
   if (p === '/marketing/status') return { whatsAppApi: true }
+  if (p === '/accounting/settings') return { company: { legalName: 'شرکت نمونه', phone: '0750 000 0000', city: 'شهر نمونه', address: null, taxNumber: null, baseCurrency: 'IQD' }, postingEnabled: false, startDate: null, taxEnabled: false, currentRate: rate(0), years: [2026] }
+  if (p.startsWith('/accounting/exchange-rates')) return A(4, rate)
+  if (p.startsWith('/accounting/periods')) return p.endsWith('2026') ? A(12, (i) => ({ id: 'm' + i, year: 2026, month: i + 1, startsOn: `2026-${String(i + 1).padStart(2, '0')}-01`, endsOn: `2026-${String(i + 1).padStart(2, '0')}-${new Date(2026, i + 1, 0).getDate()}`, status: i < 2 ? 'closed' : 'open' })) : []
   if (p === '/settings/shift-alerts') return { shiftWindowHours: 4, stationaryMinutes: 30 }
   if (p.startsWith('/audit-logs')) return A(8, (i) => ({ id: 'e' + i, actorId: 'u' + i, actorEmail: `rep${i % 5}@example.com`, action: ['payment.confirmed', 'order.placed', 'customer.approved', 'return.approved'][i % 4], entityId: 'x' + i, occurredAt: `2026-12-28T0${8 - i}:20:00Z` }))
   if (/^\/customers\/[^/]+\/statement/.test(p)) return { customerId: 'c0', lines: [['invoice', 1200000], ['payment', -500000], ['return_credit', -75000], ['invoice', 640000], ['payment', -15000]].reduce((all, [kind, amount], i) => [...all, { at: `2026-12-${10 + 3 * i}T08:00:00Z`, currency: 'IQD', kind, amount, running: (all.at(-1)?.running ?? 0) + amount, orderId: null, paymentId: null, note: i ? null : 'ORD-1000' }], []) }

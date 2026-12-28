@@ -199,6 +199,12 @@ export interface ImportSummary {
   skipped: number
 }
 
+// Accounting (step 5.147): the legal company, dinars for one dollar and the months of a financial year.
+export interface AccountingCompany { legalName: string; phone: string | null; city: string | null; address: string | null; taxNumber: string | null; baseCurrency: string }
+export interface ExchangeRate { id: number; date: string; rate: number; note: string | null; createdBy: string | null; createdAt: string }
+export interface AccountingSettings { company: AccountingCompany; postingEnabled: boolean; startDate: string | null; taxEnabled: boolean; currentRate: ExchangeRate | null; years: number[] }
+export interface FiscalPeriod { id: string; year: number; month: number; startsOn: string; endsOn: string; status: 'open' | 'closed' }
+
 export interface ShiftAlertSettings {
   shiftWindowHours: number
   stationaryMinutes: number
@@ -1582,6 +1588,8 @@ export const Permissions = {
   platform: ['platform.tenants.manage'],
   audit: ['audit.read'],
   clientErrors: ['client_errors.read'],
+  finance: ['finance.read', 'finance.manage'],
+  manageFinance: ['finance.manage'],
 } as const
 
 // Iraq local date (Asia/Baghdad) as YYYY-MM-DD, the server's "today" for visit plans.
@@ -1826,6 +1834,12 @@ export class AdminApi {
   alerts = (category: string, status: string) => this.get<Alert[]>(`/alerts?limit=200${category ? `&category=${category}` : ''}${status ? `&status=${status}` : ''}`)
   shiftAlertSettings = () => this.get<ShiftAlertSettings>('/settings/shift-alerts')
   setShiftAlertSettings = (settings: ShiftAlertSettings) => this.send('PUT', '/settings/shift-alerts', settings)
+  accountingSettings = () => this.get<AccountingSettings>('/accounting/settings')
+  saveAccountingCompany = (company: Omit<AccountingCompany, 'baseCurrency'>) => this.send('PUT', '/accounting/company', company)
+  exchangeRates = (before?: number) => this.get<ExchangeRate[]>(`/accounting/exchange-rates?limit=20${before ? `&before=${before}` : ''}`)
+  addExchangeRate = (date: string, rate: number, note: string | null) => this.postJson<{ id: number }>('/accounting/exchange-rates', { date, rate, note })
+  fiscalPeriods = (year: number) => this.get<FiscalPeriod[]>(`/accounting/periods?year=${year}`)
+  createFiscalYear = (year: number) => this.post('/accounting/fiscal-years', { year })
   alertCount = async () => (await this.get<{ new: number }>('/alerts/count')).new
   seeAlert = (id: string) => this.post(`/alerts/${id}/seen`)
   handleAlert = (id: string, note: string, outcome: string | null = null) => this.post(`/alerts/${id}/handle`, { note, outcome })

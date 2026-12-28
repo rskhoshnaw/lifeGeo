@@ -6,6 +6,7 @@ import { Block, DeadFields, NotYet, PlannedHead, TabbedView } from '../component
 import type { FieldDef } from '../components/plannedForms.ts'
 import { useLoad } from '../components/useLoad.ts'
 import { t, type TextKey } from '../i18n.ts'
+import { AccountingPart } from './AccountingSettings.tsx'
 import { ShiftSettingsForm } from './AlertsPage.tsx'
 
 const tabs: [string, TextKey][] = [['company', 'web.soon.setCompany'], ['currency', 'web.soon.setCurrency'], ['invoice', 'web.soon.setInvoice'], ['messages', 'web.soon.setMessages'], ['gps', 'web.soon.setGps']]
@@ -30,7 +31,7 @@ export function WhatsAppState({ admin, me }: { admin: AdminApi; me: Me }) {
   return status.data ? <Badge tone={status.data.whatsAppApi ? 'good' : 'neutral'}>{t(status.data.whatsAppApi ? 'web.soon.waOn' : 'web.soon.waOff')}</Badge> : null
 }
 
-// System settings (design guide 4.18), apart from "my account" (owner rule 2026-12-28). Real today: the company's name and code, the WhatsApp state and the shift alerts.
+// System settings (design guide 4.18), apart from "my account" (owner rule 2026-12-28). Real today: the company, the exchange rate and the financial year (step 5.147), the WhatsApp state and the shift alerts.
 export function SystemSettingsPage({ admin, me, company }: { admin: AdminApi; me: Me; company: string }) {
   const [tab, setTab] = useState('company')
   const card = useLoad(useCallback(() => admin.companyCard(company), [admin, company]))
@@ -44,10 +45,15 @@ export function SystemSettingsPage({ admin, me, company }: { admin: AdminApi; me
               {card.error && <p role="alert" className="text-sm text-red-700">{card.error}</p>}
               <Facts items={[[t('web.soon.companyName'), card.data?.name], [t('web.soon.companyCode'), company]]} />
             </Block>
-            <DeadSettings title="web.soon.setCompany" hint="web.soon.setCompanyHint" fields={[{ label: 'web.soon.legalName' }, { label: 'web.soon.taxNumber' }, { label: 'web.wholesaler.phone' }, { label: 'web.stock.city' }]} />
+            <AccountingPart admin={admin} me={me} part="company" />
           </>
         )}
-        {tab === 'currency' && <DeadSettings title="web.soon.setCurrency" hint="web.soon.setCurrencyHint" fields={[{ label: 'web.soon.baseCurrency', kind: 'select' }, { label: 'web.soon.exchangeRate', kind: 'money' }, { label: 'web.soon.fiscalYear', kind: 'select' }, { label: 'web.soon.paymentTerms', kind: 'select' }]} />}
+        {tab === 'currency' && (
+          <>
+            <AccountingPart admin={admin} me={me} part="currency" />
+            <DeadSettings title="web.soon.paymentTerms" hint="web.acc.termsHint" fields={[{ label: 'web.soon.paymentTerms', kind: 'select' }]} />
+          </>
+        )}
         {tab === 'invoice' && <DeadSettings title="web.soon.setInvoice" hint="web.soon.setInvoiceHint" fields={[{ label: 'web.soon.pattern' }, { label: 'web.soon.nextNumber' }, { label: 'web.soon.barcodeKind', kind: 'select' }, { label: 'web.soon.footerText' }]} />}
         {tab === 'messages' && (
           <>

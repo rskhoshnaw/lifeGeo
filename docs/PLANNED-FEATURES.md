@@ -17,7 +17,7 @@
 | `advancedReports` | گزارش‌ها | گزارش‌های پیشرفته | فروش و وصول، سن بدهی، ارزش انبار، انقضا و بچ، عملکرد فروشنده، تحویل، سودآوری | `advanced_business_reports_lifedrop_erp` | ۴.۲۷ | فروش، تعداد موجودی، انقضا، شاخص‌های فروشنده، تحویل (تب‌های `ReportsPage` از 5.144 «ج»: همان‌ها را دوباره نساز) | سن بدهی، ارزش انبار، سود، وصول و مانده به تفکیک محل، تحویل به‌موقع، Excel/PDF | 🎨 |
 | `bi` | گزارش‌ها | هوش تجاری | مقایسهٔ دوره‌ها، سازندهٔ گزارش | `business_intelligence_custom_report_builder_lifedrop_erp` | ۴.۲۹ | `SavedReports`، `KpiCompareView`، `SalesByPlace` (حالا هر کدام یک تب در `ReportsPage`) | حاشیهٔ سود، DSO، گروه محصول، گروه‌بندی دلخواه | 🎨 |
 | `mobileField` | میدان | میز کار میدانی | فروشنده، راننده، انباردار، مدیر (اول برای ۳۹۰px) | `mobile_field_role_workspace_lifedrop_erp` | ۴.۲۵ | ویزیت، سفارش و پرداخت، `/deliveries`، سفارش انبار، تأییدها | امضای تحویل، ثبت ورود و اسکن بارکد در وب | 🎨 |
-| `systemSettings` | تنظیمات | تنظیمات سیستم | شرکت و مالیات، ارز و سال مالی، فاکتور و بارکد، WhatsApp و SMS، سیاست‌های GPS | `system_settings_lifedrop_erp` | ۴.۱۸ | بررسی شد: `/company-config` فقط نام شرکت را می‌دهد؛ `/settings/shift-alerts` و `/marketing/status` کار می‌کنند | نرخ ارز، سال مالی، مالیات، شرایط پرداخت | 🎨 |
+| `systemSettings` | تنظیمات | تنظیمات سیستم | شرکت و مالیات، ارز و سال مالی، فاکتور و بارکد، WhatsApp و SMS، سیاست‌های GPS | `system_settings_lifedrop_erp` | ۴.۱۸ | بررسی شد: `/company-config` فقط نام شرکت را می‌دهد؛ `/settings/shift-alerts` و `/marketing/status` کار می‌کنند | ✅ (۵.۱۴۷) شرکت، نرخ ارز، سال مالی. مانده: کلید مالیات، شرایط پرداخت (۵.۱۶۴)، فاکتور و بارکد، پیام خودکار، GPS | 🟡 |
 | `integrations` | تنظیمات | یکپارچه‌سازی‌ها | WhatsApp/SMS، GPS، درگاه پرداخت و بانک، ورود و خروج فایل | `integration_management_lifedrop_erp` | ۴.۲۸ | وضعیت WhatsApp API (`/marketing/status`)، ورود و خروج CSV | درگاه پرداخت، بانک، کلید API، webhook | 🎨 |
 
 **کمبود API در صفحه‌های موجود** (کار «ب»، ۲۰۲۶-۱۲-۲۸؛ در پنل ساخته نشد): ارزش پولی انبار (۴.۷)، مرز مناطق روی نقشه و تعداد مشتری هر مکان (۴.۱۴)، پورسانت فروشنده (۴.۱۵).
@@ -77,7 +77,7 @@
 | `advancedReports` | `pages/AdvancedReportsPage.tsx` | `reports.read` | ۲۰۲۶-۱۲-۲۸ / PR 322 |
 | `bi` | `pages/BiPage.tsx` | `reports.read` | ۲۰۲۶-۱۲-۲۸ / PR 322 |
 | `mobileField` | `pages/MobileFieldPage.tsx` | فروشنده `visits.write`، راننده `delivery.work`، انباردار: صفحهٔ انبار، مدیر: مثل `approvals` | ۲۰۲۶-۱۲-۲۸ / PR 322 |
-| `systemSettings` | `pages/SystemSettingsPage.tsx` | `user.manageroles` یا `system.admin`؛ هشدار شیفت با `alerts.read` و `alerts.handle` | ۲۰۲۶-۱۲-۲۸ / PR 322 |
+| `systemSettings` | `pages/SystemSettingsPage.tsx` | `user.manageroles`، `system.admin`، `finance.read` یا `finance.manage`؛ شرکت و ارز با `finance.read` (تغییر با `finance.manage`)؛ هشدار شیفت با `alerts.read` و `alerts.handle` | ۲۰۲۶-۱۲-۲۸ / PR 322 |
 | `integrations` | `pages/IntegrationsPage.tsx` | مثل `systemSettings` | ۲۰۲۶-۱۲-۲۸ / PR 322 |
 
 **برای کسی که backend را می‌سازد:**
