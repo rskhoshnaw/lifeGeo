@@ -26,7 +26,7 @@ export function DocumentSheet({ doc, company }: { doc: DocSheet; company: string
           <thead><tr>{doc.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
           <tbody>{doc.rows.map((row, i) => <tr key={i}>{row.map((cell, j) => <td key={j}>{cell}</td>)}</tr>)}</tbody>
         </table></div>
-        {doc.totals.length > 0 && <dl className="ms-auto w-full max-w-xs space-y-1.5 rounded-lg bg-slate-50 p-4 text-sm">{doc.totals.map(([label, value]) => <div key={label} className="flex justify-between gap-4 last:font-bold"><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
+        {doc.totals.length > 0 && <dl className="ms-auto w-full max-w-xs space-y-1.5 rounded-lg bg-slate-50 p-4 text-sm">{doc.totals.map(([label, value]) => <div key={label} className="flex justify-between gap-4 last:font-bold"><dt>{label}</dt><dd><bdi dir="ltr">{value}</bdi></dd></div>)}</dl>}
         {doc.note && <p className="text-sm">{t('web.payments.note')}: {doc.note}</p>}
         <footer className="mt-auto grid grid-cols-2 gap-10 pt-12 text-sm">{doc.signatures.map((s) => <div key={s} className="border-t pt-2">{s}</div>)}</footer>
       </article>

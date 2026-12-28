@@ -456,8 +456,7 @@ function ProductForm({ admin, product, onDone }: { admin: AdminApi; product: Pro
           <option value="IQD">IQD</option>
           <option value="USD">USD</option>
         </select></Field>
-        <Field><input aria-label={t('web.catalog.basePrice')} inputMode="decimal" className={field} value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
-        {priceProblem && <span role="alert" className="text-red-700">{priceProblem}</span>}
+        <Field problem={priceProblem}><input aria-label={t('web.catalog.basePrice')} inputMode="decimal" className={field} value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
         <Field><select aria-label={t('web.catalog.status')} className={field} value={status} onChange={(e) => setStatus(e.target.value as 'active' | 'inactive')}>
           <option value="active">{t('web.catalog.active')}</option>
           <option value="inactive">{t('web.catalog.inactive')}</option>
@@ -560,8 +559,7 @@ function CityPrices({ admin, product, canManage }: { admin: AdminApi; product: P
               </option>
             ))}
           </select></Field>
-          <Field><input aria-label={t('web.catalog.price')} inputMode="decimal" className="w-32 rounded border px-2 py-1" value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
-          {priceProblem && <span role="alert" className="text-red-700">{priceProblem}</span>}
+          <Field problem={priceProblem}><input aria-label={t('web.catalog.price')} inputMode="decimal" className="w-32 rounded border px-2 py-1" value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
           <Field><input aria-label={t('web.catalog.from')} type="date" className="rounded border px-2 py-1" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
           <Field><input aria-label={t('web.catalog.to')} type="date" className="rounded border px-2 py-1" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
           <button type="submit" className="rounded border px-3 py-1" disabled={action.busy || !city || parsed.problem !== undefined}>
@@ -700,8 +698,7 @@ export function CustomerDiscounts({ admin, customerId, canManage, onChanged }: {
             <option value="percent">{t('web.catalog.percent')}</option>
             <option value="amount">{t('web.catalog.amount')}</option>
           </select></Field>
-          <Field><input aria-label={t('web.catalog.value')} inputMode="decimal" className="w-28 rounded border px-2 py-1" value={value} onChange={(e) => setValue(e.target.value)} /></Field>
-          {valueProblem && <span role="alert" className="text-red-700">{valueProblem}</span>}
+          <Field problem={valueProblem}><input aria-label={t('web.catalog.value')} inputMode="decimal" className="w-28 rounded border px-2 py-1" value={value} onChange={(e) => setValue(e.target.value)} /></Field>
           <Field><input aria-label={t('web.catalog.from')} type="date" className="rounded border px-2 py-1" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
           <Field><input aria-label={t('web.catalog.to')} type="date" className="rounded border px-2 py-1" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
           <button type="submit" className="rounded border px-3 py-1" disabled={action.busy || !valid}>

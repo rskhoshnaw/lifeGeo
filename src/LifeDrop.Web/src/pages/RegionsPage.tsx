@@ -1,3 +1,4 @@
+import { LoadState } from '../components/states.tsx'
 import { Field } from '../components/Field.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { AddButton, PageHead } from '../components/PageHead.tsx'
@@ -45,7 +46,7 @@ export function RegionsPage({ admin, me }: { admin: AdminApi; me: Me }) {
 
   const regionLabel = (id: string) => regions.data?.find((r: Region) => r.id === id)?.name ?? id
   const membersOf = (id: string) => (users.data ?? []).filter((u) => u.teamId === id)
-  const error = action.error ?? regions.error ?? teams.error
+  const error = action.error
   const alert = error && <p role="alert" className="text-sm text-red-700">{error}</p>
   return (
     <section className="space-y-5 p-6">
@@ -57,7 +58,7 @@ export function RegionsPage({ admin, me }: { admin: AdminApi; me: Me }) {
       <div className={canTeams ? 'grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}>
         <div className="space-y-3 text-sm">
           <h3 className="text-lg font-semibold">{t('web.regions.title')}</h3>
-          {regions.data?.length === 0 && <p className="text-slate-600">{t('web.regions.none')}</p>}
+          <LoadState load={regions} empty={t('web.regions.none')} />
           {regions.data && regions.data.length > 0 && (
             <div className="table-scroll"><table className="w-full text-start">
               <thead>
@@ -89,7 +90,7 @@ export function RegionsPage({ admin, me }: { admin: AdminApi; me: Me }) {
         {canTeams && (
           <div className="space-y-3 text-sm">
             <h3 className="text-lg font-semibold">{t('web.teams.title')}</h3>
-            {teams.data?.length === 0 && <p className="text-slate-600">{t('web.teams.none')}</p>}
+            <LoadState load={teams} empty={t('web.teams.none')} />
             <div className="grid gap-4 md:grid-cols-2">
               {teams.data?.map((team) => {
                 const members = membersOf(team.id)

@@ -1,3 +1,4 @@
+import { LoadState } from './states.tsx'
 import { Download } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import type { AdminApi } from '../api/admin.ts'
@@ -21,7 +22,7 @@ export function ExpiringStock({ admin }: { admin: AdminApi }) {
           <button type="button" className="tool-button ms-auto" onClick={() => downloadText(`expiring-stock-${days}-days.csv`, expiringCsv(rows.data ?? []), 'text/csv;charset=utf-8')}><Download className="size-4" aria-hidden="true" />CSV</button>
         )}
       </div>
-      {rows.data && rows.data.length === 0 && <p className="text-slate-600">{t('web.expiring.none')}</p>}
+      <LoadState load={rows} empty={t('web.expiring.none')} />
       {rows.data && rows.data.length > 0 && (
         <div className="table-scroll">
           <table className="w-full text-start">

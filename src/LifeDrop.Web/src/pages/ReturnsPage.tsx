@@ -108,7 +108,7 @@ export function ReturnsPage({ admin, me, company = '', startNew = false }: { adm
       </PageHead>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <KpiCard label={t('web.returns.status.requested')} icon={Hourglass} tone="info" value={waiting.data ? `${waitingRows.length}${waitingRows.length === pageSize ? '+' : ''}` : '—'} error={waiting.error}
-          start={oldest && waitingRows.length < pageSize ? t('web.returns.oldest', { date: iraqDay(oldest.createdAt) }) : undefined} onOpen={() => { setTab('returns'); chooseStatus('requested') }} />
+          start={oldest && waitingRows.length < pageSize ? t('web.returns.oldest', { date: `\u2066${iraqDay(oldest.createdAt)}\u2069` }) : undefined} onOpen={() => { setTab('returns'); chooseStatus('requested') }} />
         <KpiCard label={t('web.returns.reason.damaged')} icon={PackageX} tone="bad" value={goods((r) => r === 'damaged')} error={month.error} start={t('web.returns.last30')} onOpen={() => setTab('damaged')} />
         <KpiCard label={t('web.returns.reason.expired')} icon={CalendarX2} tone="bad" value={goods((r) => r === 'expired')} error={month.error} start={t('web.returns.last30')} onOpen={() => setTab('damaged')} />
       </div>

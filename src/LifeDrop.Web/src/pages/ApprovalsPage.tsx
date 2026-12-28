@@ -1,3 +1,4 @@
+import { LoadState } from '../components/states.tsx'
 import { useCallback, useState } from 'react'
 import { CircleCheck, Clock } from 'lucide-react'
 import { can, Permissions, type AdminApi, type Me } from '../api/admin.ts'
@@ -40,8 +41,7 @@ export function ApprovalsPage({ admin, me, pages, onOpen }: { admin: AdminApi; m
         {showAudit && (
           <aside className="min-w-0 lg:col-span-4">
             <Block title={t('web.soon.latestEvents')}>
-              {audit.error && <p role="alert" className="text-sm text-red-700">{audit.error}</p>}
-              {audit.data?.length === 0 && <p className="text-sm text-slate-600">{t('web.audit.none')}</p>}
+              <LoadState load={audit} empty={t('web.audit.none')} />
               <ul className="space-y-3 text-sm">
                 {audit.data?.map((e) => (
                   <li key={e.id} className="border-s-2 border-brand-300 ps-3">

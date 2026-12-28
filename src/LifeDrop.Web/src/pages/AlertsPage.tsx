@@ -1,3 +1,4 @@
+import { LoadState } from '../components/states.tsx'
 import { askReason } from '../components/ask.tsx'
 import { useCallback, useState } from 'react'
 import { RefreshCw, ShieldAlert, SlidersHorizontal, TriangleAlert } from 'lucide-react'
@@ -79,9 +80,9 @@ export function AlertsPage({ admin, me, onChanged }: { admin: AdminApi; me: Me; 
         </select></Field>
       </div>
       {message && <p role="status" className="tile text-sm text-green-800">{message}</p>}
-      {(list.error || action.error) && <p role="alert" className="text-sm text-red-700">{list.error ?? action.error}</p>}
+      {action.error && <p role="alert" className="text-sm text-red-700">{action.error}</p>}
       <TabPanel name="alerts" id={status || 'all'} active>
-        {list.data?.length === 0 && <p className="panel p-6 text-slate-600">{t('web.alerts.none')}</p>}
+        <LoadState load={list} empty={t('web.alerts.none')} />
         <ul className="space-y-3">
           {list.data?.map((a) => {
             const kind = t(`web.alerts.kind.${a.kind}` as TextKey)

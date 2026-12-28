@@ -1,3 +1,4 @@
+import { LoadState } from './states.tsx'
 import { ArrowLeft } from 'lucide-react'
 import { Field } from './Field.tsx'
 import { FormModal } from './Modal.tsx'
@@ -130,7 +131,7 @@ export function WarehouseStock({ admin, canEdit }: { admin: AdminApi; canEdit: b
       })
     })
 
-  if (stock.error) return <p role="alert" className="text-sm text-red-700">{stock.error}</p>
+  if (stock.error) return <LoadState load={stock} />
   if (!stock.data) return null
   const current = warehouses.find((w) => w.id === open)
   const q = find.trim().toLowerCase()

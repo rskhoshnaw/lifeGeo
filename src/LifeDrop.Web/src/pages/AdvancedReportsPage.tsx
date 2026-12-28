@@ -1,3 +1,4 @@
+import { LoadState } from '../components/states.tsx'
 import { useCallback, useState } from 'react'
 import { can, iraqToday, Permissions, type AdminApi, type KpiReport, type Me } from '../api/admin.ts'
 import { ageing } from '../components/accountingData.ts'
@@ -83,8 +84,7 @@ function StockValue({ admin }: { admin: AdminApi }) {
   const stock = useLoad(useCallback(async () => (await admin.warehouseStock()).filter((r) => r.counted), [admin]))
   return (
     <Block title={t('web.soon.repValue')} hint={t('web.soon.valueHint')}>
-      {stock.error && <p role="alert" className="text-sm text-red-700">{stock.error}</p>}
-      {stock.data?.length === 0 && <p className="text-sm text-slate-600">{t('web.stock.none')}</p>}
+      <LoadState load={stock} empty={t('web.stock.none')} />
       {stock.data && stock.data.length > 0 && (
         <div className="table-scroll"><table className="w-full text-sm">
           <thead><tr>{(['web.movements.product', 'web.movements.warehouse', 'web.orders.quantity', 'web.stock.damaged', 'web.soon.unitCost', 'web.soon.stockValue'] as const).map((k) => <th key={k}>{t(k)}</th>)}</tr></thead>

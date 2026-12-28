@@ -1,3 +1,4 @@
+import { LoadState } from '../components/states.tsx'
 import { Field } from '../components/Field.tsx'
 import { useCallback, useState, type FormEvent } from 'react'
 import { AdminApi, type Device, type DeviceStatus } from '../api/admin.ts'
@@ -56,8 +57,8 @@ export function DevicesPage({ admin }: { admin: AdminApi }) {
           <option value="ios">iPhone</option>
         </select></Field>
       </div>
-      {!renaming && (devices.error ?? action.error) && <p role="alert" className="text-sm text-red-700">{action.error ?? devices.error}</p>}
-      {devices.data?.length === 0 && <p className="text-slate-600">{t('web.devices.none')}</p>}
+      {!renaming && action.error && <p role="alert" className="text-sm text-red-700">{action.error}</p>}
+      <LoadState load={devices} empty={t('web.devices.none')} />
       {devices.data && devices.data.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>

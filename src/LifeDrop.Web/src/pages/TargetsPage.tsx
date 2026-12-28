@@ -1,3 +1,4 @@
+import { LoadState } from '../components/states.tsx'
 import { Download } from 'lucide-react'
 import { Field } from '../components/Field.tsx'
 import { FormModal } from '../components/Modal.tsx'
@@ -47,7 +48,6 @@ export function TargetsPage({ admin, me }: { admin: AdminApi; me: Me }) {
       <p className="max-w-4xl text-xs text-slate-600">{t('web.targets.note')}</p>
       <Tabs name="targets" label={t('web.targets.mode')} value={mode} onChange={(id) => setMode(id as 'visitors' | 'cities')} items={[{ id: 'visitors', label: t('web.targets.modeVisitors') }, { id: 'cities', label: t('web.targets.modeCities') }]} />
       <TabPanel name="targets" id={mode} active className="space-y-5">
-      {rows.error && <p role="alert" className="text-sm text-red-700">{rows.error}</p>}
       <div className="toolbar">
         <Field><input type="month" aria-label={t('web.targets.month')} className="rounded border px-2 py-1" max={iraqToday().slice(0, 7)} value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} /></Field>
         {views.map((v) => (
@@ -64,7 +64,7 @@ export function TargetsPage({ admin, me }: { admin: AdminApi; me: Me }) {
           ))}
         </div>
       )}
-      {rows.data?.length === 0 && <p className="text-slate-600">{t('web.targets.none')}</p>}
+      <LoadState load={{ ...rows, data: rows.data ?? null }} empty={t('web.targets.none')} />
       {lines.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>

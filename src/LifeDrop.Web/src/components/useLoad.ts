@@ -3,7 +3,7 @@ import { ApiError, errorMessage } from '../api/admin.ts'
 
 /** Why a read failed: no answer from the server, no right to read it, or something else. */
 export type LoadProblem = 'network' | 'forbidden' | 'other'
-const problemOf = (e: unknown): LoadProblem => (!(e instanceof ApiError) ? 'network' : e.status === 403 ? 'forbidden' : 'other')
+export const problemOf = (e: unknown): LoadProblem => (!(e instanceof ApiError) ? 'network' : e.status === 403 ? 'forbidden' : 'other')
 
 // Loads data on mount and on reload(); keeps the last error as a readable message.
 export function useLoad<T>(load: () => Promise<T>) {

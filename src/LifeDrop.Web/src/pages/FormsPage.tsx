@@ -1,3 +1,4 @@
+import { LoadState } from '../components/states.tsx'
 import { useCallback, useState, type FormEvent } from 'react'
 import { AdminApi, type FormField, type NewFormField } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
@@ -44,8 +45,8 @@ export function FormsPage({ admin }: { admin: AdminApi }) {
         </label>
         <AddButton label={t('web.forms.add')} onClick={() => setCreating(true)} />
       </PageHead>
-      {(list.error || action.error) && <p role="alert" className="text-sm text-red-700">{list.error ?? action.error}</p>}
-      {list.data?.length === 0 && <p className="panel p-6 text-slate-600">{t('web.forms.none')}</p>}
+      {action.error && <p role="alert" className="text-sm text-red-700">{action.error}</p>}
+      <LoadState load={list} empty={t('web.forms.none')} />
       {list.data && list.data.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>

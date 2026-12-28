@@ -1,3 +1,4 @@
+import { LoadState } from '../components/states.tsx'
 import { useCallback, useState } from 'react'
 import { can, iraqToday, Permissions, type AdminApi, type Customer, type Me } from '../api/admin.ts'
 import { ageing, lastMonths, monthlyFlow } from '../components/accountingData.ts'
@@ -107,8 +108,7 @@ function LatestPayments({ admin, version, onOpen }: { admin: AdminApi; version: 
   const list = useLoad(useCallback(async () => { void version; return (await admin.payments('')).slice(0, 10) }, [admin, version]))
   return (
     <Block title={t('web.soon.latest')} hint={t('web.soon.latestHint')} end={<button type="button" className="tool-button text-sm" onClick={onOpen}>{t('web.tab.payments')}</button>}>
-      {list.error && <p role="alert" className="text-sm text-red-700">{list.error}</p>}
-      {list.data?.length === 0 && <p className="text-sm text-slate-600">{t('web.payments.none')}</p>}
+      <LoadState load={list} empty={t('web.payments.none')} />
       {list.data && list.data.length > 0 && (
         <div className="table-scroll"><table className="w-full text-sm">
           <thead><tr>{(['web.payments.number', 'web.payments.date', 'web.soon.type', 'web.payments.customer', 'web.payments.note', 'web.payments.amount', 'web.payments.status'] as const).map((k) => <th key={k}>{t(k)}</th>)}</tr></thead>

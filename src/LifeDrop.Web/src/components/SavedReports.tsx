@@ -1,3 +1,4 @@
+import { LoadState } from './states.tsx'
 import { confirmAction } from './ask.tsx'
 import { useCallback, useState, type FormEvent } from 'react'
 import { AdminApi, type KpiReport, type ReportRun, type SavedReport, type SaveReport } from '../api/admin.ts'
@@ -91,8 +92,8 @@ export function SavedReports({ admin, filter, filterText, onOpen }: { admin: Adm
 
   return (
     <Card title={t('web.saved.title')} actions={<AddButton label={t('web.saved.new')} onClick={() => setCreating(true)} />}>
-      {(list.error || action.error) && <p role="alert" className="text-sm text-red-700">{list.error ?? action.error}</p>}
-      {list.data?.length === 0 && <p className="text-sm text-slate-600">{t('web.saved.none')}</p>}
+      {action.error && <p role="alert" className="text-sm text-red-700">{action.error}</p>}
+      <LoadState load={list} empty={t('web.saved.none')} />
       {list.data && list.data.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
