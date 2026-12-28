@@ -21,6 +21,7 @@
 
 ## Web panel
 - `src/LifeDrop.Web` — Vite + React + TS strict + Tailwind v4; `src/api/client.ts` (auth), `src/api/admin.ts` (management calls, `can()`), `src/pages/` (Users, Devices, Customers, Visits, Regions, Places, LiveMap, Audit), `components/` (PlanFromPlaces, PlaceCascade, VisitWindowsEditor, CustomerProfileEditor, csv.ts), `src/components/LiveMapView.tsx` (MapLibre), tests `*.test.ts(x)`.
+- **Panel design (5.144):** menu `components/nav.ts` + `Shell.tsx` (tab list in `App.tsx`); shared parts `PageHead.tsx` (`PageHead`, `AddButton`, `Status`, `Facts`), `Field.tsx` (name above a field), `Modal.tsx` (`Modal`, `FormModal`), `Tabs.tsx`, `Badge.tsx`, `when.ts` (Iraq time, safe in RTL); every table in `<div className="table-scroll">`; look in `index.css`; themes `lib/theme.ts`. `WarehousesPage` is inside `pages/OrdersPage.tsx`. Planned pages: `docs/PLANNED-FEATURES.md`. Screenshots with made-up data: `scripts/mock-panel.cjs`.
 
 ## CI
 - `.github/workflows/build.yml` (jobs: build, mobile-android, web), `database-tests.yml` (`MIN_EXPECTED_TESTS`).
