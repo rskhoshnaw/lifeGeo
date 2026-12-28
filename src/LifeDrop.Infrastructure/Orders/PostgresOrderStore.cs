@@ -818,24 +818,45 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         return order with { Items = lines, History = history, Delivery = info };
     }
 
-    public async Task<IReadOnlyList<OrderDto>> ListAsync(TenantId tenantId, AccessScope scope, Guid? customerId, string? status, int limit, DateTimeOffset? before, Guid? beforeId,
-        CancellationToken cancellationToken)
+    // Plan step 5.168. The payment is what InvoicePayment.StatusOf says, of the sum the list shows.
+    private const string ListFilter = """
+        (@customer::uuid IS NULL OR o.customer_id = @customer)
+          AND (@from::date IS NULL OR o.created_at >= @from::date::timestamp AT TIME ZONE 'Asia/Baghdad') AND (@to::date IS NULL OR o.created_at < (@to::date + 1)::timestamp AT TIME ZONE 'Asia/Baghdad')
+          AND (@q::text IS NULL OR 'O-' || lpad(o.number::text, greatest(6, length(o.number::text)), '0') ILIKE @q ESCAPE '\' OR c.code ILIKE @q ESCAPE '\' OR c.name ILIKE @q ESCAPE '\' OR w.name ILIKE @q ESCAPE '\'
+               OR u.email ILIKE @q ESCAPE '\' OR d.email ILIKE @q ESCAPE '\' OR o.invoice_number::text ILIKE @q ESCAPE '\')
+          AND (@payment::text IS NULL OR (o.invoice_number IS NOT NULL AND @payment = (
+               SELECT CASE WHEN x.paid <= 0 THEN 'unpaid' WHEN x.paid >= o.total THEN 'paid' ELSE 'partial' END
+               FROM (SELECT coalesce(sum(p.amount), 0) AS paid FROM payments p WHERE p.tenant_id = o.tenant_id AND p.order_id = o.id AND p.direction = 'in' AND p.status IN ('collected', 'confirmed') AND p.currency = o.currency) x)))
+        """;
+
+    private static void AddFilter(NpgsqlCommand command, TenantId tenantId, AccessScope scope, OrderListFilter filter)
+    {
+        command.Parameters.AddWithValue("tenant", tenantId.Value);
+        AddScope(command, scope);
+        void Add(string name, NpgsqlTypes.NpgsqlDbType type, object? value) => command.Parameters.Add(new NpgsqlParameter(name, type) { Value = value ?? DBNull.Value });
+        Add("customer", NpgsqlTypes.NpgsqlDbType.Uuid, filter.CustomerId);
+        Add("status", NpgsqlTypes.NpgsqlDbType.Text, filter.Status);
+        Add("q", NpgsqlTypes.NpgsqlDbType.Text, filter.Text is { } text ? "%" + text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%" : null);
+        Add("seller", NpgsqlTypes.NpgsqlDbType.Uuid, filter.SellerId);
+        Add("driver", NpgsqlTypes.NpgsqlDbType.Uuid, filter.DriverId);
+        Add("payment", NpgsqlTypes.NpgsqlDbType.Text, filter.Payment);
+        Add("from", NpgsqlTypes.NpgsqlDbType.Date, filter.From);
+        Add("to", NpgsqlTypes.NpgsqlDbType.Date, filter.To);
+    }
+
+    public async Task<IReadOnlyList<OrderDto>> ListAsync(TenantId tenantId, AccessScope scope, OrderListFilter filter, int limit, DateTimeOffset? before, Guid? beforeId, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await BeginAsync(connection, tenantId, null, cancellationToken);
         await using var command = new NpgsqlCommand($"""
             SELECT {OrderColumns} {OrderJoins}
-            WHERE o.tenant_id = @tenant AND {ScopeFilter(scope)}
-              AND (@customer::uuid IS NULL OR o.customer_id = @customer)
-              AND (@status::text IS NULL OR o.status = @status)
+            WHERE o.tenant_id = @tenant AND {ScopeFilter(scope)} AND {ListFilter}
+              AND (@status::text IS NULL OR o.status = @status) AND (@seller::uuid IS NULL OR o.created_by = @seller) AND (@driver::uuid IS NULL OR o.driver_id = @driver)
               AND (@before::timestamptz IS NULL OR (o.created_at, o.id) < (@before, @beforeId))
             ORDER BY o.created_at DESC, o.id DESC
             LIMIT @limit
             """, connection, transaction);
-        command.Parameters.AddWithValue("tenant", tenantId.Value);
-        AddScope(command, scope);
-        command.Parameters.Add(new NpgsqlParameter("customer", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)customerId ?? DBNull.Value });
-        command.Parameters.Add(new NpgsqlParameter("status", NpgsqlTypes.NpgsqlDbType.Text) { Value = (object?)status ?? DBNull.Value });
+        AddFilter(command, tenantId, scope, filter);
         command.Parameters.Add(new NpgsqlParameter("before", NpgsqlTypes.NpgsqlDbType.TimestampTz) { Value = (object?)before ?? DBNull.Value });
         command.Parameters.Add(new NpgsqlParameter("beforeId", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)beforeId ?? DBNull.Value });
         command.Parameters.AddWithValue("limit", limit);
@@ -843,6 +864,33 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken)) items.Add(ReadOrder(reader));
         return items;
+    }
+
+    public async Task<OrderCountsDto> CountAsync(TenantId tenantId, AccessScope scope, OrderListFilter filter, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginAsync(connection, tenantId, null, cancellationToken);
+        await using var command = new NpgsqlCommand($"""
+            WITH found AS MATERIALIZED (
+                SELECT o.status, o.created_by, u.email AS seller, o.driver_id, d.email AS driver {OrderJoins}
+                WHERE o.tenant_id = @tenant AND {ScopeFilter(scope)} AND {ListFilter}
+            )
+            SELECT 1, status, NULL::uuid, count(*) FROM found WHERE (@seller::uuid IS NULL OR created_by = @seller) AND (@driver::uuid IS NULL OR driver_id = @driver) GROUP BY status
+            UNION ALL SELECT 2, seller, created_by, count(*) FROM found WHERE seller IS NOT NULL GROUP BY 2, 3
+            UNION ALL SELECT 3, driver, driver_id, count(*) FROM found WHERE driver IS NOT NULL GROUP BY 2, 3
+            ORDER BY 1, 2
+            """, connection, transaction);
+        AddFilter(command, tenantId, scope, filter);
+        var statuses = new List<OrderStatusCountDto>();
+        var (sellers, drivers) = (new List<OrderPersonDto>(), new List<OrderPersonDto>());
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            var count = reader.GetInt64(3);
+            if (reader.GetInt32(0) == 1) statuses.Add(new OrderStatusCountDto(reader.GetString(1), count));
+            else (reader.GetInt32(0) == 2 ? sellers : drivers).Add(new OrderPersonDto(reader.GetGuid(2), reader.GetString(1), count));
+        }
+        return new OrderCountsDto(statuses.Sum(s => s.Count), statuses, sellers, drivers);
     }
 
     public async Task<OrderResult> CancelAsync(TenantId tenantId, UserId actorId, Guid orderId, AccessScope scope, bool isManager, string reason, CancellationToken cancellationToken)

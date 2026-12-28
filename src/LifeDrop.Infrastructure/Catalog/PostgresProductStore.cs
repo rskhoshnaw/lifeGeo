@@ -14,7 +14,7 @@ public sealed class PostgresProductStore(NpgsqlDataSource dataSource) : IProduct
     // NULL for a product nobody counted anywhere. Reserved is what the open orders of those warehouses will take (null for a product not counted anywhere).
     private static string Total(string a) => $"(SELECT sum(ws.quantity) FROM warehouse_stock ws JOIN warehouses w ON w.tenant_id = ws.tenant_id AND w.id = ws.warehouse_id WHERE ws.tenant_id = {a}.tenant_id AND ws.product_id = {a}.id AND w.status = 'active' AND w.kind = 'company' HAVING count(*) > 0)";
     private static string Reserved(string a) => $"CASE WHEN EXISTS (SELECT 1 FROM warehouse_stock x JOIN warehouses xw ON xw.tenant_id = x.tenant_id AND xw.id = x.warehouse_id WHERE x.tenant_id = {a}.tenant_id AND x.product_id = {a}.id AND xw.status = 'active' AND xw.kind = 'company') THEN (SELECT coalesce(sum(oi.quantity + oi.bonus_quantity), 0) FROM order_items oi JOIN orders o ON o.tenant_id = oi.tenant_id AND o.id = oi.order_id JOIN warehouse_stock ws ON ws.tenant_id = o.tenant_id AND ws.warehouse_id = o.warehouse_id AND ws.product_id = oi.product_id WHERE oi.tenant_id = {a}.tenant_id AND oi.product_id = {a}.id AND o.status IN ('placed', 'preparing', 'ready')) END";
-    private static readonly string ProductColumns = $"id, code, name, name_ckb, name_ar, name_en, unit, currency, base_price, status, updated_at, specialty, manufacturer, expiry_date, {Total("products")}, notes, (SELECT ph.photo_key FROM product_photos ph WHERE ph.tenant_id = products.tenant_id AND ph.product_id = products.id), scientific_name, available, min_stock, {Reserved("products")}, bonus_percent";
+    private static readonly string ProductColumns = $"id, code, name, name_ckb, name_ar, name_en, unit, currency, base_price, status, updated_at, specialty, manufacturer, expiry_date, {Total("products")}, notes, (SELECT ph.photo_key FROM product_photos ph WHERE ph.tenant_id = products.tenant_id AND ph.product_id = products.id), scientific_name, available, min_stock, {Reserved("products")}, bonus_percent, barcode";
 
     public async Task<bool> SetTracksExpiryAsync(TenantId tenantId, UserId actorId, Guid productId, bool tracksExpiry, CancellationToken cancellationToken)
     {
@@ -65,7 +65,7 @@ public sealed class PostgresProductStore(NpgsqlDataSource dataSource) : IProduct
         await using var command = new NpgsqlCommand($"""
             SELECT {ProductColumns} FROM products
             WHERE (@all OR status = 'active')
-              AND (@q::text IS NULL OR code ILIKE @q ESCAPE '\' OR name ILIKE @q ESCAPE '\' OR name_ckb ILIKE @q ESCAPE '\' OR name_ar ILIKE @q ESCAPE '\' OR name_en ILIKE @q ESCAPE '\' OR scientific_name ILIKE @q ESCAPE '\' OR manufacturer ILIKE @q ESCAPE '\')
+              AND (@q::text IS NULL OR code ILIKE @q ESCAPE '\' OR name ILIKE @q ESCAPE '\' OR name_ckb ILIKE @q ESCAPE '\' OR name_ar ILIKE @q ESCAPE '\' OR name_en ILIKE @q ESCAPE '\' OR scientific_name ILIKE @q ESCAPE '\' OR barcode ILIKE @q ESCAPE '\' OR manufacturer ILIKE @q ESCAPE '\')
             ORDER BY lower(btrim(manufacturer)) COLLATE "C" NULLS LAST, code COLLATE "C"
             LIMIT 1000
             """, connection, transaction);
@@ -155,12 +155,12 @@ public sealed class PostgresProductStore(NpgsqlDataSource dataSource) : IProduct
         return ProductWriteResult.Success;
     }
 
-    public async Task<bool> SetDetailsAsync(TenantId tenantId, UserId actorId, Guid productId, ProductDetailsRequest details, CancellationToken cancellationToken)
+    public async Task<ProductWriteResult> SetDetailsAsync(TenantId tenantId, UserId actorId, Guid productId, ProductDetailsRequest details, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await BeginAsync(connection, tenantId, actorId, cancellationToken);
         await using (var update = new NpgsqlCommand("""
-            UPDATE products SET specialty = @specialty, manufacturer = @manufacturer, expiry_date = @expiry, notes = @notes, scientific_name = @scientific, available = COALESCE(@available, available), min_stock = @minStock, bonus_percent = @bonusPercent, tracks_expiry = COALESCE(@tracksExpiry, tracks_expiry), updated_at = now()
+            UPDATE products SET specialty = @specialty, manufacturer = @manufacturer, expiry_date = @expiry, notes = @notes, scientific_name = @scientific, available = COALESCE(@available, available), min_stock = @minStock, bonus_percent = @bonusPercent, tracks_expiry = COALESCE(@tracksExpiry, tracks_expiry), barcode = CASE WHEN @barcode::text IS NULL THEN barcode ELSE nullif(@barcode, '') END, updated_at = now()
             WHERE tenant_id = @tenant AND id = @id
             """, connection, transaction))
         {
@@ -175,11 +175,16 @@ public sealed class PostgresProductStore(NpgsqlDataSource dataSource) : IProduct
             update.Parameters.Add(new NpgsqlParameter("tracksExpiry", NpgsqlTypes.NpgsqlDbType.Boolean) { Value = (object?)details.TracksExpiry ?? DBNull.Value });
             update.Parameters.Add(new NpgsqlParameter("bonusPercent", NpgsqlTypes.NpgsqlDbType.Numeric) { Value = (object?)details.BonusPercent ?? DBNull.Value });
             update.Parameters.Add(new NpgsqlParameter("scientific", NpgsqlTypes.NpgsqlDbType.Text) { Value = (object?)details.ScientificName ?? DBNull.Value });
-            if (await update.ExecuteNonQueryAsync(cancellationToken) == 0) return false;
+            update.Parameters.Add(new NpgsqlParameter("barcode", NpgsqlTypes.NpgsqlDbType.Text) { Value = (object?)details.Barcode ?? DBNull.Value });
+            try
+            {
+                if (await update.ExecuteNonQueryAsync(cancellationToken) == 0) return ProductWriteResult.NotFound;
+            }
+            catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation) { return ProductWriteResult.DuplicateBarcode; }   // the transaction is rolled back with the connection
         }
         await AuditAsync(connection, transaction, tenantId, actorId, "product.details_changed", productId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return true;
+        return ProductWriteResult.Success;
     }
 
     public async Task<bool> SetPhotoAsync(TenantId tenantId, UserId actorId, Guid productId, ProductPhoto photo, CancellationToken cancellationToken)
@@ -410,7 +415,7 @@ public sealed class PostgresProductStore(NpgsqlDataSource dataSource) : IProduct
             ),
             city AS (SELECT id FROM chain WHERE kind = 'city' LIMIT 1)
             SELECT p.id, p.code, p.name, p.name_ckb, p.name_ar, p.name_en, p.unit, p.currency, p.base_price, p.status, p.updated_at, cp.price, cp.id, p.specialty, p.manufacturer, p.expiry_date, {Total("p")}, p.notes,
-                   (SELECT ph.photo_key FROM product_photos ph WHERE ph.tenant_id = p.tenant_id AND ph.product_id = p.id), p.scientific_name, p.available, p.min_stock, {Reserved("p")}, p.bonus_percent
+                   (SELECT ph.photo_key FROM product_photos ph WHERE ph.tenant_id = p.tenant_id AND ph.product_id = p.id), p.scientific_name, p.available, p.min_stock, {Reserved("p")}, p.bonus_percent, p.barcode
             FROM products p
             LEFT JOIN LATERAL (
                 SELECT r.id, r.price FROM city_prices r
@@ -460,7 +465,7 @@ public sealed class PostgresProductStore(NpgsqlDataSource dataSource) : IProduct
         reader.IsDBNull(extra + 4) ? null : reader.GetString(extra + 4), reader.IsDBNull(extra + 5) ? null : reader.GetString(extra + 5),
         ScientificName: reader.IsDBNull(extra + 6) ? null : reader.GetString(extra + 6), Available: reader.GetBoolean(extra + 7), MinStock: reader.IsDBNull(extra + 8) ? null : reader.GetDecimal(extra + 8),
         ReservedQty: reader.IsDBNull(extra + 9) ? null : reader.GetDecimal(extra + 9),
-        BonusPercent: reader.IsDBNull(extra + 10) ? null : reader.GetDecimal(extra + 10));
+        BonusPercent: reader.IsDBNull(extra + 10) ? null : reader.GetDecimal(extra + 10), Barcode: reader.IsDBNull(extra + 11) ? null : reader.GetString(extra + 11));
 
     private static void AddFields(NpgsqlCommand command, SaveProductRequest product)
     {

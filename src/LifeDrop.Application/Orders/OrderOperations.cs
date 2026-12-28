@@ -109,6 +109,17 @@ public sealed record OrderDto(Guid Id, string Number, Guid CustomerId, string Cu
     public string PaymentStatus => InvoicePayment.StatusOf(Total, PaidAmount);
 }
 
+// Plan step 5.168: what the list of orders can be narrowed to. Text: number, customer, invoice, warehouse or person. Payment is of orders that have an invoice. The days are Iraqi days.
+public sealed record OrderListFilter(Guid? CustomerId = null, string? Status = null, string? Text = null, Guid? SellerId = null, Guid? DriverId = null, string? Payment = null, DateOnly? From = null, DateOnly? To = null)
+{
+    public static readonly string[] Statuses = ["placed", "preparing", "ready", "handed_over", "picked_up", "on_the_way", "delivered", "delivery_failed", "cancelled"];
+    public bool IsValid => CustomerId != Guid.Empty && SellerId != Guid.Empty && DriverId != Guid.Empty && (Status is null or "dispatched" || Statuses.Contains(Status)) && Payment is null or "paid" or "partial" or "unpaid" && !(From > To) && Text is not { Length: > 100 };
+}
+// How many orders of the filter are in each status (the status of the filter is not used), and the people of those orders to choose from.
+public sealed record OrderStatusCountDto(string Status, long Count);
+public sealed record OrderPersonDto(Guid Id, string Email, long Count);
+public sealed record OrderCountsDto(long Total, IReadOnlyList<OrderStatusCountDto> Statuses, IReadOnlyList<OrderPersonDto> Sellers, IReadOnlyList<OrderPersonDto> Drivers);
+
 // Plan step 5.105: the payment status of an invoice from its net total and what was paid for it.
 public static class InvoicePayment
 {
@@ -191,8 +202,8 @@ public interface IOrderStore
     // the same ClientRef (same creator and customer; else Conflict). Writes the order, its lines, the number and the audit row in one transaction.
     Task<(OrderResult Result, CreatedOrderDto? Order)> CreateAsync(TenantId tenantId, UserId actorId, NewOrder order, CancellationToken cancellationToken);
     Task<OrderDto?> GetAsync(TenantId tenantId, Guid orderId, AccessScope scope, CancellationToken cancellationToken);
-    Task<IReadOnlyList<OrderDto>> ListAsync(TenantId tenantId, AccessScope scope, Guid? customerId, string? status, int limit, DateTimeOffset? before, Guid? beforeId,
-        CancellationToken cancellationToken);
+    Task<IReadOnlyList<OrderDto>> ListAsync(TenantId tenantId, AccessScope scope, OrderListFilter filter, int limit, DateTimeOffset? before, Guid? beforeId, CancellationToken cancellationToken);
+    Task<OrderCountsDto> CountAsync(TenantId tenantId, AccessScope scope, OrderListFilter filter, CancellationToken cancellationToken);
     // NotFound: not in scope. Forbidden: not a manager and not the creator. Conflict: the order is not "placed" any more.
     Task<OrderResult> CancelAsync(TenantId tenantId, UserId actorId, Guid orderId, AccessScope scope, bool isManager, string reason, CancellationToken cancellationToken);
     // Staff of a warehouse (plan step 2.3). NotFound: warehouse or user missing. InvalidData: the user's roles do not give warehouse.work.
@@ -500,18 +511,30 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
     }
 
     // Newest first. Before / BeforeId continue after the last row of the previous page.
-    public async Task<(OrderResult Result, IReadOnlyList<OrderDto> Items)> ListAsync(TenantId tenantId, UserId actorId, Guid? customerId, string? status, int? limit,
+    public async Task<(OrderResult Result, IReadOnlyList<OrderDto> Items)> ListAsync(TenantId tenantId, UserId actorId, OrderListFilter filter, int? limit,
         DateTimeOffset? before, Guid? beforeId, CancellationToken cancellationToken)
     {
         var scope = await OrdersReadScopeAsync(tenantId, actorId, cancellationToken);
         if (scope is null) return (OrderResult.Forbidden, Array.Empty<OrderDto>());
         var take = limit ?? 50;
-        if (take is < 1 or > 100 || (before is null) != (beforeId is null) || customerId == Guid.Empty || status is not (null or "placed" or "preparing" or "ready" or "handed_over" or "dispatched" or "cancelled"))
+        if (take is < 1 or > 100 || (before is null) != (beforeId is null) || !filter.IsValid)
             return (OrderResult.InvalidData, Array.Empty<OrderDto>());
-        var items = await store.ListAsync(tenantId, scope, customerId, status, take, before, beforeId, cancellationToken);
+        var items = await store.ListAsync(tenantId, scope, Clean(filter), take, before, beforeId, cancellationToken);
         var hidden = await visibility.HiddenForAsync(tenantId, actorId, items.Select(o => o.CustomerId).Distinct().ToList(), cancellationToken);
         return (OrderResult.Success, hidden.Count == 0 ? items : items.Select(o => hidden.Contains(o.CustomerId) ? Mask(o) : o).ToList());
     }
+
+    public async Task<(OrderResult Result, OrderCountsDto? Counts)> CountAsync(TenantId tenantId, UserId actorId, OrderListFilter filter, CancellationToken cancellationToken)
+    {
+        if (await OrdersReadScopeAsync(tenantId, actorId, cancellationToken) is not { } scope) return (OrderResult.Forbidden, null);
+        return filter.IsValid ? (OrderResult.Success, await store.CountAsync(tenantId, scope, Clean(filter), cancellationToken)) : (OrderResult.InvalidData, null);
+    }
+
+    // Persian and Arabic digits are typed too; the numbers of the documents have Latin ones.
+    private static OrderListFilter Clean(OrderListFilter filter) => filter with
+    {
+        Text = string.IsNullOrWhiteSpace(filter.Text) ? null : string.Concat(filter.Text.Trim().Select(c => c is >= '۰' and <= '۹' ? (char)(c - '۰' + '0') : c is >= '٠' and <= '٩' ? (char)(c - '٠' + '0') : c))
+    };
 
     // The sales manager and supervisors (orders.cancel) cancel orders in their area; the creator cancels their own while it is still "placed".
     public async Task<OrderResult> CancelAsync(TenantId tenantId, UserId actorId, Guid orderId, CancelOrderRequest request, CancellationToken cancellationToken)

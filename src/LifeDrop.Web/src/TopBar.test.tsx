@@ -33,7 +33,7 @@ function open(permissions: string[], data: Record<string, unknown> = {}, hiddenM
 }
 const records = {
   '/customers?limit=100&q=sh': [shifa], '/customers?limit=100&q=Sh': [shifa], '/products?q=Sh': [product],
-  '/orders?limit=100': [order('o1', 'O-1'), order('o2', 'O-2', { customerName: 'Other', customerCode: 'P-2' })], '/orders?limit=50': [], '/orders/o1': order('o1', 'O-1'),
+  '/orders?limit=5&q=Sh': [order('o1', 'O-1')], '/orders?limit=50': [], '/orders/o1': order('o1', 'O-1'),
 }
 async function search(user: ReturnType<typeof userEvent.setup>, text: string) {
   await screen.findByRole('button', { name: /^Search pages/ })
@@ -49,8 +49,7 @@ describe('search of the top bar (step 5.144)', () => {
     await search(user, 'Sh')
     expect(await screen.findByRole('option', { name: /O-1/ })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: /^Shifa.*P-1/ })).toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: /O-2/ })).not.toBeInTheDocument()
-    expect(screen.getByText('Orders (among the latest 100)')).toBeInTheDocument()
+    expect(calls).toContain('GET /orders?limit=5&q=Sh')   // the server searches all of them
     expect(calls.some((c) => c.includes('/products'))).toBe(false)   // no catalog.read: the server is not even asked
     await user.click(screen.getByRole('option', { name: /O-1/ }))
     expect(await screen.findByRole('list', { name: 'Stages of the order' })).toBeInTheDocument()
@@ -61,18 +60,18 @@ describe('search of the top bar (step 5.144)', () => {
     await search(user, 'Sh')
     await user.click(await screen.findByRole('option', { name: /Shifa/ }))
     expect(window.location.hash).toBe(`#/customer/${shifa.id}`)
-    expect(calls).not.toContain('GET /orders?limit=100')
+    expect(calls.some((c) => c.startsWith('GET /orders?limit=5'))).toBe(false)
   })
 
   it('does not search a part the company switched off', async () => {
     const { user, calls } = open(['customers.read', 'orders.read'], records, ['orders'])
     await search(user, 'Sh')
     expect(await screen.findByRole('option', { name: /Shifa/ })).toBeInTheDocument()
-    expect(calls).not.toContain('GET /orders?limit=100')
+    expect(calls.some((c) => c.startsWith('GET /orders?limit=5'))).toBe(false)
   })
 
   it('names what could not be searched and still shows the rest', async () => {
-    const { user } = open(['customers.read', 'orders.read'], { ...records, '/orders?limit=100': json({}, 500) })
+    const { user } = open(['customers.read', 'orders.read'], { ...records, '/orders?limit=5&q=Sh': json({}, 500) })
     await search(user, 'Sh')
     expect(await screen.findByRole('option', { name: /Shifa/ })).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('Could not be searched now: Orders')

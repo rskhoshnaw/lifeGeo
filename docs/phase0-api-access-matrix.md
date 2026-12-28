@@ -1077,3 +1077,11 @@ Read = `finance.approve` or `costs.read`. The decision routes of purchase orders
 ## Papers of purchasing and accounting (step 5.167)
 
 No new endpoint: every paper is made from the endpoint of its record, so whoever may not read a record or its prices cannot print them. A goods receipt has no prices on paper.
+
+## Search and counts of orders, barcode (step 5.168)
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `GET /orders` | as before | New, all optional: `q` (number, customer, invoice, warehouse, person; Persian and Arabic digits too), `sellerId`, `driverId`, `payment` (paid, partial, unpaid; only orders with an invoice), `from`, `to` (Iraqi days). `status` now also takes picked_up, on_the_way, delivered and delivery_failed, which gave 400. | — |
+| `GET /orders/counts` | as `GET /orders`, same area | The same filters without `status`: the number in each status, and the sellers and drivers of the orders found. | — |
+| `PUT /products/{id}/details` | as before | New optional `barcode` (4–40 letters, digits, dot, dash). Left out = kept, so installed apps do not erase it; empty = taken away. The barcode of another product: 409 `DUPLICATE_BARCODE`. `GET /products` returns it and `q` finds it. | `product.details_changed` |

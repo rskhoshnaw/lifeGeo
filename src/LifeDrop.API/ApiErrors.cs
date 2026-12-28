@@ -27,6 +27,7 @@ public static class ApiErrors
     public const string PlaceMergeBlockedPriceVisibility = "PLACE_MERGE_BLOCKED_PRICE_VISIBILITY";
     public const string PlaceMergeBlockedProvince = "PLACE_MERGE_BLOCKED_PROVINCE";
     public const string DuplicateCodeInactive = "DUPLICATE_CODE_INACTIVE";
+    public const string DuplicateBarcode = "DUPLICATE_BARCODE";
     public const string ConcurrencyConflict = "CONCURRENCY_CONFLICT";
     public const string UserNotFound = "USER_NOT_FOUND";
     public const string CustomerNotFound = "CUSTOMER_NOT_FOUND";

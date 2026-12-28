@@ -338,15 +338,28 @@ public static class OrderEndpoints
             .WithName("CreateOrder").WithTags("Orders").Produces<CreatedOrderDto>(201).Produces<CreatedOrderDto>(200)
             .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(429).ProducesProblem(503);
 
-        app.MapGet("/orders", async (Guid? customerId, string? status, int? limit, DateTimeOffset? before, Guid? beforeId, HttpContext context, OrderService service,
+        // Plan step 5.168: q (number, customer, invoice, warehouse, person), sellerId, driverId, payment (paid | partial | unpaid) and the days are optional; without them the list is what it always was.
+        app.MapGet("/orders", async (Guid? customerId, string? status, int? limit, DateTimeOffset? before, Guid? beforeId, string? q, Guid? sellerId, Guid? driverId, string? payment, DateOnly? from, DateOnly? to, HttpContext context, OrderService service,
             DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
         {
             if (securityState.IsInsecureDbRole) return Unavailable();
             if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
-            var (result, items) = await service.ListAsync(tenantId, actorId, customerId, status, limit, before, beforeId, cancellationToken);
+            var (result, items) = await service.ListAsync(tenantId, actorId, new OrderListFilter(customerId, status, q, sellerId, driverId, payment, from, to), limit, before, beforeId, cancellationToken);
             return result == OrderResult.Success ? Results.Ok(items) : ToError(result);
         }).RequireAuthorization()
             .WithName("ListOrders").WithTags("Orders").Produces<List<OrderDto>>(200)
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
+
+        // Plan step 5.168: how many orders of the same filter are in each status, and the sellers and drivers to choose from.
+        app.MapGet("/orders/counts", async (Guid? customerId, string? q, Guid? sellerId, Guid? driverId, string? payment, DateOnly? from, DateOnly? to, HttpContext context, OrderService service,
+            DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole) return Unavailable();
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var (result, counts) = await service.CountAsync(tenantId, actorId, new OrderListFilter(customerId, null, q, sellerId, driverId, payment, from, to), cancellationToken);
+            return result == OrderResult.Success ? Results.Ok(counts) : ToError(result);
+        }).RequireAuthorization()
+            .WithName("CountOrders").WithTags("Orders").Produces<OrderCountsDto>(200)
             .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
 
         // Plan step 5.105: CSV (opens in Excel) of the orders in the caller's scope, one row per order or per product line.

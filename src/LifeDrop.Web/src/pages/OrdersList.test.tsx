@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { AdminApi, CustomerReturn, Me, Order } from '../api/admin.ts'
-import { filterOrders, OrdersPage } from './OrdersPage.tsx'
+import { OrdersPage } from './OrdersPage.tsx'
 import { UsersPage } from './UsersPage.tsx'
 import { ReturnsPage, valueOf } from './ReturnsPage.tsx'
 
@@ -10,39 +10,37 @@ const line = { lineNo: 1, productId: 'p', productCode: 'P-1', productName: 'Samp
 const order = (n: number, more: Partial<Order> = {}) => ({
   id: `o${n}`, number: `O-${n}`, customerId: 'c', customerCode: 'C-1', customerName: 'Shifa', warehouseName: 'Main', createdBy: 'x', createdByEmail: 'rep@t1', status: 'placed', currency: 'IQD', total: 100 * n, createdAt: '2026-12-20T08:00:00Z', items: [], ...more,
 }) as unknown as Order
-const none = { text: '', seller: '', driver: '', payment: '', from: '', to: '' }
+const counts = { total: 73, statuses: [{ status: 'placed', count: 12 }, { status: 'delivered', count: 61 }], sellers: [{ id: 'u1', email: 'rep@t1', count: 73 }], drivers: [{ id: 'd1', email: 'dr@t1', count: 61 }] }
+const all = { customerId: undefined, q: '', sellerId: '', driverId: '', payment: '', from: '', to: '' }
 
 describe('the list of orders', () => {
-  it('filters the loaded rows by person, payment and the day in Iraq', () => {
-    const rows = [order(1, { createdAt: '2026-12-20T22:30:00Z' }), order(2, { driverEmail: 'dr@t1', invoiceNumber: 5, paymentStatus: 'unpaid' }), order(3, { paymentStatus: 'unpaid', invoiceNumber: null, createdByEmail: 'other@t1' })]
-    const found = (f: object) => filterOrders(rows, { ...none, ...f }).map((o) => o.number)
-    expect(found({ from: '2026-12-21' })).toEqual(['O-1'])          // 01:30 of the next day in Iraq
-    expect(found({ to: '2026-12-20' })).toEqual(['O-2', 'O-3'])
-    expect(found({ payment: 'unpaid' })).toEqual(['O-2'])            // without an invoice nothing is owed yet
-    expect(found({ driver: 'dr@t1' })).toEqual(['O-2'])
-    expect(found({ seller: 'other@t1' })).toEqual(['O-3'])
-    expect(found({ text: ' o-3 ' })).toEqual(['O-3'])
-  })
-
-  it('asks the server for a status, says that the other filters see only the loaded rows, and reads the next page of the same status', async () => {
+  it('asks the server for every filter and for the counts of all orders, and reads the next page of the same question', async () => {
     const page = Array.from({ length: 50 }, (_, i) => order(i + 1))
-    const orders = vi.fn().mockResolvedValueOnce(page).mockResolvedValueOnce(page).mockResolvedValue([order(51)])
+    const orders = vi.fn((before?: Order) => Promise.resolve(before ? [order(51)] : page))
+    const orderCounts = vi.fn().mockResolvedValue(counts)
     const user = userEvent.setup()
-    render(<OrdersPage admin={{ orders } as unknown as AdminApi} me={me} />)
+    render(<OrdersPage admin={{ orders, orderCounts } as unknown as AdminApi} me={me} />)
     await screen.findByText('O-1')
-    await user.click(screen.getByRole('tab', { name: 'Delivered' }))
-    await waitFor(() => expect(orders).toHaveBeenLastCalledWith(undefined, { status: 'delivered', customerId: undefined }))
-    await user.type(await screen.findByRole('searchbox', { name: /^Search number/ }), 'O-51')
-    expect(screen.getByText(/look only in the 50 orders loaded here/)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Load more' }))
+    expect(screen.getByRole('tab', { name: /^All/ })).toHaveTextContent('73')        // not the 50 that are loaded
+    expect(screen.getByRole('tab', { name: /^Ready/ })).toHaveTextContent('0')
+    await user.click(screen.getByRole('tab', { name: /^Delivered/ }))
+    await waitFor(() => expect(orders).toHaveBeenLastCalledWith(undefined, { ...all, status: 'delivered' }))
+    await user.type(await screen.findByRole('searchbox', { name: /^Search number/ }), ' O-51 ')
+    await waitFor(() => expect(orders).toHaveBeenLastCalledWith(undefined, { ...all, q: 'O-51', status: 'delivered' }))
+    await user.click(screen.getByRole('button', { name: 'More filters' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Order by' }), 'rep@t1')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Driver' }), 'dr@t1')
+    const asked = { ...all, q: 'O-51', sellerId: 'u1', driverId: 'd1' }
+    await waitFor(() => expect(orders).toHaveBeenLastCalledWith(undefined, { ...asked, status: 'delivered' }))
+    expect(orderCounts).toHaveBeenLastCalledWith(asked)
+    await user.click(await screen.findByRole('button', { name: 'Load more' }))
     expect(await screen.findByText('O-51')).toBeInTheDocument()
-    expect(orders).toHaveBeenLastCalledWith(page[49], { status: 'delivered', customerId: undefined })
-    expect(screen.queryByText(/loaded here/)).not.toBeInTheDocument()   // everything is here now
+    expect(orders).toHaveBeenLastCalledWith(page[49], { ...asked, status: 'delivered' })
   })
 
   it('prints the invoices of the ticked orders, one page each, and takes the copy away afterwards', async () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {})
-    const api = { orders: vi.fn().mockResolvedValue([order(1), order(2), order(3)]), order: (id: string) => Promise.resolve(order(Number(id.slice(1)), { items: [line] as unknown as Order['items'] })), companyCard: () => Promise.resolve({ name: 'Sample Co' }) }
+    const api = { orderCounts: vi.fn().mockResolvedValue(counts), orders: vi.fn().mockResolvedValue([order(1), order(2), order(3)]), order: (id: string) => Promise.resolve(order(Number(id.slice(1)), { items: [line] as unknown as Order['items'] })), companyCard: () => Promise.resolve({ name: 'Sample Co' }) }
     const user = userEvent.setup()
     render(<OrdersPage admin={api as unknown as AdminApi} me={me} company="T1" />)
     await user.click(await screen.findByRole('checkbox', { name: 'Select O-1' }))

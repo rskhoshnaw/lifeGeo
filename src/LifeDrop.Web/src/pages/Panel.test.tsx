@@ -566,10 +566,11 @@ describe('panel management screens', () => {
     await user.selectOptions(screen.getByLabelText('Unit'), 'box')
     await user.type(screen.getByLabelText('Base price'), '2')
     await user.type(screen.getByLabelText('Scientific name'), ' Ibuprofen ')
+    await user.type(screen.getByLabelText('Barcode'), '6260152300017{Enter}')   // a scanner ends with Enter: the form must wait for the rest
     await user.upload(screen.getByLabelText(/^Photo/, { selector: 'input' }), new File(['x'], 'p.png', { type: 'image/png' }))
     await user.click(screen.getByRole('button', { name: 'Save product' }))
     await waitFor(() => expect(JSON.stringify(calls.filter((c) => c.method !== 'GET').map((c) => c.method + ' ' + c.path))).toContain('PUT /products/np1/photo'))
-    expect(calls.find((c) => c.path === '/products/np1/details')?.body).toMatchObject({ scientificName: 'Ibuprofen', available: true })
+    expect(calls.find((c) => c.path === '/products/np1/details')?.body).toMatchObject({ scientificName: 'Ibuprofen', barcode: '6260152300017', available: true })
 
     // City prices of a product: end one, add one for a city (no start day = today on the server)
     await user.click(screen.getByRole('button', { name: 'City prices of PAR-500' }))

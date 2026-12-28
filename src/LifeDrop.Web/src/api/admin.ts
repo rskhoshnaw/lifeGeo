@@ -355,6 +355,9 @@ export interface StockValue {
 }
 /** Purchasing lists come 50 rows at a time, the newest first; `before` is the seq of the last row that is here. */
 export const documentPageSize = 50
+export interface OrderFilter { customerId?: string; q?: string; sellerId?: string; driverId?: string; payment?: string; from?: string; to?: string }
+export interface OrderCounts { total: number; statuses: { status: string; count: number }[]; sellers: { id: string; email: string; count: number }[]; drivers: { id: string; email: string; count: number }[] }
+const orderQuery = (filter: OrderFilter & { status?: string }) => Object.entries(filter).filter(([, v]) => !!v).map(([k, v]) => `&${k}=${encodeURIComponent(v as string)}`).join('')
 const listQuery = (values: Record<string, string | number | boolean | null | undefined>) =>
   `?limit=${documentPageSize}` + Object.entries(values).filter(([, v]) => v !== undefined && v !== null && v !== '' && v !== false).map(([k, v]) => `&${k}=${encodeURIComponent(String(v))}`).join('')
 export interface PeriodEvent { id: number; year: number; month: number; action: 'closed' | 'reopened'; reason: string; actor: string | null; at: string }
@@ -496,6 +499,7 @@ export interface Product {
   minStock?: number | null
   reservedQty?: number | null
   bonusPercent?: number | null   // owner request 2026-12-27: the bonus limit, % of the ordered quantity
+  barcode?: string | null
 }
 export interface ProductDetails {
   specialty: string | null
@@ -507,6 +511,7 @@ export interface ProductDetails {
   available?: boolean
   minStock?: number | null
   bonusPercent?: number | null
+  barcode?: string | null   // null keeps it, an empty text takes it away
 }
 export interface ProductInput {
   code?: string
@@ -1781,6 +1786,7 @@ export function errorMessage(error: unknown): string {
     case 409:
       if (error.code === 'CUSTOMER_NOT_APPROVED') return t('web.error.customerNotApproved')
       if (error.code === 'DUPLICATE_NAME') return t('web.error.duplicateName')
+      if (error.code === 'DUPLICATE_BARCODE') return t('web.error.duplicateBarcode')
       if (error.code === 'DUPLICATE_CODE') return t('web.error.duplicateCode')
       if (error.code === 'WAREHOUSE_NOT_ALLOWED') return t('web.error.warehouseNotAllowed')
       if (error.code === 'NO_CITY_WAREHOUSE') return t('web.error.noCityWarehouse')
@@ -1965,10 +1971,11 @@ export class AdminApi {
   writeOffStock = (warehouseId: string, productId: string, quantity: number, reason: 'expired' | 'damaged', note: string | null) =>
     this.post(`/warehouses/${warehouseId}/stock/${productId}/write-off`, { quantity, reason, note })
   setDamagedStock = (warehouseId: string, productId: string, quantity: number) => this.send('PUT', `/warehouses/${warehouseId}/damaged/${productId}`, { quantity })
-  orders = (before?: Order, filter: { status?: string; customerId?: string } = {}) =>
-    this.get<Order[]>(`/orders?limit=50${filter.status ? `&status=${filter.status}` : ''}${filter.customerId ? `&customerId=${filter.customerId}` : ''}${before ? `&before=${encodeURIComponent(before.createdAt)}&beforeId=${before.id}` : ''}`)
-  // The newest 100, for the search of the top bar (the server cannot search orders by text).
-  latestOrders = () => this.get<Order[]>('/orders?limit=100')
+  orders = (before?: Order, filter: OrderFilter & { status?: string } = {}) =>
+    this.get<Order[]>(`/orders?limit=50${orderQuery(filter)}${before ? `&before=${encodeURIComponent(before.createdAt)}&beforeId=${before.id}` : ''}`)
+  // Step 5.168: how many orders of the same filter are in each status, and the people to choose from.
+  orderCounts = (filter: OrderFilter = {}) => this.get<OrderCounts>(`/orders/counts?${orderQuery(filter).slice(1)}`)
+  findOrders = (q: string) => this.get<Order[]>(`/orders?limit=5${orderQuery({ q })}`)
   order = (id: string) => this.get<Order>(`/orders/${id}`)
   // Plan step 5.104: orders delivered short or not delivered in the last N days (warehouse officer: own warehouses; managers: their scope).
   deliveryIssues = (days = 30) => this.get<Order[]>(`/orders/delivery-issues?days=${days}`)
