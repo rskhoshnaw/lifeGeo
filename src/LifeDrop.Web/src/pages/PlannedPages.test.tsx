@@ -151,6 +151,29 @@ describe('accounting and statements', () => {
     expect(within(main().getByRole('table', { name: 'Cheques' })).getAllByRole('row')).toHaveLength(2)
   })
 
+  it('has the vouchers in a tab, a button for a new one, their own places in the menu and in quick create', async () => {
+    const data = { '/accounting/journals*': [], '/accounting/journal-drafts': [], '/accounting/accounts': [], '/accounting/exchange-rates/on*': { date: iraqToday(), rate: null } }
+    const { user } = show(['payments.manage', 'finance.read', 'finance.post'], data)
+    await openPage(user, 'accounting')
+    await user.click(tab('Journal vouchers'))
+    expect(await main().findByText('No voucher yet.')).toBeInTheDocument()
+    await user.click(main().getAllByRole('button', { name: 'New journal voucher' })[0]!)
+    expect(await main().findByRole('heading', { level: 2, name: 'New journal voucher' })).toBeInTheDocument()
+    expect(window.location.hash).toBe('#/journals')
+    await openPage(user, 'accounts')
+    expect(main().getByRole('heading', { level: 2, name: 'Chart of accounts' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Quick create' }))
+    expect(within(screen.getByRole('button', { name: 'Quick create' }).parentElement!).getByRole('button', { name: 'New journal voucher' })).toBeInTheDocument()
+  })
+
+  it('has no voucher anywhere for who may not read the books', async () => {
+    const { user, calls } = show(['payments.manage'])
+    await openPage(user, 'accounting')
+    expect(main().queryByRole('tab', { name: 'Journal vouchers' })).not.toBeInTheDocument()
+    expect(main().queryByRole('button', { name: 'New journal voucher' })).not.toBeInTheDocument()
+    expect(calls.filter((c) => c.path.startsWith('/accounting/'))).toEqual([])
+  })
+
   it('has every line of a statement empty and sends no request', async () => {
     const { user, calls } = show(['payments.manage'])
     await openPage(user, 'statements')

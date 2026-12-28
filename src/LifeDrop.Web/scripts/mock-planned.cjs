@@ -13,8 +13,13 @@ function planned(p) {
   if (p.startsWith('/deliveries')) return [order(0), order(1)]
   if (p === '/marketing/status') return { whatsAppApi: true }
   if (p === '/accounting/settings') return { company: { legalName: 'شرکت نمونه', phone: '0750 000 0000', city: 'شهر نمونه', address: null, taxNumber: null, baseCurrency: 'IQD' }, postingEnabled: false, startDate: null, taxEnabled: false, currentRate: rate(0), years: [2026] }
-  if (p.startsWith('/accounting/exchange-rates')) return A(4, rate)
+  if (p.startsWith('/accounting/exchange-rates?')) return A(4, rate)
   if (p.startsWith('/accounting/periods')) return p.endsWith('2026') ? A(12, (i) => ({ id: 'm' + i, year: 2026, month: i + 1, startsOn: `2026-${String(i + 1).padStart(2, '0')}-01`, endsOn: `2026-${String(i + 1).padStart(2, '0')}-${new Date(2026, i + 1, 0).getDate()}`, status: i < 2 ? 'closed' : 'open' })) : []
+  if (p === '/accounting/accounts') return glAccounts
+  if (p.startsWith('/accounting/exchange-rates/on')) return { date: p.slice(-10), rate: 1510 }
+  if (p === '/accounting/journal-drafts') return [{ id: 'jd', date: '2026-12-27', description: 'حقوق ماه دسامبر', reference: null, lines: [{ accountId: '6100', currency: 'IQD', debit: 4500000, credit: 0, note: null }, { accountId: '1102', currency: 'USD', debit: 0, credit: 1000, note: 'بخش دلاری' }], version: 1, createdBy: 'finance@example.com', updatedAt: '2026-12-27T08:00:00Z' }]
+  if (/^\/accounting\/journals\?/.test(p)) return A(8, journal)
+  if (/^\/accounting\/journals\/j\d/.test(p)) return { entry: journal(Number(p.slice(-1))), lines: [['6200', 'rent', null, 755000, 0, 'USD', 500, 1510], ['1101', null, 'صندوق دینار', 0, 755000, 'IQD', 755000, 1]].map(([accountCode, accountSystemKey, accountName, debit, credit, currency, amount, rate], i) => ({ lineNo: i + 1, accountId: accountCode, accountCode, accountName, accountSystemKey, debit, credit, currency, amount, rate, note: null })) }
   if (p === '/settings/shift-alerts') return { shiftWindowHours: 4, stationaryMinutes: 30 }
   if (p.startsWith('/audit-logs')) return A(8, (i) => ({ id: 'e' + i, actorId: 'u' + i, actorEmail: `rep${i % 5}@example.com`, action: ['payment.confirmed', 'order.placed', 'customer.approved', 'return.approved'][i % 4], entityId: 'x' + i, occurredAt: `2026-12-28T0${8 - i}:20:00Z` }))
   if (/^\/customers\/[^/]+\/statement/.test(p)) return { customerId: 'c0', lines: [['invoice', 1200000], ['payment', -500000], ['return_credit', -75000], ['invoice', 640000], ['payment', -15000]].reduce((all, [kind, amount], i) => [...all, { at: `2026-12-${10 + 3 * i}T08:00:00Z`, currency: 'IQD', kind, amount, running: (all.at(-1)?.running ?? 0) + amount, orderId: null, paymentId: null, note: i ? null : 'ORD-1000' }], []) }
@@ -23,6 +28,13 @@ function planned(p) {
   if (from && from[1] < '2026-12') return A(6, (i) => ({ day: `2026-${String(7 + i).padStart(2, '0')}-15`, currency: 'IQD', cashSales: 0, creditSales: 0, received: [42, 51, 47, 63, 58, 87][i] * 1e6, paidOut: [2, 3, 1.5, 4, 2, 3][i] * 1e6 }))
   return undefined
 }
+
+const glAccounts = [
+  ['1000', 'assets', 'asset', '', 1], ['1100', 'cash', 'asset', '1000', 1], ['1101', 'صندوق دینار', 'asset', '1100', 0, 'IQD'], ['1102', 'صندوق دلار', 'asset', '1100', 0, 'USD'], ['1150', 'bank', 'asset', '1000', 1], ['1190', 'cash_with_reps', 'asset', '1000'],
+  ['1200', 'receivable', 'asset', '1000'], ['1300', 'inventory', 'asset', '1000'], ['2000', 'liabilities', 'liability', '', 1], ['2100', 'payable', 'liability', '2000'], ['3000', 'equity', 'equity', '', 1], ['3100', 'capital', 'equity', '3000'],
+  ['4000', 'income', 'income', '', 1], ['4100', 'sales', 'income', '4000'], ['6000', 'expenses', 'expense', '', 1], ['6100', 'salaries', 'expense', '6000'], ['6200', 'rent', 'expense', '6000'], ['6300', 'transport', 'expense', '6000'],
+].map(([code, name, type, parent, group, currency]) => { const key = /^[a-z_]+$/.test(name); return { id: code, code, name: key ? null : name, systemKey: key ? name : null, type, parentId: parent || null, isGroup: !!group, currency: currency ?? null, manualPosting: !['1190', '1200', '1300', '2100'].includes(code), isActive: true } })
+const journal = (i) => ({ id: 'j' + i, seq: 90 - i, number: `JV-2026-000${18 - i}`, kind: i === 1 ? 'reversal' : 'manual', date: `2026-12-${27 - i}`, description: ['اجارهٔ دفتر', 'مبلغ اشتباه بود', 'سوخت ماشین‌ها', 'تبلیغات'][i % 4], reference: i === 1 ? 'JV-2026-00012' : i % 3 ? null : 'R-' + (40 + i), total: 755000, createdBy: 'finance@example.com', createdAt: '2026-12-27T08:00:00Z', reversesId: i === 1 ? 'j6' : null, reversesNumber: i === 1 ? 'JV-2026-00012' : null, reversedById: i === 6 ? 'j1' : null, reversedByNumber: i === 6 ? 'JV-2026-00017' : null })
 
 /** Answers used only when mock-panel.cjs has none of its own. */
 function reports(p) {

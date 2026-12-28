@@ -13,10 +13,11 @@ import { Block, DashTable, EmptyTable, Figures, OpenForm, PlannedForm, PlannedHe
 import { forms, type FormDef } from '../components/plannedForms.ts'
 import { useLoad } from '../components/useLoad.ts'
 import { t, type TextKey } from '../i18n.ts'
+import { Journals } from './JournalsPage.tsx'
 import { RecordForm } from './PaymentsPage.tsx'
 
-// The accounting overview (design guide 4.9). Money from customers is real (payments, daily cash, statement of one customer); suppliers, banks, cheques, vouchers and expenses have no server side.
-export function AccountingPage({ admin, me, pages, onOpen }: { admin: AdminApi; me: Me; pages: string[]; onOpen: (id: string) => void }) {
+// The accounting overview (design guide 4.9). Money from customers is real (payments, daily cash, statement of one customer); and so are the journal vouchers; suppliers, banks, cheques and expenses have no server side.
+export function AccountingPage({ admin, me, pages, onOpen, onNewJournal }: { admin: AdminApi; me: Me; pages: string[]; onOpen: (id: string) => void; onNewJournal: () => void }) {
   const [tab, setTab] = useState('overview')
   const [form, setForm] = useState<FormDef | null>(null)
   const [paying, setPaying] = useState(false)
@@ -26,12 +27,12 @@ export function AccountingPage({ admin, me, pages, onOpen }: { admin: AdminApi; 
   const cash = pages.includes('cash')
   const receivables = payments && can(me, ...Permissions.customers)
   if (form && form.sections.length > 1) return <PlannedForm form={form} onClose={() => setForm(null)} />
-  const tabs: [string, TextKey][] = [['overview', 'web.soon.tabOverview'], ...(receivables ? [['receivables', 'web.soon.tabReceivables'] as [string, TextKey]] : []), ['payables', 'web.soon.tabPayables'], ['bank', 'web.soon.tabBank'], ['cheques', 'web.soon.tabCheques'], ['journal', 'web.soon.tabJournal'], ['expenses', 'web.soon.tabExpenses']]
+  const tabs: [string, TextKey][] = [['overview', 'web.soon.tabOverview'], ...(receivables ? [['receivables', 'web.soon.tabReceivables'] as [string, TextKey]] : []), ['payables', 'web.soon.tabPayables'], ['bank', 'web.soon.tabBank'], ['cheques', 'web.soon.tabCheques'], ...(pages.includes('journals') ? [['journal', 'web.soon.tabJournal'] as [string, TextKey]] : []), ['expenses', 'web.soon.tabExpenses']]
   return (
     <section className="space-y-6 p-6">
       <PlannedHead title={t('web.tab.accounting')} missing={t('web.soon.accounting')}>
         {payments && can(me, ...Permissions.recordPayments) && <AddButton label={t('web.c360.newPayment')} onClick={() => { setSaved(null); setPaying(true) }} />}
-        <OpenForm form={forms.journal} onOpen={setForm} />
+        {can(me, ...Permissions.postJournals) && <AddButton label={t('web.soon.newJournal')} onClick={onNewJournal} />}
         <OpenForm form={forms.paySupplier} onOpen={setForm} />
         <OpenForm form={forms.expense} onOpen={setForm} />
       </PlannedHead>
@@ -66,11 +67,7 @@ export function AccountingPage({ admin, me, pages, onOpen }: { admin: AdminApi; 
             <EmptyTable label={t('web.soon.tabCheques')} columns={['web.soon.chequeNumber', 'web.soon.chequeKind', 'web.soon.party', 'web.soon.bank', 'web.soon.dueDate', 'web.payments.amount', 'web.payments.status']} />
           </Block>
         )}
-        {tab === 'journal' && (
-          <Block title={t('web.soon.tabJournal')} hint={t('web.soon.journalHint')} end={<OpenForm form={forms.journal} onOpen={setForm} />}>
-            <EmptyTable label={t('web.soon.tabJournal')} columns={['web.payments.number', 'web.payments.date', 'web.payments.note', 'web.soon.debit', 'web.soon.credit', 'web.payments.status']} />
-          </Block>
-        )}
+        {tab === 'journal' && <Journals admin={admin} me={me} />}
         {tab === 'expenses' && (
           <Block title={t('web.soon.tabExpenses')} hint={t('web.soon.expensesHint')} end={<OpenForm form={forms.expense} onOpen={setForm} />}>
             <EmptyTable label={t('web.soon.tabExpenses')} columns={['web.payments.number', 'web.payments.date', 'web.soon.expenseKind', 'web.soon.fromAccount', 'web.payments.amount', 'web.payments.status']} />

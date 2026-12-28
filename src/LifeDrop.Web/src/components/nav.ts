@@ -1,5 +1,5 @@
 import {
-  BadgeCheck, Brain, ChartPie, FileText, Landmark, Plug, Scale, ShoppingBag, SlidersHorizontal, TabletSmartphone, ArrowLeftRight, Banknote, Boxes, Calculator, Coins, Building2, CalendarCheck, ChartColumn, ClipboardList, FlaskConical, House, Layers, ListChecks, Megaphone, Map, Network, MapPinned, MessageSquareText, Package, Route, ScrollText, Settings, Undo2, WifiOff,
+  BadgeCheck, BookOpenText, Brain, ListTree, ChartPie, FileText, Landmark, Plug, Scale, ShoppingBag, SlidersHorizontal, TabletSmartphone, ArrowLeftRight, Banknote, Boxes, Calculator, Coins, Building2, CalendarCheck, ChartColumn, ClipboardList, FlaskConical, House, Layers, ListChecks, Megaphone, Map, Network, MapPinned, MessageSquareText, Package, Route, ScrollText, Settings, Undo2, WifiOff,
   ShoppingCart, Smartphone, SpellCheck, Store, Target, TriangleAlert, Truck, Tv, User, Users, Warehouse, type LucideIcon,
 } from 'lucide-react'
 import type { TextKey } from '../i18n.ts'
@@ -36,6 +36,8 @@ export const placement: Record<string, { group: NavGroup | null; icon: LucideIco
   transfers: { group: 'stock', icon: ArrowLeftRight },
   purchasing: { group: 'stock', icon: ShoppingBag },
   accounting: { group: 'accounting', icon: Landmark },
+  journals: { group: 'accounting', icon: BookOpenText },
+  accounts: { group: 'accounting', icon: ListTree },
   payments: { group: 'accounting', icon: Banknote },
   cash: { group: 'accounting', icon: Coins },
   statements: { group: 'accounting', icon: Scale },

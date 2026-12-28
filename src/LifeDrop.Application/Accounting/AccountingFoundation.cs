@@ -40,13 +40,8 @@ public sealed class AccountingFoundation(IAccountingFoundationStore store, IPerm
     public const int FirstYear = 2020;
     public const int MaxLimit = 200;
 
-    // Whoever manages may read too. The books belong to the whole company, so a role that reaches only a region or its own records gets nothing.
-    private async Task<bool> MayAsync(TenantId tenantId, UserId actorId, bool manage, CancellationToken cancellationToken)
-    {
-        if (tenantId.IsEmpty || actorId.IsEmpty) return false;
-        if (await permissions.GetAccessScopeAsync(tenantId, actorId, PermissionKeys.FinanceManage, cancellationToken) is { Scope: DataScope.Tenant }) return true;
-        return !manage && await permissions.GetAccessScopeAsync(tenantId, actorId, PermissionKeys.FinanceRead, cancellationToken) is { Scope: DataScope.Tenant };
-    }
+    private Task<bool> MayAsync(TenantId tenantId, UserId actorId, bool manage, CancellationToken cancellationToken) =>
+        permissions.MayAsync(tenantId, actorId, manage ? FinanceAccess.Manage : FinanceAccess.Read, cancellationToken);
 
     public async Task<(AccountingResult Result, AccountingSettingsDto? Settings)> GetSettingsAsync(TenantId tenantId, UserId actorId, CancellationToken cancellationToken) =>
         await MayAsync(tenantId, actorId, manage: false, cancellationToken)

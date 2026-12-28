@@ -96,6 +96,8 @@ public static class PermissionKeys
     // Accounting (plan step 5.147, docs/ERP-DESIGN.md): read the books and the settings (finance and company manager); manage the company, the exchange rate and the financial year (finance manager).
     public const string FinanceRead = "finance.read";
     public const string FinanceManage = "finance.manage";
+    // Plan step 5.148: write, post and reverse journal vouchers (finance manager).
+    public const string FinancePost = "finance.post";
 
     // Live map (plan step 1.19, decision D3): exact positions, or status without coordinates.
     public const string TrackingRead = "tracking.read";

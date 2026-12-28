@@ -55,10 +55,10 @@ public static class AccountingEndpoints
     }
 
     // What every accounting route has: a signed-in user, its group in the contract and the answers that do not depend on the route.
-    private static RouteHandlerBuilder Describe(this RouteHandlerBuilder route) =>
+    internal static RouteHandlerBuilder Describe(this RouteHandlerBuilder route) =>
         route.RequireAuthorization().WithTags("Accounting").ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
 
-    private static IResult? Refused(HttpContext context, DatabaseSecurityState securityState, out TenantId tenantId, out UserId actorId)
+    internal static IResult? Refused(HttpContext context, DatabaseSecurityState securityState, out TenantId tenantId, out UserId actorId)
     {
         (tenantId, actorId) = (default, default);
         if (securityState.IsInsecureDbRole) return ApiErrors.Problem(StatusCodes.Status503ServiceUnavailable, ApiErrors.ServiceUnavailable);

@@ -199,6 +199,20 @@ export interface ImportSummary {
   skipped: number
 }
 
+// The general ledger (step 5.148): the chart of accounts, drafts and posted entries. In a draft the amounts are in the line's own currency; in an entry debit and credit are in the base currency.
+export type GlAccountType = 'asset' | 'liability' | 'equity' | 'income' | 'expense'
+export interface GlAccount { id: string; code: string; name: string | null; systemKey: string | null; type: GlAccountType; parentId: string | null; isGroup: boolean; currency: string | null; manualPosting: boolean; isActive: boolean }
+export interface JournalDraftLine { accountId: string; currency: string; debit: number; credit: number; note: string | null }
+export interface JournalDraft { id: string; date: string; description: string | null; reference: string | null; lines: JournalDraftLine[]; version: number; createdBy: string | null; updatedAt: string }
+export type JournalKind = 'manual' | 'reversal' | 'auto' | 'opening' | 'closing' | 'revaluation'
+export interface JournalEntry {
+  id: string; seq: number; number: string; kind: JournalKind; date: string; description: string | null; reference: string | null; total: number; createdBy: string | null; createdAt: string
+  reversesId: string | null; reversesNumber: string | null; reversedById: string | null; reversedByNumber: string | null
+}
+export interface JournalLine { lineNo: number; accountId: string; accountCode: string; accountName: string | null; accountSystemKey: string | null; debit: number; credit: number; currency: string; amount: number; rate: number; note: string | null }
+export interface JournalDetail { entry: JournalEntry; lines: JournalLine[] }
+export const journalPageSize = 50
+
 // Accounting (step 5.147): the legal company, dinars for one dollar and the months of a financial year.
 export interface AccountingCompany { legalName: string; phone: string | null; city: string | null; address: string | null; taxNumber: string | null; baseCurrency: string }
 export interface ExchangeRate { id: number; date: string; rate: number; note: string | null; createdBy: string | null; createdAt: string }
@@ -1588,7 +1602,8 @@ export const Permissions = {
   platform: ['platform.tenants.manage'],
   audit: ['audit.read'],
   clientErrors: ['client_errors.read'],
-  finance: ['finance.read', 'finance.manage'],
+  finance: ['finance.read', 'finance.post', 'finance.manage'],
+  postJournals: ['finance.post'],
   manageFinance: ['finance.manage'],
 } as const
 
@@ -1624,6 +1639,11 @@ export function errorMessage(error: unknown): string {
       if (error.code === 'OUT_OF_STOCK') return t('web.error.outOfStock')
       if (error.code === 'RETURN_TOO_MUCH') return t('web.error.returnTooMuch')
       if (error.code === 'REFUND_TOO_MUCH') return t('web.error.refundTooMuch')
+      if (error.code === 'JOURNAL_NOT_BALANCED') return t('web.error.journalNotBalanced')
+      if (error.code === 'PERIOD_NOT_OPEN') return t('web.error.periodNotOpen')
+      if (error.code === 'NO_EXCHANGE_RATE') return t('web.gl.rateMissing')
+      if (error.code === 'ACCOUNT_NOT_ALLOWED') return t('web.error.accountNotAllowed')
+      if (error.code === 'ALREADY_REVERSED') return t('web.error.alreadyReversed')
       return t('web.error.conflict')
     case 429:
       return t('web.error.tooMany')
@@ -1840,6 +1860,23 @@ export class AdminApi {
   addExchangeRate = (date: string, rate: number, note: string | null) => this.postJson<{ id: number }>('/accounting/exchange-rates', { date, rate, note })
   fiscalPeriods = (year: number) => this.get<FiscalPeriod[]>(`/accounting/periods?year=${year}`)
   createFiscalYear = (year: number) => this.post('/accounting/fiscal-years', { year })
+  glAccounts = () => this.get<GlAccount[]>('/accounting/accounts')
+  createGlAccount = (account: { code: string; name: string; parentId: string; isGroup: boolean; currency: string | null }) => this.postJson<{ id: string }>('/accounting/accounts', account)
+  updateGlAccount = (id: string, name: string | null, isActive: boolean) => this.send('PUT', `/accounting/accounts/${id}`, { name, isActive })
+  exchangeRateOn = (date: string) => this.get<{ date: string; rate: number | null }>(`/accounting/exchange-rates/on?date=${date}`)
+  journalDrafts = () => this.get<JournalDraft[]>('/accounting/journal-drafts')
+  saveJournalDraft = (draft: { id: string; date: string; description: string | null; reference: string | null; lines: JournalDraftLine[]; version: number | null }) =>
+    this.sendJson<{ id: string; version: number }>('PUT', '/accounting/journal-drafts', draft)
+  deleteJournalDraft = (id: string) => this.send('DELETE', `/accounting/journal-drafts/${id}`)
+  postJournalDraft = (id: string, version: number) => this.postJson<{ id: string; number: string }>(`/accounting/journal-drafts/${id}/post`, { version })
+  journals = (filter: { from: string; to: string; q: string }, before?: number) => {
+    const query = new URLSearchParams({ limit: String(journalPageSize) })
+    for (const [key, value] of Object.entries(filter)) if (value.trim()) query.set(key, value.trim())
+    if (before) query.set('before', String(before))
+    return this.get<JournalEntry[]>(`/accounting/journals?${query}`)
+  }
+  journal = (id: string) => this.get<JournalDetail>(`/accounting/journals/${id}`)
+  reverseJournal = (id: string, date: string, reason: string) => this.postJson<{ id: string; number: string }>(`/accounting/journals/${id}/reverse`, { date, reason })
   alertCount = async () => (await this.get<{ new: number }>('/alerts/count')).new
   seeAlert = (id: string) => this.post(`/alerts/${id}/seen`)
   handleAlert = (id: string, note: string, outcome: string | null = null) => this.post(`/alerts/${id}/handle`, { note, outcome })
@@ -2048,8 +2085,12 @@ export class AdminApi {
     return (await response.json()) as T
   }
 
-  private async postJson<T>(path: string, body: unknown): Promise<T> {
-    const response = await this.api.request(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  private postJson<T>(path: string, body: unknown): Promise<T> {
+    return this.sendJson<T>('POST', path, body)
+  }
+
+  private async sendJson<T>(method: string, path: string, body: unknown): Promise<T> {
+    const response = await this.api.request(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
     if (!response.ok) throw await toError(response)
     return (await response.json()) as T
   }

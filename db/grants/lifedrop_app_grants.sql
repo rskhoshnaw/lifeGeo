@@ -89,3 +89,9 @@ GRANT SELECT, INSERT, UPDATE ON stock_batches TO lifedrop_app;
 -- Step 5.147: the foundation of the accounting. The settings are only read and made with their defaults (the start of the accounting comes in step 5.160); a rate is only added.
 GRANT SELECT, INSERT, UPDATE ON companies TO lifedrop_app;
 GRANT SELECT, INSERT ON accounting_settings, exchange_rates, fiscal_periods TO lifedrop_app;
+-- Step 5.148: the general ledger. Posted entries are only added; a draft can be changed and thrown away; an account changes only its name and state (a trigger keeps the rest).
+-- UPDATE on fiscal_periods is what PostgreSQL asks for the lock an entry takes on its month (closing a month comes in step 5.149).
+GRANT SELECT, INSERT ON journal_entries, journal_lines TO lifedrop_app;
+GRANT SELECT, INSERT, UPDATE ON gl_accounts, document_counters TO lifedrop_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON journal_drafts TO lifedrop_app;
+GRANT UPDATE ON fiscal_periods TO lifedrop_app;
