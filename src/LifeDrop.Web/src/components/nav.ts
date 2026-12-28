@@ -1,10 +1,10 @@
 import {
-  ArrowLeftRight, Banknote, Boxes, Building2, CalendarCheck, ChartColumn, ClipboardList, FlaskConical, House, Layers, ListChecks, Megaphone, Map, MapPinned, MessageSquareText, Package, Route, ScrollText, Undo2, WifiOff,
+  ArrowLeftRight, Banknote, Boxes, Calculator, Coins, Building2, CalendarCheck, ChartColumn, ClipboardList, FlaskConical, House, Layers, ListChecks, Megaphone, Map, MapPinned, MessageSquareText, Package, Route, ScrollText, Settings, Undo2, WifiOff,
   ShoppingCart, Smartphone, SpellCheck, Store, Target, TriangleAlert, Truck, Tv, User, Users, Warehouse, type LucideIcon,
 } from 'lucide-react'
 import type { TextKey } from '../i18n.ts'
 
-export type NavGroup = 'overview' | 'field' | 'sales' | 'insight' | 'organisation'
+export type NavGroup = 'overview' | 'sales' | 'customers' | 'field' | 'stock' | 'accounting' | 'insight' | 'organisation' | 'settings'
 
 export interface NavItem {
   id: string
@@ -12,49 +12,63 @@ export interface NavItem {
   visible: boolean
 }
 
-// Where each screen lives in the menu: the groups follow how people work (look at the day, work in the field, sell and ship, check, set up).
-export const placement: Record<string, { group: NavGroup; icon: LucideIcon }> = {
+// Where each screen lives in the menu (owner request 2026-12-28: what belongs together sits under one menu). The order inside a group is the order here.
+// "account" is not in a group: it opens from the user menu.
+export const placement: Record<string, { group: NavGroup | null; icon: LucideIcon }> = {
   home: { group: 'overview', icon: House },
+  alerts: { group: 'overview', icon: TriangleAlert },
   tv: { group: 'overview', icon: Tv },
-  account: { group: 'overview', icon: User },
+  orders: { group: 'sales', icon: ShoppingCart },
+  returns: { group: 'sales', icon: Undo2 },
+  wholesaler: { group: 'sales', icon: Truck },
+  catalog: { group: 'sales', icon: Package },
+  customers: { group: 'customers', icon: Store },
+  marketing: { group: 'customers', icon: Megaphone },
   map: { group: 'field', icon: Map },
   visits: { group: 'field', icon: CalendarCheck },
   route: { group: 'field', icon: Route },
-  customers: { group: 'field', icon: Store },
-  places: { group: 'field', icon: MapPinned },
   followups: { group: 'field', icon: ListChecks },
   samples: { group: 'field', icon: FlaskConical },
-  catalog: { group: 'sales', icon: Package },
-  orders: { group: 'sales', icon: ShoppingCart },
-  warehouses: { group: 'sales', icon: Boxes },
-  returns: { group: 'sales', icon: Undo2 },
-  transfers: { group: 'sales', icon: ArrowLeftRight },
-  warehouse: { group: 'sales', icon: Warehouse },
-  wholesaler: { group: 'sales', icon: Truck },
-  marketing: { group: 'sales', icon: Megaphone },
-  payments: { group: 'sales', icon: Banknote },
+  warehouse: { group: 'stock', icon: Warehouse },
+  warehouses: { group: 'stock', icon: Boxes },
+  transfers: { group: 'stock', icon: ArrowLeftRight },
+  payments: { group: 'accounting', icon: Banknote },
+  cash: { group: 'accounting', icon: Coins },
   reports: { group: 'insight', icon: ChartColumn },
-  targets: { group: 'insight', icon: Target },
-  alerts: { group: 'insight', icon: TriangleAlert },
-  audit: { group: 'insight', icon: ScrollText },
-  clientErrors: { group: 'insight', icon: WifiOff },
-  feedback: { group: 'insight', icon: MessageSquareText },
   users: { group: 'organisation', icon: Users },
-  devices: { group: 'organisation', icon: Smartphone },
   regions: { group: 'organisation', icon: Layers },
-  forms: { group: 'organisation', icon: ClipboardList },
-  wording: { group: 'organisation', icon: SpellCheck },
+  places: { group: 'organisation', icon: MapPinned },
+  targets: { group: 'organisation', icon: Target },
+  devices: { group: 'organisation', icon: Smartphone },
   platform: { group: 'organisation', icon: Building2 },
+  forms: { group: 'settings', icon: ClipboardList },
+  wording: { group: 'settings', icon: SpellCheck },
+  audit: { group: 'settings', icon: ScrollText },
+  clientErrors: { group: 'settings', icon: WifiOff },
+  feedback: { group: 'settings', icon: MessageSquareText },
+  account: { group: null, icon: User },
 }
-export const groups: { id: NavGroup; label: TextKey }[] = [
-  { id: 'overview', label: 'web.nav.overview' },
-  { id: 'field', label: 'web.nav.field' },
-  { id: 'sales', label: 'web.nav.sales' },
-  { id: 'insight', label: 'web.nav.insight' },
-  { id: 'organisation', label: 'web.nav.organisation' },
+
+export const groups: { id: NavGroup; label: TextKey; icon: LucideIcon }[] = [
+  { id: 'overview', label: 'web.nav.overview', icon: House },
+  { id: 'sales', label: 'web.nav.sales', icon: ShoppingCart },
+  { id: 'customers', label: 'web.nav.customers', icon: Store },
+  { id: 'field', label: 'web.nav.field', icon: Map },
+  { id: 'stock', label: 'web.nav.stock', icon: Boxes },
+  { id: 'accounting', label: 'web.nav.accounting', icon: Calculator },
+  { id: 'insight', label: 'web.nav.insight', icon: ChartColumn },
+  { id: 'organisation', label: 'web.nav.organisation', icon: Users },
+  { id: 'settings', label: 'web.nav.settings', icon: Settings },
 ]
+
+const order = Object.keys(placement)
+
+/** The groups that have at least one page this user may open, each with those pages in menu order. */
+export function menuFor(items: NavItem[]) {
+  const visible = items.filter((i) => i.visible).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+  return groups.map((g) => ({ ...g, pages: visible.filter((i) => placement[i.id]?.group === g.id) })).filter((g) => g.pages.length > 0)
+}
 
 export function iconFor(id: string): LucideIcon {
   return placement[id]?.icon ?? House
 }
-

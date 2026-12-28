@@ -7902,34 +7902,10 @@
   "fa": "موقعیت یکی از مشتریان منطقهٔ شما تغییر کرد.",
   "tr": "Bölgenizdeki bir müşterinin konumu değiştirildi."
  },
- "web.nav.overview": {
-  "en": "Overview",
-  "ckb": "تێڕوانین",
-  "ar": "نظرة عامة",
-  "fa": "نمای کلی",
-  "tr": "Genel bakış"
- },
- "web.nav.field": {
-  "en": "Field work",
-  "ckb": "کاری مەیدانی",
-  "ar": "العمل الميداني",
-  "fa": "کار میدانی",
-  "tr": "Saha çalışması"
- },
- "web.nav.sales": {
-  "en": "Sales and stock",
-  "ckb": "فرۆشتن و کۆگا",
-  "ar": "المبيعات والمخزون",
-  "fa": "فروش و انبار",
-  "tr": "Satış ve stok"
- },
- "web.nav.insight": {
-  "en": "Insight and safety",
-  "ckb": "ڕاپۆرت و پاراستن",
-  "ar": "التقارير والأمان",
-  "fa": "گزارش و ایمنی",
-  "tr": "Analiz ve güvenlik"
- },
+  "web.nav.overview": {"en": "Dashboard", "ckb": "داشبۆرد", "ar": "لوحة التحكم", "fa": "داشبورد", "tr": "Gösterge paneli"},
+  "web.nav.field": {"en": "Field work", "ckb": "کاری مەیدانی", "ar": "العمل الميداني", "fa": "میدان", "tr": "Saha"},
+  "web.nav.sales": {"en": "Sales", "ckb": "فرۆشتن", "ar": "المبيعات", "fa": "فروش", "tr": "Satış"},
+  "web.nav.insight": {"en": "Reports", "ckb": "ڕاپۆرتەکان", "ar": "التقارير", "fa": "گزارش‌ها", "tr": "Raporlar"},
  "web.nav.organisation": {
   "en": "Organisation",
   "ckb": "ڕێکخستن",
@@ -16562,5 +16538,14 @@
   "web.theme.currentLight": {"en": "Current · Light", "ckb": "ڕووکاری ئێستا · ڕوون", "ar": "الحالي · فاتح", "fa": "فعلی · روشن", "tr": "Mevcut · Açık"},
   "web.theme.currentDark": {"en": "Current · Dark", "ckb": "ڕووکاری ئێستا · تاریک", "ar": "الحالي · داكن", "fa": "فعلی · تاریک", "tr": "Mevcut · Koyu"},
   "web.theme.pineLight": {"en": "Pine green · Light", "ckb": "سەوزی کاژ · ڕوون", "ar": "أخضر صنوبري · فاتح", "fa": "سبز کاجی · روشن", "tr": "Çam yeşili · Açık"},
-  "web.theme.pineDark": {"en": "Pine green · Dark", "ckb": "سەوزی کاژ · تاریک", "ar": "أخضر صنوبري · داكن", "fa": "سبز کاجی · تاریک", "tr": "Çam yeşili · Koyu"}
+  "web.theme.pineDark": {"en": "Pine green · Dark", "ckb": "سەوزی کاژ · تاریک", "ar": "أخضر صنوبري · داكن", "fa": "سبز کاجی · تاریک", "tr": "Çam yeşili · Koyu"},
+  "web.nav.customers": {"en": "Customers", "ckb": "کڕیاران", "ar": "العملاء", "fa": "مشتریان", "tr": "Müşteriler"},
+  "web.nav.stock": {"en": "Stock", "ckb": "کۆگا", "ar": "المخزون", "fa": "انبار", "tr": "Stok"},
+  "web.nav.accounting": {"en": "Accounting", "ckb": "ژمێریاری", "ar": "المحاسبة", "fa": "حسابداری", "tr": "Muhasebe"},
+  "web.nav.settings": {"en": "Settings", "ckb": "ڕێکخستنەکان", "ar": "الإعدادات", "fa": "تنظیمات", "tr": "Ayarlar"},
+  "web.nav.menuOf": {"en": "{name} menu", "ckb": "لیستی {name}", "ar": "قائمة {name}", "fa": "منوی {name}", "tr": "{name} menüsü"},
+  "web.nav.user": {"en": "Account and appearance", "ckb": "هەژمار و ڕووکار", "ar": "الحساب والمظهر", "fa": "حساب و ظاهر", "tr": "Hesap ve görünüm"},
+  "web.nav.search": {"en": "Go to a page…", "ckb": "بڕۆ بۆ پەڕەیەک…", "ar": "انتقل إلى صفحة…", "fa": "رفتن به صفحه…", "tr": "Sayfaya git…"},
+  "web.nav.searchNone": {"en": "No page has this name.", "ckb": "هیچ پەڕەیەک بەم ناوە نییە.", "ar": "لا توجد صفحة بهذا الاسم.", "fa": "صفحه‌ای با این نام نیست.", "tr": "Bu adda bir sayfa yok."},
+  "web.tab.cash": {"en": "Daily cash", "ckb": "پارەی ڕۆژانە", "ar": "النقد اليومي", "fa": "نقد و نسیهٔ روزانه", "tr": "Günlük nakit"}
 }

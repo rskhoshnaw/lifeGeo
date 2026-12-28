@@ -28,6 +28,7 @@ import { AlertsPage } from './pages/AlertsPage.tsx'
 import { FollowUpsPage } from './pages/FollowUpsPage.tsx'
 import { SamplesPage } from './pages/SamplesPage.tsx'
 import { TargetsPage } from './pages/TargetsPage.tsx'
+import { DailyCash } from './components/DailyCash.tsx'
 import { PaymentsPage } from './pages/PaymentsPage.tsx'
 import { WarehousePage } from './pages/WarehousePage.tsx'
 import { WholesalerPage } from './pages/WholesalerPage.tsx'
@@ -39,7 +40,7 @@ import { I18nProvider } from './components/I18n.tsx'
 import { Shell } from './components/Shell.tsx'
 import { setCurrentProfile, setTextOverrides, t, useLang } from './i18n.ts'
 
-type Tab = 'home' | 'map' | 'visits' | 'users' | 'devices' | 'customers' | 'places' | 'catalog' | 'orders' | 'warehouses' | 'payments' | 'returns' | 'transfers' | 'samples' | 'followups' | 'alerts' | 'route' | 'reports' | 'targets' | 'warehouse' | 'wholesaler' | 'marketing' | 'regions' | 'audit' | 'clientErrors' | 'forms' | 'wording' | 'platform' | 'tv' | 'notifications' | 'feedback' | 'account'
+type Tab = 'home' | 'map' | 'visits' | 'users' | 'devices' | 'customers' | 'places' | 'catalog' | 'orders' | 'warehouses' | 'payments' | 'cash' | 'returns' | 'transfers' | 'samples' | 'followups' | 'alerts' | 'route' | 'reports' | 'targets' | 'warehouse' | 'wholesaler' | 'marketing' | 'regions' | 'audit' | 'clientErrors' | 'forms' | 'wording' | 'platform' | 'tv' | 'notifications' | 'feedback' | 'account'
 
 export default function App({ api }: { api: ApiClient }) {
   return (
@@ -137,6 +138,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
     { id: 'orders', label: t('web.tab.orders'), visible: shows('orders') && can(me, ...Permissions.orders) },
     { id: 'warehouses', label: t('web.tab.warehouses'), visible: shows('orders') && can(me, ...Permissions.manageWarehouses, ...Permissions.reports) },
     { id: 'payments', label: t('web.tab.payments'), visible: shows('payments') && can(me, ...Permissions.payments) },
+    { id: 'cash', label: t('web.tab.cash'), visible: shows('orders') && can(me, ...Permissions.reports) },
     { id: 'returns', label: t('web.tab.returns'), visible: shows('orders') && can(me, ...Permissions.returns) },
     { id: 'transfers', label: t('web.tab.transfers'), visible: shows('orders') && can(me, ...Permissions.manageWarehouses, ...Permissions.warehouseWork) },
     { id: 'samples', label: t('web.tab.samples'), visible: shows('samples') && can(me, ...Permissions.samples) },
@@ -163,7 +165,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
   return (
     <Shell
       items={tabs}
-      current={tab}
+      current={fileOf ? 'customers' : tab}
       onSelect={(id) => setTab(id as Tab)}
       notifications={{ id: 'notifications', label: notificationsLabel, count: unread }}
       email={account.email}
@@ -185,6 +187,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       {me && !fileOf && tab === 'orders' && <OrdersPage admin={admin} me={me} />}
       {me && !fileOf && tab === 'warehouses' && <WarehousesPage admin={admin} me={me} />}
       {me && !fileOf && tab === 'payments' && <PaymentsPage admin={admin} me={me} />}
+      {me && !fileOf && tab === 'cash' && <section className="p-6"><DailyCash admin={admin} /></section>}
       {me && !fileOf && tab === 'returns' && <ReturnsPage admin={admin} me={me} />}
       {me && !fileOf && tab === 'transfers' && <TransfersPage admin={admin} />}
       {me && !fileOf && tab === 'samples' && <SamplesPage admin={admin} me={me} />}

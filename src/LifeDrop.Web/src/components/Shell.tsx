@@ -1,24 +1,25 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Bell, LogOut, Menu, X } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Bell, ChevronDown, LogOut, Menu, Search, User, X } from 'lucide-react'
 import { LanguagePicker } from './I18n.tsx'
 import { ThemePicker } from './ThemePicker.tsx'
 import { Credit } from './Credit.tsx'
+import { PageSearch } from './PageSearch.tsx'
 import { t } from '../i18n.ts'
-
-import { groups, placement, type NavItem } from './nav.ts'
+import { iconFor, menuFor, type NavItem } from './nav.ts'
 
 // The drop with a position dot: the one mark of the product (a delivery and a place).
 export function Logo({ className = 'size-7' }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
       <path d="M12 2.2c3.7 4.3 6.2 7.3 6.2 10.6a6.2 6.2 0 0 1-12.4 0c0-3.3 2.5-6.3 6.2-10.6Z" fill="currentColor" />
-      <circle cx="12" cy="13" r="2.5" fill="var(--color-slate-50)" />
+      <circle cx="12" cy="13" r="2.5" fill="var(--logo-dot, var(--color-slate-50))" />
     </svg>
   )
 }
 
-// The frame of the signed-in panel: a grouped menu on the side (a drawer on phones), a quiet top bar with notifications, language and the user, and the page.
-// `kiosk` (an account that is only a TV screen): no side menu, the page gets the whole width.
+// The frame of the signed-in panel (plan step 5.144, no side menu): a top bar with the page search, notifications and the user menu, under it the groups, and above the
+// page the other pages of the same group. On phones the groups open as a sheet under the bar. The menus stay in the document and CSS hides them, so there is one
+// button per page for both sizes. `kiosk` (an account that is only a TV screen): no menu, the page gets the whole width.
 export function Shell({ items, current, onSelect, notifications, email, company, onSignOut, kiosk = false, children }: {
   items: NavItem[]
   current: string
@@ -30,97 +31,195 @@ export function Shell({ items, current, onSelect, notifications, email, company,
   kiosk?: boolean
   children: ReactNode
 }) {
-  const [open, setOpen] = useState(false)
-  const visible = items.filter((i) => i.visible)
+  // What is open: a group's list, the user menu ("user"), the phone sheet ("sheet") or nothing.
+  const [open, setOpen] = useState<string | null>(null)
+  const [searching, setSearching] = useState(false)
+  const header = useRef<HTMLElement>(null)
+  const trigger = useRef<HTMLElement | null>(null)
+  const menu = menuFor(items)
+  const group = menu.find((g) => g.pages.some((p) => p.id === current))
 
-  // The drawer closes with Escape.
+  // Escape and a click outside close the open menu; Escape gives the focus back to the button that opened it.
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setOpen(null)
+      trigger.current?.focus()
+    }
+    const onDown = (e: PointerEvent) => !header.current?.contains(e.target as Node) && setOpen(null)
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('pointerdown', onDown)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointerdown', onDown)
+    }
   }, [open])
 
+  // Ctrl+K / Cmd+K opens the page search.
+  useEffect(() => {
+    if (kiosk) return
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK') {
+        e.preventDefault()
+        setOpen(null)
+        setSearching(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [kiosk])
+
+  const toggle = (id: string, button: HTMLElement) => {
+    trigger.current = button
+    setOpen(open === id ? null : id)
+  }
   const choose = (id: string) => {
     onSelect(id)
-    setOpen(false)
+    setOpen(null)
   }
+  const sheet = open === 'sheet'
 
   return (
-    <div className={`min-h-screen ${kiosk ? '' : 'lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]'}`}>
-      {open && !kiosk && <div className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden" onClick={() => setOpen(false)} aria-hidden="true" />}
-      {!kiosk && <aside
-        className={`fixed inset-y-0 start-0 z-40 flex w-[15.5rem] flex-col border-e bg-white transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen ${
-          open ? 'translate-x-0' : 'max-lg:ltr:-translate-x-full max-lg:rtl:translate-x-full'
-        }`}
-      >
-        <div className="flex h-14 shrink-0 items-center gap-2.5 border-b px-4 text-brand-700">
-          <Logo />
-          <span className="text-[1.05rem] font-bold tracking-tight text-slate-900">LifeDrop</span>
-          <button className="ms-auto rounded p-1 text-slate-500 hover:bg-slate-100 lg:hidden" aria-label={t('web.nav.close')} onClick={() => setOpen(false)}>
-            <X className="size-5" aria-hidden="true" />
-          </button>
-        </div>
-        <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="LifeDrop">
-          {groups.map((g) => {
-            const list = visible.filter((i) => placement[i.id]?.group === g.id)
-            if (list.length === 0) return null
-            return (
-              <div key={g.id}>
-                <p className="eyebrow mb-1.5 px-2.5">{t(g.label)}</p>
-                <ul className="space-y-0.5">
-                  {list.map((i) => {
-                    const Icon = placement[i.id]!.icon
-                    return (
-                      <li key={i.id}>
-                        <button className="nav-item" aria-current={i.id === current ? 'page' : undefined} onClick={() => choose(i.id)}>
-                          <Icon className="size-[1.1rem] shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                          <span className="min-w-0 truncate">{i.label}</span>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
-            )
-          })}
-        </nav>
-        <div className="shrink-0 border-t px-4 py-3 text-xs text-slate-500">
-          <p className="truncate font-medium text-slate-700">{email}</p>
-          <p className="truncate">{company}</p>
-          <Credit className="mt-2 leading-relaxed" />
-        </div>
-      </aside>}
-
-      <div className="min-w-0">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b bg-slate-50/90 px-4 backdrop-blur lg:px-6">
-          <button className={`rounded p-1.5 text-slate-700 hover:bg-slate-100 lg:hidden ${kiosk ? 'hidden' : ''}`} aria-label={t('web.nav.open')} onClick={() => setOpen(true)}>
-            <Menu className="size-5" aria-hidden="true" />
-          </button>
-          <div className="ms-auto flex items-center gap-2">
+    <div className={`flex min-h-screen flex-col ${kiosk ? '[--shell-h:4rem]' : '[--shell-h:8.25rem] lg:[--shell-h:11.25rem]'}`}>
+      <header ref={header} className="sticky top-0 z-30 border-b bg-white">
+        <div className="mx-auto flex h-16 max-w-[100rem] items-center gap-2 px-4 lg:gap-4 lg:px-6">
+          <div className="flex items-center gap-2.5">
+            <span className="grid size-9 place-items-center rounded-md bg-hero text-hero-ink [--logo-dot:var(--color-hero)]">
+              <Logo className="size-6" />
+            </span>
+            <span className="text-lg font-bold tracking-tight text-slate-900">LifeDrop</span>
+          </div>
+          {!kiosk && (
+            <button className="icon-button ms-auto md:ms-4 md:flex md:w-80 md:justify-start md:gap-2.5 md:border md:px-3" aria-label={t('web.nav.search')} onClick={() => { setOpen(null); setSearching(true) }}>
+              <Search className="size-[1.1rem] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span className="hidden text-sm font-normal text-slate-500 md:inline">{t('web.nav.search')}</span>
+              <kbd className="ms-auto hidden rounded-sm border bg-slate-50 px-1.5 font-sans text-xs text-slate-500 md:inline" dir="ltr">Ctrl K</kbd>
+            </button>
+          )}
+          <div className={`flex items-center gap-1 ${kiosk ? 'ms-auto' : 'md:ms-auto'}`}>
             <button
-              className={`relative rounded-md p-2 hover:bg-slate-100 ${current === notifications.id ? 'bg-brand-50 text-brand-800' : 'text-slate-600'}`}
+              className={`icon-button ${current === notifications.id ? 'bg-brand-50 text-brand-800' : ''}`}
               aria-label={notifications.label}
               aria-current={current === notifications.id ? 'page' : undefined}
               onClick={() => choose(notifications.id)}
             >
               <Bell className="size-5" strokeWidth={1.75} aria-hidden="true" />
               {notifications.count > 0 && (
-                <span aria-hidden="true" className="absolute end-0.5 top-0.5 grid min-w-4 place-items-center rounded-full bg-clay-500 px-1 text-[0.65rem] font-bold leading-4 text-white">
+                <span aria-hidden="true" className="absolute end-0.5 top-0.5 grid min-w-4 place-items-center rounded-full bg-clay-600 px-1 text-[0.65rem] font-bold leading-4 text-white">
                   {notifications.count > 99 ? '99+' : notifications.count}
                 </span>
               )}
             </button>
-            <LanguagePicker />
-            <ThemePicker />
-            <button className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-slate-700 hover:bg-slate-100" aria-label={t('web.signOut')} onClick={onSignOut}>
-              <LogOut className="size-[1.05rem]" strokeWidth={1.75} aria-hidden="true" />
-              <span className="hidden sm:inline">{t('web.signOut')}</span>
-            </button>
+            <div className="relative">
+              <button className="icon-button" aria-label={t('web.nav.user')} aria-expanded={open === 'user'} onClick={(e) => toggle('user', e.currentTarget)}>
+                <span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-brand-100 text-sm font-bold uppercase text-brand-800">{email.slice(0, 1)}</span>
+              </button>
+              <div className={`popover absolute end-0 top-full z-10 mt-2 w-72 max-w-[calc(100vw-2rem)] p-2 ${open === 'user' ? '' : 'hidden'}`}>
+                <div className="border-b px-2.5 pb-2.5 pt-1.5">
+                  <p className="truncate font-semibold" dir="auto">{email}</p>
+                  <p className="truncate text-sm text-slate-500">{company}</p>
+                </div>
+                <div className="space-y-2 border-b px-2.5 py-3 text-sm">
+                  <div className="flex items-center justify-between gap-3"><span aria-hidden="true">{t('web.language')}</span><LanguagePicker /></div>
+                  <div className="flex items-center justify-between gap-3"><span aria-hidden="true">{t('web.theme')}</span><ThemePicker /></div>
+                </div>
+                <div className="pt-2">
+                  {items.filter((i) => i.id === 'account' && i.visible).map((i) => (
+                    <button key={i.id} className="nav-item" aria-current={current === i.id ? 'page' : undefined} onClick={() => choose(i.id)}>
+                      <User className="size-[1.1rem]" strokeWidth={1.75} aria-hidden="true" />
+                      <span>{i.label}</span>
+                    </button>
+                  ))}
+                  <button className="nav-item" onClick={onSignOut}>
+                    <LogOut className="size-[1.1rem] rtl:-scale-x-100" strokeWidth={1.75} aria-hidden="true" />
+                    <span>{t('web.signOut')}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            {!kiosk && (
+              <button className="icon-button lg:hidden" aria-label={t(sheet ? 'web.nav.close' : 'web.nav.open')} aria-expanded={sheet} onClick={(e) => toggle('sheet', e.currentTarget)}>
+                {sheet ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
+              </button>
+            )}
           </div>
-        </header>
-        <main className="min-w-0">{children}</main>
-      </div>
+        </div>
+
+        {!kiosk && (
+          <nav
+            aria-label="LifeDrop"
+            className={`border-t max-lg:absolute max-lg:inset-x-0 max-lg:top-full max-lg:max-h-[calc(100dvh-4rem)] max-lg:overflow-y-auto max-lg:border-b max-lg:bg-white max-lg:shadow-xl ${sheet ? '' : 'max-lg:hidden'}`}
+          >
+            <ul className="mx-auto max-w-[100rem] gap-1 max-lg:grid max-lg:gap-5 max-lg:p-4 max-lg:sm:grid-cols-2 lg:flex lg:h-12 lg:items-center lg:justify-between lg:px-6 xl:justify-start">
+              {menu.map((g) => {
+                const single = g.pages.length === 1
+                const active = g === group
+                const Icon = single ? iconFor(g.pages[0]!.id) : g.icon
+                if (single) {
+                  const page = g.pages[0]!
+                  return (
+                    <li key={g.id}>
+                      <button className="nav-group max-lg:w-full" data-active={active} aria-current={active ? 'page' : undefined} onClick={() => choose(page.id)}>
+                        <Icon className="size-[1.05rem] lg:max-xl:hidden" strokeWidth={1.75} aria-hidden="true" />
+                        {page.label}
+                      </button>
+                    </li>
+                  )
+                }
+                return (
+                  <li key={g.id} className="relative">
+                    <p className="eyebrow mb-1 px-2.5 lg:hidden">{t(g.label)}</p>
+                    <button className="nav-group max-lg:hidden" data-active={active} aria-label={t('web.nav.menuOf', { name: t(g.label) })} aria-expanded={open === g.id} onClick={(e) => toggle(g.id, e.currentTarget)}>
+                      <Icon className="size-[1.05rem] lg:max-xl:hidden" strokeWidth={1.75} aria-hidden="true" />
+                      {t(g.label)}
+                      <ChevronDown className={`size-3.5 transition-transform ${open === g.id ? 'rotate-180' : ''}`} aria-hidden="true" />
+                    </button>
+                    <ul className={`max-lg:grid max-lg:grid-cols-2 max-lg:gap-1 lg:absolute lg:start-0 lg:top-full lg:mt-1.5 lg:min-w-56 lg:p-2 lg:rounded-lg lg:border lg:bg-white lg:shadow-xl ${open === g.id ? '' : 'lg:hidden'}`}>
+                      {g.pages.map((i) => {
+                        const PageIcon = iconFor(i.id)
+                        return (
+                          <li key={i.id} className="min-w-0">
+                            <button className="nav-item" aria-current={i.id === current ? 'page' : undefined} onClick={() => choose(i.id)}>
+                              <PageIcon className="size-[1.1rem] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                              <span className="min-w-0 truncate">{i.label}</span>
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </li>
+                )
+              })}
+            </ul>
+          </nav>
+        )}
+      </header>
+
+      {!kiosk && group && group.pages.length > 1 && (
+        <nav aria-label={t(group.label)} className="mx-auto w-full max-w-[100rem] overflow-x-auto px-4 pt-4 lg:px-6">
+          <ul className="flex w-max gap-1 rounded-full border bg-white p-1">
+            {group.pages.map((i) => (
+              <li key={i.id}>
+                <a
+                  href={`#${i.id}`}
+                  className="page-tab"
+                  aria-current={i.id === current ? 'page' : undefined}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    choose(i.id)
+                  }}
+                >
+                  {i.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+      <main className={`w-full min-w-0 flex-1 ${kiosk ? '' : 'mx-auto max-w-[100rem]'}`}>{children}</main>
+      {!kiosk && <footer className="mt-8 border-t px-6 py-4 text-center"><Credit /></footer>}
+      {searching && <PageSearch menu={menu} onChoose={choose} onClose={() => setSearching(false)} />}
     </div>
   )
 }

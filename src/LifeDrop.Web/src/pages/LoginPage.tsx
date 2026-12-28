@@ -52,7 +52,7 @@ export function LoginPage({ api, onSignedIn }: { api: ApiClient; onSignedIn: (ac
   return (
     <main className="grid min-h-screen lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
       {/* The brand side: contour lines of a hill, the mark and one sentence about what the product is for. */}
-      <section className="relative hidden overflow-hidden bg-brand-800 text-brand-50 lg:block" aria-hidden="true">
+      <section className="relative hidden overflow-hidden bg-hero text-hero-ink lg:block" aria-hidden="true">
         <svg viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full text-brand-300 opacity-[0.28]" fill="none" stroke="currentColor" strokeWidth="1">
           {contours.map((d, i) => (
             <path key={i} d={d} />
@@ -63,7 +63,7 @@ export function LoginPage({ api, onSignedIn }: { api: ApiClient; onSignedIn: (ac
             <Logo className="size-9 text-brand-200" />
             <span className="text-2xl font-bold tracking-tight">LifeDrop</span>
           </div>
-          <p className="max-w-md text-[1.7rem] font-semibold leading-snug text-brand-50">{t('web.login.tagline')}</p>
+          <p className="max-w-md text-[1.7rem] font-semibold leading-snug">{t('web.login.tagline')}</p>
         </div>
       </section>
 
