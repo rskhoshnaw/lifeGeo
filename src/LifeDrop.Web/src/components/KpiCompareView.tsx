@@ -2,6 +2,7 @@ import { Field } from './Field.tsx'
 import { useEffect, useState } from 'react'
 import { AdminApi, errorMessage, iraqToday, type KpiCompare, type UserSummary } from '../api/admin.ts'
 import { t } from '../i18n.ts'
+import { Card } from './PageHead.tsx'
 import { formatKpi, kpiChange, kpiMetrics } from './kpiCompare.ts'
 
 const tone = (better: boolean | null) => (better === null ? '' : better ? 'text-green-700' : 'text-red-700')
@@ -32,26 +33,22 @@ export function KpiCompareView({ admin }: { admin: AdminApi }) {
 
   const columns = data ? [data.current, data.previous, data.lastYear] : []
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <h3 className="font-medium">{t('web.kpiCompare.title')}</h3>
+    <div className="space-y-6">
+      <div className="toolbar">
         {users.length > 0 && (
-          <Field><select aria-label={t('web.kpiCompare.user')} className="rounded border px-2 py-1 text-sm" value={userId} onChange={(e) => setUserId(e.target.value)}>
+          <Field><select aria-label={t('web.kpiCompare.user')} value={userId} onChange={(e) => setUserId(e.target.value)}>
             <option value="">{t('web.kpiCompare.me')}</option>
             {users.map((u) => (
               <option key={u.id} value={u.id}>{u.email ?? u.id}</option>
             ))}
           </select></Field>
         )}
-        <label className="text-sm">
-          {t('web.kpiCompare.month')}{' '}
-          <input type="month" className="rounded border px-2 py-1" max={iraqToday().slice(0, 7)} value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
-        </label>
+        <Field><input type="month" aria-label={t('web.kpiCompare.month')} max={iraqToday().slice(0, 7)} value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} /></Field>
       </div>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {data && (
         <>
-          <p className="text-sm text-slate-600">{data.email ?? data.userId}</p>
+          <Card title={t('web.kpiCompare.title')} note={data.email ?? data.userId}>
           <div className="table-scroll"><table className="w-full text-start text-sm">
             <thead>
               <tr className="border-b">
@@ -74,14 +71,15 @@ export function KpiCompareView({ admin }: { admin: AdminApi }) {
                     <td className="font-semibold">{formatKpi(m, current ?? null)}</td>
                     <td>{formatKpi(m, previous ?? null)}</td>
                     <td>{formatKpi(m, lastYear ?? null)}</td>
-                    <td className={tone(toPrevious.better)}>{toPrevious.text}</td>
-                    <td className={tone(toLastYear.better)}>{toLastYear.text}</td>
+                    <td className={tone(toPrevious.better)}><bdi dir="ltr">{toPrevious.text}</bdi></td>
+                    <td className={tone(toLastYear.better)}><bdi dir="ltr">{toLastYear.text}</bdi></td>
                   </tr>
                 )
               })}
             </tbody>
           </table></div>
-          <h4 className="font-medium">{t('web.kpiCompare.trend')}</h4>
+          </Card>
+          <Card title={t('web.kpiCompare.trend')}>
           <div className="table-scroll"><table className="w-full text-start text-sm">
             <thead>
               <tr className="border-b">
@@ -102,6 +100,7 @@ export function KpiCompareView({ admin }: { admin: AdminApi }) {
               ))}
             </tbody>
           </table></div>
+          </Card>
         </>
       )}
     </div>

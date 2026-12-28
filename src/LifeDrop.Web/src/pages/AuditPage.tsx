@@ -1,4 +1,7 @@
 import { iraqTime } from '../components/when.ts'
+import { LoadMore, PageHead } from '../components/PageHead.tsx'
+import { LoadState } from '../components/states.tsx'
+import { problemOf, type LoadProblem } from '../components/useLoad.ts'
 import { Field } from '../components/Field.tsx'
 import { useEffect, useState, type FormEvent } from 'react'
 import { t } from '../i18n.ts'
@@ -29,12 +32,13 @@ export function AuditPage({ admin }: { admin: AdminApi }) {
   const [hasMore, setHasMore] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [problem, setProblem] = useState<LoadProblem | null>(null)
 
   useEffect(() => {
     let active = true
     admin.auditLogs({}).then(
       (page) => active && (setRows(page), setHasMore(page.length === auditPageSize)),
-      (e: unknown) => active && setError(errorMessage(e)),
+      (e: unknown) => active && (setError(errorMessage(e)), setProblem(problemOf(e))),
     )
     return () => {
       active = false
@@ -51,6 +55,7 @@ export function AuditPage({ admin }: { admin: AdminApi }) {
       setHasMore(page.length === auditPageSize)
     } catch (e) {
       setError(errorMessage(e))
+      setProblem(problemOf(e))
     } finally {
       setBusy(false)
     }
@@ -72,11 +77,16 @@ export function AuditPage({ admin }: { admin: AdminApi }) {
     void load(trim(next))
   }
 
+  const clear = () => {
+    setForm({})
+    void load({})
+  }
+
   const field = (key: keyof AuditFilter) => ({ value: form[key] ?? '', onChange: (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value }) })
   return (
-    <section className="space-y-4 p-6">
-      <h2 className="text-xl font-semibold">{t('web.audit.title')}</h2>
-      <form onSubmit={search} className="flex flex-wrap items-end gap-2 text-sm">
+    <section className="space-y-6 p-6">
+      <PageHead title={t('web.audit.title')} />
+      <form onSubmit={search} className="toolbar">
         <Field><input aria-label={t('web.audit.action')} list="audit-actions" className="rounded border px-2 py-1" {...field('action')} /></Field>
         <datalist id="audit-actions">
           {knownActions.map((a) => (
@@ -87,15 +97,15 @@ export function AuditPage({ admin }: { admin: AdminApi }) {
         <Field><input aria-label={t('web.audit.entityId')} className="rounded border px-2 py-1" {...field('entityId')} /></Field>
         <Field><input type="date" aria-label={t('web.audit.fromDate')} className="rounded border px-2 py-1" {...field('fromDate')} /></Field>
         <Field><input type="date" aria-label={t('web.audit.toDate')} className="rounded border px-2 py-1" {...field('toDate')} /></Field>
-        <button type="submit" className="rounded border px-3 py-1" disabled={busy}>
+        <button type="submit" className="tool-button bg-brand-700" disabled={busy}>
           {t('web.action.search')}
         </button>
-        <button type="button" className="rounded border px-3 py-1" disabled={busy} onClick={() => (setForm({}), void load({}))}>
+        <button type="button" className="tool-button" disabled={busy} onClick={clear}>
           {t('web.action.clear')}
         </button>
       </form>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      {rows?.length === 0 && <p className="text-slate-600">{t('web.audit.none')}</p>}
+      {error && rows && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {!(error && rows) && <LoadState load={{ data: rows, error, problem, reload: () => void load(filter) }} empty={t('web.audit.none')} action={Object.values(filter).some(Boolean) ? { label: t('web.state.clearFilters'), onClick: clear } : undefined} />}
       {rows && rows.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
@@ -111,7 +121,7 @@ export function AuditPage({ admin }: { admin: AdminApi }) {
               <tr key={r.id} className="border-b">
                 <td className="py-2 whitespace-nowrap">{when.format(new Date(r.occurredAt))}</td>
                 <td>
-                  <button className="text-start underline" title={t('web.audit.onlyActor')} onClick={() => byActor(r)}>
+                  <button className="text-start font-medium text-brand-700" title={t('web.audit.onlyActor')} onClick={() => byActor(r)}>
                     {r.actorEmail ?? r.actorId}
                   </button>
                 </td>
@@ -123,9 +133,7 @@ export function AuditPage({ admin }: { admin: AdminApi }) {
         </table></div>
       )}
       {rows && hasMore && (
-        <button className="rounded border px-3 py-1 text-sm" disabled={busy} onClick={() => void load(filter, rows[rows.length - 1])}>
-          {t('web.action.loadMore')}
-        </button>
+        <LoadMore count={rows.length} busy={busy} onClick={() => void load(filter, rows[rows.length - 1])} />
       )}
     </section>
   )

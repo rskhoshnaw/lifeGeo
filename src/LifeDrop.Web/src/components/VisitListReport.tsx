@@ -1,7 +1,10 @@
 import { Field } from './Field.tsx'
+import { Download, Printer } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AdminApi, type Place, type Province, type VisitList, type VisitListRow } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
+import { Badge } from './Badge.tsx'
+import { Card } from './PageHead.tsx'
 import { downloadText } from './download.ts'
 import { csvCell } from './reportCsv.ts'
 
@@ -14,6 +17,8 @@ const timeOf = (at: string | null) => (at ? new Date(at).toLocaleTimeString('en-
 const head = (): string[] =>
   (['web.visitList.date', 'web.visitList.time', 'web.reports.user', 'web.reports.team', 'web.visitList.code', 'web.visitList.customer', 'web.export.city', 'web.visitList.status', 'web.visitList.outcome', 'web.visitList.note'] as const).map((key) => t(key))
 const cells = (r: VisitListRow) => [r.date, timeOf(r.arrivedAt), r.email ?? r.userId, r.teamName ?? '', r.code, r.name, r.city ?? '', statusText(r.status), outcomeText(r.outcome), r.note ?? '']
+const statusColumn = 7
+const noteColumn = 9
 
 export function visitListCsv(report: VisitList): string {
   return `\ufeff${[head(), ...report.rows.map(cells)].map((row) => row.map((c) => csvCell(c)).join(',')).join('\r\n')}\r\n`
@@ -61,8 +66,8 @@ export function VisitListReport({ admin, users, filter }: {
   }, [admin, filter.from, filter.to, filter.regionId, filter.teamId, filter.customerType, userId, provinceId, cityId, status, outcome])
 
   const select = (label: TextKey, value: string, change: (value: string) => void, options: { value: string; label: string }[]) => (
-    <Field><select aria-label={t(label)} className="no-print rounded border px-2 py-1 text-sm" value={value} onChange={(e) => change(e.target.value)}>
-      <option value="">{t(label)}: {t('web.reports.all')}</option>
+    <Field><select aria-label={t(label)} value={value} onChange={(e) => change(e.target.value)}>
+      <option value="">{t('web.reports.all')}</option>
       {options.map((o) => (
         <option key={o.value} value={o.value}>
           {o.label}
@@ -72,31 +77,33 @@ export function VisitListReport({ admin, users, filter }: {
   )
 
   return (
-    <div className="print-area space-y-2">
-      <div className="flex flex-wrap items-center gap-3">
-        <h3 className="font-medium">{t('web.visitList.title')}</h3>
+    <Card
+      className="print-area"
+      title={t('web.visitList.title')}
+      actions={report && report.rows.length > 0 && (
+        <>
+          <button className="tool-button" onClick={() => downloadText(`visits-${report.from}-${report.to}.csv`, visitListCsv(report), 'text/csv;charset=utf-8')}>
+            <Download className="size-4" aria-hidden="true" />{t('web.visitCounts.excel')}
+          </button>
+          <button className="tool-button" onClick={printVisits}>
+            <Printer className="size-4" aria-hidden="true" />{t('web.visitList.pdf')}
+          </button>
+        </>
+      )}
+    >
+      <div className="no-print flex flex-wrap">
         {select('web.reports.user', userId, setUser, users.map((u) => ({ value: u.id, label: u.email ?? u.id })))}
         {select('web.visitList.province', provinceId, (v) => (setProvince(v), setCity('')), provinces.map((p) => ({ value: p.id, label: p.name })))}
         {select('web.export.city', cityId, setCity, cities.filter((c) => !provinceId || c.provinceId === provinceId).map((c) => ({ value: c.id, label: c.name })))}
         {select('web.visitList.status', status, setStatus, ['Completed', 'Failed'].map((s) => ({ value: s, label: statusText(s) })))}
         {select('web.visitList.outcome', outcome, setOutcome, [...outcomes.map((o) => ({ value: o as string, label: outcomeText(o) })), { value: 'none', label: t('web.visitList.noReport') }])}
-        {report && report.rows.length > 0 && (
-          <>
-            <button className="no-print rounded border px-3 py-1 text-sm" onClick={() => downloadText(`visits-${report.from}-${report.to}.csv`, visitListCsv(report), 'text/csv;charset=utf-8')}>
-              {t('web.visitCounts.excel')}
-            </button>
-            <button className="no-print rounded border px-3 py-1 text-sm" onClick={printVisits}>
-              {t('web.visitList.pdf')}
-            </button>
-          </>
-        )}
       </div>
       {failed && <p className="text-sm text-slate-600">{t('web.visitList.loadFailed')}</p>}
       {report && report.rows.length === 0 && <p className="text-sm text-slate-600">{t('web.visitCounts.none')}</p>}
       {report && report.rows.length > 0 && (
         <>
           <p className="text-xs text-slate-600">
-            {report.from} – {report.to} · {report.rows.length}
+            <bdi dir="ltr">{report.from} – {report.to}</bdi> · {report.rows.length}
             {report.truncated && ` · ${t('web.visitList.truncated')}`}
           </p>
           <div className="table-scroll"><table className="w-full text-start text-sm">
@@ -111,7 +118,7 @@ export function VisitListReport({ admin, users, filter }: {
               {report.rows.map((r) => (
                 <tr key={r.visitId} className="border-b align-top">
                   {cells(r).map((c, i) => (
-                    <td key={i} className="py-1">{c}</td>
+                    <td key={i} className={i === noteColumn ? 'min-w-64' : 'whitespace-nowrap'}>{i === statusColumn ? <Badge tone={r.status === 'Completed' ? 'good' : 'bad'}>{c}</Badge> : c}</td>
                   ))}
                 </tr>
               ))}
@@ -119,6 +126,6 @@ export function VisitListReport({ admin, users, filter }: {
           </table></div>
         </>
       )}
-    </div>
+    </Card>
   )
 }

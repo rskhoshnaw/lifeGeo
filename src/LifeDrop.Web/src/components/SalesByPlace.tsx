@@ -1,7 +1,9 @@
 import { Field } from './Field.tsx'
+import { Download } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AdminApi, errorMessage, type SalesReport, type SalesRow } from '../api/admin.ts'
 import { t } from '../i18n.ts'
+import { Card, Share } from './PageHead.tsx'
 import { downloadText } from './download.ts'
 import { csvCell } from './reportCsv.ts'
 
@@ -37,6 +39,11 @@ export function SalesByPlace({ admin, filter }: { admin: AdminApi; filter: { fro
   }, [admin, by])
 
   const name = (r: SalesRow) => r.name ?? t('web.reports.noPlace')
+  // The bars compare one currency only (dinars when there are any): amounts of two currencies are never put on one scale.
+  const currencies = report?.total.netSales.map((m) => m.currency) ?? []
+  const barCurrency = currencies.includes('IQD') ? 'IQD' : currencies[0]
+  const netOf = (r: SalesRow) => r.netSales.find((m) => m.currency === barCurrency)?.total ?? 0
+  const most = Math.max(0, ...(report?.rows ?? []).map(netOf))
   const download = () => {
     if (!report) return
     const head = ['name', 'orders', 'orders delivered', 'order total', 'approved returns', 'returns total', 'net sales']
@@ -45,19 +52,21 @@ export function SalesByPlace({ admin, filter }: { admin: AdminApi; filter: { fro
   }
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-3">
-        <h3 className="font-medium">{t('web.reports.salesBy')}</h3>
-        <Field><select aria-label={t('web.reports.salesBy')} className="rounded border px-2 py-1 text-sm" value={by} onChange={(e) => setBy(e.target.value as 'warehouse' | 'city' | 'province')}>
+    <Card
+      title={t('web.reports.salesBy')}
+      note={t('web.reports.netSalesNote')}
+      actions={report && report.rows.length > 0 && (
+        <button className="tool-button" onClick={download}>
+          <Download className="size-4" aria-hidden="true" />{t('web.reports.download')}
+        </button>
+      )}
+    >
+      <div className="flex flex-wrap">
+        <Field><select aria-label={t('web.reports.salesBy')} value={by} onChange={(e) => setBy(e.target.value as 'warehouse' | 'city' | 'province')}>
           <option value="warehouse">{t('web.reports.byWarehouse')}</option>
           <option value="city">{t('web.reports.byCity')}</option>
           <option value="province">{t('web.reports.byProvince')}</option>
         </select></Field>
-        {report && report.rows.length > 0 && (
-          <button className="rounded border px-3 py-1 text-sm" onClick={download}>
-            {t('web.reports.download')}
-          </button>
-        )}
       </div>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {report && report.rows.length === 0 && <p className="text-slate-600">{t('web.reports.none')}</p>}
@@ -79,21 +88,21 @@ export function SalesByPlace({ admin, filter }: { admin: AdminApi; filter: { fro
                 <tr key={last ? 'total' : (r.id ?? 'none')} className={`border-b ${last ? 'font-semibold' : ''}`}>
                   <td className="py-2">{last ? t('web.reports.total') : name(r)}{!last && by === 'city' && r.id && provinceOfCity[r.id] && <span className="ms-2 text-slate-500">· {provinceOfCity[r.id]}</span>}</td>
                   <td>
-                    {r.orders} {money(r.orderTotals)}
+                    {r.orders}<span className="block text-xs text-slate-600"><bdi dir="ltr">{money(r.orderTotals)}</bdi></span>
                   </td>
                   <td>
                     {r.ordersDelivered}/{r.orders}
                   </td>
                   <td>
-                    {r.returnsApproved} {r.returnsApproved > 0 ? `(${money(r.returnTotals)})` : ''}
+                    {r.returnsApproved}{r.returnsApproved > 0 && <span className="block text-xs text-slate-600"><bdi dir="ltr">{money(r.returnTotals)}</bdi></span>}
                   </td>
-                  <td>{money(r.netSales)}</td>
+                  <td><bdi dir="ltr">{money(r.netSales)}</bdi>{!last && barCurrency && <Share value={netOf(r)} of={most} />}</td>
                 </tr>
               )
             })}
           </tbody>
         </table></div>
       )}
-    </div>
+    </Card>
   )
 }

@@ -1,6 +1,10 @@
 import { useCallback, useState } from 'react'
 import type { AdminApi } from '../api/admin.ts'
 import { builtInText, currentLang, isRtl, languages, t, textKeys, type Lang, type TextKey, type TextOverrides } from '../i18n.ts'
+import { Badge } from '../components/Badge.tsx'
+import { Field } from '../components/Field.tsx'
+import { PageHead } from '../components/PageHead.tsx'
+import { TabPanel, Tabs } from '../components/Tabs.tsx'
 import { useAction, useLoad } from '../components/useLoad.ts'
 
 const shown = 50
@@ -36,77 +40,74 @@ export function WordingPage({ admin, onSaved }: { admin: AdminApi; onSaved: (tex
   }
 
   return (
-    <section className="space-y-4 p-6">
-      <h2 className="text-xl font-semibold">{t('web.wording.title')}</h2>
-      <p className="text-sm text-gray-600">{t('web.wording.help')}</p>
-      {(wording.error || action.error) && <p role="alert" className="text-sm text-red-700">{wording.error ?? action.error}</p>}
-      <div className="flex flex-wrap items-end gap-3 text-sm">
-        <label>
-          {t('web.language')}
-          <select className="mt-1 block rounded border px-2 py-1" value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
-            {languages.map((l) => (
-              <option key={l.code} value={l.code}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t('web.wording.search')}
-          <input className="mt-1 block rounded border px-2 py-1" value={search} onChange={(e) => setSearch(e.target.value)} />
-        </label>
-        <label className="flex items-center gap-1">
-          <input type="checkbox" checked={onlyChanged} onChange={(e) => setOnlyChanged(e.target.checked)} />
-          {t('web.wording.onlyChanged')}
-        </label>
+    <section className="space-y-5 p-4 lg:p-6">
+      <PageHead title={t('web.wording.title')} note={t('web.wording.help')} />
+      <Tabs name="wording" label={t('web.wording.title')} value={onlyChanged ? 'changed' : 'all'} onChange={(id) => setOnlyChanged(id === 'changed')} items={[
+        { id: 'all', label: t('web.devices.all') },
+        { id: 'changed', label: t('web.wording.onlyChanged'), count: wording.data ? textKeys.filter((key) => texts[key]?.[lang]).length : null },
+      ]} />
+      <div className="toolbar">
+        <Field wide><input type="search" aria-label={t('web.wording.search')} value={search} onChange={(e) => setSearch(e.target.value)} /></Field>
+        <Field><select aria-label={t('web.language')} value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+          {languages.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
+        </select></Field>
       </div>
-      {wording.data && (
-        <ul className="space-y-3">
-          {found.slice(0, shown).map((key) => (
-            <WordingRow key={`${key}-${lang}`} textKey={key} lang={lang} own={texts[key]?.[lang] ?? ''} busy={action.busy} onSave={(value) => save(key, value)} />
-          ))}
-        </ul>
-      )}
-      {found.length > shown && <p className="text-sm text-gray-600">{t('web.wording.more', { count: found.length - shown })}</p>}
+      {(wording.error || action.error) && <p role="alert" className="text-sm text-red-700">{wording.error ?? action.error}</p>}
+      <TabPanel name="wording" id={onlyChanged ? 'changed' : 'all'} active className="space-y-4">
+        {wording.data && found.length === 0 && <p className="panel p-6 text-slate-600">{t('web.wording.none')}</p>}
+        {wording.data && found.length > 0 && (
+          <ul className="panel divide-y divide-slate-200">
+            {found.slice(0, shown).map((key) => (
+              <WordingRow key={`${key}-${lang}`} textKey={key} lang={lang} own={texts[key]?.[lang] ?? ''} busy={action.busy} onSave={(value) => save(key, value)} />
+            ))}
+          </ul>
+        )}
+        {found.length > shown && <p className="text-sm text-slate-600">{t('web.wording.more', { count: found.length - shown })}</p>}
+      </TabPanel>
     </section>
   )
 }
 
+// The original on the reading side, the company's own text beside it; under it on a phone.
 function WordingRow({ textKey, lang, own, busy, onSave }: { textKey: TextKey; lang: Lang; own: string; busy: boolean; onSave: (value: string) => void }) {
   const [value, setValue] = useState(own)
   const original = builtInText(textKey, lang)
   const broken = value.trim() !== '' && marks(value) !== marks(original)
+  const dir = isRtl(lang) ? 'rtl' : 'ltr'
   return (
-    <li className="rounded border p-3 text-sm">
-      <p dir={isRtl(lang) ? 'rtl' : 'ltr'} lang={lang}>
-        {original}
-      </p>
-      {lang !== 'en' && (
-        <p dir="ltr" lang="en" className="text-gray-500">
-          {builtInText(textKey, 'en')}
+    <li className="grid items-center gap-3 p-4 text-sm lg:grid-cols-2 lg:gap-6">
+      <div className="min-w-0 space-y-0.5">
+        <p className="flex flex-wrap items-center gap-2">
+          <bdi dir={dir} lang={lang} className="font-medium">{original}</bdi>
+          {own && <Badge tone="good">{t('web.wording.changed')}</Badge>}
         </p>
-      )}
-      <div className="mt-2 flex flex-wrap gap-2">
-        <input
-          aria-label={`${t('web.wording.own')}: ${original}`}
-          className="min-w-64 flex-1 rounded border px-2 py-1"
-          dir={isRtl(lang) ? 'rtl' : 'ltr'}
-          lang={lang}
-          maxLength={300}
-          placeholder={t('web.wording.own')}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-        />
-        <button className="rounded bg-brand-700 px-3 py-1 text-white disabled:opacity-50" disabled={busy || broken || value.trim() === own} onClick={() => onSave(value)}>
-          {t('web.wording.save')}
-        </button>
-        {own && (
-          <button className="rounded border px-3 py-1" disabled={busy} onClick={() => { setValue(''); onSave('') }}>
-            {t('web.wording.reset')}
-          </button>
-        )}
+        {lang !== 'en' && <p><bdi dir="ltr" lang="en" className="text-slate-600">{builtInText(textKey, 'en')}</bdi></p>}
+        <p><bdi dir="ltr" className="text-xs text-slate-500">{textKey}</bdi></p>
       </div>
-      {broken && <p className="text-red-700">{t('web.wording.marks')}</p>}
+      <div className="min-w-0 space-y-1">
+        <div className="flex flex-wrap gap-2">
+          <input
+            aria-label={`${t('web.wording.own')}: ${original}`}
+            aria-invalid={broken}
+            className="min-w-48 flex-1"
+            dir={dir}
+            lang={lang}
+            maxLength={300}
+            placeholder={t('web.wording.own')}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+          />
+          <button className="bg-brand-700 px-4 py-1 text-white" disabled={busy || broken || value.trim() === own} onClick={() => onSave(value)}>
+            {t('web.wording.save')}
+          </button>
+          {own && (
+            <button className="rounded border px-3 py-1" disabled={busy} onClick={() => { setValue(''); onSave('') }}>
+              {t('web.wording.reset')}
+            </button>
+          )}
+        </div>
+        {broken && <p role="alert" className="text-red-700">{t('web.wording.marks')}</p>}
+      </div>
     </li>
   )
 }

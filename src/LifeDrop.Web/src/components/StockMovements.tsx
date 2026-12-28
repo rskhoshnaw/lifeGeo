@@ -1,8 +1,11 @@
+import { LoadState } from './states.tsx'
+import { Download } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import type { AdminApi } from '../api/admin.ts'
 import { t } from '../i18n.ts'
 import { downloadText } from './download.ts'
 import { movementsCsv } from './movementsCsv.ts'
+import { Field } from './Field.tsx'
 import { useLoad } from './useLoad.ts'
 
 // The warehouse movement report (step 5.134): for each warehouse and product, the balance before the period, what came in, what went out and the balance after it.
@@ -13,21 +16,18 @@ export function StockMovements({ admin }: { admin: AdminApi }) {
   const [to, setTo] = useState('')
   const rows = useLoad(useCallback(() => admin.warehouseMovements(from, to), [admin, from, to]))
   return (
-    <section className="mt-6">
-      <div className="flex items-center gap-3">
-        <h3 className="font-semibold">{t('web.movements.title')}</h3>
+    <section className="space-y-4 text-sm">
+      <div className="toolbar">
+        <Field><input type="date" aria-label={t('web.movements.from')} className="rounded border px-2 py-1" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+        <Field><input type="date" aria-label={t('web.movements.to')} className="rounded border px-2 py-1" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
         {rows.data && rows.data.length > 0 && (
-          <button type="button" className="text-sm underline" onClick={() => downloadText(`stock-movements-${from || 'all'}-${to || 'all'}.csv`, movementsCsv(rows.data ?? []), 'text/csv;charset=utf-8')}>CSV</button>
+          <button type="button" className="tool-button ms-auto" onClick={() => downloadText(`stock-movements-${from || 'all'}-${to || 'all'}.csv`, movementsCsv(rows.data ?? []), 'text/csv;charset=utf-8')}><Download className="size-4" aria-hidden="true" />CSV</button>
         )}
       </div>
-      <div className="mt-2 flex flex-wrap items-end gap-3 text-sm">
-        <label className="grid gap-1">{t('web.movements.from')}<input type="date" className="rounded border px-2 py-1" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-        <label className="grid gap-1">{t('web.movements.to')}<input type="date" className="rounded border px-2 py-1" value={to} onChange={(e) => setTo(e.target.value)} /></label>
-      </div>
-      {rows.data && rows.data.length === 0 && <p className="mt-2 text-sm text-slate-600">{t('web.movements.none')}</p>}
+      <LoadState load={rows} empty={t('web.movements.none')} />
       {rows.data && rows.data.length > 0 && (
-        <div className="mt-2 overflow-x-auto">
-          <table className="w-full text-start text-sm">
+        <div className="table-scroll">
+          <table className="w-full text-start">
             <thead>
               <tr className="border-b">
                 <th className="py-1">{t('web.movements.warehouse')}</th>
@@ -42,11 +42,11 @@ export function StockMovements({ admin }: { admin: AdminApi }) {
               {rows.data.map((r) => (
                 <tr key={`${r.warehouseId}-${r.productId}`} className="border-b">
                   <td className="py-1">{r.warehouseCode} {r.warehouseName}</td>
-                  <td>{r.productCode} {r.productName} ({r.unit})</td>
-                  <td>{qty(r.opening)}</td>
-                  <td>{qty(r.in)}</td>
-                  <td>{qty(r.out)}</td>
-                  <td className="font-semibold">{qty(r.closing)}</td>
+                  <td className="min-w-40">{r.productCode} {r.productName} ({r.unit})</td>
+                  <td><bdi dir="ltr">{qty(r.opening)}</bdi></td>
+                  <td><bdi dir="ltr">{qty(r.in)}</bdi></td>
+                  <td><bdi dir="ltr">{qty(r.out)}</bdi></td>
+                  <td className="font-semibold"><bdi dir="ltr">{qty(r.closing)}</bdi></td>
                 </tr>
               ))}
             </tbody>

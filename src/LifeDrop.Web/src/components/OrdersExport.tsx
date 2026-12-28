@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { Download } from 'lucide-react'
 import { ApiError, customerTypes, errorMessage, type AdminApi, type Customer, type Place, type Product, type UserSummary, type Warehouse } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
 import { downloadText } from './download.ts'
+import { FormModal } from './Modal.tsx'
 import { useLoad } from './useLoad.ts'
 
 const statuses = ['placed', 'preparing', 'ready', 'handed_over', 'picked_up', 'on_the_way', 'delivered', 'delivery_failed', 'cancelled']
@@ -11,12 +13,10 @@ const statuses = ['placed', 'preparing', 'ready', 'handed_over', 'picked_up', 'o
 export function OrdersExport({ admin }: { admin: AdminApi }) {
   const [open, setOpen] = useState(false)
   return (
-    <section className="space-y-3">
-      <button className="rounded border px-3 py-1 text-sm" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {t('web.export.open')}
-      </button>
-      {open && <ExportForm admin={admin} />}
-    </section>
+    <>
+      <button className="tool-button" onClick={() => setOpen(true)}><Download className="size-4" aria-hidden="true" />{t('web.export.open')}</button>
+      {open && <FormModal title={t('web.export.open')} wide onClose={() => setOpen(false)}><ExportForm admin={admin} /></FormModal>}
+    </>
   )
 }
 
@@ -106,7 +106,7 @@ function ExportForm({ admin }: { admin: AdminApi }) {
       </fieldset>
       {message && <p role="status" className="text-sm text-green-700">{message}</p>}
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      <button className="rounded bg-slate-900 px-3 py-1 text-sm text-white" onClick={() => void download()}>
+      <button className="tool-button bg-brand-700" onClick={() => void download()}>
         {t('web.export.download')}
       </button>
     </div>

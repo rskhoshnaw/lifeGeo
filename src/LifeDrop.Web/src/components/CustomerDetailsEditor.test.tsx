@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { answerAsk } from '../test-ask.ts'
 import { CustomerDetailsEditor } from './CustomerDetailsEditor.tsx'
 import type { AdminApi, Customer, MapCustomer } from '../api/admin.ts'
 
@@ -115,11 +116,10 @@ describe('customer details editor (plan steps 4.27 and 5.106)', () => {
   })
 
   it('keeps what was typed when the tab changes, and asks before it is thrown away', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
     const onClose = vi.fn()
     const { unmount } = render(<CustomerDetailsEditor admin={fake() as unknown as AdminApi} customer={pharmacy} onClose={onClose} onSaved={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(confirm).not.toHaveBeenCalled()                                                     // nothing changed: no question
+    expect(document.querySelector('[data-ask]')).toBeNull()                                    // nothing changed: no question
     expect(onClose).toHaveBeenCalledTimes(1)
     unmount()
 
@@ -130,9 +130,10 @@ describe('customer details editor (plan steps 4.27 and 5.106)', () => {
     expect(screen.getByRole('tab', { name: 'Main details' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByLabelText('Name')).toHaveValue(`${pharmacy.name} 2`)
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await answerAsk(null)
     expect(onClose).toHaveBeenCalledTimes(1)                                                   // "no": still here
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await answerAsk()
     expect(onClose).toHaveBeenCalledTimes(2)
-    confirm.mockRestore()
   })
 })

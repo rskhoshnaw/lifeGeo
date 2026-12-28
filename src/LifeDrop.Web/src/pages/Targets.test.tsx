@@ -41,7 +41,9 @@ describe('targets page', () => {
     expect(await screen.findByRole('cell', { name: 'rep1@t1' })).toBeInTheDocument()
     expect(screen.getByText('93%')).toBeInTheDocument()
 
-    await userEvent.selectOptions(screen.getByLabelText('Visitor'), 'u1')
+    expect(screen.queryByLabelText('Visitor')).toBeNull()   // the form opens in a pop-up
+    await userEvent.click(screen.getByRole('button', { name: 'Set a target' }))
+    await userEvent.selectOptions(await screen.findByLabelText('Visitor'), 'u1')
     await userEvent.selectOptions(screen.getByLabelText('Product'), 'p-A')
     await userEvent.type(screen.getByLabelText('Target (units)'), '120')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -52,11 +54,20 @@ describe('targets page', () => {
     await waitFor(() => expect(setTarget).toHaveBeenLastCalledWith('u1', 'p-A', expect.any(String), null))
   })
 
+  it('counts who reached the target and who is below half of it, leaving out those without a target', async () => {
+    const more = [...rows, row('u3', 'rep3@t1', 'A', 10, 10), row('u4', 'rep4@t1', 'A', null, 5)]
+    render(<TargetsPage admin={{ targets: async () => more } as unknown as AdminApi} me={{ ...me, permissions: ['targets.read'] }} />)
+    const figure = async (label: string) => (await screen.findByText(label)).nextElementSibling?.textContent
+    expect(await figure('With a target')).toBe('3')
+    expect(await figure('Target reached')).toBe('1')             // rep3 100 %
+    expect(await figure('Below 50% of the target')).toBe('1')    // rep2 20 %
+  })
+
   it('hides the form from a reader without targets.manage', async () => {
     const admin = { targets: vi.fn().mockResolvedValue(rows) } as unknown as AdminApi
     render(<TargetsPage admin={admin} me={{ ...me, permissions: ['targets.read'] }} />)
     expect(await screen.findByRole('cell', { name: 'rep1@t1' })).toBeInTheDocument()
-    expect(screen.queryByLabelText('Visitor')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Set a target' })).not.toBeInTheDocument()
   })
 
   // Step 5.76: the targets of cities, seen like the targets of visitors, set and cleared for a city
@@ -69,14 +80,15 @@ describe('targets page', () => {
     const cityTargets = vi.fn().mockResolvedValue(cityRows)
     const admin = { targets: vi.fn().mockResolvedValue([]), users: vi.fn().mockResolvedValue(users), cityTargets, places: vi.fn().mockResolvedValue([{ id: 'c-erbil', name: 'Erbil', provinceName: 'Kurdistan' }, { id: 'c-basra', name: 'Basra' }]), products: vi.fn().mockResolvedValue(products), setCityTarget } as unknown as AdminApi
     render(<TargetsPage admin={admin} me={me} />)
-    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Targets of' }), 'cities')
+    await userEvent.click(await screen.findByRole('tab', { name: 'Cities' }))
     expect(await screen.findByRole('cell', { name: 'Erbil · Kurdistan' })).toBeInTheDocument()   // step 5.87: the province next to the city
     expect(screen.getByRole('cell', { name: 'Basra' })).toBeInTheDocument()                    // a city without province stays as it was
     expect(screen.getByText('75%')).toBeInTheDocument()                                       // 150 of 200
     expect(screen.getByRole('columnheader', { name: 'By city' })).toBeInTheDocument()
     expect(cityTargets).toHaveBeenCalledWith(expect.stringMatching(/^\d{4}-\d{2}-01$/))
 
-    await userEvent.selectOptions(screen.getByLabelText('City'), 'c-erbil')
+    await userEvent.click(screen.getByRole('button', { name: 'Set a target' }))
+    await userEvent.selectOptions(await screen.findByLabelText('City'), 'c-erbil')
     await userEvent.selectOptions(screen.getByLabelText('Product'), 'p-A')
     await userEvent.type(screen.getByLabelText('Target (units)'), '250')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))

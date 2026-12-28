@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { answerAsk } from '../test-ask.ts'
 import type { AdminApi, WarehouseStockRow } from '../api/admin.ts'
 import { WarehouseStock } from './WarehouseStock.tsx'
 
@@ -86,12 +87,12 @@ describe('WarehouseStock', () => {
       row({ productId: 'd', productCode: 'D', productName: 'Never counted', quantity: 0, counted: false, minStock: 5 }),
     ]
     render(<WarehouseStock admin={admin(warn).fake} canEdit={false} />)
-    const low = (await screen.findByText('Low stock')).closest('div')!
+    const low = (await screen.findByText('Low stock', { selector: 'strong' })).closest('div')!
     expect(within(low).getByText(/Cough syrup — 2 Box/)).toBeInTheDocument()
     expect(within(low).getByText(/Vitamin C — 2 Box/)).toBeInTheDocument()
     expect(within(low).queryByText(/Plenty/)).not.toBeInTheDocument()          // above the limit
     expect(within(low).queryByText(/Never counted/)).not.toBeInTheDocument()   // not counted: nothing to warn about
-    const expiring = screen.getByText('Expires within 90 days').closest('div')!
+    const expiring = screen.getByText('Expires within 90 days', { selector: 'strong' }).closest('div')!
     expect(within(expiring).getByText(new RegExp(`Cough syrup — ${soon}`))).toBeInTheDocument()
     expect(within(expiring).queryByText(/Vitamin C/)).not.toBeInTheDocument()
   })
@@ -102,7 +103,6 @@ describe('WarehouseStock', () => {
     const writeOffStock = vi.fn().mockResolvedValue(undefined)
     const setDamagedStock = vi.fn().mockResolvedValue(undefined)
     const fake = { warehouseStock: async () => rows2, setWarehouseStock: async () => {}, writeOffStock, setDamagedStock } as unknown as AdminApi
-    vi.spyOn(window, 'prompt').mockReturnValueOnce('0')
     const user = userEvent.setup()
     render(<WarehouseStock admin={fake} canEdit />)
     await user.click(await screen.findByRole('button', { name: 'Stock of Erbil warehouse' }))
@@ -112,6 +112,7 @@ describe('WarehouseStock', () => {
     await user.click(screen.getByRole('button', { name: 'Move to damaged / expired' }))
     expect(writeOffStock).toHaveBeenCalledWith('w1', 'a', 6, 'expired', null)
     await user.click(screen.getByRole('button', { name: 'Thrown away: set the figure Cough syrup' }))
+    await answerAsk(['0'])
     expect(setDamagedStock).toHaveBeenCalledWith('w1', 'a', 0)
   })
 

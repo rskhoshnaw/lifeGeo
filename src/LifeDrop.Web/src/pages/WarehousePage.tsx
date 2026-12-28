@@ -1,3 +1,4 @@
+import { LoadState } from '../components/states.tsx'
 import { Facts, PageHead, Status } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { Field } from '../components/Field.tsx'
@@ -39,8 +40,7 @@ export function WarehousePage({ admin, me }: { admin: AdminApi; me?: Me }) {
           ))}
         </select></Field>
       </div>
-      {orders.error && <p role="alert" className="text-sm text-red-700">{orders.error}</p>}
-      {orders.data?.length === 0 && <p className="text-slate-600">{t('web.warehouse.none')}</p>}
+      <LoadState load={orders} empty={t('web.warehouse.none')} />
       {orders.data && orders.data.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
@@ -64,7 +64,7 @@ export function WarehousePage({ admin, me }: { admin: AdminApi; me?: Me }) {
                 <td><Status value={o.status}>{t(`web.orders.status.${o.status}` as TextKey)}</Status></td>
                 <td>{o.createdAt.slice(0, 10)}</td>
                 <td className="text-end">
-                  <button className="rounded border px-2 py-1" aria-label={t('web.orders.details', { number: o.number })} onClick={() => { setOpen(o.id); setNumber(o.number) }}>
+                  <button className="tool-button" aria-label={t('web.orders.details', { number: o.number })} onClick={() => { setOpen(o.id); setNumber(o.number) }}>
                     {t('web.orders.view')}
                   </button>
                 </td>
@@ -78,7 +78,9 @@ export function WarehousePage({ admin, me }: { admin: AdminApi; me?: Me }) {
           <WorkOrder key={open} admin={admin} me={me} orderId={open} onChanged={orders.reload} />
         </FormModal>
       )}
+      <h3 className="text-lg font-semibold">{t('web.issues.title')}</h3>
       <DeliveryIssues admin={admin} />
+      <h3 className="text-lg font-semibold">{t('web.stock.title')}</h3>
       <WarehouseStock admin={admin} canEdit />
     </section>
   )
@@ -160,14 +162,14 @@ function WorkOrder({ admin, me, orderId, onChanged }: { admin: AdminApi; me?: Me
             <FinalizeOrder key={`${o.id}-${o.finalizedAt ?? ''}`} admin={admin} order={o} onDone={() => { order.reload(); onChanged() }} />
           )}
           {o.status === 'placed' && (
-            <button className="rounded border px-3 py-1" disabled={action.busy} onClick={() => void action.run(() => admin.startPreparing(orderId))}>
+            <button className="tool-button bg-brand-700" disabled={action.busy} onClick={() => void action.run(() => admin.startPreparing(orderId))}>
               {t('web.warehouse.start')}
             </button>
           )}
           {o.status === 'preparing' && (
             <>
               {short && <p className="text-amber-700">{t('web.warehouse.needReason')}</p>}
-              <button className="rounded border px-3 py-1" disabled={action.busy || !valid} onClick={ready}>
+              <button className="tool-button bg-brand-700" disabled={action.busy || !valid} onClick={ready}>
                 {t('web.warehouse.ready')}
               </button>
             </>
@@ -182,7 +184,7 @@ function WorkOrder({ admin, me, orderId, onChanged }: { admin: AdminApi; me?: Me
                   </option>
                 ))}
               </select></Field>
-              <button className="rounded border px-3 py-1" disabled={action.busy || !driver} onClick={() => void action.run(() => admin.handOver(orderId, driver))}>
+              <button className="tool-button bg-brand-700" disabled={action.busy || !driver} onClick={() => void action.run(() => admin.handOver(orderId, driver))}>
                 {t('web.warehouse.handOver')}
               </button>
               {drivers.data?.length === 0 && <span className="text-amber-700">{t('web.warehouse.noDrivers')}</span>}

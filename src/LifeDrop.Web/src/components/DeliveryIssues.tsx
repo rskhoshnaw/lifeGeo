@@ -1,6 +1,8 @@
 import { useCallback, useState } from 'react'
 import type { AdminApi, Order } from '../api/admin.ts'
 import { t } from '../i18n.ts'
+import { Field } from './Field.tsx'
+import { LoadState } from './states.tsx'
 import { useLoad } from './useLoad.ts'
 
 const money = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 3 })
@@ -11,21 +13,12 @@ export function DeliveryIssues({ admin }: { admin: AdminApi }) {
   const list = useLoad(useCallback(() => admin.deliveryIssues(days), [admin, days]))
   return (
     <section className="space-y-3" aria-label={t('web.issues.title')}>
-      <div className="flex flex-wrap items-center gap-3">
-        <h3 className="text-lg font-semibold">{t('web.issues.title')}</h3>
-        <label className="flex items-center gap-2 text-sm">
-          {t('web.issues.days')}
-          <select className="rounded border px-2 py-1" value={days} onChange={(e) => setDays(Number(e.target.value))}>
-            {[7, 30, 90, 365].map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="toolbar">
+        <Field><select aria-label={t('web.issues.days')} value={days} onChange={(e) => setDays(Number(e.target.value))}>
+          {[7, 30, 90, 365].map((d) => <option key={d} value={d}>{d}</option>)}
+        </select></Field>
       </div>
-      {list.error && <p role="alert" className="text-sm text-red-700">{list.error}</p>}
-      {list.data?.length === 0 && <p className="text-slate-600">{t('web.issues.none')}</p>}
+      <LoadState load={list} empty={t('web.issues.none')} />
       {list.data?.map((o) => <IssueCard key={o.id} order={o} />)}
     </section>
   )
@@ -34,7 +27,7 @@ export function DeliveryIssues({ admin }: { admin: AdminApi }) {
 function IssueCard({ order }: { order: Order }) {
   const short = order.items.filter((l) => l.deliveredQuantity != null && l.deliveredQuantity < (l.preparedQuantity ?? l.quantity))
   return (
-    <article className="rounded border p-3 text-sm">
+    <article className="panel p-4 text-sm">
       <p className="font-medium">
         #{order.number} · {order.customerCode} · {order.customerName} · {order.warehouseName}
         {order.driverEmail ? ` · ${order.driverEmail}` : ''}

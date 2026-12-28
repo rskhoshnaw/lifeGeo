@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Bell, ChevronDown, LogOut, Menu, Search, User, X } from 'lucide-react'
+import { Bell, ChevronDown, LogOut, Menu, Plus, Search, User, X } from 'lucide-react'
 import { LanguagePicker } from './I18n.tsx'
 import { ThemePicker } from './ThemePicker.tsx'
 import { Credit } from './Credit.tsx'
-import { PageSearch } from './PageSearch.tsx'
+import { PageSearch, type QuickAction, type RecordFinder } from './PageSearch.tsx'
+import { ConnectionBanner, SyncedPill, type ConnectionSource } from './Connection.tsx'
 import { t } from '../i18n.ts'
-import { iconFor, menuFor, type NavItem } from './nav.ts'
+import { iconFor, menuFor, pageKeys, planned, type NavItem } from './nav.ts'
+import { PlannedTag } from './Planned.tsx'
 
 // The drop with a position dot: the one mark of the product (a delivery and a place).
 export function Logo({ className = 'size-7' }: { className?: string }) {
@@ -20,7 +22,10 @@ export function Logo({ className = 'size-7' }: { className?: string }) {
 // The frame of the signed-in panel (plan step 5.144, no side menu): a top bar with the page search, notifications and the user menu, under it the groups, and above the
 // page the other pages of the same group. On phones the groups open as a sheet under the bar. The menus stay in the document and CSS hides them, so there is one
 // button per page for both sizes. `kiosk` (an account that is only a TV screen): no menu, the page gets the whole width.
-export function Shell({ items, current, onSelect, notifications, email, company, onSignOut, kiosk = false, children }: {
+// On a phone the pages of a group are wider than the window; the open one is moved into view.
+const showCurrent = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+
+export function Shell({ items, current, onSelect, notifications, email, company, onSignOut, kiosk = false, quick = [], records, connection, onRetry = () => {}, children }: {
   items: NavItem[]
   current: string
   onSelect: (id: string) => void
@@ -29,6 +34,11 @@ export function Shell({ items, current, onSelect, notifications, email, company,
   company: string
   onSignOut: () => void
   kiosk?: boolean
+  /** What this user may start from the top bar ("Quick create"). */
+  quick?: QuickAction[]
+  records?: RecordFinder
+  connection?: ConnectionSource
+  onRetry?: () => void
   children: ReactNode
 }) {
   // What is open: a group's list, the user menu ("user"), the phone sheet ("sheet") or nothing.
@@ -78,7 +88,32 @@ export function Shell({ items, current, onSelect, notifications, email, company,
     onSelect(id)
     setOpen(null)
   }
+  // G and then a letter opens a page. Not while somebody types, and not under an open window.
+  const jump = useRef<(letter: string) => boolean>(() => false)
+  useEffect(() => {
+    jump.current = (letter) => {
+      const page = menu.flatMap((g) => g.pages).find((p) => pageKeys[p.id] === letter)
+      if (page) choose(page.id)
+      return page !== undefined
+    }
+  })
+  useEffect(() => {
+    if (kiosk) return
+    let since = 0
+    const onKey = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLElement && (e.target.matches('input, select, textarea') || e.target.isContentEditable)
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || typing || document.querySelector('dialog[open]')) return void (since = 0)
+      const letter = /^Key([A-Z])$/.exec(e.code)?.[1]
+      if (since > 0 && e.timeStamp - since < 1500) {
+        since = 0
+        if (letter && jump.current(letter)) e.preventDefault()
+      } else since = letter === 'G' ? e.timeStamp : 0
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [kiosk])
   const sheet = open === 'sheet'
+  const searchLabel = t(records ? 'web.search.label' : 'web.nav.search')
 
   return (
     <div className={`flex min-h-screen flex-col ${kiosk ? '[--shell-h:4rem]' : '[--shell-h:8.25rem] lg:[--shell-h:11.25rem]'}`}>
@@ -91,13 +126,30 @@ export function Shell({ items, current, onSelect, notifications, email, company,
             <span className="text-lg font-bold tracking-tight text-slate-900">LifeDrop</span>
           </div>
           {!kiosk && (
-            <button className="icon-button ms-auto md:ms-4 md:flex md:w-80 md:justify-start md:gap-2.5 md:border md:px-3" aria-label={t('web.nav.search')} onClick={() => { setOpen(null); setSearching(true) }}>
+            <button className="icon-button ms-auto md:ms-4 md:flex md:w-64 md:justify-start xl:w-96 md:gap-2.5 md:border md:px-3" aria-label={searchLabel} onClick={() => { setOpen(null); setSearching(true) }}>
               <Search className="size-[1.1rem] shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              <span className="hidden text-sm font-normal text-slate-500 md:inline">{t('web.nav.search')}</span>
-              <kbd className="ms-auto hidden rounded-sm border bg-slate-50 px-1.5 font-sans text-xs text-slate-500 md:inline" dir="ltr">Ctrl K</kbd>
+              <span className="hidden text-sm font-normal min-w-0 truncate text-slate-500 md:inline">{searchLabel}</span>
+              <kbd className="ms-auto shrink-0 whitespace-nowrap hidden rounded-sm border bg-slate-50 px-1.5 font-sans text-xs text-slate-500 md:inline" dir="ltr">Ctrl K</kbd>
             </button>
           )}
           <div className={`flex items-center gap-1 ${kiosk ? 'ms-auto' : 'md:ms-auto'}`}>
+            {!kiosk && quick.length > 0 && (
+              <div className="relative">
+                <button className="quick-button" aria-label={t('web.quick.title')} title={t('web.quick.title')} aria-expanded={open === 'quick'} onClick={(e) => toggle('quick', e.currentTarget)}>
+                  <Plus className="size-5 shrink-0" strokeWidth={2} aria-hidden="true" />
+                  <span className="max-lg:hidden">{t('web.quick.title')}</span>
+                </button>
+                {open === 'quick' && (
+                  <ul className="popover absolute end-0 top-full z-10 mt-2 w-60 max-w-[calc(100vw-2rem)] p-2 max-sm:fixed max-sm:inset-x-4 max-sm:top-16 max-sm:w-auto">
+                    {quick.map((q) => {
+                      const Icon = iconFor(q.id)
+                      return <li key={q.id}><button className="nav-item" onClick={() => { setOpen(null); q.run() }}><Icon className="size-[1.1rem] shrink-0" strokeWidth={1.75} aria-hidden="true" /><span>{q.label}</span></button></li>
+                    })}
+                  </ul>
+                )}
+              </div>
+            )}
+            {!kiosk && connection && <SyncedPill source={connection} className="hidden md:inline-flex" />}
             <button
               className={`icon-button ${current === notifications.id ? 'bg-brand-50 text-brand-800' : ''}`}
               aria-label={notifications.label}
@@ -119,6 +171,7 @@ export function Shell({ items, current, onSelect, notifications, email, company,
                 <div className="border-b px-2.5 pb-2.5 pt-1.5">
                   <p className="truncate font-semibold" dir="auto">{email}</p>
                   <p className="truncate text-sm text-slate-500">{company}</p>
+                  {!kiosk && connection && <SyncedPill source={connection} className="mt-2 inline-flex md:hidden" />}
                 </div>
                 <div className="space-y-2 border-b px-2.5 py-3 text-sm">
                   <div className="flex items-center justify-between gap-3"><span aria-hidden="true">{t('web.language')}</span><LanguagePicker /></div>
@@ -163,6 +216,7 @@ export function Shell({ items, current, onSelect, notifications, email, company,
                       <button className="nav-group max-lg:w-full" data-active={active} aria-current={active ? 'page' : undefined} onClick={() => choose(page.id)}>
                         <Icon className="size-[1.05rem] lg:max-xl:hidden" strokeWidth={1.75} aria-hidden="true" />
                         {page.label}
+                        {planned.has(page.id) && <PlannedTag />}
                       </button>
                     </li>
                   )
@@ -183,6 +237,7 @@ export function Shell({ items, current, onSelect, notifications, email, company,
                             <button className="nav-item" aria-current={i.id === current ? 'page' : undefined} onClick={() => choose(i.id)}>
                               <PageIcon className="size-[1.1rem] shrink-0" strokeWidth={1.75} aria-hidden="true" />
                               <span className="min-w-0 truncate">{i.label}</span>
+                              {planned.has(i.id) && <PlannedTag />}
                             </button>
                           </li>
                         )
@@ -196,12 +251,14 @@ export function Shell({ items, current, onSelect, notifications, email, company,
         )}
       </header>
 
+      {!kiosk && connection && <ConnectionBanner source={connection} onRetry={onRetry} />}
       {!kiosk && group && group.pages.length > 1 && (
         <nav aria-label={t(group.label)} className="mx-auto w-full max-w-[100rem] overflow-x-auto px-4 pt-4 lg:px-6">
           <ul className="flex w-max gap-1 rounded-full border bg-white p-1">
             {group.pages.map((i) => (
               <li key={i.id}>
                 <a
+                  ref={i.id === current ? showCurrent : undefined}
                   href={`#${i.id}`}
                   className="page-tab"
                   aria-current={i.id === current ? 'page' : undefined}
@@ -211,6 +268,7 @@ export function Shell({ items, current, onSelect, notifications, email, company,
                   }}
                 >
                   {i.label}
+                  {planned.has(i.id) && <PlannedTag />}
                 </a>
               </li>
             ))}
@@ -219,7 +277,7 @@ export function Shell({ items, current, onSelect, notifications, email, company,
       )}
       <main className={`w-full min-w-0 flex-1 ${kiosk ? '' : 'mx-auto max-w-[100rem]'}`}>{children}</main>
       {!kiosk && <footer className="mt-8 border-t px-6 py-4 text-center"><Credit /></footer>}
-      {searching && <PageSearch menu={menu} onChoose={choose} onClose={() => setSearching(false)} />}
+      {searching && <PageSearch menu={menu} onChoose={choose} onClose={() => setSearching(false)} actions={quick} records={records} />}
     </div>
   )
 }
