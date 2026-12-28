@@ -48,3 +48,9 @@
 - Targets (5.5, 5.76): `Targets/SalesTargets.cs` (visitors and cities), `Infrastructure/Targets/PostgresTargetStore.cs`, `API/Endpoints/TargetEndpoints.cs`, panel `pages/TargetsPage.tsx` (`CityTargetForm`) and `components/targetReport.ts`.
 - Provinces (5.78): `Places/PlaceOperations.cs` (`ProvinceDto`, province methods of `PlaceService`/`IPlaceStore`), `Infrastructure/Places/PostgresPlaceStore.cs`, `API/Endpoints/PlaceEndpoints.cs`, panel `components/ProvincesPanel.tsx`; sales by province in `PostgresReportStore.SalesAsync`.
 
+
+## ERP: accounting, purchasing, reports (steps 5.147-5.169)
+- Rules in the database: `db/migrations/0102`-`0121` (tables and functions: `docs/ERP-SCHEMA.md`). Application `Accounting/*.cs` (one service per subject), `Infrastructure/Accounting/Postgres*Store.cs` on `ErpStore.cs`, endpoints `Ledger`, `Treasury`, `Purchasing`, `Payables`, `Opening`, `Statement`, `BusinessReport`, … (`*Endpoints.cs`) in `API/Endpoints/`.
+- Panel: `pages/AccountingPage`, `JournalsPage`, `StatementsPage`, `PurchasingPage`, `ApprovalsPage`, `AdvancedReportsPage`, `BiPage`, `DocumentsPage`; papers `components/documentData.ts`, `PaperButton.tsx`.
+- Tests: `tests/LifeDrop.Database.Tests/ErpShop.cs` (a company at work, `ReconcileAsync`), one file per step; purchase to profit through the API: `Accounting_FromThePurchaseToTheProfit…`. Orders search: `OrderSearchTests.cs`.
+- Start on the server: `docs/ERP-START.md`; user guide `docs/TRAINING-ERP.md`; load test with accounting: `scripts/perf/README.md`.

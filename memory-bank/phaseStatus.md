@@ -365,3 +365,4 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 - 2026-12-28 5.166 (DB, API, web): age of debts, stock value, profitability by nine groups, days to collect, free report, Excel and print. Mock data only in the panel; not run on the real server.
 - 2026-12-28 5.167 (web): A4 papers of purchasing and accounting, print buttons, how documents are numbered. Mock data only in the panel; not run on the real server.
 - 2026-12-28 5.168 (DB, API, web): the server searches, filters and counts all orders; a unique barcode per product. Mock data only in the panel; not run on the real server.
+- 2026-12-28 5.169 (test, load, docs): purchase to profit through the API by each role; load test with accounting on; user guide and the owner's list for the server. Mock data only in the panel; not run on the real server.
