@@ -1,4 +1,7 @@
+import { ArrowLeft } from 'lucide-react'
+import { Badge } from './Badge.tsx'
 import { Field } from './Field.tsx'
+import { AddButton } from './PageHead.tsx'
 import { useCallback, useState } from 'react'
 import { AdminApi, type PermissionInfo, type Role, type RoleInput } from '../api/admin.ts'
 import { t } from '../i18n.ts'
@@ -20,15 +23,29 @@ export function RolesPanel({ admin }: { admin: AdminApi }) {
     if (window.confirm(t('web.roles.confirmDelete', { role: role.name }))) void action.run(() => admin.deleteRole(role.id))
   }
 
-  return (
-    <section className="mt-8 space-y-3">
-      <div className="flex items-center gap-3">
-        <h3 className="text-lg font-semibold">{t('web.roles.title')}</h3>
-        <button className="rounded border px-3 py-1 text-sm" onClick={() => setEditing('new')}>
-          {t('web.roles.new')}
-        </button>
+  // A role has a long list of permissions, so it opens in place of the list instead of in a pop-up.
+  if (editing && permissions.data) return (
+    <section className="space-y-4">
+      <div className="flex items-center gap-2">
+        <button type="button" className="icon-button" aria-label={t('web.c360.back')} title={t('web.c360.back')} onClick={() => setEditing(null)}><ArrowLeft className="size-5 rtl:rotate-180" aria-hidden="true" /></button>
+        <h3 className="text-lg font-semibold">{editing === 'new' ? t('web.roles.new') : t('web.roles.edit', { role: editing.name })}</h3>
       </div>
-      {(roles.error ?? action.error) && <p role="alert" className="text-sm text-red-700">{action.error ?? roles.error}</p>}
+      {action.error && <p role="alert" className="text-sm text-red-700">{action.error}</p>}
+      <RoleForm
+        key={editing === 'new' ? 'new' : editing.id}
+        role={editing === 'new' ? null : editing}
+        permissions={permissions.data}
+        busy={action.busy}
+        onSave={(input) => void action.run(() => (editing === 'new' ? admin.createRole(input) : admin.updateRole(editing.id, input)))}
+        onClose={() => setEditing(null)}
+      />
+    </section>
+  )
+
+  return (
+    <section className="space-y-4">
+      <div className="flex justify-end text-sm"><AddButton label={t('web.roles.new')} onClick={() => setEditing('new')} /></div>
+      {(action.error ?? roles.error ?? permissions.error) && <p role="alert" className="text-sm text-red-700">{action.error ?? roles.error ?? permissions.error}</p>}
       {roles.data && (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
@@ -44,7 +61,8 @@ export function RolesPanel({ admin }: { admin: AdminApi }) {
             {roles.data.map((role) => (
               <tr key={role.id} className="border-b">
                 <td className="py-2">
-                  {role.name} {role.isDefault && <span className="text-slate-500">({t('web.roles.default')})</span>}
+                  <span className="me-2">{role.name}</span>
+                  {role.isDefault && <Badge>{t('web.roles.default')}</Badge>}
                 </td>
                 <td>{t(`web.roles.scope.${role.dataScope}` as never)}</td>
                 <td>{role.userCount ?? 0}</td>
@@ -63,16 +81,6 @@ export function RolesPanel({ admin }: { admin: AdminApi }) {
             ))}
           </tbody>
         </table></div>
-      )}
-      {editing && permissions.data && (
-        <RoleForm
-          key={editing === 'new' ? 'new' : editing.id}
-          role={editing === 'new' ? null : editing}
-          permissions={permissions.data}
-          busy={action.busy}
-          onSave={(input) => void action.run(() => (editing === 'new' ? admin.createRole(input) : admin.updateRole(editing.id, input)))}
-          onClose={() => setEditing(null)}
-        />
       )}
     </section>
   )
@@ -93,13 +101,12 @@ export function RoleForm({ role, permissions, busy, onSave, onClose }: { role: R
 
   return (
     <form
-      className="space-y-3 rounded border p-4 text-sm"
+      className="space-y-5 text-sm"
       onSubmit={(e) => {
         e.preventDefault()
         onSave({ name: name.trim(), dataScope: scope, requiresDeviceBinding: binding, permissions: [...chosen] })
       }}
     >
-      <h4 className="font-semibold">{role ? t('web.roles.edit', { role: role.name }) : t('web.roles.new')}</h4>
       <div className="flex flex-wrap items-center gap-3">
         <Field><input aria-label={t('web.roles.name')} className="rounded border px-2 py-1" maxLength={60} disabled={!!role?.isDefault} value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field><select aria-label={t('web.roles.scope')} className="rounded border px-2 py-1" value={scope} onChange={(e) => setScope(e.target.value as RoleInput['dataScope'])}>
@@ -116,10 +123,10 @@ export function RoleForm({ role, permissions, busy, onSave, onClose }: { role: R
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {groups.map((group) => (
-          <fieldset key={group} className="rounded border p-2">
-            <legend className="px-1 font-medium">{group}</legend>
+          <fieldset key={group} className="tile space-y-1">
+            <legend className="px-1 font-medium">{group} <span className="font-normal text-slate-600">({permissions.filter((p) => p.group === group && chosen.has(p.key)).length}/{permissions.filter((p) => p.group === group).length})</span></legend>
             {permissions.filter((p) => p.group === group).map((p) => (
-              <label key={p.key} className="flex items-center gap-1">
+              <label key={p.key} dir="ltr" className="flex items-center gap-2">
                 <input type="checkbox" checked={chosen.has(p.key)} onChange={() => toggle(p.key)} />
                 {p.key}
               </label>
@@ -127,7 +134,7 @@ export function RoleForm({ role, permissions, busy, onSave, onClose }: { role: R
           </fieldset>
         ))}
       </div>
-      <div className="space-x-2">
+      <div className="flex gap-2">
         <button type="submit" className="rounded border px-3 py-1" disabled={busy || !name.trim()}>
           {t('web.places.save')}
         </button>

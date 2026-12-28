@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { RoleForm } from './RolesPanel.tsx'
-import type { PermissionInfo, Role } from '../api/admin.ts'
+import { RoleForm, RolesPanel } from './RolesPanel.tsx'
+import type { AdminApi, PermissionInfo, Role } from '../api/admin.ts'
 
 const permissions: PermissionInfo[] = [
   { key: 'orders.read', group: 'orders' },
@@ -28,5 +28,23 @@ describe('role form (plan step 4.38)', () => {
     await userEvent.click(screen.getByLabelText('orders.read'))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(onSave).toHaveBeenCalledWith({ name: 'SalesRep', dataScope: 'region', requiresDeviceBinding: true, permissions: [] })
+  })
+})
+
+describe('roles list (step 5.144)', () => {
+  const role: Role = { id: 'r1', name: 'Helper', dataScope: 'own', permissions: ['orders.read'], userCount: 0, isDefault: false }
+
+  it('opens a role in place of the list, keeps it open with the reason when saving fails, and returns after saving', async () => {
+    const updateRole = vi.fn().mockRejectedValueOnce(new Error('no rights')).mockResolvedValue(undefined)
+    render(<RolesPanel admin={{ roles: async () => [role], permissions: async () => permissions, updateRole } as unknown as AdminApi} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit role Helper' }))
+    expect(screen.queryByRole('table')).toBeNull()
+    await userEvent.click(screen.getByLabelText('payments.read'))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.getByLabelText('payments.read')).toBeChecked()   // nothing typed is lost
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('table')).toBeInTheDocument()
+    expect(updateRole).toHaveBeenLastCalledWith('r1', expect.objectContaining({ permissions: ['orders.read', 'payments.read'] }))
   })
 })

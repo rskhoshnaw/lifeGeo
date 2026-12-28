@@ -1,5 +1,6 @@
 import { AddButton, PageHead, Status } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
+import { TabPanel, Tabs } from '../components/Tabs.tsx'
 import { Field } from '../components/Field.tsx'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { AdminApi, can, Permissions, type Me, type Place, type Role, type UserSummary } from '../api/admin.ts'
@@ -10,6 +11,7 @@ import { SortTh, useSort } from '../components/sort.tsx'
 import { WhatsAppButton } from '../components/WhatsAppButton.tsx'
 
 export function UsersPage({ admin, me }: { admin: AdminApi; me: Me }) {
+  const [view, setView] = useState<'users' | 'roles'>('users')
   const [showInactive, setShowInactive] = useState(false)
   const users = useLoad(useCallback(() => admin.users(showInactive), [admin, showInactive]))
   const canKill = can(me, ...Permissions.killSessions)
@@ -49,8 +51,11 @@ export function UsersPage({ admin, me }: { admin: AdminApi; me: Me }) {
   return (
     <section className="space-y-6 p-6">
       <PageHead title={t('web.users.title')}>
-        {canAssign && roles.data && roles.data.length > 0 && <AddButton label={t('web.users.new')} onClick={() => { setCreated(false); setCreating(true) }} />}
+        {view === 'users' && canAssign && roles.data && roles.data.length > 0 && <AddButton label={t('web.users.new')} onClick={() => { setCreated(false); setCreating(true) }} />}
       </PageHead>
+      {canAssign && <Tabs name="users" label={t('web.users.title')} value={view} onChange={(id) => { setView(id as 'users' | 'roles'); roles.reload() }} items={[{ id: 'users', label: t('web.users.title') }, { id: 'roles', label: t('web.roles.title') }]} />}
+      {view === 'users' ? (
+      <TabPanel name="users" id="users" active className="space-y-5">
       {created && <p role="status" className="tile text-sm text-green-800">{t('web.users.created')}</p>}
       {!creating && (users.error ?? action.error) && <p role="alert" className="mb-3 text-sm text-red-700">{action.error ?? users.error}</p>}
       {creating && roles.data && (
@@ -153,7 +158,8 @@ export function UsersPage({ admin, me }: { admin: AdminApi; me: Me }) {
           <UserEditor user={edited} roles={roles.data} self={edited.id === me.id} admin={admin} onClose={() => setEditing(null)} onChanged={users.reload} />
         </FormModal>
       )}
-      {canAssign && <RolesPanel admin={admin} />}
+      </TabPanel>
+      ) : <TabPanel name="users" id="roles" active><RolesPanel admin={admin} /></TabPanel>}
     </section>
   )
 }

@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { AdminApi, Customer, Warehouse } from '../api/admin.ts'
-import { Warehouses } from './OrdersPage.tsx'
+import type { AdminApi, Customer, Me, Warehouse, WarehouseStockRow } from '../api/admin.ts'
+import { Warehouses, WarehousesPage } from './OrdersPage.tsx'
 
 describe('warehouses and wholesalers (step 5.59)', () => {
   it('makes a wholesaler warehouse from a customer of type Wholesaler and shows whose it is', async () => {
@@ -11,14 +11,18 @@ describe('warehouses and wholesalers (step 5.59)', () => {
     const admin = { warehouses, customers, createWarehouse, places: async () => [], cityWarehouses: async () => [] } as unknown as AdminApi
     const user = userEvent.setup()
     render(<Warehouses admin={admin} />)
-    expect(await screen.findByText(/Karwan Pharma\]/)).toBeInTheDocument()   // the warehouse list names the customer
+    expect(await screen.findByRole('cell', { name: 'Wholesaler Karwan Pharma' })).toBeInTheDocument()   // the warehouse list names the customer
+    expect(screen.queryByRole('dialog')).toBeNull()   // the form opens in a pop-up
+    await user.click(screen.getByRole('button', { name: 'Add warehouse' }))
     expect(screen.queryByRole('combobox', { name: 'Wholesaler (customer)' })).toBeNull()   // only for the wholesaler kind
     await user.selectOptions(screen.getByRole('combobox', { name: 'Warehouse type' }), 'wholesaler')
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Wholesaler (customer)' }), 'c2')
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Azad Pharma')   // the name is taken from the customer
     await user.type(screen.getByRole('textbox', { name: 'Code' }), 'WA')
-    await user.click(screen.getByRole('button', { name: 'Add warehouse' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add warehouse' }))
     expect(createWarehouse).toHaveBeenCalledWith('WA', 'Azad Pharma', 'wholesaler', expect.objectContaining({ customerId: 'c2' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(warehouses).toHaveBeenCalledTimes(2)   // the list behind it is read again
   })
 
   it('offers drivers as staff of a company warehouse (owner request 2026-12-01)', async () => {
@@ -66,7 +70,7 @@ describe('warehouses and wholesalers (step 5.59)', () => {
     const admin = { warehouses, customers: async () => [], places, cityWarehouses, setWarehouseCities, provinces: async () => [] } as unknown as AdminApi
     const user = userEvent.setup()
     render(<Warehouses admin={admin} />)
-    expect(await screen.findByText('Cities: City A')).toBeInTheDocument()
+    expect(await screen.findByRole('cell', { name: 'City A' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cities of A wholesaler' })).toBeNull()   // a wholesaler serves no city
     await user.click(screen.getByRole('button', { name: 'Cities of North warehouse' }))
     expect(await screen.findByRole('checkbox', { name: 'City A' })).toBeChecked()
@@ -97,5 +101,37 @@ describe('warehouses and wholesalers (step 5.59)', () => {
     expect(screen.getByRole('checkbox', { name: 'City C' })).not.toBeChecked()      // another province
     await user.click(screen.getByRole('button', { name: 'Save cities' }))
     expect(setWarehouseCities).toHaveBeenCalledWith('w1', ['d', 'a', 'b'])          // City D was ticked already and stays
+  })
+})
+
+describe('warehouses page (step 5.144)', () => {
+  const stock: WarehouseStockRow = { warehouseId: 'w1', warehouseCode: 'W1', warehouseName: 'North warehouse', cityId: null, cityName: null, productId: 'a', productCode: 'A', productName: 'Cough syrup', unit: 'box', quantity: 10, counted: true }
+  const make = () => ({
+    warehouses: async () => [], customers: async () => [], places: async () => [], cityWarehouses: async () => [], warehouseStock: async () => [stock],
+    warehouseMovements: vi.fn().mockResolvedValue([]), expiringBatches: async () => [], expiryFlags: vi.fn().mockResolvedValue([]), shortages: async () => ({ days: 30, products: [], open: [] }),
+  })
+  const who = (permissions: string[]) => ({ id: 'm', email: 'm@t1', roles: [], permissions }) as Me
+
+  it('keeps a count that is typed but not saved while another view is open', async () => {
+    const user = userEvent.setup()
+    render(<WarehousesPage admin={make() as unknown as AdminApi} me={who(['warehouses.manage'])} />)
+    await user.click(screen.getByRole('tab', { name: 'Stock per warehouse' }))
+    await user.click(await screen.findByRole('button', { name: 'Stock of North warehouse' }))
+    const box = screen.getByRole('spinbutton', { name: 'Quantity of Cough syrup' })
+    await user.clear(box)
+    await user.type(box, '7')
+    await user.click(screen.getByRole('tab', { name: 'Stock movements' }))
+    await user.click(screen.getByRole('tab', { name: 'Stock per warehouse' }))
+    expect(screen.getByRole('spinbutton', { name: 'Quantity of Cough syrup' })).toHaveValue(7)
+  })
+
+  it('shows a reader of reports the figures only', async () => {
+    const admin = make()
+    const user = userEvent.setup()
+    render(<WarehousesPage admin={admin as unknown as AdminApi} me={who(['reports.read'])} />)
+    expect(screen.getAllByRole('tab').map((x) => x.textContent)).toEqual(['Stock per warehouse', 'Stock movements', 'Expiring stock'])
+    expect(await screen.findByRole('button', { name: 'Stock of North warehouse' })).toHaveTextContent('Details')
+    await user.click(screen.getByRole('tab', { name: 'Expiring stock' }))
+    expect(admin.expiryFlags).not.toHaveBeenCalled()   // only a manager chooses which products track expiry
   })
 })

@@ -62,6 +62,20 @@ describe('panel management screens', () => {
     expect(posts(calls).map((c) => c.path)).toEqual(['/devices/d1/approve', '/devices/d1/block'])
   })
 
+  it('gives a device a label in a pop-up and shows the devices of another status', async () => {
+    const { api, calls } = server(manager, { '/devices?status=pending': [device('d1', 'pending')], '/devices?status=approved': [device('d2', 'approved')] })
+    const user = userEvent.setup()
+    render(<App api={api} />)
+    await user.click(await screen.findByRole('button', { name: 'Devices' }))
+    await user.click(await screen.findByRole('button', { name: 'Label' }))
+    await user.type(screen.getByRole('textbox', { name: /^Label shown on the map for Phone d1/ }), ' Karwan ')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(posts(calls)).toEqual([{ method: 'PUT', path: '/devices/d1/label', body: { label: 'Karwan' } }])
+    await user.click(screen.getByRole('tab', { name: 'Approved' }))
+    expect(await screen.findByText(/Phone d2/)).toBeInTheDocument()
+  })
+
   it('ends sessions only after confirmation and assigns a role', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
     const { api, calls } = server(manager, { '/users': [rep], '/roles': [{ id: 'r1', name: 'SalesRep', dataScope: 'own' }, { id: 'r2', name: 'Supervisor', dataScope: 'region' }] })
@@ -977,9 +991,10 @@ describe('panel management screens', () => {
     await user.click(await screen.findByRole('button', { name: 'Warehouses' }))
     expect(await screen.findByText('Erbil warehouse')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Deactivate' }))
+    await user.click(screen.getByRole('button', { name: 'Add warehouse' }))
     await user.type(screen.getByLabelText('Code', { selector: 'input' }), 'W2')
     await user.type(screen.getByLabelText('Name', { selector: 'input' }), ' Basra warehouse ')
-    await user.click(screen.getByRole('button', { name: 'Add warehouse' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add warehouse' }))
     await waitFor(() => expect(posts(calls)).toHaveLength(2))
     expect(posts(calls)).toEqual([
       { method: 'PUT', path: '/warehouses/w1', body: { name: 'Erbil warehouse', status: 'inactive' } },
@@ -1189,12 +1204,16 @@ describe('panel management screens', () => {
     await screen.findByRole('button', { name: 'Open Erbil' })
 
     // A new city can get its province at once (step 5.80); below a city there is no such choice
+    const close = () => user.click(screen.getByRole('button', { name: 'Close window' }))
+    await user.click(screen.getByRole('button', { name: 'Add a city' }))
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Koya')
     expect(screen.getByRole('button', { name: 'Add place' })).toBeDisabled()   // with provinces defined, a city needs one
     await user.selectOptions(screen.getByRole('combobox', { name: 'Province of the new city' }), 'pv')
     await user.click(screen.getByRole('button', { name: 'Add place' }))
+    await close()
 
-    // The province of an existing city is changed in its row (step 5.81); a neighbourhood has no such choice
+    // The province of an existing city is changed in its own window (step 5.81); a neighbourhood has no such choice
+    await user.click(screen.getByRole('button', { name: 'Edit Duhok' }))
     await user.selectOptions(screen.getByRole('combobox', { name: 'Province of Duhok' }), 'pv')
 
     // Cities: duplicates are merged into the kept one (customers and everything below move along); a city cannot be moved
@@ -1206,24 +1225,31 @@ describe('panel management screens', () => {
     // Below a city: neighbourhoods, and the form adds one under it
     await user.click(screen.getByRole('button', { name: 'Open Erbil' }))
     await screen.findByRole('button', { name: 'Open Ankawa' })
+    await user.click(screen.getByRole('button', { name: 'Add under Erbil' }))
     expect(screen.getByRole('heading', { name: 'Add under Erbil' })).toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Province of the new city' })).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Kind' })).not.toBeInTheDocument()   // only a neighbourhood can go under a city
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Nishtiman')
     await user.click(screen.getByRole('button', { name: 'Add place' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved.')   // the window stays open for the next name
+    await close()
 
     // Below a neighbourhood: streets and alleys; the kind is chosen
     await user.click(screen.getByRole('button', { name: 'Open Ankawa' }))
     await screen.findByRole('button', { name: 'Open Main Street' })
     expect(screen.queryByRole('button', { name: 'Open Alley 2' })).not.toBeInTheDocument()   // nothing is below an alley
+    await user.click(screen.getByRole('button', { name: 'Add under Ankawa' }))
     await user.selectOptions(screen.getByRole('combobox', { name: 'Kind' }), 'alley')
     await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Alley 9')
     await user.click(screen.getByRole('button', { name: 'Add place' }))
+    await close()
 
     // Fixing a spelling, moving a street to another neighbourhood, deactivating an alley
     await user.click(screen.getByRole('button', { name: 'Edit Main Street' }))
-    await user.type(screen.getAllByRole('textbox', { name: 'Kurdish name' })[0]!, 'شەقامی سەرەکی')   // the edit row comes before the add form
+    await user.type(screen.getByRole('textbox', { name: 'Kurdish name' }), 'شەقامی سەرەکی')
     await user.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await user.click(screen.getByRole('button', { name: 'Edit Main Street' }))
     expect(within(screen.getByRole('combobox', { name: 'Move Main Street to' })).getAllByRole('option').map((o) => o.textContent)).toEqual(['', 'Bakhtiari'])   // the other neighbourhoods of the city
     await user.selectOptions(screen.getByRole('combobox', { name: 'Move Main Street to' }), 'bk')
     await user.click(screen.getByRole('button', { name: 'Move Main Street' }))
@@ -1490,15 +1516,19 @@ describe('panel management screens', () => {
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Regions & teams' }))
-    await user.type(await screen.findByLabelText('New region name'), ' Basra ')
-    await user.click(screen.getByRole('button', { name: 'Add region' }))
+    await user.click(await screen.findByRole('button', { name: 'Add region' }))
+    await user.type(screen.getByLabelText('New region name'), ' Basra ')
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add region' }))
+    await user.click(await screen.findByRole('button', { name: 'Edit Team A' }))
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Region of Team A' }), 'r2')
     await user.click(await screen.findByRole('button', { name: 'Remove rep@t1 from Team A' }))
     await user.selectOptions(screen.getByRole('combobox', { name: 'Add member to Team A' }), 'u2')
     await user.click(screen.getByRole('button', { name: 'Add' }))
+    await user.click(screen.getByRole('button', { name: 'Close window' }))
+    await user.click(screen.getByRole('button', { name: 'Add team' }))
     await user.type(screen.getByLabelText('New team name'), 'Team C')
     await user.selectOptions(screen.getByRole('combobox', { name: 'Region of the new team' }), 'r2')
-    await user.click(screen.getByRole('button', { name: 'Add team' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add team' }))
     expect(posts(calls)).toEqual([
       { method: 'POST', path: '/regions', body: { name: 'Basra' } },
       { method: 'PUT', path: '/teams/t/region', body: { regionId: 'r2' } },
@@ -1516,6 +1546,7 @@ describe('panel management screens', () => {
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Regions & teams' }))
     expect(await screen.findByText(/Team leader: No leader/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Edit Team A' }))
     const choose = await screen.findByRole('combobox', { name: 'Leader of Team A' })
     expect(within(choose).queryByRole('option', { name: 'rep@t1' })).not.toBeInTheDocument()   // not a supervisor
     await user.selectOptions(choose, 'u3')

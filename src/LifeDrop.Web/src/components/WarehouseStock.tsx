@@ -1,4 +1,6 @@
+import { ArrowLeft } from 'lucide-react'
 import { Field } from './Field.tsx'
+import { FormModal } from './Modal.tsx'
 import { useCallback, useMemo, useState } from 'react'
 import { AdminApi, type WarehouseStockRow } from '../api/admin.ts'
 import { expiryStatus } from '../pages/productView.ts'
@@ -33,13 +35,13 @@ function DamagedControls({ admin, r, canEdit, onChanged }: { admin: AdminApi; r:
   const damaged = r.damaged ?? 0
   if (!canEdit && damaged === 0) return null
   return (
-    <div className="space-y-1 text-xs">
+    <div className="text-xs">
       {damaged > 0 && <div className="font-medium text-amber-800">{t('web.stock.damaged')}: {number(damaged)} {unitLabel(r.unit)}</div>}
-      {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
+      {!open && action.error && <p role="alert" className="text-red-700">{action.error}</p>}
       {canEdit && (
-        <div className="flex flex-wrap items-center justify-center gap-1">
+        <div className="mt-1 flex flex-wrap items-center gap-1">
           {r.counted && r.quantity > 0 && (
-            <button type="button" className={`rounded border px-2 py-0.5 ${expired ? 'border-red-400 text-red-700' : ''}`} aria-label={`${expired ? t('web.stock.expiredNow') : t('web.stock.writeOff')} ${r.productName}`} onClick={() => { setQuantity(String(r.quantity)); setOpen(!open) }}>
+            <button type="button" className={`rounded border px-2 py-0.5 ${expired ? 'border-red-400 text-red-700' : ''}`} aria-label={`${expired ? t('web.stock.expiredNow') : t('web.stock.writeOff')} ${r.productName}`} onClick={() => { setQuantity(String(r.quantity)); setOpen(true) }}>
               {expired ? t('web.stock.expiredNow') : t('web.stock.writeOff')}
             </button>
           )}
@@ -52,18 +54,21 @@ function DamagedControls({ admin, r, canEdit, onChanged }: { admin: AdminApi; r:
         </div>
       )}
       {open && (
-        <div className="space-y-1 rounded border bg-slate-50 p-1">
-          <input aria-label={`${t('web.stock.writeOffQty')} ${r.productName}`} type="number" min={0} step="any" className="w-full rounded border px-1 py-0.5" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
-          <select aria-label={`${t('web.returns.reason')} ${r.productName}`} className="w-full rounded border px-1 py-0.5" value={reason} onChange={(e) => setReason(e.target.value as 'expired' | 'damaged')}>
-            <option value="expired">{t('web.stock.reason.expired')}</option>
-            <option value="damaged">{t('web.stock.reason.damaged')}</option>
-          </select>
-          <input aria-label={`${t('web.stock.writeOffNote')} ${r.productName}`} placeholder={t('web.stock.writeOffNote')} maxLength={300} className="w-full rounded border px-1 py-0.5" value={note} onChange={(e) => setNote(e.target.value)} />
-          <button type="button" className="rounded border px-2 py-0.5" disabled={action.busy || !(Number(quantity) > 0) || Number(quantity) > r.quantity}
-            onClick={() => void action.run(async () => { await admin.writeOffStock(r.warehouseId, r.productId, Number(quantity), reason, note.trim() || null); setOpen(false) })}>
-            {t('web.stock.writeOffDo')}
-          </button>
-        </div>
+        <FormModal title={`${t('web.stock.writeOff')}: ${r.productName}`} onClose={() => setOpen(false)}>
+          <div className="grid gap-4 text-sm">
+            {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
+            <Field><input aria-label={`${t('web.stock.writeOffQty')} ${r.productName}`} type="number" min={0} step="any" className="rounded border px-2 py-1" value={quantity} onChange={(e) => setQuantity(e.target.value)} /></Field>
+            <Field><select aria-label={`${t('web.returns.reason')} ${r.productName}`} className="rounded border px-2 py-1" value={reason} onChange={(e) => setReason(e.target.value as 'expired' | 'damaged')}>
+              <option value="expired">{t('web.stock.reason.expired')}</option>
+              <option value="damaged">{t('web.stock.reason.damaged')}</option>
+            </select></Field>
+            <Field><input aria-label={`${t('web.stock.writeOffNote')} ${r.productName}`} maxLength={300} className="rounded border px-2 py-1" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+            <button type="button" className="rounded bg-brand-700 px-4 py-2 text-white" disabled={action.busy || !(Number(quantity) > 0) || Number(quantity) > r.quantity}
+              onClick={() => void action.run(async () => { await admin.writeOffStock(r.warehouseId, r.productId, Number(quantity), reason, note.trim() || null); setOpen(false) })}>
+              {t('web.stock.writeOffDo')}
+            </button>
+          </div>
+        </FormModal>
       )}
     </div>
   )
@@ -125,153 +130,190 @@ export function WarehouseStock({ admin, canEdit }: { admin: AdminApi; canEdit: b
   const q = find.trim().toLowerCase()
   const shownRows = (current?.rows ?? []).filter((r) => (!q || r.productCode.toLowerCase().includes(q) || r.productName.toLowerCase().includes(q)) && (!onlyOpen || !r.counted))
 
-  return (
-    <div className="space-y-3 rounded border p-3 text-sm">
-      <h3 className="font-semibold">{t('web.stock.title')}</h3>
+  // One warehouse, in place of the list: its products are counted here.
+  if (current) return (
+    <div className="space-y-4 text-sm">
+      <div className="flex items-center gap-2">
+        <button type="button" className="icon-button" aria-label={t('web.c360.back')} title={t('web.c360.back')} onClick={() => setOpen(null)}><ArrowLeft className="size-5 rtl:rotate-180" aria-hidden="true" /></button>
+        <h3 className="text-lg font-semibold">{current.code} · {current.name}{current.city ? ` · ${current.city}` : ''}</h3>
+      </div>
       {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
-      {warehouses.length === 0 && <p className="text-slate-600">{t('web.stock.none')}</p>}
-      {low.length > 0 && (
-        <div role="status" className="rounded border border-amber-400 bg-amber-50 p-2">
-          <strong>{t('web.stock.low')}</strong>
-          <ul>
-            {low.map((r) => (
-              <li key={`${r.warehouseId}:${r.productId}`}>{r.warehouseName}: {r.productCode} · {r.productName} — {number(r.quantity)} {unitLabel(r.unit)}</li>
-            ))}
-          </ul>
+      <div className="toolbar">
+        <Field><input aria-label={t('web.catalog.search')} className="rounded border px-2 py-1" value={find} onChange={(e) => setFind(e.target.value)} /></Field>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} />
+          {t('web.stock.onlyNotCounted')}
+        </label>
+        <div className="ms-auto inline-flex overflow-hidden rounded border" role="group">
+          {(['gallery', 'table'] as const).map((v) => (
+            <button key={v} type="button" aria-pressed={view === v} className={`px-3 py-1 ${view === v ? 'bg-slate-800 text-white' : 'bg-white'}`} onClick={() => setView(v)}>
+              {t(`web.catalog.${v}`)}
+            </button>
+          ))}
         </div>
-      )}
-      {expiring.length > 0 && (
-        <div role="status" className="rounded border border-red-400 bg-red-50 p-2">
-          <strong>{t('web.stock.expiring')}</strong>
-          <ul>
-            {expiring.map((r) => (
-              <li key={r.productId}>{r.productCode} · {r.productName} — {r.expiryDate}</li>
-            ))}
-          </ul>
+      </div>
+      {view === 'gallery' ? (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          {shownRows.map((r) => {
+            const photo = r.photoKey
+            const status = expiryStatus(r.expiryDate)
+            return (
+              <div key={r.productId} className="overflow-hidden rounded-xl border bg-white shadow-sm">
+                {photo ? <img src={admin.productPhotoUrl(photo)} alt="" loading="lazy" className="h-32 w-full bg-slate-100 object-contain" /> : <div aria-hidden className="flex h-32 items-center justify-center bg-slate-100 text-3xl opacity-60">💊</div>}
+                <div className="space-y-1 p-2">
+                  <div className="line-clamp-2 min-h-10 font-semibold">{r.productName}</div>
+                  <div className="text-xs text-slate-500">{r.productCode}{(r.reserved ?? 0) > 0 && ` · ${t('web.stock.reserved', { reserved: number(r.reserved ?? 0), free: number(r.quantity - (r.reserved ?? 0)) })}`}</div>
+                  {status !== 'none' && status !== 'ok' && <div className={`text-xs ${status === 'expired' ? 'font-semibold text-red-600' : 'text-orange-600'}`}>{r.expiryDate}</div>}
+                  {canEdit ? (
+                    <div className="flex flex-wrap items-center gap-1">
+                      <input aria-label={t('web.stock.quantityOf', { name: r.productName })} type="number" min={0} step="any" className="min-w-20 flex-1 basis-20 rounded border px-2 py-1" value={draftOf(r)}
+                        onChange={(e) => setDrafts({ ...drafts, [`${r.warehouseId}:${r.productId}`]: e.target.value })} />
+                      <span className="shrink-0 text-xs whitespace-nowrap">{unitLabel(r.unit)}</span>
+                      <button className="shrink-0 rounded border px-2 py-1 whitespace-nowrap" aria-label={t('web.stock.saveOf', { name: r.productName })} disabled={action.busy || draftOf(r).trim() === '' || Number(draftOf(r)) === r.quantity} onClick={() => void save(r)}>
+                        {t('web.stock.save')}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="font-bold">{r.counted ? `${number(r.quantity)} ${unitLabel(r.unit)}` : t('web.stock.notCounted')}</div>
+                  )}
+                  <DamagedControls admin={admin} r={r} canEdit={canEdit} onChanged={stock.reload} />
+                </div>
+              </div>
+            )
+          })}
         </div>
-      )}
-      {warehouses.length > 0 && (
+      ) : shownRows.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start">
           <thead>
-            <tr className="border-b">
-              <th className="py-1">{t('web.stock.warehouse')}</th>
-              <th>{t('web.stock.city')}</th>
-              <th>{t('web.stock.counted')}</th>
-              <th>{t('web.stock.units')}</th>
-              <th>{t('web.stock.empty')}</th>
-              <th />
+            <tr>
+              <th>{t('web.stock.product')}</th>
+              <th>{t('web.orders.quantity')}</th>
+              <th>{t('web.stock.damaged')}</th>
             </tr>
           </thead>
           <tbody>
-            {warehouses.map((w) => (
-              <tr key={w.id} className="border-b">
-                <td className="py-1">{w.code} · {w.name}</td>
-                <td>{w.city ?? '—'}</td>
-                <td>{w.counted} / {w.rows.length}</td>
-                <td>{number(w.units)}</td>
-                <td>{w.empty}</td>
-                <td className="text-end">
-                  <button className="rounded border px-2 py-1" aria-label={t('web.stock.open', { name: w.name })} onClick={() => setOpen(open === w.id ? null : w.id)}>
-                    {t(canEdit ? 'web.stock.edit' : 'web.stock.view')}
-                  </button>
+            {shownRows.map((r) => (
+              <tr key={r.productId}>
+                <td>
+                  <div>{r.productCode} · {r.productName}</div>
+                  {(r.reserved ?? 0) > 0 && <div className="text-xs font-normal text-slate-600">{t('web.stock.reserved', { reserved: number(r.reserved ?? 0), free: number(r.quantity - (r.reserved ?? 0)) })}</div>}
                 </td>
-              </tr>
-            ))}
-          </tbody>
-        </table></div>
-      )}
-      {current && (
-        <div className="space-y-3 rounded border bg-slate-50 p-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <h4 className="font-semibold">{current.code} · {current.name}{current.city ? ` · ${current.city}` : ''}</h4>
-            <Field><input aria-label={t('web.catalog.search')} className="rounded border px-2 py-1" value={find} onChange={(e) => setFind(e.target.value)} /></Field>
-            <label className="flex items-center gap-1">
-              <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} />
-              {t('web.stock.onlyNotCounted')}
-            </label>
-            <div className="inline-flex overflow-hidden rounded border" role="group">
-              {(['gallery', 'table'] as const).map((v) => (
-                <button key={v} type="button" aria-pressed={view === v} className={`px-3 py-1 ${view === v ? 'bg-slate-800 text-white' : 'bg-white'}`} onClick={() => setView(v)}>
-                  {t(`web.catalog.${v}`)}
-                </button>
-              ))}
-            </div>
-          </div>
-          {view === 'gallery' ? (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-              {shownRows.map((r) => {
-                const photo = r.photoKey
-                const status = expiryStatus(r.expiryDate)
-                return (
-                  <div key={r.productId} className="overflow-hidden rounded-xl border bg-white shadow-sm">
-                    {photo ? <img src={admin.productPhotoUrl(photo)} alt="" loading="lazy" className="h-32 w-full bg-slate-100 object-contain" /> : <div aria-hidden className="flex h-32 items-center justify-center bg-slate-100 text-3xl opacity-60">💊</div>}
-                    <div className="space-y-1 p-2">
-                      <div className="line-clamp-2 min-h-10 font-semibold">{r.productName}</div>
-                      <div className="text-xs text-slate-500">{r.productCode}{(r.reserved ?? 0) > 0 && ` · ${t('web.stock.reserved', { reserved: number(r.reserved ?? 0), free: number(r.quantity - (r.reserved ?? 0)) })}`}</div>
-                      {status !== 'none' && status !== 'ok' && <div className={`text-xs ${status === 'expired' ? 'font-semibold text-red-600' : 'text-orange-600'}`}>{r.expiryDate}</div>}
-                      {canEdit ? (
-                        <div className="flex items-center gap-1">
-                          <input aria-label={t('web.stock.quantityOf', { name: r.productName })} type="number" min={0} step="any" className="w-full min-w-0 rounded border px-2 py-1" value={draftOf(r)}
-                            onChange={(e) => setDrafts({ ...drafts, [`${r.warehouseId}:${r.productId}`]: e.target.value })} />
-                          <span className="text-xs">{unitLabel(r.unit)}</span>
-                          <button className="rounded border px-2 py-1" aria-label={t('web.stock.saveOf', { name: r.productName })} disabled={action.busy || draftOf(r).trim() === '' || Number(draftOf(r)) === r.quantity} onClick={() => void save(r)}>
-                            {t('web.stock.save')}
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="font-bold">{r.counted ? `${number(r.quantity)} ${unitLabel(r.unit)}` : t('web.stock.notCounted')}</div>
-                      )}
-                      <DamagedControls admin={admin} r={r} canEdit={canEdit} onChanged={stock.reload} />
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          ) : (
-            <div className="space-y-1">
-              {shownRows.map((r) => (
-                <div key={r.productId} className="flex flex-wrap items-center gap-3">
-                  <span className="flex-1">{r.productCode} · {r.productName}{(r.reserved ?? 0) > 0 && <em className="text-slate-600"> ({t('web.stock.reserved', { reserved: number(r.reserved ?? 0), free: number(r.quantity - (r.reserved ?? 0)) })})</em>}</span>
+                <td>
                   {canEdit ? (
-                    <>
+                    <div className="flex items-center gap-2">
                       <input aria-label={t('web.stock.quantityOf', { name: r.productName })} type="number" min={0} step="any" className="w-28 rounded border px-2 py-1" value={draftOf(r)}
                         onChange={(e) => setDrafts({ ...drafts, [`${r.warehouseId}:${r.productId}`]: e.target.value })} />
                       <span className="w-12">{unitLabel(r.unit)}</span>
                       <button className="rounded border px-2 py-1" aria-label={t('web.stock.saveOf', { name: r.productName })} disabled={action.busy || draftOf(r).trim() === '' || Number(draftOf(r)) === r.quantity} onClick={() => void save(r)}>
                         {t('web.stock.save')}
                       </button>
-                    </>
-                  ) : (
-                    <span>{r.counted ? `${number(r.quantity)} ${unitLabel(r.unit)}` : t('web.stock.notCounted')}</span>
-                  )}
-                  <DamagedControls admin={admin} r={r} canEdit={canEdit} onChanged={stock.reload} />
-                </div>
-              ))}
-            </div>
-          )}
-          {shownRows.length === 0 && <p className="text-slate-600">{t('web.catalog.noResults')}</p>}
-        </div>
-      )}
-      {products.length > 0 && warehouses.length > 0 && (
-        <div className="table-scroll"><table className="w-full text-start">
-          <thead>
-            <tr className="border-b">
-              <th className="py-1">{t('web.stock.product')}</th>
-              <th>{t('web.stock.total')}</th>
-              <th>{t('web.stock.where')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {products.map((p) => (
-              <tr key={p.id} className="border-b">
-                <td className="py-1">{p.code} · {p.name}</td>
-                <td>{number(p.total)} {unitLabel(p.unit)}</td>
-                <td>{p.where.join(' · ') || '—'}</td>
+                    </div>
+                  ) : r.counted ? `${number(r.quantity)} ${unitLabel(r.unit)}` : t('web.stock.notCounted')}
+                </td>
+                <td><DamagedControls admin={admin} r={r} canEdit={canEdit} onChanged={stock.reload} /></td>
               </tr>
             ))}
           </tbody>
         </table></div>
       )}
+      {shownRows.length === 0 && <p className="text-slate-600">{t('web.catalog.noResults')}</p>}
+    </div>
+  )
+
+  const card = (label: string, value: string, tone = '') => (
+    <div className="panel kpi-card">
+      <span className="text-slate-600">{label}</span>
+      <span className={`text-2xl font-bold ${tone}`}>{value}</span>
+    </div>
+  )
+
+  if (warehouses.length === 0) return <p className="text-sm text-slate-600">{t('web.stock.none')}</p>
+  return (
+    <div className="space-y-5 text-sm">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {card(t('web.stock.units'), number(warehouses.reduce((sum, w) => sum + w.units, 0)))}
+        {card(t('web.stock.empty'), number(warehouses.reduce((sum, w) => sum + w.empty, 0)))}
+        {card(t('web.stock.low'), String(low.length), low.length > 0 ? 'text-amber-800' : '')}
+        {card(t('web.stock.expiring'), String(expiring.length), expiring.length > 0 ? 'text-red-700' : '')}
+      </div>
+      <div className={low.length + expiring.length > 0 ? 'grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]' : ''}>
+        <div className="min-w-0 space-y-5">
+          {warehouses.length > 0 && (
+            <div className="table-scroll"><table className="w-full text-start">
+              <thead>
+                <tr className="border-b">
+                  <th className="py-1">{t('web.stock.warehouse')}</th>
+                  <th>{t('web.stock.city')}</th>
+                  <th>{t('web.stock.counted')}</th>
+                  <th>{t('web.stock.units')}</th>
+                  <th>{t('web.stock.empty')}</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {warehouses.map((w) => (
+                  <tr key={w.id} className="border-b">
+                    <td className="py-1">{w.code} · {w.name}</td>
+                    <td>{w.city ?? '—'}</td>
+                    <td>{w.counted} / {w.rows.length}</td>
+                    <td>{number(w.units)}</td>
+                    <td>{w.empty}</td>
+                    <td className="text-end">
+                      <button className="rounded border px-2 py-1" aria-label={t('web.stock.open', { name: w.name })} onClick={() => setOpen(w.id)}>
+                        {t(canEdit ? 'web.stock.edit' : 'web.stock.view')}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table></div>
+          )}
+          {products.length > 0 && warehouses.length > 0 && (
+            <div className="table-scroll"><table className="w-full text-start">
+              <thead>
+                <tr className="border-b">
+                  <th className="py-1">{t('web.stock.product')}</th>
+                  <th>{t('web.stock.total')}</th>
+                  <th>{t('web.stock.where')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {products.map((p) => (
+                  <tr key={p.id} className="border-b">
+                    <td className="py-1">{p.code} · {p.name}</td>
+                    <td>{number(p.total)} {unitLabel(p.unit)}</td>
+                    <td>{p.where.join(' · ') || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table></div>
+          )}
+        </div>
+        {low.length + expiring.length > 0 && (
+          <div className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-1">
+            {low.length > 0 && (
+              <div role="status" className="panel p-4">
+                <strong className="text-amber-800">{t('web.stock.low')}</strong>
+                <ul tabIndex={0} aria-label={t('web.stock.low')} className="mt-2 max-h-80 divide-y overflow-y-auto">
+                  {low.map((r) => (
+                    <li key={`${r.warehouseId}:${r.productId}`} className="py-2">{r.warehouseName}: {r.productCode} · {r.productName} — {number(r.quantity)} {unitLabel(r.unit)}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {expiring.length > 0 && (
+              <div role="status" className="panel p-4">
+                <strong className="text-red-700">{t('web.stock.expiring')}</strong>
+                <ul tabIndex={0} aria-label={t('web.stock.expiring')} className="mt-2 max-h-80 divide-y overflow-y-auto">
+                  {expiring.map((r) => (
+                    <li key={r.productId} className="py-2">{r.productCode} · {r.productName} — {r.expiryDate}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   )
 }
