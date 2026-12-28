@@ -211,7 +211,10 @@ public class CustomerApiIntegrationTests
                 var m110 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0110_supplier_bills.sql"));
                 var m111 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0111_supplier_payments.sql"));
                 var m112 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0112_supplier_returns.sql"));
-                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92 + m93 + m94 + m95 + m96 + m97 + m98 + m99 + m100 + m102 + m103 + m104 + m105 + m106 + m107 + m108 + m109 + m110 + m111 + m112;
+                var m113 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0113_auto_postings.sql"));
+                var m114 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0114_auto_postings_stock.sql"));
+                var m115 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0115_start_accounting.sql"));
+                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92 + m93 + m94 + m95 + m96 + m97 + m98 + m99 + m100 + m102 + m103 + m104 + m105 + m106 + m107 + m108 + m109 + m110 + m111 + m112 + m113 + m114 + m115;
             }
 
             await using (var cmd = new NpgsqlCommand(migrations, migrationConnection))
@@ -3243,11 +3246,19 @@ public class CustomerApiIntegrationTests
         Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Post, $"/purchase-orders/{Guid.NewGuid()}/status", finance, new { status = "approved", version = 1 })).Status);
         Assert.Contains("\"activeSuppliers\":1", (await Send(HttpMethod.Get, "/purchasing/summary", manager)).Body);
         foreach (var path in new[] { $"/suppliers/{supplier}/statement", "/purchase-orders?status=receivable", "/goods-receipts", "/product-costs?missing=true", "/reports/stock-value", "/purchasing/payables", "/purchasing/options", $"/supplier-bills/billable?supplierId={supplier}", "/supplier-bills?open=true",
-                     "/supplier-payments?status=submitted", "/supplier-returns" })
+                     "/supplier-payments?status=submitted", "/supplier-returns", "/accounting/integrity" })
         {
             Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Get, path, manager)).Status);
             Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Get, path, rep)).Status);
         }
+        // Step 5.160: the accounting is started and stopped by the finance manager only.
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Put, $"/suppliers/{supplier}/opening", finance, new { currency = "IQD", amount = 5000 })).Status);
+        Assert.Contains("\"systemKey\":\"payable\"", (await Send(HttpMethod.Post, "/accounting/opening/preview", finance, new { money = Array.Empty<object>() })).Body);
+        foreach (var path in new[] { "/accounting/opening/preview", "/accounting/opening/start" }) Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Post, path, manager, new { })).Status);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Post, "/accounting/opening/stop", manager, new { reason = "No" })).Status);
+        Assert.Contains("INVALID_STATE", (await Send(HttpMethod.Post, "/accounting/opening/stop", finance, new { reason = "Not started" })).Body);
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, "/accounting/opening/start", finance, new { money = Array.Empty<object>() })).Status);
+        Assert.Contains("\"started\":true,", (await Send(HttpMethod.Get, "/accounting/integrity", manager)).Body);
     }
 
     [SkippableFact]

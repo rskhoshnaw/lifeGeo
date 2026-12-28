@@ -7,13 +7,15 @@ import { FormModal } from './Modal.tsx'
 import { money } from './money.ts'
 import { AddButton } from './PageHead.tsx'
 import { Block } from './Planned.tsx'
-import { LoadState } from './states.tsx'
+import { LoadFailed, LoadState, Skeleton } from './states.tsx'
 import { useAction, useLoad } from './useLoad.ts'
+import { moneyProblemKey, parseMoney, type MoneyParse } from '../pages/moneyInput.ts'
 
 /** Suppliers with their terms and what we owe each one (plan step 5.151). The money is there only for whoever may see purchase prices. */
 export function Suppliers({ admin, me, startNew = false, onChanged }: { admin: AdminApi; me: Me; startNew?: boolean; onChanged: () => void }) {
   const manage = can(me, ...Permissions.managePurchasing)
   const prices = can(me, ...Permissions.purchasePrices)
+  const [opening, setOpening] = useState<Supplier | null>(null)
   const list = useLoad(useCallback(() => admin.suppliers(), [admin]))
   const [editing, setEditing] = useState<Supplier | 'new' | null>(startNew && manage ? 'new' : null)
   const [statement, setStatement] = useState<Supplier | null>(null)
@@ -36,6 +38,7 @@ export function Suppliers({ admin, me, startNew = false, onChanged }: { admin: A
               {(manage || prices) && <td><span className="flex flex-wrap gap-1">
                 {prices && <button className="tool-button" aria-label={t('web.buy.statementOf', { name: s.name })} onClick={() => setStatement(s)}>{t('web.buy.statement')}</button>}
                 {manage && <button className="tool-button" aria-label={t('web.buy.editSupplier', { name: s.name })} onClick={() => setEditing(s)}>{t('web.gl.edit')}</button>}
+                {can(me, ...Permissions.supplierBills) && prices && <button className="tool-button" aria-label={t('web.buy.openingOf', { name: s.name })} onClick={() => setOpening(s)}>{t('web.buy.opening')}</button>}
               </span></td>}
               <td>{s.phone ? <bdi dir="ltr" className="whitespace-nowrap">{s.phone}</bdi> : '—'}</td><td>{s.city ?? '—'}</td>
               <td>{s.paymentDays === null ? '—' : s.paymentDays === 0 ? t('web.buy.paidNow') : t('web.buy.days', { count: s.paymentDays })} · {s.currency}</td>
@@ -43,6 +46,7 @@ export function Suppliers({ admin, me, startNew = false, onChanged }: { admin: A
           ))}</tbody>
         </table></div>
       )}
+      {opening && <FormModal title={t('web.buy.openingOf', { name: opening.name })} onClose={() => setOpening(null)}><OpeningForm admin={admin} supplier={opening} onDone={() => { setOpening(null); list.reload(); onChanged() }} /></FormModal>}
       {editing && (
         <FormModal title={editing === 'new' ? t('web.soon.newSupplier') : t('web.buy.editSupplier', { name: editing.name })} wide onClose={() => setEditing(null)}>
           <SupplierForm admin={admin} supplier={editing === 'new' ? null : editing} onDone={() => { setEditing(null); list.reload(); onChanged() }} />
@@ -50,6 +54,41 @@ export function Suppliers({ admin, me, startNew = false, onChanged }: { admin: A
       )}
       {statement && <FormModal title={t('web.buy.statementOf', { name: statement.name })} wide onClose={() => setStatement(null)}><Statement admin={admin} id={statement.id} /></FormModal>}
     </Block>
+  )
+}
+
+/** What was owed before the account was kept here; the server writes only the difference to what was typed before. */
+function OpeningForm({ admin, supplier, onDone }: { admin: AdminApi; supplier: Supplier; onDone: () => void }) {
+  const load = useLoad(useCallback(() => admin.supplierStatement(supplier.id), [admin, supplier.id]))
+  if (load.error) return <LoadFailed message={load.error} onRetry={load.reload} />
+  if (!load.data) return <Skeleton />
+  const now = (currency: string) => load.data!.filter((x) => x.kind === 'opening' && x.currency === currency).reduce((all, x) => all + Math.round(x.amount * 1000), 0) / 1000
+  return <OpeningFields admin={admin} supplier={supplier} now={now} onDone={onDone} />
+}
+
+function OpeningFields({ admin, supplier, now, onDone }: { admin: AdminApi; supplier: Supplier; now: (currency: string) => number; onDone: () => void }) {
+  const [value, setValue] = useState({ currency: supplier.currency, amount: '', theyOwe: false })
+  const action = useAction()
+  const zero = /^[0۰٠]+$/.test(value.amount.trim())
+  const typed: MoneyParse = zero ? { value: 0 } : parseMoney(value.amount, value.currency)
+  const known = now(value.currency)
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    if (typed.value === undefined) return
+    if (await action.run(async () => (await admin.supplierOpening(supplier.id, value.currency, value.theyOwe ? -typed.value! : typed.value!), true))) onDone()
+  }
+  return (
+    <form className="space-y-4 text-sm" onSubmit={(e) => void save(e)}>
+      <p className="text-slate-600">{t('web.buy.openingHint')}</p>
+      <p>{t('web.start.inBooks')}: <span className="font-semibold">{money(known, value.currency)}</span></p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field problem={value.amount && typed.problem ? t(moneyProblemKey(typed.problem)) : null}><input required inputMode="decimal" dir="ltr" aria-label={t('web.payments.amount')} value={value.amount} onChange={(e) => setValue({ ...value, amount: e.target.value })} /></Field>
+        <Field><select aria-label={t('web.daily.currency')} value={value.currency} onChange={(e) => setValue({ ...value, currency: e.target.value })}><option>IQD</option><option>USD</option></select></Field>
+      </div>
+      <label className="flex items-center gap-2"><input type="checkbox" checked={value.theyOwe} onChange={(e) => setValue({ ...value, theyOwe: e.target.checked })} />{t('web.buy.openingTheyOwe')}</label>
+      {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
+      <button className="tool-button bg-brand-700" disabled={action.busy || typed.value === undefined}>{t('web.places.save')}</button>
+    </form>
   )
 }
 

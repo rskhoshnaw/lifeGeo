@@ -23,6 +23,9 @@ public sealed record SupplierPaymentDto(Guid Id, long Seq, string Number, Guid S
 public sealed record SupplierPaymentRequest(Guid Id, Guid SupplierId, Guid? BillId, Guid AccountId, decimal Amount, string? SettledCurrency, decimal? SettledAmount, DateOnly Date, string? Reference, string? Note);
 public sealed record PaymentDecisionRequest(string? Status, string? Note);
 
+// Amount: what we owed him when the books began; below zero: he owed us.
+public sealed record SupplierOpeningRequest(string? Currency, decimal Amount);
+
 // Good and Damaged: what can still go back; Unbilled: how much of it no bill asked for yet; Price: what one piece was billed (or ordered) at.
 public sealed record ReturnableItemDto(Guid ReceiptItemId, string ProductCode, string ProductName, string Unit, string? Batch, DateOnly? Expiry, decimal Good, decimal Damaged, decimal Unbilled, decimal InStock, decimal Price, string Currency);
 public sealed record SupplierReturnDto(Guid Id, long Seq, string Number, Guid SupplierId, string SupplierName, string ReceiptNumber, string WarehouseName, DateOnly Date, string Reason, string? Note, string Currency, decimal Quantity, decimal Total, string? CreatedBy, Guid? ReversesId, Guid? ReversedById);
@@ -37,6 +40,7 @@ public sealed record PayablesDto(string Currency, decimal Owed, decimal Credit, 
 public interface IPayablesStore
 {
     Task<IReadOnlyList<PayablesDto>> PayablesAsync(TenantId tenantId, DateOnly today, CancellationToken cancellationToken);
+    Task<LedgerResult> SetOpeningAsync(TenantId tenantId, UserId actorId, Guid supplierId, string currency, decimal amount, CancellationToken cancellationToken);
     Task<IReadOnlyList<BillableItemDto>> ListBillableAsync(TenantId tenantId, Guid supplierId, CancellationToken cancellationToken);
     Task<IReadOnlyList<SupplierBillDto>> ListBillsAsync(TenantId tenantId, Guid? supplierId, bool onlyOpen, long? before, int limit, CancellationToken cancellationToken);
     Task<SupplierBillDetailDto?> GetBillAsync(TenantId tenantId, Guid billId, CancellationToken cancellationToken);
@@ -97,6 +101,9 @@ public sealed class Payables(IPayablesStore store, IPermissionStore permissions,
             && costs.All(c => CostKinds.Contains(c.Kind) && Treasury.IsAmount(c.Amount) && !(Clean(c.Note)?.Length > 200));
         return WriteAsync(tenantId, actorId, valid, () => store.PostBillAsync(tenantId, actorId, request! with { SupplierNumber = Clean(request.SupplierNumber), Note = Clean(request.Note), Items = items, Costs = costs }, cancellationToken), cancellationToken);
     }
+
+    public Task<LedgerResult> SetOpeningAsync(TenantId tenantId, UserId actorId, Guid supplierId, SupplierOpeningRequest? request, CancellationToken cancellationToken) =>
+        WriteAsync(tenantId, actorId, request is not null && Treasury.Currencies.Contains(request.Currency) && (request.Amount == 0 || Treasury.IsAmount(Math.Abs(request.Amount))), () => store.SetOpeningAsync(tenantId, actorId, supplierId, request!.Currency!, request.Amount, cancellationToken), cancellationToken);
 
     public Task<LedgerResult> ReverseBillAsync(TenantId tenantId, UserId actorId, Guid billId, ReverseDocumentRequest? request, CancellationToken cancellationToken) =>
         ReverseAsync(tenantId, actorId, request, r => store.ReverseBillAsync(tenantId, actorId, billId, r, cancellationToken), cancellationToken);

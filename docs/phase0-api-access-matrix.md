@@ -1010,3 +1010,15 @@ Read = `costs.read`, `purchasing.bills` or `finance.approve`.
 | `GET /goods-receipts/{id}/returnable` | Read | What can still go back of a receipt. | — |
 | `GET /supplier-returns?supplierId=&before=&limit=`, `/supplier-returns/{id}` | Read | | — |
 | `POST /supplier-returns`, `/supplier-returns/{id}/reverse` | `purchasing.bills` | From the batch of the receipt (`STOCK_GONE`); only what was billed lowers the debt. | `purchasing.goods_returned`, `purchasing.supplier_return_reversed` |
+
+## Starting the accounting (step 5.160)
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `POST /accounting/opening/preview` | `finance.manage` | `{money: [{accountId, balance}]}`, the counted balances. Writes nothing: the lines of the opening entry, the capital, and what is missing (`blocking` true or false). | — |
+| `POST /accounting/opening/start` | `finance.manage` | One opening entry of today and the automatic entries on, in one transaction. Refused while something blocking is missing (`INVALID_DATA`) or when started (`INVALID_STATE`). | `accounting.started` |
+| `POST /accounting/opening/stop` | `finance.manage` | `{reason}`. Emergency only; the next start brings in what happened meanwhile. | `accounting.stopped` |
+| `GET /accounting/integrity` | `finance.read` | Every account the program writes against the lists of the program, notes, history. | — |
+| `PUT /suppliers/{id}/opening` | `purchasing.bills` | `{currency, amount}`, above zero = we owed. Again = corrected by the difference. | `purchasing.supplier_opening` |
+
+`GET /accounting/journals` rows have `event`: what wrote the entry (null for a voucher by hand).

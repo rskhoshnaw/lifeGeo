@@ -205,7 +205,18 @@ export interface GlAccount { id: string; code: string; name: string | null; syst
 export interface JournalDraftLine { accountId: string; currency: string; debit: number; credit: number; note: string | null }
 export interface JournalDraft { id: string; date: string; description: string | null; reference: string | null; lines: JournalDraftLine[]; version: number; createdBy: string | null; updatedAt: string }
 export type JournalKind = 'manual' | 'reversal' | 'auto' | 'opening' | 'closing' | 'revaluation'
+export interface MoneyBalance { accountId: string; balance: number }
+export interface OpeningLine { accountId: string; code: string; name: string | null; systemKey: string | null; currency: string; amount: number; base: number }
+export type OpeningProblemKey = 'started' | 'no_rate' | 'month_closed' | 'no_account_for_method' | 'old_rate' | 'no_cost' | 'not_first_day' | 'money_not_counted'
+export interface OpeningReport { date: string; rate: number | null; lines: OpeningLine[]; capital: number; problems: { key: OpeningProblemKey; blocking: boolean; count: number; detail: string | null }[] }
+export type IntegrityNoteKey = 'wholesale_orders' | 'payments_without_account' | 'goods_without_cost' | 'count_surplus' | 'stock_not_equal' | 'unbalanced_entries' | 'old_rate'
+export interface Integrity {
+  started: boolean; startDate: string | null; agrees: boolean; rows: { systemKey: string; currency: string; program: number; books: number; difference: number }[]
+  notes: { key: IntegrityNoteKey; currency: string | null; count: number; amount: number | null }[]
+  history: { id: number; action: 'started' | 'stopped'; entryId: string | null; entryNumber: string | null; reason: string | null; actor: string | null; at: string }[]
+}
 export interface JournalEntry {
+  event?: string | null
   id: string; seq: number; number: string; kind: JournalKind; date: string; description: string | null; reference: string | null; total: number; createdBy: string | null; createdAt: string
   reversesId: string | null; reversesNumber: string | null; reversedById: string | null; reversedByNumber: string | null
 }
@@ -1967,6 +1978,11 @@ export class AdminApi {
   accountLedger = (accountId: string, from: string, to: string, after?: number) =>
     this.get<AccountLedger>(`/accounting/ledger?accountId=${accountId}&from=${from}&to=${to}&limit=${ledgerPageSize}${after ? `&after=${after}` : ''}`)
   trialBalance = (from: string, to: string) => this.get<TrialBalanceReport>(`/reports/trial-balance?from=${from}&to=${to}`)
+  openingPreview = (money: MoneyBalance[]) => this.postJson<OpeningReport>('/accounting/opening/preview', { money })
+  startAccounting = (money: MoneyBalance[]) => this.post('/accounting/opening/start', { money })
+  stopAccounting = (reason: string) => this.post('/accounting/opening/stop', { reason })
+  integrity = () => this.get<Integrity>('/accounting/integrity')
+  supplierOpening = (id: string, currency: string, amount: number) => this.send('PUT', `/suppliers/${id}/opening`, { currency, amount })
   moneyAccounts = () => this.get<MoneyAccount[]>('/accounting/money-accounts')
   createMoneyAccount = (account: Pick<MoneyAccount, 'id' | 'kind' | 'name' | 'institution' | 'accountNumber' | 'currency'>) => this.post('/accounting/money-accounts', account)
   updateMoneyAccount = (id: string, account: Pick<MoneyAccount, 'name' | 'institution' | 'accountNumber' | 'isActive'>) => this.send('PUT', `/accounting/money-accounts/${id}`, account)

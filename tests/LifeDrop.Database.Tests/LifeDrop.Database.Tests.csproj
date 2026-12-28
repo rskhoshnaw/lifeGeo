@@ -128,6 +128,9 @@
     <None Include="../../db/migrations/0110_supplier_bills.sql" Link="0110_supplier_bills.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/migrations/0111_supplier_payments.sql" Link="0111_supplier_payments.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/migrations/0112_supplier_returns.sql" Link="0112_supplier_returns.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0113_auto_postings.sql" Link="0113_auto_postings.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0114_auto_postings_stock.sql" Link="0114_auto_postings_stock.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0115_start_accounting.sql" Link="0115_start_accounting.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/grants/lifedrop_app_grants.sql" Link="lifedrop_app_grants.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

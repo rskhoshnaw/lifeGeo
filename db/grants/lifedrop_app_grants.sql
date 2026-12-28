@@ -108,3 +108,8 @@ GRANT SELECT, INSERT ON supplier_ledger, purchase_order_events, goods_receipts, 
 -- Steps 5.154-5.157: costs of the goods, bills, payments and returns of suppliers. product_costs is a running value; everything else is only added (a payment is decided once).
 GRANT SELECT, INSERT, UPDATE ON product_costs, supplier_payments TO lifedrop_app;
 GRANT SELECT, INSERT ON stock_movement_values, product_cost_events, supplier_bills, supplier_bill_items, landed_costs, supplier_returns, supplier_return_items TO lifedrop_app;
+-- Steps 5.158-5.159: which row of the program made which journal entry; only added.
+GRANT SELECT, INSERT ON gl_postings TO lifedrop_app;
+-- Step 5.160: starting (and in an emergency stopping) the accounting; its history is only added to.
+GRANT UPDATE ON accounting_settings TO lifedrop_app;
+GRANT SELECT, INSERT ON accounting_starts TO lifedrop_app;

@@ -1,10 +1,16 @@
-import type { GlAccount } from '../api/admin.ts'
-import { t, type TextKey } from '../i18n.ts'
+import type { GlAccount, JournalEntry } from '../api/admin.ts'
+import { hasText, t, type TextKey } from '../i18n.ts'
 import { money } from './money.ts'
 
 /** The name of an account: the one the owner wrote, or the built-in name in the reader's language. */
 export const accountName = (name: string | null, systemKey: string | null) => name ?? (systemKey ? t(`web.gl.account.${systemKey}` as TextKey) : '')
 export const accountLabel = (a: Pick<GlAccount, 'code' | 'name' | 'systemKey'>) => `${a.code} · ${accountName(a.name, a.systemKey)}`
+
+/** What made the entry: the event of the program that wrote it, else the kind of voucher. */
+export const entryKind = (e: Pick<JournalEntry, 'kind' | 'event'>) => {
+  const key = `web.gl.event.${e.event}`
+  return t(e.event && hasText(key) ? key : `web.gl.kind.${e.kind}`)
+}
 
 /** A balance with the side it stands on; nothing on the account has no side. */
 export const balanceText = (value: number) => (value === 0 ? money(0, 'IQD') : `${money(Math.abs(value), 'IQD')} ${t(value > 0 ? 'web.soon.debit' : 'web.soon.credit')}`)

@@ -355,3 +355,6 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 - 2026-12-28 5.155 (DB, API, web): supplier bills compared with order and receipt, landed costs by amount, one reversal (LD115). Mock data only in the panel; not run on the real server.
 - 2026-12-28 5.156 (DB, API, web): supplier payments with approval, open bills by due date, the tab payables of `accounting` is real. Mock data only in the panel; not run on the real server.
 - 2026-12-28 5.157 (DB, API, web): returns to suppliers from the batch of the receipt. The page `purchasing` is no longer marked as planned. Mock data only in the panel; not run on the real server.
+- 2026-12-28 5.158 (DB): automatic entries of invoices, deliveries, failed deliveries, payments and refunds; once per event, off by default. Mock data only in the panel; not run on the real server.
+- 2026-12-28 5.159 (DB): automatic entries of goods, costs, transfers, write-offs, counts and purchases; books equal lists after every test. Mock data only in the panel; not run on the real server.
+- 2026-12-28 5.160 (DB, API, web): opening entry with preview, start and stop, books against lists, opening balance of a supplier. The accounting of every company stays off until its finance manager starts it. Mock data only in the panel; not run on the real server.

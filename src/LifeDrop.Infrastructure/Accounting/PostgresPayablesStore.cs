@@ -32,6 +32,15 @@ public sealed class PostgresPayablesStore(NpgsqlDataSource dataSource) : ErpStor
             ORDER BY x.currency
             """, tenantId, P("company", company), P("today", today)), r => new PayablesDto(r.GetString(0), r.GetDecimal(1), r.GetDecimal(2), r.GetDecimal(3), r.GetDecimal(4)), cancellationToken), cancellationToken);
 
+    public async Task<LedgerResult> SetOpeningAsync(TenantId tenantId, UserId actorId, Guid supplierId, string currency, decimal amount, CancellationToken cancellationToken) =>
+        (await WriteAsync(tenantId, async (transaction, company) =>
+        {
+            if (await ScalarAsync(Command(transaction, "SELECT set_supplier_opening(@tenant, @company, @id, @currency, @amount, @actor)", tenantId, P("company", company), P("id", supplierId), P("currency", currency), P("amount", amount), P("actor", actorId.Value)), cancellationToken) is null)
+                return (LedgerResult.NotFound, false);
+            await AuditAsync(transaction, tenantId, actorId, "purchasing.supplier_opening", supplierId.ToString(), cancellationToken);
+            return (LedgerResult.Success, true);
+        }, cancellationToken)).Result;
+
     public Task<IReadOnlyList<BillableItemDto>> ListBillableAsync(TenantId tenantId, Guid supplierId, CancellationToken cancellationToken) =>
         ReadAsync<IReadOnlyList<BillableItemDto>>(tenantId, async (transaction, _) => await RowsAsync(Command(transaction, """
             SELECT i.id, r.id, r.number, r.receipt_date, o.number, o.currency, p.id, p.code, p.name, p.unit, i.batch_number, i.quantity + i.damaged_quantity, billable_quantity(i.tenant_id, i.id), oi.unit_price
