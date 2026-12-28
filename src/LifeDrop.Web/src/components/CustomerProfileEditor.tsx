@@ -47,7 +47,7 @@ export function CustomerProfileEditor({ admin, customer, canEdit, onClose }: { a
       </div>
       <div className="space-x-2">
         {canEdit && (
-          <button className="rounded border px-2 py-1" disabled={action.busy} onClick={() => void action.run(() => save())}>
+          <button className="bg-brand-700 px-4 py-2 text-white" disabled={action.busy} onClick={() => void action.run(() => save())}>
             {t('web.places.save')}
           </button>
         )}

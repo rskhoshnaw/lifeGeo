@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { CustomerCard } from './CustomerCard.tsx'
+import { CustomerQuickView, type CustomerPanel } from './CustomerQuickView.tsx'
 import type { AdminApi, Customer, MapCustomer } from '../api/admin.ts'
 
 // WebGL is not available in jsdom; the map is replaced by its position and a button that "clicks" the map at a fixed spot.
@@ -20,16 +20,20 @@ const customer = {
 
 function fake(map: MapCustomer[]) {
   const setCustomerLocation = vi.fn(async () => {})
-  const admin = { mapCustomers: vi.fn(async () => map), setCustomerLocation } as unknown as AdminApi
+  const admin = { mapCustomers: vi.fn(async () => map), setCustomerLocation,
+    customerBalance: vi.fn(async () => ({ customerId: 'c1', items: [{ currency: 'IQD', balance: -500 }] })),
+    customerHistory: vi.fn(async () => ({ visits: [], orders: [1, 2, 3, 4].map((n) => ({ id: `o${n}`, number: `O-${n}`, createdAt: `2026-11-0${n}T08:00:00Z`, status: 'delivered', currency: 'IQD', total: n * 1000, pricesHidden: false, createdByEmail: null, lines: [] })) })),
+    customerPayments: vi.fn(async () => { throw new Error('403') }),
+  } as unknown as AdminApi
   return { admin, setCustomerLocation }
 }
 const located: MapCustomer = { id: 'c1', code: 'C-1', name: 'Shifa Pharmacy', type: 'Pharmacy', latitude: 36.19, longitude: 44.01, geofenceRadiusMeters: 20 }
-const props = { customer, canEdit: true, onEdit: () => {}, onProfile: () => {}, onHours: () => {}, onHistory: () => {}, onClose: () => {} }
+const props = { customer, fileHref: '#/customer/c1', actions: ['edit', 'order'] as CustomerPanel[], onAction: () => {}, onClose: () => {} }
 
-describe('customer card', () => {
+describe('customer quick view', () => {
   it('shows the details and the saved position', async () => {
     const { admin } = fake([located])
-    render(<CustomerCard admin={admin} canMove={false} {...props} />)
+    render(<CustomerQuickView admin={admin} canMove={false} {...props} />)
     expect(screen.getByText('Near the bridge')).toBeInTheDocument()
     expect(screen.getByText('Erbil')).toBeInTheDocument()
     expect(await screen.findByText('36.19,44.01')).toBeInTheDocument()
@@ -38,13 +42,13 @@ describe('customer card', () => {
 
   it('says so when the customer has no position', async () => {
     const { admin } = fake([])
-    render(<CustomerCard admin={admin} canMove={false} {...props} />)
+    render(<CustomerQuickView admin={admin} canMove={false} {...props} />)
     expect(await screen.findByText('This customer has no position yet.')).toBeInTheDocument()
   })
 
   it('saves a position chosen on the map, only after Save position', async () => {
     const { admin, setCustomerLocation } = fake([located])
-    render(<CustomerCard admin={admin} canMove {...props} />)
+    render(<CustomerQuickView admin={admin} canMove {...props} />)
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'click map' }))
     expect(screen.getByLabelText('Marker')).toHaveTextContent('36.2,44.1')
@@ -54,11 +58,19 @@ describe('customer card', () => {
     expect(await screen.findByText('Position saved.')).toBeInTheDocument()
   })
 
-  it('the buttons open the editors', async () => {
-    const onEdit = vi.fn()
-    const { admin } = fake([located])
-    render(<CustomerCard admin={admin} canMove={false} {...props} onEdit={onEdit} />)
+  it('shows the balance with its meaning, the last three orders, and says so when a part is refused', async () => {
+    render(<CustomerQuickView admin={fake([located]).admin} canMove={false} {...props} />)
+    expect(await screen.findByText('in credit')).toBeInTheDocument()          // minus: the company owes the customer
+    expect(await screen.findByText('O-4')).toBeInTheDocument()
+    expect(screen.queryByText('O-1')).toBeNull()                              // the oldest of the four
+    expect(await screen.findByText('You cannot see this part.')).toBeInTheDocument()   // the payments
+  })
+
+  it('has only the buttons it was given, and each reports its action', async () => {
+    const onAction = vi.fn()
+    render(<CustomerQuickView admin={fake([located]).admin} canMove={false} {...props} onAction={onAction} />)
+    expect(screen.queryByRole('button', { name: 'Record payment' })).toBeNull()
     await userEvent.setup().click(screen.getByRole('button', { name: 'Edit' }))
-    expect(onEdit).toHaveBeenCalled()
+    expect(onAction).toHaveBeenCalledWith('edit')
   })
 })

@@ -3,7 +3,7 @@ import { Banknote, BellRing, MapPinned, Package, Plus, RefreshCw, ShoppingCart, 
 import { can, iraqToday, Permissions, type AdminApi, type Me } from '../api/admin.ts'
 import { ApprovalQueue } from '../components/ApprovalQueue.tsx'
 import { addDays, changePercent, expired, lowStock, rangeOf, sumMoney, topProducts, trendOf, type Money, type Period } from '../components/dashboardData.ts'
-import { Modal } from '../components/Modal.tsx'
+import { FormModal } from '../components/Modal.tsx'
 import { TrendChart } from '../components/TrendChart.tsx'
 import { useLoad } from '../components/useLoad.ts'
 import { t } from '../i18n.ts'
@@ -242,12 +242,9 @@ export function DashboardPage({ admin, me, pages, onOpen }: { admin: AdminApi; m
       </div>
 
       {ordering && (
-        <Modal label={t('web.orders.new')} wide onClose={() => setOrdering(false)}>
-          <div className="p-6">
-            <NewOrderForm admin={admin} onPlaced={(message) => { setOrdering(false); setPlaced(message); refresh() }} />
-            <button className="mt-4 border px-4 py-2" onClick={() => setOrdering(false)}>{t('web.dash.cancel')}</button>
-          </div>
-        </Modal>
+        <FormModal title={t('web.orders.new')} wide onClose={() => setOrdering(false)}>
+          <NewOrderForm admin={admin} onPlaced={(message) => { setOrdering(false); setPlaced(message); refresh() }} />
+        </FormModal>
       )}
     </section>
   )

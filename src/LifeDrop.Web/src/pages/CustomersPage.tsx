@@ -1,10 +1,7 @@
-import { Fragment, useCallback, useState } from 'react'
+import { useCallback, useState } from 'react'
+import { Archive, ArchiveRestore, Download, Eye, FileUp, Map as MapIcon, Megaphone, Pencil, SlidersHorizontal, UserPlus, UsersRound } from 'lucide-react'
 import { AdminApi, can, errorMessage, Permissions, type Customer, type CustomerFilters, type Me, type UserSummary } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
-import { Badge, type Tone } from '../components/Badge.tsx'
-
-const approvalText = (status: string) =>
-  ['approved', 'pending', 'rejected'].includes(status) ? t(`web.approval.${status}` as TextKey) : status
 import { useAction, useLoad } from '../components/useLoad.ts'
 import { DoctorImport } from '../components/DoctorImport.tsx'
 import { CustomerProfileEditor } from '../components/CustomerProfileEditor.tsx'
@@ -15,27 +12,131 @@ import { CustomerSegments } from '../components/CustomerSegments.tsx'
 import { CustomerOwnerBar } from '../components/CustomerOwnerBar.tsx'
 import { CustomerDetailsEditor } from '../components/CustomerDetailsEditor.tsx'
 import { CustomerHistoryPanel } from '../components/CustomerHistoryPanel.tsx'
-import { CustomerCard } from '../components/CustomerCard.tsx'
+import { ApprovalBadge, Avatar, PriorityBadge } from '../components/customerParts.tsx'
+import { placeText, typeLabel } from '../components/customerText.ts'
+import { CustomerQuickView, type CustomerPanel } from '../components/CustomerQuickView.tsx'
+import { FormModal } from '../components/Modal.tsx'
+import { NewCustomerForm } from '../components/NewCustomerForm.tsx'
+import { TabPanel, Tabs } from '../components/Tabs.tsx'
+import { WhatsAppButton } from '../components/WhatsAppButton.tsx'
 import { VisitWindowsEditor } from '../components/VisitWindowsEditor.tsx'
 import { SortTh, useSort } from '../components/sort.tsx'
 import { customerFileHash } from './CustomerFilePage.tsx'
+import { NewOrderForm } from './OrdersPage.tsx'
+import { RecordForm } from './PaymentsPage.tsx'
 
-export function CustomersPage({ admin, me }: { admin: AdminApi; me: Me }) {
+type View = 'all' | 'pending' | 'lapsed' | 'segments'
+
+// The customers (design guide 4.6): the numbers and the actions on top, then one view at a time. The list stays mounted, so its search, filters and ticks survive a look at another view or an edit.
+export function CustomersPage({ admin, me, pages = [], onOpen = () => {} }: { admin: AdminApi; me: Me; pages?: string[]; onOpen?: (id: string) => void }) {
   const [reload, setReload] = useState(0)
+  const [view, setView] = useState<View>('all')
+  const [dialog, setDialog] = useState<'new' | 'import' | null>(null)
+  const [editing, setEditing] = useState<Customer | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const read = can(me, ...Permissions.customers)
+  const approve = can(me, ...Permissions.approveCustomers)
+  const edit = can(me, ...Permissions.editCustomers)
+  const orders = read && can(me, 'orders.read')
+  const pending = useLoad(useCallback(() => (approve ? admin.customerApprovals() : Promise.resolve([])), [admin, approve]))
+  // The classes hold the approved customers of the reader's area without the doctors (at most 2000), so they also give the totals. A failure only leaves the numbers out.
+  const classes = useLoad(useCallback(async () => { void reload; return orders ? admin.customerSegments().catch(() => null) : null }, [admin, orders, reload]))
+  const lapsed = useLoad(useCallback(() => (orders ? admin.lapsedCustomers(30).catch(() => null) : Promise.resolve(null)), [admin, orders]))
+  const active: View = read ? view : 'pending'
+  const total = classes.data?.length ?? 0
+  const ordered = classes.data?.filter((c) => c.segment !== 'none').length ?? 0
+  const waiting = pending.data?.length ?? 0
+
+  // A customer made a moment ago is not in the list yet, so its record is read.
+  async function openNew(id: string) {
+    setError(null)
+    try {
+      setEditing(await admin.customer(id))
+    } catch (e) {
+      setError(errorMessage(e))
+    }
+  }
+
+  const card = (label: string, value: string, note: string, target: View) => (
+    <button className="panel kpi-card" onClick={() => setView(target)}>
+      <span className="text-sm text-slate-600">{label}</span>
+      <span className="text-2xl font-bold">{value}</span>
+      <span className="text-xs text-slate-600">{note}</span>
+    </button>
+  )
+
   return (
-    <section className="space-y-8 p-6">
-      {can(me, ...Permissions.approveCustomers) && <PendingCustomers admin={admin} />}
-      {can(me, ...Permissions.editCustomers) && <DoctorImport admin={admin} onImported={() => setReload((n) => n + 1)} />}
-      {can(me, ...Permissions.customers) && can(me, 'orders.read') && <LapsedCustomers admin={admin} />}
-      {can(me, ...Permissions.customers) && can(me, 'orders.read') && <CustomerSegments admin={admin} canPrioritise={can(me, ...Permissions.planVisits)} />}
-      {can(me, ...Permissions.customers) && <CustomerList key={reload} admin={admin} canEdit={can(me, ...Permissions.editCustomers)} canMove={can(me, ...Permissions.moveCustomers)} canArchive={can(me, ...Permissions.approveCustomers)} canPrioritise={can(me, ...Permissions.planVisits)} canAssign={can(me, ...Permissions.approveCustomers)} />}
-    </section>
+    <div className="p-4 lg:px-6">
+      {editing && (
+        <CustomerDetailsEditor
+          key={editing.id}
+          admin={admin}
+          customer={editing}
+          canMove={can(me, ...Permissions.moveCustomers)}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setMessage(t('web.c360.savedCustomer', { customer: editing.name }))
+            setEditing(null)
+            setReload((n) => n + 1)
+          }}
+        />
+      )}
+      <section className="dash space-y-5" hidden={editing !== null}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-2xl font-bold">{t('web.customers.title')}</h2>
+            <p className="mt-1 text-sm text-slate-600">{t('web.customers.subtitle')}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            {pages.includes('map') && <button className="tool-button" onClick={() => onOpen('map')}><MapIcon className="size-4" aria-hidden="true" />{t('web.tab.map')}</button>}
+            {pages.includes('marketing') && <button className="tool-button" onClick={() => onOpen('marketing')}><Megaphone className="size-4" aria-hidden="true" />{t('web.tab.marketing')}</button>}
+            {edit && <button className="tool-button" onClick={() => setDialog('import')}><FileUp className="size-4" aria-hidden="true" />{t('web.customers.importDoctors')}</button>}
+            {edit && <button className="tool-button bg-brand-700 text-white" onClick={() => setDialog('new')}><UserPlus className="size-4" aria-hidden="true" />{t('web.customers.add')}</button>}
+          </div>
+        </div>
+        {message && <p role="status" className="tile text-sm text-green-800">{message}</p>}
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        {(classes.data || lapsed.data || (approve && read && pending.data)) && (
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {classes.data && card(t('web.customers.kpiTotal'), `${total}${total >= 2000 ? '+' : ''}`, t('web.customers.kpiTotalNote'), 'all')}
+            {classes.data && card(t('web.customers.kpiActive'), String(ordered), total > 0 ? `${Math.round((ordered / total) * 100)}%` : '—', 'segments')}
+            {lapsed.data && card(t('web.customers.kpiLapsed'), `${lapsed.data.length}${lapsed.data.length >= 100 ? '+' : ''}`, t('web.customers.kpiLapsedNote'), 'lapsed')}
+            {approve && read && pending.data && card(t('web.customers.viewPending'), String(waiting), t('web.customers.kpiPendingNote'), 'pending')}
+          </div>
+        )}
+        {read && (approve || orders) && (
+          <Tabs name="customers" label={t('web.customers.views')} value={active} onChange={(id) => setView(id as View)} items={[
+            { id: 'all', label: t('web.customers.viewAll') },
+            ...(approve ? [{ id: 'pending', label: t('web.customers.viewPending'), count: waiting || null }] : []),
+            ...(orders ? [{ id: 'lapsed', label: t('web.customers.viewLapsed') }, { id: 'segments', label: t('web.customers.viewClasses') }] : []),
+          ]} />
+        )}
+        {read && (
+          <TabPanel name="customers" id="all" active={active === 'all'}>
+            <CustomerList admin={admin} me={me} pages={pages} version={reload} onEdit={setEditing} onSaved={setMessage} />
+          </TabPanel>
+        )}
+        {approve && active === 'pending' && <TabPanel name="customers" id="pending" active><PendingCustomers admin={admin} pending={pending} /></TabPanel>}
+        {orders && active === 'lapsed' && <TabPanel name="customers" id="lapsed" active><LapsedCustomers admin={admin} /></TabPanel>}
+        {orders && active === 'segments' && <TabPanel name="customers" id="segments" active><CustomerSegments admin={admin} canPrioritise={can(me, ...Permissions.planVisits)} /></TabPanel>}
+      </section>
+      {dialog === 'new' && (
+        <FormModal title={t('web.customers.add')} onClose={() => setDialog(null)}>
+          <NewCustomerForm admin={admin} onCreated={(id) => { setDialog(null); setReload((n) => n + 1); setMessage(t('web.customers.added')); void openNew(id) }} />
+        </FormModal>
+      )}
+      {dialog === 'import' && (
+        <FormModal title={t('web.doctorImport.title')} wide onClose={() => setDialog(null)}>
+          <DoctorImport admin={admin} onImported={() => setReload((n) => n + 1)} />
+        </FormModal>
+      )}
+    </div>
   )
 }
 
 // Customers registered outside the rep's region (decision D11); the server limits the queue to the actor's area.
-function PendingCustomers({ admin }: { admin: AdminApi }) {
-  const pending = useLoad(useCallback(() => admin.customerApprovals(), [admin]))
+function PendingCustomers({ admin, pending }: { admin: AdminApi; pending: { data: Customer[] | null; error: string | null; reload: () => void } }) {
   const action = useAction(pending.reload)
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [noteError, setNoteError] = useState<string | null>(null)
@@ -52,15 +153,14 @@ function PendingCustomers({ admin }: { admin: AdminApi }) {
 
   const error = noteError ?? action.error ?? pending.error
   return (
-    <div>
-      <h2 className="mb-4 text-xl font-semibold">{t('web.customers.pendingTitle')}</h2>
+    <div className="panel p-5">
+      <h3 className="mb-4 text-lg font-semibold">{t('web.customers.pendingTitle')}</h3>
       {error && <p role="alert" className="mb-3 text-sm text-red-700">{error}</p>}
       {pending.data?.length === 0 && <p className="text-slate-600">{t('web.customers.nothingWaiting')}</p>}
       {pending.data?.map((customer) => (
-        <div key={customer.id} className="mb-2 flex flex-wrap items-center gap-2 border-b pb-2 text-sm">
-          <span className="min-w-48">
-            {customer.code} · {customer.name} ({customer.type})
-          </span>
+        <div key={customer.id} className="tile mb-2 flex flex-wrap items-center gap-3 text-sm">
+          <Avatar name={customer.name} />
+          <span className="min-w-48"><strong className="block"><bdi>{customer.name}</bdi></strong><span className="text-xs text-slate-600"><bdi>{customer.code}</bdi> · {typeLabel(customer.type)}</span></span>
           <input
             aria-label={t('web.customers.noteFor', { code: customer.code })}
             className="flex-1 rounded border px-2 py-1"
@@ -68,7 +168,7 @@ function PendingCustomers({ admin }: { admin: AdminApi }) {
             value={notes[customer.id] ?? ''}
             onChange={(e) => setNotes({ ...notes, [customer.id]: e.target.value })}
           />
-          <button className="rounded border px-2 py-1" disabled={action.busy} onClick={() => decide(customer, 'approve')}>
+          <button className="bg-brand-700 px-3 py-1 text-white" disabled={action.busy} onClick={() => decide(customer, 'approve')}>
             {t('web.action.approve')}
           </button>
           <button className="rounded border px-2 py-1 text-red-700" disabled={action.busy} onClick={() => decide(customer, 'reject')}>
@@ -96,34 +196,32 @@ function downloadCsv(rows: Customer[]) {
   URL.revokeObjectURL(url)
 }
 
-function CustomerList({ admin, canEdit, canMove, canArchive, canPrioritise, canAssign }: { admin: AdminApi; canEdit: boolean; canMove: boolean; canArchive: boolean; canPrioritise: boolean; canAssign: boolean }) {
+function CustomerList({ admin, me, pages, version, onEdit, onSaved }: { admin: AdminApi; me: Me; pages: string[]; version: number; onEdit: (customer: Customer) => void; onSaved: (message: string) => void }) {
+  const canEdit = can(me, ...Permissions.editCustomers)
+  const canArchive = can(me, ...Permissions.approveCustomers)
+  const canPrioritise = can(me, ...Permissions.planVisits)
+  const canAssign = can(me, ...Permissions.approveCustomers)
   const [archived, setArchived] = useState(false)
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState<CustomerFilters>({})
   const term = search.trim().length >= 2 ? search.trim() : ''
   const [showFilters, setShowFilters] = useState(true)   // open from the start: managers search by city, owner, type and more (owner request 2026-11-25)
+  const [bulk, setBulk] = useState(false)
   const activeFilters = Object.values(filters).filter(Boolean).length
   const users = useLoad(useCallback(() => admin.users().catch(() => [] as UserSummary[]), [admin]))
-  const first = useLoad(useCallback(() => admin.customers(undefined, archived, term, filters), [admin, archived, term, filters]))
-  const action = useAction(() => reload())
-  const [editFor, setEditFor] = useState<Customer | null>(null)
-  const [openFor, setOpenFor] = useState<Customer | null>(null)
-  const [more, setMore] = useState<Customer[]>([])
-  const [done, setDone] = useState(false)
+  const load = useCallback(() => { void version; return admin.customers(undefined, archived, term, filters) }, [admin, archived, term, filters, version])
+  const first = useLoad(load)
+  // The pages after the first belong to the list they were read for: another filter, search or reload starts again.
+  const [next, setNext] = useState<{ of: Customer[] | null; rows: Customer[]; done: boolean }>({ of: null, rows: [], done: false })
+  const more = next.of === first.data ? next : { rows: [], done: false }
   const [error, setError] = useState<string | null>(null)
-  const [hoursFor, setHoursFor] = useState<Customer | null>(null)
-  const [profileFor, setProfileFor] = useState<Customer | null>(null)
-  const [historyFor, setHistoryFor] = useState<Customer | null>(null)
+  const [quick, setQuick] = useState<Customer | null>(null)
+  const [panel, setPanel] = useState<{ kind: CustomerPanel; customer: Customer } | null>(null)
   const [ticked, setTicked] = useState<string[]>([])
-  const items = [...(first.data ?? []), ...more]
-  const sorted = useSort(items, { code: (c) => c.code, name: (c) => c.name, phone: (c) => c.phone ?? '', city: (c) => c.placePath?.[0]?.name ?? '', specialty: (c) => c.specialty ?? '', type: (c) => c.type, owner: (c) => c.ownerEmail ?? '', addedBy: (c) => c.createdByEmail ?? '', addedOn: (c) => c.createdAt, approval: (c) => c.approvalStatus, priority: (c) => t(`web.priority.${c.priority}`) })
-
-  function reload() {
-    setEditFor(null)
-    setMore([])
-    setDone(false)
-    first.reload()
-  }
+  const action = useAction(first.reload)
+  const items = [...(first.data ?? []), ...more.rows]
+  const sorted = useSort(items, { code: (c) => c.code, name: (c) => c.name, phone: (c) => c.phone ?? '', city: (c) => c.placePath?.[0]?.name ?? '', specialty: (c) => c.specialty ?? '', type: (c) => typeLabel(c.type), owner: (c) => c.ownerEmail ?? '', addedBy: (c) => c.createdByEmail ?? '', addedOn: (c) => c.createdAt, approval: (c) => c.approvalStatus, priority: (c) => t(`web.priority.${c.priority}`) })
+  const head = { sort: sorted.sort, onSort: sorted.toggle }
 
   function archive(customer: Customer) {
     if (!window.confirm(t('web.customers.confirmArchive', { customer: `${customer.code} · ${customer.name}` }))) return
@@ -131,198 +229,157 @@ function CustomerList({ admin, canEdit, canMove, canArchive, canPrioritise, canA
   }
 
   async function loadMore() {
+    const of = first.data
     try {
       const page = await admin.customers(items[items.length - 1], archived, term, filters)
-      setMore([...more, ...page])
-      if (page.length < 100) setDone(true)
+      setNext({ of, rows: [...more.rows, ...page], done: page.length < 100 })
     } catch (e) {
       setError(errorMessage(e))
     }
   }
 
+  // From the quick view: the long edit form is a page of its own, everything else a pop-up in place of the sheet.
+  function act(kind: CustomerPanel, customer: Customer) {
+    setQuick(null)
+    if (kind === 'edit') onEdit(customer)
+    else setPanel({ kind, customer })
+  }
+  const actionsOf = (customer: Customer): CustomerPanel[] => [
+    ...(canEdit && !archived ? ['edit' as const] : []),
+    'profile', 'hours', 'history',
+    ...(!archived && customer.approvalStatus === 'approved' && pages.includes('orders') && can(me, 'orders.create') ? ['order' as const] : []),
+    ...(!archived && pages.includes('payments') && can(me, 'payments.record') ? ['payment' as const] : []),
+  ]
+  const bulkDone = () => {
+    setTicked([])
+    first.reload()
+  }
+  const finish = (message: string) => {
+    setPanel(null)
+    onSaved(message)
+  }
+
   return (
-    <div>
-      <h2 className="mb-4 text-xl font-semibold">{t('web.customers.title')}</h2>
-      {(error ?? first.error ?? action.error) && <p role="alert" className="mb-3 text-sm text-red-700">{error ?? first.error ?? action.error}</p>}
-      <input
-        aria-label={t('web.customers.search')}
-        placeholder={t('web.customers.search')}
-        className="mb-3 block rounded border px-2 py-1 text-sm"
-        value={search}
-        onChange={(e) => {
-          setSearch(e.target.value)
-          setMore([])
-          setDone(false)
-        }}
-      />
-      {canArchive && (
-        <label className="mb-3 flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={archived}
-            onChange={(e) => {
-              setArchived(e.target.checked)
-              setMore([])
-              setDone(false)
-            }}
-          />
-          {t('web.customers.showArchived')}
-        </label>
-      )}
-      <button className="mb-3 rounded border px-2 py-1 text-sm" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}>
-        {t('web.customers.filtersTitle')}{activeFilters > 0 ? ` (${activeFilters})` : ''}
-      </button>
-      {showFilters && (
-        <CustomerFilterBar
-          admin={admin}
-          users={users.data ?? []}
-          filters={filters}
-          onChange={(next) => {
-            setFilters(next)
-            setMore([])
-            setDone(false)
-          }}
-        />
-      )}
-      {canAssign && !archived && (
-        <CustomerOwnerBar
-          admin={admin}
-          users={users.data ?? []}
-          ticked={ticked}
-          onDone={() => {
-            setTicked([])
-            setMore([])
-            setDone(false)
-            first.reload()
-          }}
-        />
-      )}
-      {canPrioritise && (
-        <CustomerPriorityBar
-          admin={admin}
-          ticked={ticked}
-          onDone={() => {
-            setTicked([])
-            setMore([])
-            setDone(false)
-            first.reload()
-          }}
-        />
-      )}
+    <div className="space-y-4">
+      <div className="panel space-y-3 p-4">
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <input aria-label={t('web.customers.search')} placeholder={t('web.customers.search')} className="min-w-64 flex-1" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <button className="tool-button" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}>
+            <SlidersHorizontal className="size-4" aria-hidden="true" />{t('web.customers.filtersTitle')}{activeFilters > 0 ? ` (${activeFilters})` : ''}
+          </button>
+          {canArchive && (
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={archived} onChange={(e) => { setArchived(e.target.checked); setTicked([]) }} />
+              {t('web.customers.showArchived')}
+            </label>
+          )}
+        </div>
+        {showFilters && <CustomerFilterBar admin={admin} users={users.data ?? []} filters={filters} onChange={setFilters} />}
+      </div>
+      {(error ?? first.error ?? action.error) && <p role="alert" className="text-sm text-red-700">{error ?? first.error ?? action.error}</p>}
       {first.data && (
-        <div className="mb-2 flex items-center gap-3 text-sm">
-          <span>{t('web.customers.shown', { count: items.length })}</span>
-          <button className="rounded border px-2 py-1" onClick={() => downloadCsv(sorted.rows ?? items)}>{t('web.customers.exportCsv')}</button>
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <span className="me-auto text-slate-600">{t('web.customers.shown', { count: items.length })}</span>
+          {(canPrioritise || (canAssign && !archived)) && (
+            <button className="tool-button" onClick={() => setBulk(true)}><UsersRound className="size-4" aria-hidden="true" />{t('web.customers.bulk')}{ticked.length > 0 ? ` (${ticked.length})` : ''}</button>
+          )}
+          <button className="tool-button" onClick={() => downloadCsv(sorted.rows ?? items)}><Download className="size-4" aria-hidden="true" />{t('web.customers.exportCsv')}</button>
         </div>
       )}
-      {first.data && (
-        <table className="w-full text-start text-sm">
-          <thead>
-            <tr className="border-b">
-              {(canPrioritise || canAssign) && <th />}
-              <SortTh id="code" className="py-2" sort={sorted.sort} onSort={sorted.toggle}>{t('web.customers.code')}</SortTh>
-              <SortTh id="name" sort={sorted.sort} onSort={sorted.toggle}>{t('web.customers.name')}</SortTh>
-              <SortTh id="type" sort={sorted.sort} onSort={sorted.toggle}>{t('web.customers.type')}</SortTh>
-              <SortTh id="city" sort={sorted.sort} onSort={sorted.toggle}>{t('web.customers.city')}</SortTh>
-              <SortTh id="phone" sort={sorted.sort} onSort={sorted.toggle}>{t('web.customers.phone')}</SortTh>
-              <SortTh id="specialty" sort={sorted.sort} onSort={sorted.toggle}>{t('web.customers.specialty')}</SortTh>
-              <SortTh id="owner" sort={sorted.sort} onSort={sorted.toggle}>{t('web.customers.owner')}</SortTh>
-              <SortTh id="addedBy" sort={sorted.sort} onSort={sorted.toggle}>{t('web.customers.addedBy')}</SortTh>
-              <SortTh id="addedOn" sort={sorted.sort} onSort={sorted.toggle}>{t('web.customers.addedOn')}</SortTh>
-              <SortTh id="approval" sort={sorted.sort} onSort={sorted.toggle}>{t('web.customers.approval')}</SortTh>
-              <SortTh id="priority" sort={sorted.sort} onSort={sorted.toggle}>{t('web.customers.priority')}</SortTh>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {(sorted.rows ?? items).map((customer) => (
-              <Fragment key={customer.id}>
-              <tr className={`border-b ${openFor?.id === customer.id ? 'bg-slate-50' : ''}`}>
-                {(canPrioritise || canAssign) && (
-                  <td>
-                    <input
-                      type="checkbox"
-                      aria-label={t('web.customers.tick', { code: customer.code })}
-                      checked={ticked.includes(customer.id)}
-                      onChange={(e) => setTicked(e.target.checked ? [...ticked, customer.id] : ticked.filter((id) => id !== customer.id))}
-                    />
-                  </td>
-                )}
-                <td className="py-2">{customer.code}</td>
-                <td>
-                  <button className="me-1 rounded px-1 text-slate-500 hover:bg-slate-100" aria-expanded={openFor?.id === customer.id} aria-label={t('web.c360.details', { customer: customer.name })} title={t('web.c360.details')} onClick={() => setOpenFor(openFor?.id === customer.id ? null : customer)}>
-                    {openFor?.id === customer.id ? '▾' : '▸'}
-                  </button>
-                  <a className="text-start text-brand-700 underline" href={customerFileHash(customer.id)} target="_blank" rel="opener" title={t('web.c360.openFile')} aria-label={t('web.customers.open', { customer: customer.name })}>{customer.name}</a>
-                </td>
-                <td>{customer.type}</td>
-                <td>{customer.placePath?.[0]?.name ?? '—'}</td>
-                <td dir="ltr" className="text-start">{customer.phone ?? '—'}</td>
-                <td>{customer.specialty ? t(`specialty.${customer.specialty}` as TextKey) : '—'}</td>
-                <td>{customer.ownerEmail ?? '—'}</td>
-                <td>{customer.createdByEmail ?? '—'}</td>
-                <td>{day.format(new Date(customer.createdAt))}</td>
-                <td><Badge tone={({ approved: 'good', pending: 'warn', rejected: 'bad' } as Record<string, Tone>)[customer.approvalStatus] ?? 'neutral'}>{approvalText(customer.approvalStatus)}</Badge></td>
-                <td>{t(`web.priority.${customer.priority}`)}</td>
-                <td className="space-x-2 text-end">
-                  {canEdit && !archived && (
-                    <button className="rounded border px-2 py-1" aria-label={`${t('web.customers.edit')} ${customer.code}`} onClick={() => setEditFor(customer)}>
-                      {t('web.customers.edit')}
-                    </button>
-                  )}
-                  {canArchive && (
-                    <button
-                      className="rounded border px-2 py-1"
-                      aria-label={`${archived ? t('web.customers.restore') : t('web.customers.archive')} ${customer.code}`}
-                      disabled={action.busy}
-                      onClick={() => (archived ? void action.run(() => admin.restoreCustomer(customer.id)) : archive(customer))}
-                    >
-                      {archived ? t('web.customers.restore') : t('web.customers.archive')}
-                    </button>
-                  )}
-                  <button className="rounded border px-2 py-1" aria-label={`${t('web.customers.profile')} ${customer.code}`} onClick={() => setProfileFor(customer)}>
-                    {t('web.customers.profile')}
-                  </button>
-                  <button className="rounded border px-2 py-1" aria-label={`${t('web.customers.history')} ${customer.code}`} onClick={() => setHistoryFor(customer)}>
-                    {t('web.customers.history')}
-                  </button>
-                  <button className="rounded border px-2 py-1" onClick={() => setHoursFor(customer)}>
-                    {t('web.customers.visitHours')}
-                  </button>
-                </td>
+      {first.data && items.length === 0 && <p className="panel p-8 text-sm text-slate-600">{t('web.customers.noneFound')}</p>}
+      {items.length > 0 && (
+        <div className="panel overflow-x-auto">
+          <table className="data-table w-full text-sm">
+            <thead>
+              <tr>
+                {(canPrioritise || canAssign) && <th><span className="sr-only">{t('web.customers.bulk')}</span></th>}
+                <SortTh id="name" also={{ id: 'code', label: t('web.customers.code') }} {...head}>{t('web.customers.name')}</SortTh>
+                <SortTh id="type" also={{ id: 'specialty', label: t('web.customers.specialty') }} {...head}>{t('web.customers.type')}</SortTh>
+                <SortTh id="phone" {...head}>{t('web.customers.phone')}</SortTh>
+                <SortTh id="city" {...head}>{t('web.customers.city')}</SortTh>
+                <SortTh id="owner" {...head}>{t('web.customers.owner')}</SortTh>
+                <SortTh id="addedOn" also={{ id: 'addedBy', label: t('web.customers.addedBy') }} {...head}>{t('web.customers.addedOn')}</SortTh>
+                <SortTh id="approval" {...head}>{t('web.customers.approval')}</SortTh>
+                <SortTh id="priority" {...head}>{t('web.customers.priority')}</SortTh>
+                <th>{t('web.c360.actions')}</th>
               </tr>
-              {openFor?.id === customer.id && (
-                <tr className="border-b bg-slate-50">
-                  <td colSpan={20} className="p-2">
-                    <CustomerCard
-                      key={customer.id}
-                      admin={admin}
-                      customer={customer}
-                      canEdit={canEdit && !archived}
-                      canMove={canMove && !archived}
-                      onEdit={() => setEditFor(customer)}
-                      onProfile={() => setProfileFor(customer)}
-                      onHours={() => setHoursFor(customer)}
-                      onHistory={() => setHistoryFor(customer)}
-                      onClose={() => setOpenFor(null)}
-                    />
+            </thead>
+            <tbody>
+              {sorted.rows?.map((customer) => (
+                <tr key={customer.id} className="border-t">
+                  {(canPrioritise || canAssign) && (
+                    <td>
+                      <input type="checkbox" aria-label={t('web.customers.tick', { code: customer.code })} checked={ticked.includes(customer.id)} onChange={(e) => setTicked(e.target.checked ? [...ticked, customer.id] : ticked.filter((id) => id !== customer.id))} />
+                    </td>
+                  )}
+                  <td>
+                    <div className="flex items-center gap-3 text-start">
+                      <Avatar name={customer.name} />
+                      <div className="min-w-40">
+                        <a className="font-semibold text-brand-700 hover:underline" href={customerFileHash(customer.id)} target="_blank" rel="opener" title={t('web.c360.openFile')} aria-label={t('web.customers.open', { customer: customer.name })}><bdi>{customer.name}</bdi></a>
+                        <div className="text-xs text-slate-600"><bdi>{customer.code}</bdi></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>{typeLabel(customer.type)}{customer.specialty && <div className="text-xs text-slate-600">{t(`specialty.${customer.specialty}` as TextKey)}</div>}</td>
+                  <td className="whitespace-nowrap">{customer.phone ? <><bdi dir="ltr">{customer.phone}</bdi><WhatsAppButton phone={customer.phone} who={customer.name} /></> : '—'}</td>
+                  <td title={placeText(customer)}>{customer.placePath?.[0]?.name ?? '—'}{(customer.placePath?.length ?? 0) > 1 && <div className="text-xs text-slate-600">{customer.placePath!.at(-1)!.name}</div>}</td>
+                  <td>{customer.ownerEmail ?? '—'}</td>
+                  <td>{day.format(new Date(customer.createdAt))}{customer.createdByEmail && <div className="text-xs text-slate-600">{customer.createdByEmail}</div>}</td>
+                  <td><ApprovalBadge status={customer.approvalStatus} /></td>
+                  <td><PriorityBadge priority={customer.priority} /></td>
+                  <td>
+                    <div className="flex justify-center gap-1">
+                      <button className="icon-button" aria-label={t('web.customers.quickView', { customer: customer.name })} title={t('web.c360.details')} onClick={() => setQuick(customer)}><Eye className="size-4" aria-hidden="true" /></button>
+                      {canEdit && !archived && <button className="icon-button" aria-label={`${t('web.customers.edit')} ${customer.code}`} title={t('web.customers.edit')} onClick={() => onEdit(customer)}><Pencil className="size-4" aria-hidden="true" /></button>}
+                      {canArchive && (
+                        <button
+                          className="icon-button"
+                          aria-label={`${archived ? t('web.customers.restore') : t('web.customers.archive')} ${customer.code}`}
+                          title={archived ? t('web.customers.restore') : t('web.customers.archive')}
+                          disabled={action.busy}
+                          onClick={() => (archived ? void action.run(() => admin.restoreCustomer(customer.id)) : archive(customer))}
+                        >
+                          {archived ? <ArchiveRestore className="size-4" aria-hidden="true" /> : <Archive className="size-4" aria-hidden="true" />}
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
-              )}
-              </Fragment>
-            ))}
-          </tbody>
-        </table>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
-      {editFor && <CustomerDetailsEditor key={editFor.id} admin={admin} customer={editFor} canMove={canMove} onClose={() => setEditFor(null)} onSaved={reload} />}
-      {historyFor && <CustomerHistoryPanel key={historyFor.id} admin={admin} customer={historyFor} onClose={() => setHistoryFor(null)} />}
-      {profileFor && <CustomerProfileEditor key={profileFor.id} admin={admin} customer={profileFor} canEdit={canEdit} onClose={() => setProfileFor(null)} />}
-      {hoursFor && <VisitWindowsEditor key={hoursFor.id} admin={admin} customer={hoursFor} canEdit={canEdit} onClose={() => setHoursFor(null)} />}
-      {first.data && first.data.length === 100 && !done && (
-        <button className="mt-3 rounded border px-3 py-1 text-sm" onClick={() => void loadMore()}>
-          {t('web.action.loadMore')}
-        </button>
+      {first.data?.length === 100 && !more.done && <button className="border px-4 py-2 text-sm" onClick={() => void loadMore()}>{t('web.action.loadMore')}</button>}
+
+      {bulk && (
+        <FormModal title={t('web.customers.bulk')} wide onClose={() => setBulk(false)}>
+          <div className="space-y-4">
+            <p className="text-sm text-slate-600">{t('web.customers.bulkHint', { count: ticked.length })}</p>
+            {canAssign && !archived && <CustomerOwnerBar admin={admin} users={users.data ?? []} ticked={ticked} onDone={bulkDone} />}
+            {canPrioritise && <CustomerPriorityBar admin={admin} ticked={ticked} onDone={bulkDone} />}
+          </div>
+        </FormModal>
       )}
+      {quick && <CustomerQuickView key={quick.id} admin={admin} customer={quick} fileHref={customerFileHash(quick.id)} canMove={can(me, ...Permissions.moveCustomers) && !archived} actions={actionsOf(quick)} onAction={(kind) => act(kind, quick)} onClose={() => setQuick(null)} />}
+      {panel?.kind === 'profile' && (
+        <FormModal title={t('web.customers.profileTitle', { customer: `${panel.customer.code} · ${panel.customer.name}` })} wide onClose={() => setPanel(null)}>
+          <CustomerProfileEditor admin={admin} customer={panel.customer} canEdit={canEdit && !archived} onClose={() => { setPanel(null); first.reload() }} />
+        </FormModal>
+      )}
+      {panel?.kind === 'hours' && (
+        <FormModal title={t('web.customers.visitHoursTitle', { customer: `${panel.customer.code} · ${panel.customer.name}` })} wide onClose={() => setPanel(null)}>
+          <VisitWindowsEditor admin={admin} customer={panel.customer} canEdit={canEdit && !archived} onClose={() => setPanel(null)} />
+        </FormModal>
+      )}
+      {panel?.kind === 'history' && (
+        <FormModal title={t('web.history.title', { customer: panel.customer.name })} wide onClose={() => setPanel(null)}>
+          <CustomerHistoryPanel admin={admin} customer={panel.customer} onClose={() => setPanel(null)} />
+        </FormModal>
+      )}
+      {panel?.kind === 'order' && <FormModal title={`${t('web.c360.newOrder')} · ${panel.customer.name}`} wide onClose={() => setPanel(null)}><NewOrderForm admin={admin} fixedCustomer={panel.customer} onPlaced={finish} /></FormModal>}
+      {panel?.kind === 'payment' && <FormModal title={`${t('web.c360.newPayment')} · ${panel.customer.name}`} wide onClose={() => setPanel(null)}><RecordForm admin={admin} fixedCustomer={panel.customer} canRefund={can(me, ...Permissions.managePayments)} onSaved={finish} /></FormModal>}
     </div>
   )
 }

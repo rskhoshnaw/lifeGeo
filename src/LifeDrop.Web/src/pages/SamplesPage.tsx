@@ -167,7 +167,7 @@ export function NewSample({ admin, onRecorded, fixedCustomer }: { admin: AdminAp
         <input aria-label={t('web.samples.batch')} placeholder={t('web.samples.batch')} className="w-32 rounded border px-2 py-1" maxLength={50} value={form.batchNumber} onChange={(e) => setForm({ ...form, batchNumber: e.target.value })} />
         <input type="date" aria-label={t('web.samples.expiry')} className="rounded border px-2 py-1" min={iraqToday()} value={form.expiryDate} onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} />
         <input aria-label={t('web.samples.note')} placeholder={t('web.samples.note')} className="min-w-48 flex-1 rounded border px-2 py-1" maxLength={500} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
-        <button type="submit" className="rounded border px-3 py-1" disabled={!ready || action.busy}>
+        <button type="submit" className="bg-brand-700 px-4 py-2 text-white" disabled={!ready || action.busy}>
           {t('web.samples.record')}
         </button>
       </div>

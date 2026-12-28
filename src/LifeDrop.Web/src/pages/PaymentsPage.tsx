@@ -269,7 +269,7 @@ export function RecordForm({ admin, onSaved, fixedCustomer, canRefund = false }:
       <div className="flex flex-wrap items-center gap-2">
         <input aria-label={t('web.payments.reference')} placeholder={t('web.payments.reference')} className="w-64 rounded border px-2 py-1" maxLength={100} value={reference} onChange={(e) => setReference(e.target.value)} />
         <input aria-label={t('web.payments.note')} placeholder={t('web.payments.note')} className="w-64 rounded border px-2 py-1" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
-        <button type="submit" className="rounded border px-3 py-1" disabled={!ready || action.busy}>
+        <button type="submit" className="bg-brand-700 px-4 py-2 text-white" disabled={!ready || action.busy}>
           {t('web.payments.save')}
         </button>
       </div>
