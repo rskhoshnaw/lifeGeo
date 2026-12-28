@@ -29,7 +29,7 @@ export function CustomerFilterBar({ admin, users, filters, onChange }: { admin: 
   )
 
   return (
-    <div className="mb-4 space-y-2 rounded border p-3 text-sm">
+    <div className="space-y-2 border-t pt-3 text-sm">
       <div className="flex items-center justify-between">
         <h3 className="font-semibold">{t('web.customers.filtersTitle')}</h3>
         <button

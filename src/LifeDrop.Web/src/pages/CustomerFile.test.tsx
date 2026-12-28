@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CustomerFilePage, customerFileHash, customerIdFromHash } from './CustomerFilePage.tsx'
 import type { AdminApi, Customer, Me } from '../api/admin.ts'
@@ -10,6 +10,9 @@ const customer = {
   placeId: null, placePath: [{ id: 'c', kind: 'city', name: 'Erbil' }], priority: 'normal', ownerEmail: 'rep@t1', notes: 'Pays on Sundays',
 } as unknown as Customer
 
+// WebGL is not available in jsdom
+vi.mock('../components/CustomerLocationMap.tsx', () => ({ CustomerLocationMap: () => <div /> }))
+
 describe('customer file', () => {
   it('reads and writes the address of the file', () => {
     expect(customerFileHash(id)).toBe(`#/customer/${id}`)
@@ -20,7 +23,7 @@ describe('customer file', () => {
 
   it('shows the details, visits, orders with what was not delivered, payments, samples and follow-ups, and says so when one part is refused', async () => {
     const admin = {
-      customer: vi.fn().mockResolvedValue(customer),
+      mapCustomers: vi.fn().mockResolvedValue([]), customer: vi.fn().mockResolvedValue(customer),
       customerHistory: vi.fn().mockResolvedValue({
         visits: [{ id: 'v1', date: '2026-11-10', status: 'Completed', visitType: 'pharmacy', userEmail: 'rep@t1', checkInAt: null, checkOutAt: null, outcome: null, note: 'Visit note', reason: null }],
         orders: [{ id: 'o1', number: 'O-1', createdAt: '2026-11-11T08:00:00Z', status: 'delivered', currency: 'IQD', total: 5000, pricesHidden: false, createdByEmail: null, lines: [{ productName: 'Paracetamol', quantity: 10, deliveredQuantity: 7 }] }],
@@ -35,18 +38,27 @@ describe('customer file', () => {
     render(<CustomerFilePage admin={admin} customerId={id} me={me} />)
     expect(await screen.findByRole('heading', { name: /Shifa Pharmacy \(P1\)/ })).toBeInTheDocument()
     expect(await screen.findByText('Pays on Sundays')).toBeInTheDocument()
-    expect(screen.getByText('Erbil')).toBeInTheDocument()
-    expect(await screen.findByText(/Visit note/)).toBeInTheDocument()
-    expect(await screen.findByText('Paracetamol × 3')).toBeInTheDocument()   // ordered 10, delivered 7: 3 not delivered
-    expect(await screen.findByText('PAY-1')).toBeInTheDocument()
-    expect(screen.getByText(/Customer balance 2,000/)).toBeInTheDocument()
-    expect(await screen.findByText('You cannot see this part.')).toBeInTheDocument()   // the follow-ups were refused
-    expect(await screen.findByText('R-000001')).toBeInTheDocument()   // the returns of the customer, with their goods
+    expect(screen.getAllByText('Erbil')).not.toHaveLength(0)
+    // The summary row: the balance with its meaning, and the first tab with the last orders and payments
+    expect(screen.getByRole('button', { name: /Customer balance.*2,000 IQD.*owes/ })).toBeInTheDocument()
+    expect(within(screen.getByRole('tabpanel')).getByText('PAY-1')).toBeInTheDocument()
+    const user = userEvent.setup()
+    const open = async (name: RegExp) => {
+      await user.click(screen.getByRole('tab', { name }))
+      return within(screen.getByRole('tabpanel'))
+    }
+    expect((await open(/^Visits/)).getByText(/Visit note/)).toBeInTheDocument()
+    expect((await open(/orders/i)).getByText(/Paracetamol\W+ × 3$/)).toBeInTheDocument()   // ordered 10, delivered 7: 3 not delivered
+    const payments = await open(/^Payments and account/)
+    expect(payments.getByText('PAY-1')).toBeInTheDocument()
+    expect(payments.getByText(/Customer balance 2,000/)).toBeInTheDocument()
+    expect((await open(/^Follow-ups/)).getByText('You cannot see this part.')).toBeInTheDocument()   // the follow-ups were refused
+    expect((await open(/^Returns/)).getByText('R-000001')).toBeInTheDocument()   // the returns of the customer, with their goods
     expect(screen.getByText('Damaged / expired (apart)')).toBeInTheDocument()
   })
 
   it('says when the customer is not found', async () => {
-    const admin = { customer: vi.fn().mockRejectedValue(new Error('404')), customerHistory: vi.fn().mockResolvedValue({ visits: [], orders: [] }), customerPayments: vi.fn().mockResolvedValue([]), customerBalance: vi.fn().mockResolvedValue({ customerId: id, items: [] }), customerSamples: vi.fn().mockResolvedValue([]), customerFollowUps: vi.fn().mockResolvedValue([]), returns: vi.fn().mockResolvedValue([]) } as unknown as AdminApi
+    const admin = { mapCustomers: vi.fn().mockResolvedValue([]), customer: vi.fn().mockRejectedValue(new Error('404')), customerHistory: vi.fn().mockResolvedValue({ visits: [], orders: [] }), customerPayments: vi.fn().mockResolvedValue([]), customerBalance: vi.fn().mockResolvedValue({ customerId: id, items: [] }), customerSamples: vi.fn().mockResolvedValue([]), customerFollowUps: vi.fn().mockResolvedValue([]), returns: vi.fn().mockResolvedValue([]) } as unknown as AdminApi
     render(<CustomerFilePage admin={admin} customerId={id} me={me} />)
     expect(await screen.findByRole('alert')).toHaveTextContent('not found')
   })
@@ -55,7 +67,7 @@ describe('customer file', () => {
     const user = userEvent.setup()
     const createFollowUp = vi.fn().mockResolvedValue(undefined)
     const admin = {
-      customer: vi.fn().mockResolvedValue(customer),
+      mapCustomers: vi.fn().mockResolvedValue([]), customer: vi.fn().mockResolvedValue(customer),
       customerHistory: vi.fn().mockResolvedValue({ visits: [], orders: [] }),
       customerPayments: vi.fn().mockResolvedValue([]),
       customerStatement: vi.fn().mockResolvedValue({ customerId: id, lines: [] }),
@@ -73,6 +85,7 @@ describe('customer file', () => {
     expect(screen.queryByRole('button', { name: 'Record payment' })).toBeNull()   // not allowed for this reader
     expect(screen.queryByRole('button', { name: 'New order' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'New follow-up' }))
+    expect(screen.getByRole('dialog', { name: /New follow-up/ })).toBeInTheDocument()   // a pop-up, not a box in the page
     const chooser = screen.getByRole('combobox', { name: 'Customer' })
     expect(chooser).toBeDisabled()
     expect(chooser).toHaveValue(id)
@@ -81,5 +94,21 @@ describe('customer file', () => {
     await vi.waitFor(() => expect(createFollowUp).toHaveBeenCalledTimes(1))
     expect(createFollowUp.mock.calls[0]![0]).toMatchObject({ customerId: id, subject: 'Call back' })
     expect(await screen.findByRole('status')).toHaveTextContent('Saved.')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('edits the whole record as a page in place of the file, and only for a reader who may edit', async () => {
+    const user = userEvent.setup()
+    const admin = { mapCustomers: vi.fn().mockResolvedValue([]), customer: vi.fn().mockResolvedValue(customer), customerHistory: vi.fn().mockResolvedValue({ visits: [], orders: [] }), customerPayments: vi.fn().mockResolvedValue([]), customerBalance: vi.fn().mockResolvedValue({ customerId: id, items: [] }), customerStatement: vi.fn().mockResolvedValue({ customerId: id, lines: [] }), customerSamples: vi.fn().mockResolvedValue([]), customerFollowUps: vi.fn().mockResolvedValue([]), returns: vi.fn().mockResolvedValue([]), places: vi.fn().mockResolvedValue([]) } as unknown as AdminApi
+    const { unmount } = render(<CustomerFilePage admin={admin} customerId={id} me={me} />)
+    await screen.findByRole('heading', { name: /Shifa Pharmacy \(P1\)/ })
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
+    unmount()
+    render(<CustomerFilePage admin={admin} customerId={id} me={{ ...me, permissions: ['customers.read', 'customers.write'] } as Me} />)
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Shifa Pharmacy')
+    expect(screen.queryByRole('toolbar')).toBeNull()                       // the file makes room for the form
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('toolbar')).toBeInTheDocument()
   })
 })

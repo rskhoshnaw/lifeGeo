@@ -1,13 +1,19 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { AdminApi, customerTypes, doctorClasses, doctorSpecialties, type Customer } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
 import { CustomerLocationMap } from './CustomerLocationMap.tsx'
+import { Field } from './customerParts.tsx'
+import { typeLabel } from './customerText.ts'
 import { PlaceCascade } from './PlaceCascade.tsx'
+import { TabPanel, Tabs } from './Tabs.tsx'
+import { WhatsAppConsent } from './WhatsAppConsent.tsx'
 import { useAction } from './useLoad.ts'
 
 // Everything about one customer in one form (plan step 4.11, extended in 5.106 at the owner's request): type, code and name; phone, second phone, contact person, address, note; the place (city down
 // to the alley); cooperates and dealer for EVERY type; the doctor fields for a doctor; and the position (latitude and longitude, or a click on the map). Saving sends each part only when it changed
 // (the type, code and name always, as before); the server checks the permission and the customer's area for each part again. Saving closes the editor and reloads the list.
+// Step 5.144: a page of its own with three tabs (a long form is never a box under a list). The tabs stay mounted, so nothing typed is lost by changing them, and leaving with unsaved changes asks first.
 export function CustomerDetailsEditor({ admin, customer, canMove = true, onClose, onSaved }: { admin: AdminApi; customer: Customer; canMove?: boolean; onClose: () => void; onSaved: () => void }) {
   const [form, setForm] = useState({ type: customer.type, code: customer.code, name: customer.name })
   const [contact, setContact] = useState({
@@ -78,84 +84,102 @@ export function CustomerDetailsEditor({ admin, customer, canMove = true, onClose
     if (canMove && positionChanged) await admin.setCustomerLocation(customer.id, lat, lon)
   }
 
+  const now = JSON.stringify([form, contact, path, doctor])
+  const [saved] = useState(now)   // what the form started with
+  const close = () => {
+    if ((now !== saved || positionChanged) && !window.confirm(t('web.customers.discard'))) return
+    onClose()
+  }
+  const id = useId()
+  const [tab, setTab] = useState('basics')
+  const text = (key: keyof typeof contact, label: TextKey, max: number, className = '') => (
+    <Field id={id + key} label={t(label)} className={className}><input id={id + key} maxLength={max} value={contact[key]} onChange={(e) => setContact({ ...contact, [key]: e.target.value })} /></Field>
+  )
+
   return (
-    <div className="my-3 rounded border p-3 text-sm">
-      <h3 className="mb-2 font-semibold">{t('web.customers.editTitle', { customer: `${customer.code} · ${customer.name}` })}</h3>
-      {action.error && <p role="alert" className="mb-2 text-red-700">{action.error}</p>}
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <input aria-label={t('web.customers.code')} placeholder={t('web.customers.code')} className="rounded border px-2 py-1" maxLength={50} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} />
-        <input aria-label={t('web.customers.name')} placeholder={t('web.customers.name')} className="min-w-64 flex-1 rounded border px-2 py-1" maxLength={200} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-        <select aria-label={t('web.customers.type')} className="rounded border px-2 py-1" value={typeOptions.find((x) => x.toLowerCase() === form.type.toLowerCase()) ?? form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
-          {typeOptions.map((x) => (
-            <option key={x} value={x}>{typeLabel(x)}</option>
-          ))}
-        </select>
+    <section className="dash mx-auto max-w-4xl space-y-4 text-sm" aria-label={t('web.customers.editTitle', { customer: `${customer.code} · ${customer.name}` })}>
+      <div className="flex items-center gap-2">
+        <button type="button" className="icon-button" aria-label={t('web.c360.back')} title={t('web.c360.back')} onClick={close}><ArrowLeft className="size-5 rtl:rotate-180" aria-hidden="true" /></button>
+        <h2 className="text-xl font-bold">{t('web.customers.editTitle', { customer: `${customer.code} · ${customer.name}` })}</h2>
       </div>
-      {isDoctor && (
-        <fieldset className="mb-2 rounded border p-2">
-          <legend className="px-1 font-semibold">{t('web.customers.doctorTitle')}</legend>
-          <div className="flex flex-wrap items-center gap-2">
-            <input aria-label={t('web.customers.clinic')} placeholder={t('web.customers.clinic')} className="min-w-64 flex-1 rounded border px-2 py-1" maxLength={150} value={doctor.clinicName} onChange={(e) => setDoctor({ ...doctor, clinicName: e.target.value })} />
-            <select aria-label={t('web.customers.specialty')} className="rounded border px-2 py-1" value={doctor.specialty} onChange={(e) => setDoctor({ ...doctor, specialty: e.target.value })}>
-              <option value="">{t('web.customers.specialty')}: {t('web.customers.unset')}</option>
-              {doctorSpecialties.map((x) => (
-                <option key={x} value={x}>{t(`specialty.${x}` as TextKey)}</option>
-              ))}
-            </select>
-            <select aria-label={t('web.customers.class')} className="rounded border px-2 py-1" value={doctor.customerClass} onChange={(e) => setDoctor({ ...doctor, customerClass: e.target.value })}>
-              <option value="">{t('web.customers.class')}: {t('web.customers.unset')}</option>
-              {doctorClasses.map((x) => (
-                <option key={x} value={x}>{x}</option>
-              ))}
-            </select>
+      <div className="panel">
+        <div className="px-4 pt-2">
+          <Tabs name="customer-edit" label={t('web.customers.edit')} value={tab} onChange={setTab} items={[
+            { id: 'basics', label: t('web.customers.tabBasics') },
+            { id: 'contact', label: t('web.customers.tabContact') },
+            { id: 'place', label: t('web.customers.tabPlace') },
+          ]} />
+        </div>
+        <TabPanel name="customer-edit" id="basics" active={tab === 'basics'} className="space-y-5 p-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id={id + 'name'} label={t('web.customers.name')} className="sm:col-span-2"><input id={id + 'name'} maxLength={200} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
+            <Field id={id + 'code'} label={t('web.customers.code')}><input id={id + 'code'} maxLength={50} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} /></Field>
+            <Field id={id + 'type'} label={t('web.customers.type')}>
+              <select id={id + 'type'} value={typeOptions.find((x) => x.toLowerCase() === form.type.toLowerCase()) ?? form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
+                {typeOptions.map((x) => <option key={x} value={x}>{typeLabel(x)}</option>)}
+              </select>
+            </Field>
+            <TriSelect id={id + 'coop'} label={t('web.customers.cooperates')} value={doctor.cooperates} onChange={(v) => setDoctor({ ...doctor, cooperates: v })} />
+            <TriSelect id={id + 'deal'} label={t('web.customers.dealer')} value={doctor.dealer} onChange={(v) => setDoctor({ ...doctor, dealer: v })} />
           </div>
-        </fieldset>
-      )}
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <input aria-label={t('web.customers.phone')} placeholder={t('web.customers.phone')} className="rounded border px-2 py-1" maxLength={40} value={contact.phone} onChange={(e) => setContact({ ...contact, phone: e.target.value })} />
-        <input aria-label={t('web.customers.phone2')} placeholder={t('web.customers.phone2')} className="rounded border px-2 py-1" maxLength={40} value={contact.phone2} onChange={(e) => setContact({ ...contact, phone2: e.target.value })} />
-        <input aria-label={t('web.customers.contactName')} placeholder={t('web.customers.contactName')} className="rounded border px-2 py-1" maxLength={100} value={contact.contactName} onChange={(e) => setContact({ ...contact, contactName: e.target.value })} />
-      </div>
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <input aria-label={t('web.customers.address')} placeholder={t('web.customers.address')} className="min-w-64 flex-1 rounded border px-2 py-1" maxLength={300} value={contact.address} onChange={(e) => setContact({ ...contact, address: e.target.value })} />
-        <input aria-label={t('web.customers.notes')} placeholder={t('web.customers.notes')} className="min-w-64 flex-1 rounded border px-2 py-1" maxLength={500} value={contact.notes} onChange={(e) => setContact({ ...contact, notes: e.target.value })} />
-      </div>
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <PlaceCascade admin={admin} path={path} onChange={setPath} />
-      </div>
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <TriSelect label={t('web.customers.cooperates')} value={doctor.cooperates} onChange={(v) => setDoctor({ ...doctor, cooperates: v })} />
-        <TriSelect label={t('web.customers.dealer')} value={doctor.dealer} onChange={(v) => setDoctor({ ...doctor, dealer: v })} />
-      </div>
-      {canMove && (
-        <fieldset className="mb-2 rounded border p-2">
-          <legend className="px-1 font-semibold">{t('web.customers.locationTitle')}</legend>
-          <div className="flex flex-wrap items-center gap-2">
-            <input aria-label={t('web.customers.latitude')} placeholder={t('web.customers.latitude')} inputMode="decimal" className="w-40 rounded border px-2 py-1" value={position.latitude} onChange={(e) => setPosition({ ...position, latitude: e.target.value })} />
-            <input aria-label={t('web.customers.longitude')} placeholder={t('web.customers.longitude')} inputMode="decimal" className="w-40 rounded border px-2 py-1" value={position.longitude} onChange={(e) => setPosition({ ...position, longitude: e.target.value })} />
-            {!positionValid && <span role="alert" className="text-red-700">{t('web.customers.locationInvalid')}</span>}
+          {isDoctor && (
+            <fieldset className="tile">
+              <legend className="px-1 font-semibold">{t('web.customers.doctorTitle')}</legend>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field id={id + 'clinic'} label={t('web.customers.clinic')} className="sm:col-span-2"><input id={id + 'clinic'} maxLength={150} value={doctor.clinicName} onChange={(e) => setDoctor({ ...doctor, clinicName: e.target.value })} /></Field>
+                <Field id={id + 'spec'} label={t('web.customers.specialty')}>
+                  <select id={id + 'spec'} value={doctor.specialty} onChange={(e) => setDoctor({ ...doctor, specialty: e.target.value })}>
+                    <option value="">{t('web.customers.unset')}</option>
+                    {doctorSpecialties.map((x) => <option key={x} value={x}>{t(`specialty.${x}` as TextKey)}</option>)}
+                  </select>
+                </Field>
+                <Field id={id + 'class'} label={t('web.customers.class')}>
+                  <select id={id + 'class'} value={doctor.customerClass} onChange={(e) => setDoctor({ ...doctor, customerClass: e.target.value })}>
+                    <option value="">{t('web.customers.unset')}</option>
+                    {doctorClasses.map((x) => <option key={x} value={x}>{x}</option>)}
+                  </select>
+                </Field>
+              </div>
+            </fieldset>
+          )}
+        </TabPanel>
+        <TabPanel name="customer-edit" id="contact" active={tab === 'contact'} className="space-y-4 p-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {text('phone', 'web.customers.phone', 40)}
+            {text('phone2', 'web.customers.phone2', 40)}
+            {text('contactName', 'web.customers.contactName', 100, 'sm:col-span-2')}
+            {text('address', 'web.customers.address', 300, 'sm:col-span-2')}
+            {text('notes', 'web.customers.notes', 500, 'sm:col-span-2')}
           </div>
-          <p className="my-1 text-xs text-slate-600">{t('web.customers.pickOnMap')}</p>
-          <CustomerLocationMap
-            position={positionSet && positionValid ? { latitude: lat, longitude: lon } : null}
-            canMove
-            onPick={(latitude, longitude) => setPosition({ latitude: latitude.toFixed(6), longitude: longitude.toFixed(6) })}
-          />
-        </fieldset>
-      )}
-      <div className="space-x-2">
-        <button
-          className="rounded border px-2 py-1"
-          disabled={action.busy || !form.code.trim() || !form.name.trim() || !form.type.trim() || !positionValid}
-          onClick={() => void action.run(() => save())}
-        >
-          {t('web.places.save')}
-        </button>
-        <button className="rounded border px-2 py-1" onClick={onClose}>
-          {t('web.customers.closeHours')}
-        </button>
+          {tab === 'contact' && <WhatsAppConsent admin={admin} customerId={customer.id} />}
+        </TabPanel>
+        <TabPanel name="customer-edit" id="place" active={tab === 'place'} className="space-y-5 p-5">
+          <div className="flex flex-wrap gap-4"><PlaceCascade admin={admin} path={path} showLabels onChange={setPath} /></div>
+          {canMove && (
+            <fieldset className="tile">
+              <legend className="px-1 font-semibold">{t('web.customers.locationTitle')}</legend>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field id={id + 'lat'} label={t('web.customers.latitude')}><input id={id + 'lat'} inputMode="decimal" dir="ltr" value={position.latitude} onChange={(e) => setPosition({ ...position, latitude: e.target.value })} /></Field>
+                <Field id={id + 'lon'} label={t('web.customers.longitude')}><input id={id + 'lon'} inputMode="decimal" dir="ltr" value={position.longitude} onChange={(e) => setPosition({ ...position, longitude: e.target.value })} /></Field>
+              </div>
+              <p className="my-2 text-xs text-slate-600">{t('web.customers.pickThenSave')}</p>
+              {tab === 'place' && (
+                <CustomerLocationMap
+                  position={positionSet && positionValid ? { latitude: lat, longitude: lon } : null}
+                  canMove
+                  onPick={(latitude, longitude) => setPosition({ latitude: latitude.toFixed(6), longitude: longitude.toFixed(6) })}
+                />
+              )}
+            </fieldset>
+          )}
+        </TabPanel>
+        <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-3 rounded-b-xl border-t bg-white px-5 py-3">
+          {(action.error || !positionValid) && <p role="alert" className="me-auto text-red-700">{action.error ?? t('web.customers.locationInvalid')}</p>}
+          <button type="button" className="border px-4 py-2" onClick={close}>{t('web.dash.cancel')}</button>
+          <button type="button" className="bg-brand-700 px-5 py-2 text-white" disabled={action.busy || !form.code.trim() || !form.name.trim() || !form.type.trim() || !positionValid} onClick={() => void action.run(() => save())}>{t('web.places.save')}</button>
+        </div>
       </div>
-    </div>
+    </section>
   )
 }
 
@@ -163,17 +187,14 @@ type Tri = '' | 'yes' | 'no'
 const tri = (value: boolean | null | undefined): Tri => (value === true ? 'yes' : value === false ? 'no' : '')
 const fromTri = (value: Tri): boolean | null => (value === 'yes' ? true : value === 'no' ? false : null)
 
-function typeLabel(type: string): string {
-  const key = type === 'MedicalAssistant' ? 'medical_assistant' : type.toLowerCase()
-  return ['pharmacy', 'medical_assistant', 'doctor', 'wholesaler', 'other'].includes(key) ? t(`app.type.${key}` as TextKey) : type
-}
-
-function TriSelect({ label, value, onChange }: { label: string; value: Tri; onChange: (value: Tri) => void }) {
+function TriSelect({ id, label, value, onChange }: { id: string; label: string; value: Tri; onChange: (value: Tri) => void }) {
   return (
-    <select aria-label={label} className="rounded border px-2 py-1" value={value} onChange={(e) => onChange(e.target.value as Tri)}>
-      <option value="">{label}: {t('web.customers.unset')}</option>
-      <option value="yes">{label}: {t('web.customers.yes')}</option>
-      <option value="no">{label}: {t('web.customers.no')}</option>
-    </select>
+    <Field id={id} label={label}>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value as Tri)}>
+        <option value="">{t('web.customers.unset')}</option>
+        <option value="yes">{t('web.customers.yes')}</option>
+        <option value="no">{t('web.customers.no')}</option>
+      </select>
+    </Field>
   )
 }

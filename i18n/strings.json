@@ -8277,6 +8277,300 @@
   "fa": "مشتریان جدید",
   "tr": "Yeni müşteriler"
  },
+ "web.dialog.close": {
+  "en": "Close window",
+  "ckb": "داخستنی پەنجەرە",
+  "ar": "إغلاق النافذة",
+  "fa": "بستن پنجره",
+  "tr": "Pencereyi kapat"
+ },
+ "web.c360.owes": {
+  "en": "owes",
+  "ckb": "قەرزدارە",
+  "ar": "عليه",
+  "fa": "بدهکار",
+  "tr": "borçlu"
+ },
+ "web.c360.inCredit": {
+  "en": "in credit",
+  "ckb": "قەرزدەرە",
+  "ar": "له رصيد",
+  "fa": "بستانکار",
+  "tr": "alacaklı"
+ },
+ "web.c360.balanceClear": {
+  "en": "Settled",
+  "ckb": "بێ قەرز",
+  "ar": "لا رصيد مستحق",
+  "fa": "تسویه",
+  "tr": "Borç yok"
+ },
+ "web.c360.back": {
+  "en": "Back",
+  "ckb": "گەڕانەوە",
+  "ar": "رجوع",
+  "fa": "بازگشت",
+  "tr": "Geri"
+ },
+ "web.c360.wholeFile": {
+  "en": "Open the whole file",
+  "ckb": "کردنەوەی هەموو پەڕگەکە",
+  "ar": "فتح الملف الكامل",
+  "fa": "باز کردن پروندهٔ کامل",
+  "tr": "Tüm dosyayı aç"
+ },
+ "web.c360.recentOrders": {
+  "en": "Last orders",
+  "ckb": "دوایین داواکارییەکان",
+  "ar": "آخر الطلبات",
+  "fa": "آخرین سفارش‌ها",
+  "tr": "Son siparişler"
+ },
+ "web.c360.recentPayments": {
+  "en": "Last payments",
+  "ckb": "دوایین پارەدانەکان",
+  "ar": "آخر المدفوعات",
+  "fa": "آخرین پرداخت‌ها",
+  "tr": "Son ödemeler"
+ },
+ "web.c360.directions": {
+  "en": "Open in Google Maps",
+  "ckb": "کردنەوە لە Google Maps",
+  "ar": "فتح في خرائط Google",
+  "fa": "باز کردن در Google Maps",
+  "tr": "Google Haritalar'da aç"
+ },
+ "web.c360.savedCustomer": {
+  "en": "{customer} saved.",
+  "ckb": "{customer} پاشەکەوت کرا.",
+  "ar": "تم حفظ {customer}.",
+  "fa": "{customer} ذخیره شد.",
+  "tr": "{customer} kaydedildi."
+ },
+ "web.c360.lastOrder": {
+  "en": "Last order",
+  "ckb": "دوایین داواکاری",
+  "ar": "آخر طلب",
+  "fa": "آخرین سفارش",
+  "tr": "Son sipariş"
+ },
+ "web.c360.lastVisit": {
+  "en": "Last completed visit",
+  "ckb": "دوایین سەردانی تەواوکراو",
+  "ar": "آخر زيارة منجزة",
+  "fa": "آخرین ویزیت انجام‌شده",
+  "tr": "Son tamamlanan ziyaret"
+ },
+ "web.c360.openFollowUps": {
+  "en": "Open follow-ups",
+  "ckb": "بەدواداچوونی کراوە",
+  "ar": "متابعات مفتوحة",
+  "fa": "پیگیری‌های باز",
+  "tr": "Açık takipler"
+ },
+ "web.c360.overdueCount": {
+  "en": "{count} overdue",
+  "ckb": "{count} دواکەوتوو",
+  "ar": "{count} متأخرة",
+  "fa": "{count} عقب‌افتاده",
+  "tr": "{count} gecikmiş"
+ },
+ "web.c360.overview": {
+  "en": "Overview",
+  "ckb": "پوختە",
+  "ar": "نظرة عامة",
+  "fa": "خلاصه",
+  "tr": "Özet"
+ },
+ "web.c360.account": {
+  "en": "Payments and account",
+  "ckb": "پارەدان و حساب",
+  "ar": "المدفوعات والحساب",
+  "fa": "پرداخت‌ها و حساب",
+  "tr": "Ödemeler ve hesap"
+ },
+ "web.customers.discard": {
+  "en": "Leave without saving the changes?",
+  "ckb": "بەبێ پاشەکەوتکردنی گۆڕانکارییەکان بڕۆیتە دەرەوە؟",
+  "ar": "المغادرة دون حفظ التغييرات؟",
+  "fa": "بدون ذخیرهٔ تغییرات خارج می‌شوید؟",
+  "tr": "Değişiklikleri kaydetmeden çıkılsın mı?"
+ },
+ "web.customers.tabBasics": {
+  "en": "Main details",
+  "ckb": "زانیاری سەرەکی",
+  "ar": "البيانات الأساسية",
+  "fa": "مشخصات اصلی",
+  "tr": "Temel bilgiler"
+ },
+ "web.customers.tabContact": {
+  "en": "Contact and address",
+  "ckb": "پەیوەندی و ناونیشان",
+  "ar": "الاتصال والعنوان",
+  "fa": "تماس و نشانی",
+  "tr": "İletişim ve adres"
+ },
+ "web.customers.tabPlace": {
+  "en": "Place and position",
+  "ckb": "شوێن و پێگە",
+  "ar": "المكان والموقع",
+  "fa": "مکان و موقعیت",
+  "tr": "Yer ve konum"
+ },
+ "web.customers.pickThenSave": {
+  "en": "Click the map to choose the position, then press Save.",
+  "ckb": "بۆ هەڵبژاردنی پێگەکە کرتە لە نەخشەکە بکە، پاشان پاشەکەوتکردن دابگرە.",
+  "ar": "انقر على الخريطة لاختيار الموقع ثم اضغط حفظ.",
+  "fa": "برای انتخاب موقعیت روی نقشه کلیک کنید و بعد ذخیره را بزنید.",
+  "tr": "Konumu seçmek için haritaya tıklayın, sonra Kaydet'e basın."
+ },
+ "web.customers.addHint": {
+  "en": "Next you can fill in the phone, the place and the position.",
+  "ckb": "دواتر دەتوانیت ژمارەی مۆبایل، شوێن و پێگە پڕ بکەیتەوە.",
+  "ar": "بعدها يمكنك إدخال الهاتف والمكان والموقع.",
+  "fa": "در مرحلهٔ بعد می‌توانید تلفن، مکان و موقعیت را وارد کنید.",
+  "tr": "Sonraki adımda telefon, yer ve konumu girebilirsiniz."
+ },
+ "web.customers.addSave": {
+  "en": "Create customer",
+  "ckb": "دروستکردنی کڕیار",
+  "ar": "إنشاء العميل",
+  "fa": "ساخت مشتری",
+  "tr": "Müşteri oluştur"
+ },
+ "web.customers.add": {
+  "en": "Add customer",
+  "ckb": "زیادکردنی کڕیار",
+  "ar": "إضافة عميل",
+  "fa": "افزودن مشتری",
+  "tr": "Müşteri ekle"
+ },
+ "web.customers.added": {
+  "en": "The customer was created.",
+  "ckb": "کڕیارەکە دروست کرا.",
+  "ar": "تم إنشاء العميل.",
+  "fa": "مشتری ساخته شد.",
+  "tr": "Müşteri oluşturuldu."
+ },
+ "web.customers.importDoctors": {
+  "en": "Import doctors",
+  "ckb": "هاوردەکردنی پزیشکان",
+  "ar": "استيراد الأطباء",
+  "fa": "وارد کردن پزشکان",
+  "tr": "Doktorları içe aktar"
+ },
+ "web.customers.subtitle": {
+  "en": "Every customer you are responsible for: contact, owner, orders and account.",
+  "ckb": "هەموو کڕیارەکانی ژێر بەرپرسیارێتیت: پەیوەندی، بەرپرس، داواکاری و حساب.",
+  "ar": "جميع العملاء ضمن مسؤوليتك: الاتصال والمسؤول والطلبات والحساب.",
+  "fa": "همهٔ مشتریان حوزهٔ شما: تماس، مسئول، سفارش‌ها و حساب.",
+  "tr": "Sorumlu olduğunuz tüm müşteriler: iletişim, sorumlu, siparişler ve hesap."
+ },
+ "web.customers.views": {
+  "en": "Views of the customers",
+  "ckb": "دیمەنەکانی کڕیاران",
+  "ar": "طرق عرض العملاء",
+  "fa": "نماهای مشتریان",
+  "tr": "Müşteri görünümleri"
+ },
+ "web.customers.viewAll": {
+  "en": "All customers",
+  "ckb": "هەموو کڕیارەکان",
+  "ar": "كل العملاء",
+  "fa": "همهٔ مشتریان",
+  "tr": "Tüm müşteriler"
+ },
+ "web.customers.viewPending": {
+  "en": "Waiting for approval",
+  "ckb": "چاوەڕوانی پەسەندکردن",
+  "ar": "بانتظار الموافقة",
+  "fa": "در انتظار تأیید",
+  "tr": "Onay bekleyenler"
+ },
+ "web.customers.viewLapsed": {
+  "en": "Not ordering lately",
+  "ckb": "بەم دواییانە داوایان نەکردووە",
+  "ar": "لم يطلبوا مؤخرًا",
+  "fa": "بدون سفارش اخیر",
+  "tr": "Son dönemde sipariş vermeyenler"
+ },
+ "web.customers.viewClasses": {
+  "en": "Classes A / B / C",
+  "ckb": "پۆلەکانی A / B / C",
+  "ar": "الفئات A / B / C",
+  "fa": "دسته‌های A / B / C",
+  "tr": "A / B / C sınıfları"
+ },
+ "web.customers.kpiTotal": {
+  "en": "Approved customers",
+  "ckb": "کڕیارە پەسەندکراوەکان",
+  "ar": "العملاء المعتمدون",
+  "fa": "مشتریان تأییدشده",
+  "tr": "Onaylı müşteriler"
+ },
+ "web.customers.kpiTotalNote": {
+  "en": "in your area, without doctors",
+  "ckb": "لە ناوچەکەت، بێ پزیشکان",
+  "ar": "في منطقتك، دون الأطباء",
+  "fa": "در حوزهٔ شما، بدون پزشکان",
+  "tr": "bölgenizde, doktorlar hariç"
+ },
+ "web.customers.kpiActive": {
+  "en": "Ordered in 180 days",
+  "ckb": "لە ١٨٠ ڕۆژدا داوایان کردووە",
+  "ar": "طلبوا خلال 180 يومًا",
+  "fa": "سفارش در ۱۸۰ روز",
+  "tr": "180 günde sipariş veren"
+ },
+ "web.customers.kpiLapsed": {
+  "en": "No order for 30 days",
+  "ckb": "٣٠ ڕۆژە داوایان نەکردووە",
+  "ar": "دون طلب منذ 30 يومًا",
+  "fa": "۳۰ روز بدون سفارش",
+  "tr": "30 gündür siparişsiz"
+ },
+ "web.customers.kpiLapsedNote": {
+  "en": "worth a visit or a call",
+  "ckb": "شایەنی سەردان یان پەیوەندی",
+  "ar": "يستحقون زيارة أو اتصالًا",
+  "fa": "نیازمند ویزیت یا تماس",
+  "tr": "ziyaret veya arama gerekli"
+ },
+ "web.customers.kpiPendingNote": {
+  "en": "new registrations to check",
+  "ckb": "تۆماری نوێ بۆ پشکنین",
+  "ar": "تسجيلات جديدة للمراجعة",
+  "fa": "ثبت‌های تازه برای بررسی",
+  "tr": "incelenecek yeni kayıtlar"
+ },
+ "web.customers.quickView": {
+  "en": "Quick view of {customer}",
+  "ckb": "بینینی خێرای {customer}",
+  "ar": "عرض سريع لـ {customer}",
+  "fa": "نمای سریع {customer}",
+  "tr": "{customer} hızlı görünüm"
+ },
+ "web.customers.bulk": {
+  "en": "Owner and priority",
+  "ckb": "بەرپرس و گرنگی",
+  "ar": "المسؤول والأولوية",
+  "fa": "مسئول و اولویت",
+  "tr": "Sorumlu ve öncelik"
+ },
+ "web.customers.bulkHint": {
+  "en": "{count} customers are ticked in the list.",
+  "ckb": "{count} کڕیار لە لیستەکەدا نیشان کراون.",
+  "ar": "تم تحديد {count} عميل في القائمة.",
+  "fa": "{count} مشتری در فهرست علامت خورده است.",
+  "tr": "Listede {count} müşteri işaretli."
+ },
+ "web.customers.noneFound": {
+  "en": "No customer fits this search.",
+  "ckb": "هیچ کڕیارێک لەگەڵ ئەم گەڕانە ناگونجێت.",
+  "ar": "لا يوجد عميل يطابق هذا البحث.",
+  "fa": "هیچ مشتری‌ای با این جستجو پیدا نشد.",
+  "tr": "Bu aramaya uyan müşteri yok."
+ },
  "web.login.tagline": {
   "en": "Plan visits, follow the field, close the loop from order to payment.",
   "ckb": "ڕێکخستنی سەردان، دوای کەوتنی مەیدان، و تەواوکردنی خولی داواکاری تا پارەدان.",

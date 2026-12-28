@@ -1672,6 +1672,8 @@ export class AdminApi {
     )
   setCustomerDoctor = (id: string, doctor: CustomerDoctor) => this.send('PUT', `/customers/${id}/doctor`, doctor)
   setCustomerContact = (id: string, contact: { contactName: string | null; phone2: string | null; notes: string | null }) => this.send('PUT', `/customers/${id}/contact`, contact)
+  // The new customer's id. The server gives it the region of the user and lets it wait for approval when it is outside that region.
+  createCustomer = (customer: { type: string; code: string; name: string }) => this.postJson<string>('/customers', customer)
   editCustomer = (id: string, details: { type: string; code: string; name: string }) => this.send('PUT', `/customers/${id}`, details)
   // A position placed by a person on the map (source "manual"); the server checks customers.location.write and the customer's area, and audits it.
   setCustomerLocation = (id: string, latitude: number, longitude: number) => this.send('PUT', `/customers/${id}/location`, { latitude, longitude, source: 'manual' })

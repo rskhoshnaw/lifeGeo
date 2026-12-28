@@ -179,7 +179,7 @@ export function NewFollowUp({ admin, manage, users, onCreated, fixedCustomer }: 
             ))}
           </select>
         )}
-        <button type="submit" className="rounded border px-3 py-1" disabled={!ready || action.busy}>
+        <button type="submit" className="bg-brand-700 px-4 py-2 text-white" disabled={!ready || action.busy}>
           {t('web.followups.save')}
         </button>
       </div>

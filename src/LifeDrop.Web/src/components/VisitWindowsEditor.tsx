@@ -60,7 +60,7 @@ export function VisitWindowsEditor({ admin, customer, canEdit, onClose }: { admi
             <button className="rounded border px-2 py-1" onClick={() => setEdited([...rows, { weekday: 0, opensAt: '09:00:00', closesAt: '13:00:00' }])}>
               {t('web.customers.addWindow')}
             </button>
-            <button className="rounded border px-2 py-1" disabled={action.busy} onClick={save}>
+            <button className="bg-brand-700 px-4 py-2 text-white" disabled={action.busy} onClick={save}>
               {t('web.customers.saveHours')}
             </button>
           </>

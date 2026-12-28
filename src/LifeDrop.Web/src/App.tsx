@@ -174,12 +174,12 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       kiosk={me ? isTvOnly(me) : false}
     >
       {error && <p role="alert" className="p-6 text-sm text-red-700">{error}</p>}
-      {me && fileOf && can(me, ...Permissions.customers) && <CustomerFilePage key={fileOf} admin={admin} customerId={fileOf} me={me} />}
+      {me && fileOf && can(me, ...Permissions.customers) && <CustomerFilePage key={fileOf} admin={admin} customerId={fileOf} me={me} onBack={() => setTab('customers')} />}
       {!fileOf && tab === 'home' && <HomePage account={account} admin={admin} me={me} shortcuts={tabs.filter((x) => x.visible && x.id !== 'home')} onOpen={(id) => setTab(id as Tab)} />}
       {me && !fileOf && tab === 'account' && <AccountPage admin={admin} me={me} />}
       {me && !fileOf && tab === 'users' && <UsersPage admin={admin} me={me} />}
       {me && !fileOf && tab === 'devices' && <DevicesPage admin={admin} />}
-      {me && !fileOf && tab === 'customers' && <CustomersPage admin={admin} me={me} />}
+      {me && !fileOf && tab === 'customers' && <CustomersPage admin={admin} me={me} pages={tabs.filter((x) => x.visible).map((x) => x.id)} onOpen={(id) => setTab(id as Tab)} />}
       {me && !fileOf && tab === 'map' && <LiveMapPage admin={admin} />}
       {me && !fileOf && tab === 'visits' && <VisitsPage admin={admin} me={me} />}
       {me && !fileOf && tab === 'places' && <PlacesPage admin={admin} />}

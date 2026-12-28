@@ -367,7 +367,7 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
           </p>
           {mixed && <p role="alert" className="text-red-700">{t('web.orders.mixedCurrency')}</p>}
           <input aria-label={t('web.orders.note')} placeholder={t('web.orders.note')} maxLength={500} className="w-full rounded border px-2 py-1" value={note} onChange={(e) => setNote(e.target.value)} />
-          <button className="rounded border px-3 py-1" disabled={!ready || action.busy} onClick={() => void place()}>
+          <button className="bg-brand-700 px-4 py-2 text-white" disabled={!ready || action.busy} onClick={() => void place()}>
             {t('web.orders.place')}
           </button>
         </>

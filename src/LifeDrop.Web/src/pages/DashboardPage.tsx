@@ -3,7 +3,8 @@ import { Banknote, BellRing, MapPinned, Package, Plus, RefreshCw, ShoppingCart, 
 import { can, iraqToday, Permissions, type AdminApi, type Me } from '../api/admin.ts'
 import { ApprovalQueue } from '../components/ApprovalQueue.tsx'
 import { addDays, changePercent, expired, lowStock, rangeOf, sumMoney, topProducts, trendOf, type Money, type Period } from '../components/dashboardData.ts'
-import { Modal } from '../components/Modal.tsx'
+import { LiveTeam } from '../components/LiveTeam.tsx'
+import { FormModal } from '../components/Modal.tsx'
 import { TrendChart } from '../components/TrendChart.tsx'
 import { useLoad } from '../components/useLoad.ts'
 import { t } from '../i18n.ts'
@@ -11,6 +12,7 @@ import { NewOrderForm } from './OrdersPage.tsx'
 import { unitLabel } from './productView.ts'
 
 export const dashboardRefreshMs = 300_000
+export const liveRefreshMs = 30_000   // the positions, as often as on the live map page
 const number = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 2 })
 const periods: Period[] = ['today', 'week', 'month', 'quarter']
 
@@ -76,6 +78,12 @@ export function DashboardPage({ admin, me, pages, onOpen }: { admin: AdminApi; m
     void version
     return showMap ? admin.liveMap() : null
   }, [admin, showMap, version]))
+  const { reload: reloadLive } = live
+  useEffect(() => {
+    if (!showMap) return
+    const timer = setInterval(reloadLive, liveRefreshMs)
+    return () => clearInterval(timer)
+  }, [showMap, reloadLive])
   const stock = useLoad(useCallback(async () => {
     void version
     if (!showStock) return null
@@ -185,6 +193,8 @@ export function DashboardPage({ admin, me, pages, onOpen }: { admin: AdminApi; m
         <div className="grid min-w-0 lg:col-span-5"><ApprovalQueue admin={admin} me={me} pages={pages} version={version} onOpen={onOpen} /></div>
       </div>
 
+      {showMap && <LiveTeam entries={live.data} error={live.error} onOpen={() => onOpen('map')} />}
+
       <div className="grid gap-6 lg:grid-cols-2">
         {showOrders && (
           <article className="panel min-w-0 p-6" aria-label={t('web.dash.top')}>
@@ -237,17 +247,13 @@ export function DashboardPage({ admin, me, pages, onOpen }: { admin: AdminApi; m
               <div className="h-full rounded-full bg-chart-1" style={{ width: `${completion ?? 0}%` }} />
             </div>
           </div>
-          {showMap && <button className="mt-5 text-sm text-brand-700 underline underline-offset-4" onClick={() => onOpen('map')}>{t('web.dash.openMap')}</button>}
         </article>
       </div>
 
       {ordering && (
-        <Modal label={t('web.orders.new')} wide onClose={() => setOrdering(false)}>
-          <div className="p-6">
-            <NewOrderForm admin={admin} onPlaced={(message) => { setOrdering(false); setPlaced(message); refresh() }} />
-            <button className="mt-4 border px-4 py-2" onClick={() => setOrdering(false)}>{t('web.dash.cancel')}</button>
-          </div>
-        </Modal>
+        <FormModal title={t('web.orders.new')} wide onClose={() => setOrdering(false)}>
+          <NewOrderForm admin={admin} onPlaced={(message) => { setOrdering(false); setPlaced(message); refresh() }} />
+        </FormModal>
       )}
     </section>
   )

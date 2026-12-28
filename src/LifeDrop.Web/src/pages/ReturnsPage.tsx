@@ -290,7 +290,7 @@ export function NewReturnForm({ admin, onSent, fixedCustomer }: { admin: AdminAp
       )}
       <div className="flex flex-wrap items-center gap-2">
         <input aria-label={t('web.returns.note')} placeholder={t('web.returns.note')} className="w-72 rounded border px-2 py-1" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
-        <button type="button" className="rounded border px-3 py-1" disabled={!ready || action.busy} onClick={() => void send()}>{t('web.returns.send')}</button>
+        <button type="button" className="bg-brand-700 px-4 py-2 text-white" disabled={!ready || action.busy} onClick={() => void send()}>{t('web.returns.send')}</button>
       </div>
     </div>
   )

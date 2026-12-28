@@ -431,6 +431,58 @@
     border-radius: var(--radius-lg);
     box-shadow: 0 16px 40px -12px rgb(15 23 42 / 0.28);
   }
+  .tool-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.85rem;
+    border: 1px solid var(--color-slate-300);
+    background: var(--color-white);
+    color: var(--color-slate-800);
+  }
+  .tool-button:hover:not(:disabled) {
+    background: var(--color-slate-100);
+  }
+  .tool-button.bg-brand-700 {
+    border-color: transparent;
+    background: var(--color-brand-700);
+    color: var(--color-white);
+  }
+  .data-table th, .data-table td {
+    padding: 0.65rem 0.75rem;
+  }
+  .data-table thead {
+    background: var(--color-slate-50);
+  }
+  .view-tab {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.6rem 0.9rem;
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+    color: var(--color-slate-600);
+    white-space: nowrap;
+  }
+  .view-tab:hover {
+    color: var(--color-slate-900);
+  }
+  .view-tab[aria-selected="true"] {
+    border-bottom-color: var(--color-brand-700);
+    color: var(--color-brand-800);
+    font-weight: 600;
+  }
+  /* A sheet at the end edge of the screen (the quick view of a customer). */
+  .sheet {
+    margin: 0;
+    margin-inline-start: auto;
+    width: min(34rem, 100vw);
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    background: var(--color-slate-50);
+  }
   .icon-button {
     position: relative;
     display: grid;
@@ -506,5 +558,9 @@ main table th,
 main table td { text-align: center !important; }
 main h2, main h3, main h4, main dt, main dd, main li, main p { text-align: center; }
 main dl > div { justify-content: center; }
-/* The dashboard follows its design template (step 5.144): titles and rows start at the reading edge. Its tables stay centred like everywhere else. */
-main .dash :is(h2, h3, dt, dd, li, p) { text-align: start; }
+/* The pages rebuilt from their design template (step 5.144: dashboard, customers): titles and rows start at the reading edge. Their tables stay centred like everywhere else. */
+main .dash :is(h2, h3, dt, dd, li, p), main dialog :is(h2, h3, dt, dd, li, p) { text-align: start; }
+main .dash dl > div, main dialog dl > div { justify-content: flex-start; }
+/* A form inside a pop-up: the window has the frame and the heading. */
+.form-body > :is(div, form) { border: 0; margin: 0; padding: 0; }
+.form-body > :is(div, form) > h3:first-child { display: none; }
