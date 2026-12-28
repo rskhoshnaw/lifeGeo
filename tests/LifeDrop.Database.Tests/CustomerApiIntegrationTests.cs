@@ -198,7 +198,9 @@ public class CustomerApiIntegrationTests
                 var m96 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0096_accounting_warehouse_ledgers.sql"));
                 var m97 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0097_customer_ledger_backfill.sql"));
                 var m98 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0098_stock_batches_fefo.sql"));
-                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92 + m93 + m94 + m95 + m96 + m97 + m98;
+                var m99 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0099_legacy_ledger_import.sql"));
+                var m100 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0100_stock_intake_policy.sql"));
+                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92 + m93 + m94 + m95 + m96 + m97 + m98 + m99 + m100;
             }
 
             await using (var cmd = new NpgsqlCommand(migrations, migrationConnection))
@@ -5883,6 +5885,667 @@ public class CustomerApiIntegrationTests
     }
 
     [SkippableFact]
+    public async Task LegacyLedgerImport_OnlyAdminsImportOnceAndNothingIsWrittenOnAnError()
+    {
+        // Plan step 5.138: old invoices and payments go into the customer ledger from a file; dry run writes nothing; a second send adds nothing
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        using var scope = factory.Services.CreateScope();
+        var import = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Accounting.LegacyLedgerImport>();
+
+        var t1 = new LifeDrop.Domain.Common.TenantId(Guid.NewGuid());
+        var admin = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var clerk = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var customer = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO users (id, tenant_id) VALUES (@a, @t1), (@k, @t1);
+                INSERT INTO roles (id, tenant_id, name) VALUES (@r1, @t1, 'Owner'), (@r2, @t1, 'Clerk');
+                INSERT INTO role_permissions (tenant_id, role_id, permission_key) VALUES (@t1, @r1, 'system.admin'), (@t1, @r2, 'orders.read');
+                INSERT INTO user_roles (tenant_id, user_id, role_id) VALUES (@t1, @a, @r1), (@t1, @k, @r2);
+                INSERT INTO customers (id, tenant_id, type, code, name) VALUES (@c, @t1, 'Clinic', 'OLD-1', 'Old customer');", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("a", admin.Value);
+            cmd.Parameters.AddWithValue("k", clerk.Value);
+            cmd.Parameters.AddWithValue("r1", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("r2", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("c", customer);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        const string header = "source_id,date,customer_code,entry_kind,currency,amount,note";
+        var good = header + "\r\nINV-1,2026-01-10,OLD-1,invoice,IQD,1000,\"فاکتور, یک\"\r\nPAY-1,2026-01-11,OLD-1,payment,IQD,300,\r\nREF-1,2026-01-12,OLD-1,refund,IQD,50,\r\nADJ-1,2026-01-13,OLD-1,adjustment,USD,-5,\r\n";
+
+        var (forbidden, _) = await import.ImportAsync(t1, clerk, good, dryRun: false, CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Accounting.LegacyImportOutcome.Forbidden, forbidden);
+
+        var (_, dry) = await import.ImportAsync(t1, admin, good, dryRun: true, CancellationToken.None);
+        Assert.Equal((4, 0), (dry!.ToImport, dry.AlreadyImported));
+        Assert.Equal(0, await CountLedgerAsync(schemaBlock.ConnectionString, t1, "legacy_source_id IS NOT NULL"));
+
+        var (_, real) = await import.ImportAsync(t1, admin, good, dryRun: false, CancellationToken.None);
+        Assert.Equal((4, 0), (real!.ToImport, real.AlreadyImported));
+        // Balance per currency: invoice +1000 and refund +50 owed; payment -300; adjustment -5 USD
+        Assert.Equal(new[] { ("IQD", 750m), ("USD", -5m) }, await BalancesAsync(schemaBlock.ConnectionString, t1, customer));
+
+        var (_, again) = await import.ImportAsync(t1, admin, good, dryRun: false, CancellationToken.None);
+        Assert.Equal((0, 4), (again!.ToImport, again.AlreadyImported));
+        Assert.Equal(new[] { ("IQD", 750m), ("USD", -5m) }, await BalancesAsync(schemaBlock.ConnectionString, t1, customer));
+
+        // A wrong row (bad amount, or a customer code that is not in the company) rejects the whole file: nothing is written
+        var badAmount = header + "\r\nNEW-1,2026-02-01,OLD-1,invoice,IQD,10,\r\nNEW-3,2026-02-01,OLD-1,invoice,IQD,ten,\r\n";
+        var (_, rejected) = await import.ImportAsync(t1, admin, badAmount, dryRun: false, CancellationToken.None);
+        Assert.Equal(new[] { 3 }, rejected!.Errors.Select(e => e.Line).ToArray());
+        var unknownCustomer = header + "\r\nNEW-1,2026-02-01,OLD-1,invoice,IQD,10,\r\nNEW-2,2026-02-01,NOBODY,invoice,IQD,10,\r\n";
+        var (_, rejectedCustomer) = await import.ImportAsync(t1, admin, unknownCustomer, dryRun: false, CancellationToken.None);
+        Assert.Equal(new[] { 3 }, rejectedCustomer!.Errors.Select(e => e.Line).ToArray());
+        Assert.Contains("NOBODY", rejectedCustomer.Errors[0].Message);
+        Assert.Equal(new[] { ("IQD", 750m), ("USD", -5m) }, await BalancesAsync(schemaBlock.ConnectionString, t1, customer));
+    }
+
+    [SkippableFact]
+    public async Task LegacyReconcile_ComparesBeforeAndAfterTheImportWithTheOldBalances()
+    {
+        // Plan step 5.139: the ledger after the import against the old program's balances; read only; only the system admin
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        using var scope = factory.Services.CreateScope();
+        var import = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Accounting.LegacyLedgerImport>();
+        var reconcile = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Accounting.LegacyReconcile>();
+
+        var t1 = new LifeDrop.Domain.Common.TenantId(Guid.NewGuid());
+        var admin = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var clerk = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var customer = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO users (id, tenant_id) VALUES (@a, @t1), (@k, @t1);
+                INSERT INTO roles (id, tenant_id, name) VALUES (@r1, @t1, 'Owner'), (@r2, @t1, 'Clerk');
+                INSERT INTO role_permissions (tenant_id, role_id, permission_key) VALUES (@t1, @r1, 'system.admin'), (@t1, @r2, 'orders.read');
+                INSERT INTO user_roles (tenant_id, user_id, role_id) VALUES (@t1, @a, @r1), (@t1, @k, @r2);
+                INSERT INTO customers (id, tenant_id, type, code, name) VALUES (@c, @t1, 'Clinic', 'OLD-1', 'Old customer');
+                -- a row of our own that was there before the import: 200 IQD owed
+                INSERT INTO customer_ledger (tenant_id, customer_id, currency, entry_kind, amount) VALUES (@t1, @c, 'IQD', 'invoice', 200);", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("a", admin.Value);
+            cmd.Parameters.AddWithValue("k", clerk.Value);
+            cmd.Parameters.AddWithValue("r1", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("r2", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("c", customer);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        const string header = "source_id,date,customer_code,entry_kind,currency,amount,note";
+        var legacy = header + "\r\nINV-1,2026-01-10,OLD-1,invoice,IQD,1000,\r\nPAY-1,2026-01-11,OLD-1,payment,IQD,250,\r\nADJ-1,2026-01-13,OLD-1,adjustment,USD,-5,\r\n";
+        var (_, imported) = await import.ImportAsync(t1, admin, legacy, dryRun: false, CancellationToken.None);
+        Assert.Equal(3, imported!.ToImport);
+
+        const string balances = "customer_code,currency,expected_balance\r\nOLD-1,IQD,950\r\nOLD-1,USD,-4\r\nNEW-X,IQD,10\r\n";
+        var (forbidden, _) = await reconcile.ReconcileAsync(t1, clerk, balances, CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Accounting.LegacyImportOutcome.Forbidden, forbidden);
+
+        var (_, result) = await reconcile.ReconcileAsync(t1, admin, balances, CancellationToken.None);
+        var lines = result!.Lines.Select(l => (l.CustomerCode, l.Currency, l.Before, l.LegacyAdded, l.After, l.Expected, l.Difference, l.Status)).ToArray();
+        Assert.Equal(new (string, string, decimal, decimal, decimal, decimal?, decimal?, string)[]
+        {
+            ("NEW-X", "IQD", 0m, 0m, 0m, 10m, null, "unknown_customer"),
+            ("OLD-1", "IQD", 200m, 750m, 950m, 950m, 0m, "ok"),
+            ("OLD-1", "USD", 0m, -5m, -5m, -4m, -1m, "difference"),
+        }, lines);
+        Assert.Equal(2, result.Differences);
+
+        // The reconcile wrote nothing: the balances are the same after it
+        Assert.Equal(new[] { ("IQD", 950m), ("USD", -5m) }, await BalancesAsync(schemaBlock.ConnectionString, t1, customer));
+
+        var (_, bad) = await reconcile.ReconcileAsync(t1, admin, "customer_code,currency,expected_balance\r\nOLD-1,EUR,1\r\nOLD-1,IQD,x\r\n", CancellationToken.None);
+        Assert.Equal(new[] { 2, 3 }, bad!.Errors.Select(e => e.Line).ToArray());
+    }
+
+    [SkippableFact]
+    public async Task Handover_UnbatchedStockLeavesOnlyWithAManagersApproval()
+    {
+        // Plan step 5.140: goods with no expiry date and no batch (NOBATCH) leave only after the warehouse manager or the sales manager approved it
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        using var scope = factory.Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Orders.OrderService>();
+
+        var t1 = new LifeDrop.Domain.Common.TenantId(Guid.NewGuid());
+        var manager = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var clerk = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var driver = Guid.NewGuid();
+        var warehouse = Guid.NewGuid();
+        var product = Guid.NewGuid();
+        var customer = Guid.NewGuid();
+        var order = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1), (@k, @t1), (@d, @t1);
+                INSERT INTO roles (id, tenant_id, name) VALUES (@r1, @t1, 'Manager'), (@r2, @t1, 'Clerk'), (@r3, @t1, 'Driver');
+                INSERT INTO role_permissions (tenant_id, role_id, permission_key) VALUES (@t1, @r1, 'warehouses.manage'), (@t1, @r1, 'warehouse.work'), (@t1, @r2, 'warehouse.work');
+                INSERT INTO user_roles (tenant_id, user_id, role_id) VALUES (@t1, @m, @r1), (@t1, @k, @r2), (@t1, @d, @r3);
+                INSERT INTO warehouses (id, tenant_id, code, name) VALUES (@w, @t1, 'W1', 'Main');
+                INSERT INTO warehouse_staff (tenant_id, warehouse_id, user_id) VALUES (@t1, @w, @m), (@t1, @w, @k);
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price, tracks_expiry) VALUES (@p, @t1, 'P', 'Product', 'box', 'IQD', 1000, true);
+                INSERT INTO customers (id, tenant_id, type, code, name) VALUES (@c, @t1, 'Clinic', 'C001', 'Clinic');
+                -- stock: 3 with an expiry date, 10 without one (no batch)
+                SELECT stock_move(@t1, @w, @p, 3, 'receive', @m, 'seed', NULL, 'B1', (now() AT TIME ZONE 'Asia/Baghdad')::date + 30, true, 'seed');
+                SELECT stock_move(@t1, @w, @p, 10, 'receive', @m, 'seed', NULL, NULL, NULL, true, 'seed');
+                INSERT INTO orders (id, tenant_id, number, customer_id, warehouse_id, created_by, status, currency, total, client_ref, cancelled_at, cancel_reason) VALUES
+                    (@o, @t1, 1, @c, @w, @m, 'ready', 'IQD', 5000, gen_random_uuid(), NULL, NULL);
+                INSERT INTO order_items (tenant_id, order_id, line_no, product_id, product_code, product_name, unit, quantity, list_price, unit_price, line_total, prepared_quantity) VALUES
+                    (@t1, @o, 1, @p, 'P', 'Product', 'box', 5, 1000, 1000, 5000, 5);", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("m", manager.Value);
+            cmd.Parameters.AddWithValue("k", clerk.Value);
+            cmd.Parameters.AddWithValue("d", driver);
+            cmd.Parameters.AddWithValue("r1", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("r2", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("r3", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("w", warehouse);
+            cmd.Parameters.AddWithValue("p", product);
+            cmd.Parameters.AddWithValue("c", customer);
+            cmd.Parameters.AddWithValue("o", order);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        // 5 are needed: 3 with a date and 2 without one. Without the approval nothing leaves.
+        await MarkFinalizedAsync(schemaBlock.ConnectionString, t1, order);
+        var refused = await service.HandOverAsync(t1, clerk, order, new LifeDrop.Application.Orders.HandOverRequest(driver), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.UnbatchedApprovalRequired, refused);
+        Assert.Equal(new[] { ("B1", 3m), ("NOBATCH", 10m) }, await BatchesAsync(schemaBlock.ConnectionString, t1, warehouse, product));
+
+        // A clerk cannot approve it
+        var clerkApproves = await service.HandOverAsync(t1, clerk, order, new LifeDrop.Application.Orders.HandOverRequest(driver, ApproveUnbatched: true), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.Forbidden, clerkApproves);
+
+        // The manager approves: the dated batch goes first, the approval is in the stock history
+        var approved = await service.HandOverAsync(t1, manager, order, new LifeDrop.Application.Orders.HandOverRequest(driver, ApproveUnbatched: true), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.Success, approved);
+        Assert.Equal(new[] { ("B1", 0m), ("NOBATCH", 8m) }, await BatchesAsync(schemaBlock.ConnectionString, t1, warehouse, product));
+        Assert.Contains("unbatched stock approved by " + manager.Value, await MovementNotesAsync(schemaBlock.ConnectionString, t1, order));
+
+        // A product that does not track expiry leaves without any approval
+        var plain = Guid.NewGuid();
+        var plainOrder = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@pl, @t1, 'PL', 'Plain', 'piece', 'IQD', 500);
+                SELECT stock_move(@t1, @w, @pl, 4, 'receive', @m, 'seed', NULL, NULL, NULL, true, 'seed');
+                INSERT INTO orders (id, tenant_id, number, customer_id, warehouse_id, created_by, status, currency, total, client_ref, cancelled_at, cancel_reason) VALUES
+                    (@po, @t1, 2, @c, @w, @m, 'ready', 'IQD', 1000, gen_random_uuid(), NULL, NULL);
+                INSERT INTO order_items (tenant_id, order_id, line_no, product_id, product_code, product_name, unit, quantity, list_price, unit_price, line_total, prepared_quantity) VALUES
+                    (@t1, @po, 1, @pl, 'PL', 'Plain', 'piece', 2, 500, 500, 1000, 2);", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("m", manager.Value);
+            cmd.Parameters.AddWithValue("w", warehouse);
+            cmd.Parameters.AddWithValue("pl", plain);
+            cmd.Parameters.AddWithValue("c", customer);
+            cmd.Parameters.AddWithValue("po", plainOrder);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        await MarkFinalizedAsync(schemaBlock.ConnectionString, t1, plainOrder);
+        var plainHandover = await service.HandOverAsync(t1, clerk, plainOrder, new LifeDrop.Application.Orders.HandOverRequest(driver), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.Success, plainHandover);
+    }
+
+    [SkippableFact]
+    public async Task IntakePolicy_RequireBatchWarehouseTakesTrackedGoodsOnlyWithBatchAndExpiry()
+    {
+        // Plan step 5.140b: in a require_batch warehouse a count that adds a product that tracks expiry needs its batch and expiry day; taking stock out and other warehouses need nothing
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        using var scope = factory.Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Orders.OrderService>();
+
+        var t1 = new LifeDrop.Domain.Common.TenantId(Guid.NewGuid());
+        var manager = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var strict = Guid.NewGuid();
+        var lenient = Guid.NewGuid();
+        var product = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1);
+                INSERT INTO roles (id, tenant_id, name) VALUES (@r, @t1, 'Manager');
+                INSERT INTO role_permissions (tenant_id, role_id, permission_key) VALUES (@t1, @r, 'warehouses.manage');
+                INSERT INTO user_roles (tenant_id, user_id, role_id) VALUES (@t1, @m, @r);
+                INSERT INTO warehouses (id, tenant_id, code, name, intake_policy) VALUES (@strict, @t1, 'S1', 'Strict', 'require_batch'), (@lenient, @t1, 'L1', 'Lenient', 'manager_approval');
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price, tracks_expiry) VALUES (@p, @t1, 'P', 'Product', 'box', 'IQD', 1000, true);", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("m", manager.Value);
+            cmd.Parameters.AddWithValue("r", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("strict", strict);
+            cmd.Parameters.AddWithValue("lenient", lenient);
+            cmd.Parameters.AddWithValue("p", product);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        var expiry = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3)).AddDays(60);
+
+        // The strict warehouse refuses goods without a batch, and a batch without its expiry day
+        var noBatch = await service.SetStockAsync(t1, manager, strict, product, new LifeDrop.Application.Orders.SetStockRequest(5), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.InvalidData, noBatch);
+        var batchOnly = await service.SetStockAsync(t1, manager, strict, product, new LifeDrop.Application.Orders.SetStockRequest(5, "B-1"), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.InvalidData, batchOnly);
+        Assert.Empty(await BatchesAsync(schemaBlock.ConnectionString, t1, strict, product));
+
+        // With the batch and the expiry day the goods come in; taking stock out needs no batch
+        var withBatch = await service.SetStockAsync(t1, manager, strict, product, new LifeDrop.Application.Orders.SetStockRequest(5, "B-1", expiry), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.Success, withBatch);
+        Assert.Equal(new[] { ("B-1", 5m) }, await BatchesAsync(schemaBlock.ConnectionString, t1, strict, product));
+        var down = await service.SetStockAsync(t1, manager, strict, product, new LifeDrop.Application.Orders.SetStockRequest(3), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.Success, down);
+
+        // The other warehouse keeps its own policy: goods without a batch are accepted and wait for the manager's approval later
+        var lenientIn = await service.SetStockAsync(t1, manager, lenient, product, new LifeDrop.Application.Orders.SetStockRequest(4), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.Success, lenientIn);
+    }
+
+
+    [SkippableFact]
+    public async Task IntakeSettings_ManagerSetsWarehousePolicyAndTrackedProducts()
+    {
+        // Plan step 5.140c: the manager sets intake_policy per warehouse and tracks_expiry per product; a clerk without the rights is refused
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        using var scope = factory.Services.CreateScope();
+        var orders = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Orders.OrderService>();
+        var catalog = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Catalog.CatalogService>();
+
+        var t1 = new LifeDrop.Domain.Common.TenantId(Guid.NewGuid());
+        var manager = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var clerk = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var warehouse = Guid.NewGuid();
+        var product = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO users (id, tenant_id) VALUES (@m, @t1), (@c, @t1);
+                INSERT INTO roles (id, tenant_id, name) VALUES (@r, @t1, 'Manager');
+                INSERT INTO role_permissions (tenant_id, role_id, permission_key) VALUES (@t1, @r, 'warehouses.manage'), (@t1, @r, 'catalog.manage'), (@t1, @r, 'orders.read');
+                INSERT INTO user_roles (tenant_id, user_id, role_id) VALUES (@t1, @m, @r);
+                INSERT INTO warehouses (id, tenant_id, code, name) VALUES (@w, @t1, 'W1', 'Main');
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p, @t1, 'P', 'Product', 'box', 'IQD', 1000);", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("m", manager.Value);
+            cmd.Parameters.AddWithValue("c", clerk.Value);
+            cmd.Parameters.AddWithValue("r", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("w", warehouse);
+            cmd.Parameters.AddWithValue("p", product);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        var before = await orders.ListWarehousesAsync(t1, manager, false, CancellationToken.None);
+        Assert.Equal("manager_approval", before.Items.Single(w => w.Id == warehouse).IntakePolicy);
+
+        // An unknown policy is refused, and so is a clerk without warehouses.manage
+        var unknown = await orders.UpdateWarehouseAsync(t1, manager, warehouse, new LifeDrop.Application.Orders.SaveWarehouseRequest("W1", "Main", IntakePolicy: "anything"), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.InvalidData, unknown);
+        var refused = await orders.UpdateWarehouseAsync(t1, clerk, warehouse, new LifeDrop.Application.Orders.SaveWarehouseRequest("W1", "Main", IntakePolicy: "require_batch"), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.Forbidden, refused);
+
+        var set = await orders.UpdateWarehouseAsync(t1, manager, warehouse, new LifeDrop.Application.Orders.SaveWarehouseRequest("W1", "Main", IntakePolicy: "require_batch"), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.Success, set);
+        var after = await orders.ListWarehousesAsync(t1, manager, false, CancellationToken.None);
+        Assert.Equal("require_batch", after.Items.Single(w => w.Id == warehouse).IntakePolicy);
+
+        // Tracking expiry on the product shows in the flags list; saving the details without the flag keeps it
+        var flagged = await catalog.SetDetailsAsync(t1, manager, product, new LifeDrop.Application.Catalog.ProductDetailsRequest(null, null, null, null, null, TracksExpiry: true), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Catalog.CatalogResult.Success, flagged);
+        var kept = await catalog.SetDetailsAsync(t1, manager, product, new LifeDrop.Application.Catalog.ProductDetailsRequest(null, null, null, null, "note"), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Catalog.CatalogResult.Success, kept);
+        var flags = await catalog.ListExpiryFlagsAsync(t1, manager, CancellationToken.None);
+        Assert.True(flags.Items!.Single(f => f.Id == product).TracksExpiry);
+        var clerkFlags = await catalog.ListExpiryFlagsAsync(t1, clerk, CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Catalog.CatalogResult.Forbidden, clerkFlags.Result);
+
+        // The flag can be switched off on its own, and the details save above did not touch it
+        var off = await catalog.SetTracksExpiryAsync(t1, manager, product, false, CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Catalog.CatalogResult.Success, off);
+        var offFlags = await catalog.ListExpiryFlagsAsync(t1, manager, CancellationToken.None);
+        Assert.False(offFlags.Items!.Single(f => f.Id == product).TracksExpiry);
+    }
+
+
+    [SkippableFact]
+    public async Task Transfers_IntoBatchRequiredWarehouseNeedBatchedStock()
+    {
+        // Plan step 5.140d: a transfer into a require_batch warehouse takes a tracked product only when the sent part has a batch; other products and warehouses are unaffected
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        using var scope = factory.Services.CreateScope();
+        var transfers = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Transfers.ITransferStore>();
+
+        var t1 = new LifeDrop.Domain.Common.TenantId(Guid.NewGuid());
+        var manager = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var source = Guid.NewGuid();
+        var strict = Guid.NewGuid();
+        var tracked = Guid.NewGuid();
+        var plain = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO users (id, tenant_id, email) VALUES (@m, @t1, 'm@t1');
+                INSERT INTO user_roles (tenant_id, user_id, role_id) SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'WarehouseManager';
+                INSERT INTO warehouses (id, tenant_id, code, name, kind, intake_policy) VALUES (@src, @t1, 'S', 'Source', 'company', 'manager_approval'), (@strict, @t1, 'D', 'Strict', 'company', 'require_batch');
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price, tracks_expiry) VALUES (@tracked, @t1, 'T', 'Tracked', 'box', 'IQD', 1000, true), (@plain, @t1, 'N', 'Plain', 'piece', 'IQD', 500, false);
+                SELECT stock_move(@t1, @src, @tracked, 3, 'receive', @m, 'seed', NULL, 'B1', DATE '2027-06-01', true, 'seed');
+                SELECT stock_move(@t1, @src, @tracked, 4, 'receive', @m, 'seed', NULL, NULL, NULL, true, 'seed');
+                SELECT stock_move(@t1, @src, @plain, 4, 'receive', @m, 'seed', NULL, NULL, NULL, true, 'seed');", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("m", manager.Value);
+            cmd.Parameters.AddWithValue("src", source);
+            cmd.Parameters.AddWithValue("strict", strict);
+            cmd.Parameters.AddWithValue("tracked", tracked);
+            cmd.Parameters.AddWithValue("plain", plain);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        async Task<string[]> Batches(Guid warehouse, Guid product)
+        {
+            await using var conn = new NpgsqlConnection(schemaBlock.ConnectionString);
+            await conn.OpenAsync();
+            await using (var tenant = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t1::text, false)", conn)) { tenant.Parameters.AddWithValue("t1", t1.Value); await tenant.ExecuteNonQueryAsync(); }
+            await using var cmd = new NpgsqlCommand("SELECT batch_number || ':' || trim_scale(quantity) FROM stock_batches WHERE tenant_id = @t1 AND warehouse_id = @w AND product_id = @p AND quantity > 0 ORDER BY batch_number", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("w", warehouse);
+            cmd.Parameters.AddWithValue("p", product);
+            await using var reader = await cmd.ExecuteReaderAsync();
+            var items = new List<string>();
+            while (await reader.ReadAsync()) items.Add(reader.GetString(0));
+            return items.ToArray();
+        }
+
+        // 5 tracked units: 3 batched (B1) and 2 without a batch are sent; the receiver refuses the 5 because 2 have no batch
+        var mixed = await transfers.CreateAsync(t1, manager, new LifeDrop.Application.Transfers.NewTransfer(source, strict, Guid.NewGuid(), null,
+            [new LifeDrop.Application.Transfers.NewTransferLine(tracked, 5, "sellable")]), null, CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Transfers.TransferResult.Success, mixed.Result);
+        Assert.Equal(LifeDrop.Application.Transfers.TransferResult.InvalidData,
+            await transfers.ReceiveAsync(t1, manager, mixed.Created!.Id, null, new Dictionary<int, decimal>(), null, CancellationToken.None));
+        Assert.Empty(await Batches(strict, tracked));
+
+        // The 3 batched units alone are accepted, and the batch arrives as it was sent
+        await transfers.CancelAsync(t1, manager, mixed.Created!.Id, "cancelled", null, CancellationToken.None);
+        var batched = await transfers.CreateAsync(t1, manager, new LifeDrop.Application.Transfers.NewTransfer(source, strict, Guid.NewGuid(), null,
+            [new LifeDrop.Application.Transfers.NewTransferLine(tracked, 3, "sellable")]), null, CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Transfers.TransferResult.Success,
+            await transfers.ReceiveAsync(t1, manager, batched.Created!.Id, null, new Dictionary<int, decimal>(), null, CancellationToken.None));
+        Assert.Equal(new[] { "B1:3" }, await Batches(strict, tracked));
+
+        // A product that does not track expiry needs no batch in the same warehouse
+        var untracked = await transfers.CreateAsync(t1, manager, new LifeDrop.Application.Transfers.NewTransfer(source, strict, Guid.NewGuid(), null,
+            [new LifeDrop.Application.Transfers.NewTransferLine(plain, 2, "sellable")]), null, CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Transfers.TransferResult.Success, untracked.Result);
+        Assert.Equal(LifeDrop.Application.Transfers.TransferResult.Success,
+            await transfers.ReceiveAsync(t1, manager, untracked.Created!.Id, null, new Dictionary<int, decimal>(), null, CancellationToken.None));
+        Assert.Equal(new[] { "NOBATCH:2" }, await Batches(strict, plain));
+    }
+
+
+    // Plan step 5.142b: a hand-over needs a finalized order. Tests about stock or delivery mark the order finalized the way the finalize step does
+    // (its totals and its invoice in the account), without going through the finalize rules; the finalize rules have their own tests.
+    private static async Task MarkFinalizedAsync(string connectionString, Guid tenant, Guid order)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.OpenAsync();
+        await using (var tenantCmd = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t, false)", conn)) { tenantCmd.Parameters.AddWithValue("t", tenant.ToString()); await tenantCmd.ExecuteNonQueryAsync(); }
+        await using var cmd = new NpgsqlCommand(@"
+            UPDATE orders SET finalized_at = coalesce(finalized_at, now()), finalized_by = coalesce(finalized_by, (SELECT id FROM users WHERE tenant_id = @t ORDER BY id LIMIT 1)),
+                gross_total = coalesce(gross_total, total), discount_percent = coalesce(discount_percent, 0)
+            WHERE tenant_id = @t AND id = @id;
+            INSERT INTO customer_ledger (tenant_id, customer_id, currency, entry_kind, amount, order_id, note, created_by)
+            SELECT o.tenant_id, o.customer_id, o.currency, 'invoice', o.total, o.id, 'invoice', (SELECT id FROM users WHERE tenant_id = @t ORDER BY id LIMIT 1)
+            FROM orders o WHERE o.tenant_id = @t AND o.id = @id AND o.total <> 0 AND NOT EXISTS (SELECT 1 FROM customer_ledger l WHERE l.tenant_id = o.tenant_id AND l.order_id = o.id AND l.entry_kind = 'invoice')", conn);
+        cmd.Parameters.AddWithValue("t", tenant);
+        cmd.Parameters.AddWithValue("id", order);
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+    private static Task MarkFinalizedAsync(string connectionString, LifeDrop.Domain.Common.TenantId tenant, Guid order) => MarkFinalizedAsync(connectionString, tenant.Value, order);
+
+    [SkippableFact]
+    public async Task Handover_NeedsAFinalizedOrderAndTheInvoiceIsInTheAccountFirst()
+    {
+        // Plan step 5.142b: a ready order that was not finalized does not leave the warehouse (NOT_FINALIZED, nothing written); once finalized it does
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        using var scope = factory.Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<LifeDrop.Application.Orders.OrderService>();
+
+        var t1 = new LifeDrop.Domain.Common.TenantId(Guid.NewGuid());
+        var manager = new LifeDrop.Domain.Common.UserId(Guid.NewGuid());
+        var driver = Guid.NewGuid();
+        var warehouse = Guid.NewGuid();
+        var customer = Guid.NewGuid();
+        var order = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT seed_default_roles(@t1);
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO users (id, tenant_id, email) VALUES (@m, @t1, 'm@t1'), (@d, @t1, 'd@t1');
+                INSERT INTO user_roles (tenant_id, user_id, role_id) SELECT @t1, @m, id FROM roles WHERE tenant_id = @t1 AND name = 'WarehouseManager';
+                INSERT INTO user_roles (tenant_id, user_id, role_id) SELECT @t1, @d, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver';
+                INSERT INTO warehouses (id, tenant_id, code, name, kind) VALUES (@w, @t1, 'W', 'Main', 'company');
+                INSERT INTO customers (id, tenant_id, type, code, name) VALUES (@c, @t1, 'Pharmacy', 'C-1', 'Shifa');
+                INSERT INTO warehouse_staff (tenant_id, warehouse_id, user_id) VALUES (@t1, @w, @m);
+                INSERT INTO orders (id, tenant_id, number, customer_id, warehouse_id, created_by, status, currency, total, client_ref) VALUES (@o, @t1, 1, @c, @w, @m, 'ready', 'IQD', 1000, gen_random_uuid());", conn);
+            cmd.Parameters.AddWithValue("t1", t1.Value);
+            cmd.Parameters.AddWithValue("m", manager.Value);
+            cmd.Parameters.AddWithValue("d", driver);
+            cmd.Parameters.AddWithValue("w", warehouse);
+            cmd.Parameters.AddWithValue("c", customer);
+            cmd.Parameters.AddWithValue("o", order);
+            cmd.Parameters.AddWithValue("r", Guid.NewGuid());
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        var early = await service.HandOverAsync(t1, manager, order, new LifeDrop.Application.Orders.HandOverRequest(driver), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.NotFinalized, early);
+        Assert.Equal(0L, Convert.ToInt64(await ScalarOnlyAsync(schemaBlock.ConnectionString, t1, $"SELECT count(*) FROM customer_ledger WHERE order_id = '{order}'")));
+        Assert.Equal("ready", await ScalarOnlyAsync(schemaBlock.ConnectionString, t1, $"SELECT status FROM orders WHERE id = '{order}'"));
+
+        await MarkFinalizedAsync(schemaBlock.ConnectionString, t1, order);
+        var late = await service.HandOverAsync(t1, manager, order, new LifeDrop.Application.Orders.HandOverRequest(driver), CancellationToken.None);
+        Assert.Equal(LifeDrop.Application.Orders.OrderResult.Success, late);
+        Assert.Equal(1000m, Convert.ToDecimal(await ScalarOnlyAsync(schemaBlock.ConnectionString, t1, $"SELECT coalesce(sum(amount), 0) FROM customer_ledger WHERE order_id = '{order}' AND entry_kind = 'invoice'")));
+    }
+
+    private static async Task<object?> ScalarOnlyAsync(string connectionString, LifeDrop.Domain.Common.TenantId tenant, string sql)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.OpenAsync();
+        await using (var set = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t, false)", conn)) { set.Parameters.AddWithValue("t", tenant.Value.ToString()); await set.ExecuteNonQueryAsync(); }
+        await using var cmd = new NpgsqlCommand(sql, conn);
+        return await cmd.ExecuteScalarAsync();
+    }
+
+
+    [SkippableFact]
+    public async Task AccountBackfill_ForOrdersBeforeTheChange_BooksInvoicesDeliveriesAndCancellations()
+    {
+        // Plan step 5.142b: migration 0101 brings the orders that existed before the change into the account; running it again adds nothing
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var t1 = Guid.NewGuid();
+        var manager = Guid.NewGuid();
+        var driver = Guid.NewGuid();
+        var warehouse = Guid.NewGuid();
+        var customer = Guid.NewGuid();
+        var product = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO users (id, tenant_id, email) VALUES (@m, @t1, 'm@t1'), (@d, @t1, 'd@t1');
+                INSERT INTO user_roles (tenant_id, user_id, role_id) SELECT @t1, @d, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver';
+                INSERT INTO warehouses (id, tenant_id, code, name, kind) VALUES (@w, @t1, 'W', 'Main', 'company');
+                INSERT INTO customers (id, tenant_id, type, code, name) VALUES (@c, @t1, 'Pharmacy', 'C-1', 'Shifa');
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p, @t1, 'P', 'Product', 'box', 'IQD', 500);
+                INSERT INTO orders (id, tenant_id, number, customer_id, warehouse_id, created_by, status, currency, total, client_ref, driver_id, receiver_name, failure_reason, cancelled_at, cancel_reason) VALUES
+                    (@oa, @t1, 1, @c, @w, @m, 'delivered', 'IQD', 1000, gen_random_uuid(), @d, 'Ali', NULL, NULL, NULL),
+                    (@ob, @t1, 2, @c, @w, @m, 'delivery_failed', 'IQD', 300, gen_random_uuid(), @d, NULL, 'closed', NULL, NULL),
+                    (@oc, @t1, 3, @c, @w, @m, 'cancelled', 'IQD', 400, gen_random_uuid(), NULL, NULL, NULL, now(), 'changed mind'),
+                    (@od, @t1, 4, @c, @w, @m, 'handed_over', 'IQD', 200, gen_random_uuid(), @d, NULL, NULL, NULL, NULL),
+                    (@oe, @t1, 5, @c, @w, @m, 'placed', 'IQD', 100, gen_random_uuid(), NULL, NULL, NULL, NULL, NULL);
+                INSERT INTO order_items (tenant_id, order_id, line_no, product_id, product_code, product_name, unit, quantity, delivered_quantity, delivery_reason, list_price, unit_price, line_total) VALUES
+                    (@t1, @oa, 1, @p, 'P', 'Product', 'box', 2, 1, 'short', 500, 500, 1000);
+                INSERT INTO order_items (tenant_id, order_id, line_no, product_id, product_code, product_name, unit, quantity, list_price, unit_price, line_total) VALUES
+                    (@t1, @ob, 1, @p, 'P', 'Product', 'box', 1, 300, 300, 300),
+                    (@t1, @oc, 1, @p, 'P', 'Product', 'box', 1, 400, 400, 400),
+                    (@t1, @od, 1, @p, 'P', 'Product', 'box', 1, 200, 200, 200),
+                    (@t1, @oe, 1, @p, 'P', 'Product', 'box', 1, 100, 100, 100);
+                UPDATE orders SET finalized_at = now(), finalized_by = @m WHERE id = @oc;
+                INSERT INTO customer_ledger (tenant_id, customer_id, currency, entry_kind, amount, order_id, note, created_by) VALUES (@t1, @c, 'IQD', 'invoice', 400, @oc, 'invoice', @m);", conn);
+            cmd.Parameters.AddWithValue("t1", t1);
+            cmd.Parameters.AddWithValue("m", manager);
+            cmd.Parameters.AddWithValue("d", driver);
+            cmd.Parameters.AddWithValue("w", warehouse);
+            cmd.Parameters.AddWithValue("c", customer);
+            cmd.Parameters.AddWithValue("p", product);
+            cmd.Parameters.AddWithValue("oa", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("ob", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("oc", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("od", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("oe", Guid.NewGuid());
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        async Task<string> Totals()
+        {
+            await using var conn = new NpgsqlConnection(schemaBlock.ConnectionString);
+            await conn.OpenAsync();
+            await using (var set = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t, false)", conn)) { set.Parameters.AddWithValue("t", t1.ToString()); await set.ExecuteNonQueryAsync(); }
+            await using var cmd = new NpgsqlCommand("SELECT string_agg(o.number || '=' || trim_scale(coalesce(s.total, 0)), ' ' ORDER BY o.number) FROM orders o LEFT JOIN (SELECT order_id, sum(amount) AS total FROM customer_ledger WHERE entry_kind IN ('invoice', 'adjustment') GROUP BY order_id) s ON s.order_id = o.id", conn);
+            return (string)(await cmd.ExecuteScalarAsync())!;
+        }
+        const string expected = "1=500 2=0 3=0 4=200 5=0";
+
+        var migration = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0101_account_backfill_delivery.sql"));
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var run = new NpgsqlCommand(migration, conn);
+            await run.ExecuteNonQueryAsync();
+        }
+        Assert.Equal(expected, await Totals());
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var again = new NpgsqlCommand(migration, conn);
+            await again.ExecuteNonQueryAsync();
+        }
+        Assert.Equal(expected, await Totals());
+    }
+
+    private static async Task<(string Batch, decimal Quantity)[]> BatchesAsync(string connectionString, LifeDrop.Domain.Common.TenantId tenant, Guid warehouse, Guid product)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.OpenAsync();
+        await using (var set = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t, false)", conn)) { set.Parameters.AddWithValue("t", tenant.Value.ToString()); await set.ExecuteNonQueryAsync(); }
+        await using var cmd = new NpgsqlCommand("SELECT batch_number, quantity FROM stock_batches WHERE warehouse_id = @w AND product_id = @p ORDER BY batch_number", conn);
+        cmd.Parameters.AddWithValue("w", warehouse);
+        cmd.Parameters.AddWithValue("p", product);
+        var rows = new List<(string, decimal)>();
+        await using var reader = await cmd.ExecuteReaderAsync();
+        while (await reader.ReadAsync()) rows.Add((reader.GetString(0), reader.GetDecimal(1)));
+        return rows.ToArray();
+    }
+
+    private static async Task<string[]> MovementNotesAsync(string connectionString, LifeDrop.Domain.Common.TenantId tenant, Guid order)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.OpenAsync();
+        await using (var set = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t, false)", conn)) { set.Parameters.AddWithValue("t", tenant.Value.ToString()); await set.ExecuteNonQueryAsync(); }
+        await using var cmd = new NpgsqlCommand("SELECT coalesce(note, '') FROM stock_movements WHERE ref_id = @o", conn);
+        cmd.Parameters.AddWithValue("o", order);
+        var rows = new List<string>();
+        await using var reader = await cmd.ExecuteReaderAsync();
+        while (await reader.ReadAsync()) rows.Add(reader.GetString(0));
+        return rows.ToArray();
+    }
+
+    private static async Task<int> CountLedgerAsync(string connectionString, LifeDrop.Domain.Common.TenantId tenant, string where)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.OpenAsync();
+        await using (var set = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t, false)", conn)) { set.Parameters.AddWithValue("t", tenant.Value.ToString()); await set.ExecuteNonQueryAsync(); }
+        await using var cmd = new NpgsqlCommand($"SELECT count(*) FROM customer_ledger WHERE {where}", conn);
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync());
+    }
+
+    private static async Task<(string Currency, decimal Balance)[]> BalancesAsync(string connectionString, LifeDrop.Domain.Common.TenantId tenant, Guid customer)
+    {
+        await using var conn = new NpgsqlConnection(connectionString);
+        await conn.OpenAsync();
+        await using (var set = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t, false)", conn)) { set.Parameters.AddWithValue("t", tenant.Value.ToString()); await set.ExecuteNonQueryAsync(); }
+        await using var cmd = new NpgsqlCommand("SELECT currency, sum(amount) FROM customer_ledger WHERE customer_id = @c GROUP BY currency ORDER BY currency", conn);
+        cmd.Parameters.AddWithValue("c", customer);
+        var rows = new List<(string, decimal)>();
+        await using var reader = await cmd.ExecuteReaderAsync();
+        while (await reader.ReadAsync()) rows.Add((reader.GetString(0), reader.GetDecimal(1)));
+        return rows.ToArray();
+    }
+
+    [SkippableFact]
     public async Task Transfers_SendConfirmCancelBetweenWarehousesAndTheStockFollows()
     {
         var url = GetRequiredEnvVar("TEST_DATABASE_URL");
@@ -6360,6 +7023,7 @@ public class CustomerApiIntegrationTests
         }
         async Task<decimal> Balance() { As(manager); var b = (await client.GetFromJsonAsync<LifeDrop.Application.Payments.CustomerBalanceDto>($"/customers/{c1}/balance"))!; return b.Items.Single().Balance; }
 
+        await MarkFinalizedAsync(schemaBlock.ConnectionString, t1, order);   // the seeded delivered order was finalized (its invoice is in the account)
         // The rep asks for goods back against the delivered order: the damaged goods go "damaged" by default, the other reason goes back to the warehouse; prices are the order's
         As(rep);
         var first = Guid.NewGuid();
@@ -6477,6 +7141,8 @@ public class CustomerApiIntegrationTests
         Assert.Equal(new[] { "rejected", "approved" }, partial.Items.Select(i => i.Decision).ToArray());
         Assert.Equal((12m, 2m), ((await Row(p1)).Quantity, (await Row(p1)).Damaged));                          // the rejected damaged line was not put in the warehouse
         Assert.Equal(0m, await Balance());                                                                   // 5000 delivered - 2500 - 2000 - 500 approved
+        // Plan step 5.142: every approved return is in the account as a return_credit row, so the credits add up to the approved returns
+        Assert.Equal(0m, Convert.ToDecimal(await Scalar($"SELECT (SELECT coalesce(sum(amount), 0) FROM customer_ledger WHERE customer_id = '{c1}' AND entry_kind = 'return_credit') + (SELECT coalesce(sum(total), 0) FROM returns WHERE customer_id = '{c1}' AND status = 'approved')")));
 
         // Writing sellable stock off into the damaged goods (expired or damaged), and the figure after the goods were thrown away
         As(manager);
@@ -6881,6 +7547,7 @@ public class CustomerApiIntegrationTests
         Assert.Equal(new[] { "placed", "preparing", "ready" }, ready.History!.Select(h => h.Status).ToArray());
 
         // Hand over: only to a driver, only when ready
+        await MarkFinalizedAsync(schemaBlock.ConnectionString, t1, order1.Id);
         await AssertProblemAsync(await Post($"/warehouse/orders/{order1.Id}/handover", new { DriverId = rep }), HttpStatusCode.BadRequest, "INVALID_DATA");
         await AssertProblemAsync(await Post($"/warehouse/orders/{order1.Id}/handover", new { DriverId = Guid.NewGuid() }), HttpStatusCode.BadRequest, "INVALID_DATA");
         await AssertProblemAsync(await Post($"/warehouse/orders/{order1.Id}/handover", new { }), HttpStatusCode.BadRequest, "INVALID_DATA");
@@ -7911,6 +8578,7 @@ public class CustomerApiIntegrationTests
         // The drivers carry the warehouses they are staff of, so the list for an order can show the drivers of its city first
         var drivers = (await client.GetFromJsonAsync<List<LifeDrop.Application.Orders.DriverDto>>("/warehouse/drivers"))!.OrderBy(d => d.Email).ToList();
         Assert.Equal(new[] { "driverA@t1:1:True", "driverB@t1:1:False" }, drivers.Select(d => $"{d.Email}:{d.WarehouseIds!.Count}:{d.WarehouseIds.Contains(wa)}").ToArray());
+        await MarkFinalizedAsync(schemaBlock.ConnectionString, t1, o2);
         Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"/warehouse/orders/{o2}/handover", new { DriverId = driverB })).StatusCode);
         Assert.Equal("handed_over", (await client.GetFromJsonAsync<LifeDrop.Application.Orders.OrderDto>($"/warehouse/orders/{o2}"))!.Status);
         // Someone without either permission is refused
@@ -8047,6 +8715,7 @@ public class CustomerApiIntegrationTests
         Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"/warehouse/orders/{o1}/ready", new { Lines = new[] { new { LineNo = 1, Quantity = 10m }, new { LineNo = 2, Quantity = 5m } } })).StatusCode);
         await AssertProblemAsync(await Finalize(o1, 0m, (1, 0m), (2, 0m)), HttpStatusCode.Conflict, "CONFLICT");        // from "ready" on it is fixed
         Assert.Equal("100.000", await StockOfP1());                                                                      // nothing leaves before the hand-over
+        await MarkFinalizedAsync(schemaBlock.ConnectionString, t1, o1);
         Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"/warehouse/orders/{o1}/handover", new { DriverId = driver })).StatusCode);
         Assert.Equal("84.000", await StockOfP1());                                                                       // 100 - 10 ordered - 6 bonus
         Assert.Equal("0", await ScalarAsync($"SELECT count(*) FROM warehouse_stock WHERE product_id = '{p2}'"));         // P2 was never counted: still not (no error, no negative row)
@@ -8060,6 +8729,12 @@ public class CustomerApiIntegrationTests
         Assert.Equal(HttpStatusCode.NoContent, (await Finalize(o2, 0m, (1, 2m))).StatusCode);
         Assert.Equal(10000m, (await client.GetFromJsonAsync<LifeDrop.Application.Orders.OrderDto>($"/orders/{o2}"))!.Total);   // 0% changes nothing
         Assert.Equal("3.000", await ScalarAsync($"SELECT coalesce(sum(oi.quantity + oi.bonus_quantity), 0)::text FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.id = '{o2}'"));
+
+        // Plan step 5.142: cancelling the finalized order takes its invoice back out of the customer's account (the reversal is an adjustment with a note)
+        As(manager);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"/orders/{o2}/cancel", new { Reason = "finalized by mistake" })).StatusCode);
+        Assert.Equal(0m, decimal.Parse(await ScalarAsync($"SELECT coalesce(sum(amount), 0)::text FROM customer_ledger WHERE order_id = '{o2}' AND entry_kind IN ('invoice', 'adjustment')")));
+        Assert.Equal("order cancelled", await ScalarAsync($"SELECT note FROM customer_ledger WHERE order_id = '{o2}' AND entry_kind = 'adjustment'"));
     }
 
     [SkippableFact]
@@ -9972,6 +10647,7 @@ public class CustomerApiIntegrationTests
         As(worker);
         Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{orderId}/start")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{orderId}/ready", new { Lines = new object[] { new { LineNo = 1, Quantity = 10m }, new { LineNo = 2, Quantity = 3m, Reason = "stock" } } })).StatusCode);
+        await MarkFinalizedAsync(schemaBlock.ConnectionString, t1, orderId);
         Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{orderId}/handover", new { DriverId = driver })).StatusCode);
         As(driver);
         Assert.Equal(HttpStatusCode.NoContent, (await Post($"/deliveries/{orderId}/pickup")).StatusCode);
@@ -10053,9 +10729,9 @@ public class CustomerApiIntegrationTests
         Assert.Equal(new[] { fib.Id }, (await client.GetFromJsonAsync<List<LifeDrop.Application.Payments.PaymentDto>>("/payments?status=confirmed"))!.Select(p => p.Id).ToArray());
         await AssertProblemAsync(await client.GetAsync("/payments?status=weird"), HttpStatusCode.BadRequest, "INVALID_DATA");
 
-        // Balance: delivered 14000; the cash is only collected, so 4000 is confirmed
+        // Balance: delivered 14000; 4000 is confirmed and 5000 only collected. The account counts the collected cash too (step 5.130), so the balance is 14000 - 4000 - 5000
         var balance = (await client.GetFromJsonAsync<LifeDrop.Application.Payments.CustomerBalanceDto>($"/customers/{c1}/balance"))!;
-        Assert.Equal(new[] { ("IQD", 14000m, 4000m, 5000m, 10000m) }, balance.Items.Select(i => (i.Currency, i.Delivered, i.Confirmed, i.Collected, i.Balance)).ToArray());
+        Assert.Equal(new[] { ("IQD", 14000m, 4000m, 5000m, 5000m) }, balance.Items.Select(i => (i.Currency, i.Delivered, i.Confirmed, i.Collected, i.Balance)).ToArray());
 
         // Confirming: only the finance manager, only a collected payment
         As(rep);
@@ -10186,6 +10862,7 @@ public class CustomerApiIntegrationTests
             As(worker);
             Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{id}/start")).StatusCode);
             Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{id}/ready", new { Lines = new object[] { new { LineNo = 1, Quantity = 10m }, new { LineNo = 2, Quantity = 3m, Reason = "stock" } } })).StatusCode);
+            await MarkFinalizedAsync(schemaBlock.ConnectionString, t1, id);
             Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{id}/handover", new { DriverId = driver })).StatusCode);
             return id;
         }
@@ -10347,6 +11024,7 @@ public class CustomerApiIntegrationTests
             As(worker);
             Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{id}/start")).StatusCode);
             Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{id}/ready", new { Lines = prepared })).StatusCode);
+            await MarkFinalizedAsync(schemaBlock.ConnectionString, t1, id);
             Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{id}/handover", new { DriverId = driver })).StatusCode);
             return id;
         }
@@ -10596,6 +11274,7 @@ public class CustomerApiIntegrationTests
         As(t1, worker);
         Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{orderId}/start")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{orderId}/ready", new { Lines = new object[] { new { LineNo = 1, Quantity = 10m }, new { LineNo = 2, Quantity = 3m, Reason = "stock" } } })).StatusCode);
+        await MarkFinalizedAsync(schemaBlock.ConnectionString, t1, orderId);
         Assert.Equal(HttpStatusCode.NoContent, (await Post($"/warehouse/orders/{orderId}/handover", new { DriverId = driver })).StatusCode);
 
         // 3. Delivery: only the assigned driver

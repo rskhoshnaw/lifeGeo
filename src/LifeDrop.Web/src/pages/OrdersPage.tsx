@@ -7,6 +7,7 @@ import { useAction, useLoad } from '../components/useLoad.ts'
 import { WarehouseStock } from '../components/WarehouseStock.tsx'
 import { StockMovements } from '../components/StockMovements.tsx'
 import { ExpiringStock } from '../components/ExpiringStock.tsx'
+import { ExpiryFlags } from '../components/ExpiryFlags.tsx'
 import { DailyCash } from '../components/DailyCash.tsx'
 import { StockShortages } from '../components/StockShortages.tsx'
 import { FinalizeOrder } from '../components/FinalizeOrder.tsx'
@@ -116,6 +117,7 @@ export function WarehousesPage({ admin, me }: { admin: AdminApi; me: Me }) {
       {can(me, ...Permissions.manageWarehouses, ...Permissions.reports) && <WarehouseStock admin={admin} canEdit={can(me, ...Permissions.manageWarehouses)} />}
       {can(me, ...Permissions.manageWarehouses, ...Permissions.reports) && <StockMovements admin={admin} />}
       {can(me, ...Permissions.manageWarehouses, ...Permissions.reports) && <ExpiringStock admin={admin} />}
+      {can(me, ...Permissions.manageWarehouses) && <ExpiryFlags admin={admin} />}
       {can(me, ...Permissions.reports) && <DailyCash admin={admin} />}
     </section>
   )
@@ -434,6 +436,13 @@ export function Warehouses({ admin }: { admin: AdminApi }) {
               {wholesalers.filter((c) => !(list.data ?? []).some((x) => x.customerId === c.id)).map((c) => (
                 <option key={c.id} value={c.id}>{c.code} · {c.name}</option>
               ))}
+            </select>
+          )}
+          {w.kind !== 'wholesaler' && (
+            <select aria-label={`${t('web.orders.intakePolicy.label')}: ${w.name}`} className="rounded border px-2 py-1" value={w.intakePolicy ?? 'manager_approval'} disabled={action.busy}
+              onChange={(e) => void action.run(() => admin.updateWarehouse(w.id, w.name, w.status, { cityId: w.cityId, address: w.address, phone: w.phone, customerId: w.customerId }, e.target.value as 'manager_approval' | 'require_batch'))}>
+              <option value="manager_approval">{t('web.orders.intakePolicy.manager_approval')}</option>
+              <option value="require_batch">{t('web.orders.intakePolicy.require_batch')}</option>
             </select>
           )}
           {w.kind !== 'wholesaler' && (

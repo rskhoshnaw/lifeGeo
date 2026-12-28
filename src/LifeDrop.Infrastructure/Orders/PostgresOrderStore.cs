@@ -24,7 +24,7 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await BeginAsync(connection, tenantId, null, cancellationToken);
         await using var command = new NpgsqlCommand("""
-            SELECT w.id, w.code, w.name, w.status, w.kind, w.city_id, pl.name, w.address, w.phone, w.customer_id, c.name FROM warehouses w
+            SELECT w.id, w.code, w.name, w.status, w.kind, w.city_id, pl.name, w.address, w.phone, w.customer_id, c.name, w.intake_policy FROM warehouses w
             LEFT JOIN places pl ON pl.tenant_id = w.tenant_id AND pl.id = w.city_id
             LEFT JOIN customers c ON c.tenant_id = w.tenant_id AND c.id = w.customer_id
             WHERE w.tenant_id = @tenant AND (@all OR w.status = 'active') ORDER BY w.code COLLATE "C"
@@ -35,7 +35,7 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken)) items.Add(new WarehouseDto(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4),
             reader.IsDBNull(5) ? null : reader.GetGuid(5), reader.IsDBNull(6) ? null : reader.GetString(6), reader.IsDBNull(7) ? null : reader.GetString(7), reader.IsDBNull(8) ? null : reader.GetString(8),
-            reader.IsDBNull(9) ? null : reader.GetGuid(9), reader.IsDBNull(10) ? null : reader.GetString(10)));
+            reader.IsDBNull(9) ? null : reader.GetGuid(9), reader.IsDBNull(10) ? null : reader.GetString(10), IntakePolicy: reader.GetString(11)));
         return items;
     }
 
@@ -45,7 +45,7 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await BeginAsync(connection, tenantId, null, cancellationToken);
         await using var command = new NpgsqlCommand($"""
-            SELECT w.id, w.code, w.name, w.status, w.kind, w.city_id, pl.name, w.address, w.phone, w.customer_id, c.name FROM warehouses w
+            SELECT w.id, w.code, w.name, w.status, w.kind, w.city_id, pl.name, w.address, w.phone, w.customer_id, c.name, w.intake_policy FROM warehouses w
             LEFT JOIN places pl ON pl.tenant_id = w.tenant_id AND pl.id = w.city_id
             LEFT JOIN customers c ON c.tenant_id = w.tenant_id AND c.id = w.customer_id
             WHERE w.tenant_id = @tenant AND w.status = 'active' AND {AllowedCities}
@@ -57,7 +57,7 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken)) items.Add(new WarehouseDto(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4),
             reader.IsDBNull(5) ? null : reader.GetGuid(5), reader.IsDBNull(6) ? null : reader.GetString(6), reader.IsDBNull(7) ? null : reader.GetString(7), reader.IsDBNull(8) ? null : reader.GetString(8),
-            reader.IsDBNull(9) ? null : reader.GetGuid(9), reader.IsDBNull(10) ? null : reader.GetString(10)));
+            reader.IsDBNull(9) ? null : reader.GetGuid(9), reader.IsDBNull(10) ? null : reader.GetString(10), IntakePolicy: reader.GetString(11)));
         return items;
     }
 
@@ -284,13 +284,14 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await BeginAsync(connection, tenantId, actorId, cancellationToken);
         await using (var update = new NpgsqlCommand("""
-            UPDATE warehouses SET name = @name, status = @status, city_id = @city, address = @address, phone = @phone, customer_id = CASE WHEN kind = 'wholesaler' THEN @customer END, updated_at = now() WHERE tenant_id = @tenant AND id = @id
+            UPDATE warehouses SET name = @name, status = @status, city_id = @city, address = @address, phone = @phone, customer_id = CASE WHEN kind = 'wholesaler' THEN @customer END, intake_policy = COALESCE(@policy, intake_policy), updated_at = now() WHERE tenant_id = @tenant AND id = @id
             """, connection, transaction))
         {
             update.Parameters.AddWithValue("tenant", tenantId.Value);
             update.Parameters.AddWithValue("id", warehouseId);
             update.Parameters.AddWithValue("name", warehouse.Name!);
             update.Parameters.AddWithValue("status", warehouse.Status ?? "active");
+            update.Parameters.AddWithValue("policy", (object?)warehouse.IntakePolicy ?? DBNull.Value);
             AddPlace(update, warehouse);
             if (await update.ExecuteNonQueryAsync(cancellationToken) == 0) return false;
         }
@@ -466,7 +467,7 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         return items;
     }
 
-    public async Task<OrderResult> SetStockAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, decimal quantity, Guid? onlyStaffOf, CancellationToken cancellationToken)
+    public async Task<OrderResult> SetStockAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, decimal quantity, Guid? onlyStaffOf, CancellationToken cancellationToken, string? batchNumber = null, DateOnly? expiryDate = null)
     {
         // A count is never negative (the application layer refuses it too); stock_move would only clamp it, so it is refused here.
         if (quantity < 0) return OrderResult.InvalidData;
@@ -506,8 +507,20 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
             lockRow.Parameters.AddWithValue("product", productId);
             current = (decimal)(await lockRow.ExecuteScalarAsync(cancellationToken))!;
         }
+        // Plan step 5.140b: a warehouse with the require_batch policy takes in a product that tracks expiry only with its batch and expiry day.
+        if (quantity > current)
+        {
+            await using var policy = new NpgsqlCommand(@"SELECT w.intake_policy, p.tracks_expiry FROM warehouses w JOIN products p ON p.tenant_id = w.tenant_id AND p.id = @product WHERE w.tenant_id = @tenant AND w.id = @warehouse", connection, transaction);
+            policy.Parameters.AddWithValue("tenant", tenantId.Value);
+            policy.Parameters.AddWithValue("warehouse", warehouseId);
+            policy.Parameters.AddWithValue("product", productId);
+            await using var read = await policy.ExecuteReaderAsync(cancellationToken);
+            var requireBatch = await read.ReadAsync(cancellationToken) && read.GetString(0) == "require_batch" && read.GetBoolean(1);
+            await read.CloseAsync();
+            if (requireBatch && batchNumber is null) return OrderResult.InvalidData;
+        }
         await StockMoves.MoveAsync(connection, transaction, tenantId, actorId, warehouseId, productId, quantity - current, StockMoves.Kind.Count, create: true,
-            refType: "count", refId: null, batch: null, expiry: null, note: null, cancellationToken);
+            refType: "count", refId: null, batch: batchNumber, expiry: expiryDate, note: null, cancellationToken);
         await AuditAsync(connection, transaction, tenantId, actorId, "warehouse.stock_set", warehouseId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return OrderResult.Success;
@@ -864,6 +877,19 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
             await update.ExecuteNonQueryAsync(cancellationToken);
         }
         // Nothing is given back here: an order takes stock from its warehouse only at the hand-over, and a cancelled order has not reached it (plan step 5.53).
+        // Plan step 5.142: an order that was already finalized had its invoice in the customer's account; the cancel takes the invoice back (an adjustment with a note).
+        await using (var reverse = new NpgsqlCommand("""
+            INSERT INTO customer_ledger (tenant_id, customer_id, currency, entry_kind, amount, order_id, note, created_by)
+            SELECT o.tenant_id, o.customer_id, o.currency, 'adjustment', -s.total, o.id, 'order cancelled', @actor
+            FROM orders o CROSS JOIN LATERAL (SELECT coalesce(sum(l.amount), 0) AS total FROM customer_ledger l WHERE l.tenant_id = o.tenant_id AND l.order_id = o.id AND l.entry_kind IN ('invoice', 'adjustment')) s
+            WHERE o.tenant_id = @tenant AND o.id = @id AND s.total <> 0
+            """, connection, transaction))
+        {
+            reverse.Parameters.AddWithValue("actor", actorId.Value);
+            reverse.Parameters.AddWithValue("tenant", tenantId.Value);
+            reverse.Parameters.AddWithValue("id", orderId);
+            await reverse.ExecuteNonQueryAsync(cancellationToken);
+        }
         await AddHistoryAsync(connection, transaction, tenantId, orderId, "cancelled", actorId, reason, cancellationToken);
         await AuditAsync(connection, transaction, tenantId, actorId, "order.cancelled", orderId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -1246,17 +1272,36 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         return OrderResult.Success;
     }
 
-    public async Task<OrderResult> HandOverAsync(TenantId tenantId, UserId actorId, Guid orderId, Guid driverId, CancellationToken cancellationToken)
+    public async Task<OrderResult> HandOverAsync(TenantId tenantId, UserId actorId, Guid orderId, Guid driverId, CancellationToken cancellationToken, bool approveUnbatched = false)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await BeginAsync(connection, tenantId, actorId, cancellationToken);
         var status = await LockForWarehouseAsync(connection, transaction, tenantId, actorId, orderId, cancellationToken);
         if (status is null) return OrderResult.NotFound;
         if (status != "ready") return OrderResult.Conflict;
+        // Plan step 5.142b: the order is finalized (its invoice is in the account) before it leaves the warehouse.
+        await using (var finalized = new NpgsqlCommand("SELECT finalized_at IS NOT NULL FROM orders WHERE tenant_id = @tenant AND id = @id", connection, transaction))
+        {
+            finalized.Parameters.AddWithValue("tenant", tenantId.Value);
+            finalized.Parameters.AddWithValue("id", orderId);
+            if (await finalized.ExecuteScalarAsync(cancellationToken) is not true) return OrderResult.NotFinalized;
+        }
         if (!await ExistsAsync(connection, transaction, """
             SELECT 1 FROM user_roles ur JOIN roles r ON r.tenant_id = ur.tenant_id AND r.id = ur.role_id
             WHERE ur.tenant_id = @tenant AND ur.user_id = @id AND r.name = 'Driver'
             """, tenantId, driverId, cancellationToken)) return OrderResult.InvalidData;
+        // Plan step 5.140: goods without an expiry date and without a batch leave only when the manager approved it (the approval is written on the stock movement).
+        var orderWarehouse = await WarehouseOfOrderAsync(connection, transaction, tenantId, orderId, cancellationToken);
+        var issued = await QuantityByProductAsync(connection, transaction, tenantId, orderId, "coalesce(prepared_quantity, quantity) + bonus_quantity", cancellationToken);
+        var unbatched = new HashSet<Guid>();
+        foreach (var (product, quantity) in issued)
+        {
+            // Only products that track expiry (migration 0100) need a batch; the others leave without an approval.
+            if (!await TracksExpiryAsync(connection, transaction, tenantId, product, cancellationToken)) continue;
+            var dated = await DatedQuantityAsync(connection, transaction, tenantId, orderWarehouse, product, cancellationToken);
+            if (quantity > dated) unbatched.Add(product);
+        }
+        if (unbatched.Count > 0 && !approveUnbatched) return OrderResult.UnbatchedApprovalRequired;
         await using (var update = new NpgsqlCommand("UPDATE orders SET status = 'handed_over', stock_left_warehouse = true, driver_id = @driver WHERE tenant_id = @tenant AND id = @id", connection, transaction))
         {
             update.Parameters.AddWithValue("driver", driverId);
@@ -1266,12 +1311,11 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         }
         // The goods leave the warehouse: what was prepared (else what was ordered) and the bonus come off its counted stock, never below zero. A product nobody counted there is left alone.
         // Plan step 5.132: the goods leave earliest-expiry-first (stock_move); the history names the order.
-        var orderWarehouse = await WarehouseOfOrderAsync(connection, transaction, tenantId, orderId, cancellationToken);
-        var issued = await QuantityByProductAsync(connection, transaction, tenantId, orderId, "coalesce(prepared_quantity, quantity) + bonus_quantity", cancellationToken);
         foreach (var (product, quantity) in issued)
         {
+            var note = unbatched.Contains(product) ? $"unbatched stock approved by {actorId.Value}" : null;
             await StockMoves.MoveAsync(connection, transaction, tenantId, actorId, orderWarehouse, product, -quantity, StockMoves.Kind.Issue, create: false,
-                refType: "order", refId: orderId, batch: null, expiry: null, note: null, cancellationToken);
+                refType: "order", refId: orderId, batch: null, expiry: null, note: note, cancellationToken);
         }
         await AddHistoryAsync(connection, transaction, tenantId, orderId, "handed_over", actorId, null, cancellationToken);
         await AuditAsync(connection, transaction, tenantId, actorId, "order.handed_over", orderId, cancellationToken);
@@ -1437,11 +1481,36 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
             await order.ExecuteNonQueryAsync(cancellationToken);
         }
         if (shortage) await ReturnStockAsync(connection, transaction, tenantId, actorId, orderId, cancellationToken);
+        await SettleAccountAsync(connection, transaction, tenantId, actorId, orderId, delivered: true, cancellationToken);
         await AddHistoryAsync(connection, transaction, tenantId, orderId, "delivered", actorId, shortage ? "shortage" : null, cancellationToken, location);
         await AuditAsync(connection, transaction, tenantId, actorId, "order.delivered", orderId, cancellationToken);
         if (shortage) await AuditAsync(connection, transaction, tenantId, actorId, "order.delivery_shortage", orderId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return OrderResult.Success;
+    }
+
+    // Plan step 5.142b: the account follows the delivery. A delivered order is worth what was delivered (its finalized total, pro rata to the quantities
+    // delivered); a failed delivery is worth nothing. The difference goes into the account as an adjustment with a note saying why.
+    public const string DeliverySettledNote = "delivery settled";
+    public const string DeliveryFailedNote = "delivery failed";
+    private static async Task SettleAccountAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, TenantId tenantId, UserId actorId, Guid orderId, bool delivered, CancellationToken cancellationToken)
+    {
+        await using var settle = new NpgsqlCommand("""
+            INSERT INTO customer_ledger (tenant_id, customer_id, currency, entry_kind, amount, order_id, note, created_by)
+            SELECT o.tenant_id, o.customer_id, o.currency, 'adjustment', d.target - d.booked, o.id, @note, @actor
+            FROM orders o CROSS JOIN LATERAL (
+                SELECT CASE WHEN @delivered THEN (SELECT CASE WHEN sum(i.quantity * i.unit_price) > 0
+                        THEN round(o.total * coalesce(sum(i.delivered_quantity * i.unit_price), 0) / sum(i.quantity * i.unit_price), 3) ELSE o.total END
+                    FROM order_items i WHERE i.tenant_id = o.tenant_id AND i.order_id = o.id) ELSE 0 END AS target,
+                coalesce((SELECT sum(l.amount) FROM customer_ledger l WHERE l.tenant_id = o.tenant_id AND l.order_id = o.id AND l.entry_kind IN ('invoice', 'adjustment')), 0) AS booked) d
+            WHERE o.tenant_id = @tenant AND o.id = @id AND d.target - d.booked <> 0
+            """, connection, transaction);
+        settle.Parameters.AddWithValue("delivered", delivered);
+        settle.Parameters.AddWithValue("note", delivered ? DeliverySettledNote : DeliveryFailedNote);
+        settle.Parameters.AddWithValue("actor", actorId.Value);
+        settle.Parameters.AddWithValue("tenant", tenantId.Value);
+        settle.Parameters.AddWithValue("id", orderId);
+        await settle.ExecuteNonQueryAsync(cancellationToken);
     }
 
     public async Task<OrderResult> FailDeliveryAsync(TenantId tenantId, UserId actorId, Guid orderId, string reason, DeliveryLocation? location, CancellationToken cancellationToken)
@@ -1459,6 +1528,7 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
             await update.ExecuteNonQueryAsync(cancellationToken);
         }
         await ReturnStockAsync(connection, transaction, tenantId, actorId, orderId, cancellationToken, includeBonus: true);
+        await SettleAccountAsync(connection, transaction, tenantId, actorId, orderId, delivered: false, cancellationToken);
         await AddHistoryAsync(connection, transaction, tenantId, orderId, "delivery_failed", actorId, reason, cancellationToken, location);
         await AuditAsync(connection, transaction, tenantId, actorId, "order.delivery_failed", orderId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -1504,6 +1574,28 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
     }
 
     // Sums one quantity expression (a constant SQL text from this file, never user input) per product of an order's lines.
+    private static async Task<bool> TracksExpiryAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, TenantId tenantId, Guid productId, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("SELECT tracks_expiry FROM products WHERE tenant_id = @tenant AND id = @product", connection, transaction);
+        command.Parameters.AddWithValue("tenant", tenantId.Value);
+        command.Parameters.AddWithValue("product", productId);
+        return await command.ExecuteScalarAsync(cancellationToken) is true;
+    }
+
+    // Plan step 5.140: the quantity of a product in a warehouse that has an expiry date (every batch except NOBATCH).
+    private static async Task<decimal> DatedQuantityAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, TenantId tenantId, Guid warehouseId, Guid productId, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("""
+            SELECT coalesce(sum(quantity), 0) FROM stock_batches
+            WHERE tenant_id = @tenant AND warehouse_id = @warehouse AND product_id = @product AND batch_number <> @nobatch AND quantity > 0
+            """, connection, transaction);
+        command.Parameters.AddWithValue("tenant", tenantId.Value);
+        command.Parameters.AddWithValue("warehouse", warehouseId);
+        command.Parameters.AddWithValue("product", productId);
+        command.Parameters.AddWithValue("nobatch", StockMoves.NoBatch);
+        return (decimal)(await command.ExecuteScalarAsync(cancellationToken) ?? 0m);
+    }
+
     private static async Task<List<(Guid Product, decimal Quantity)>> QuantityByProductAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, TenantId tenantId, Guid orderId, string expression, CancellationToken cancellationToken)
     {
         var result = new List<(Guid Product, decimal Quantity)>();

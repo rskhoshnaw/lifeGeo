@@ -709,6 +709,15 @@ TV role (step 5.11, migration 0064): the default role `TvDisplay` (whole company
 | `GET /warehouses`, `POST /warehouses`, `PUT /warehouses/{id}` | as before (`orders.read`/`orders.create`; `warehouses.manage`) | Warehouses carry `cityId`/`cityName` (a place of kind city), `address`, `phone`. A `PUT` replaces them (omitted = cleared). |
 | `GET /warehouses/stock` | `warehouses.manage` or `reports.read`: every active company warehouse; `warehouse.work`: only the warehouses of `warehouse_staff` | One row per active product and warehouse (`counted=false`, quantity 0 until set). 403 for anybody else. |
 | `PUT /warehouses/{warehouseId}/stock/{productId}` | `warehouses.manage` (any warehouse) or `warehouse.work` (own warehouses) | Body `{quantity}`, 0 to 1,000,000,000, three decimals. 404: no such active company warehouse or product, or not the worker's warehouse. Audit `warehouse.stock_set`. |
+| `GET /products/expiry-flags` | `warehouses.manage` | Step 5.140c: list of products with `tracksExpiry` |
+| `PUT /products/{productId}/tracks-expiry` | `warehouses.manage` | Body `{tracksExpiry}`; changes only this flag |
+| `PUT /warehouses/{warehouseId}` (body `intakePolicy`) | `warehouses.manage` | Step 5.140c: `manager_approval` (default) or `require_batch`; omitted keeps the current value |
+| (rule) hand-over needs a finalized order (step 5.142b) | `POST /warehouse/orders/{orderId}/handover` | 409 `NOT_FINALIZED` when the order was not finalized; nothing is written |
+| (rule) delivery settles the account (step 5.142b) | `POST /deliveries/{orderId}/deliver`, `POST /deliveries/{orderId}/fail` | Adds an adjustment with note `delivery settled` or `delivery failed` when the delivered value differs from the invoice |
+| `GET /customers/{id}/balance` (step 5.142b) | `payments.read` family | Now read from the customer account (customer_ledger) |
+| (rule) return approve (step 5.142) | `POST /returns/{id}/approve` | An approved return also writes a `return_credit` ledger row (negative = credit to the customer) | — |
+| (rule) order cancel of a finalized order (step 5.142) | `POST /orders/{id}/cancel` | Writes an `adjustment` with note `order cancelled` that takes back the invoice entries of the order | — |
+| (rule) transfer receive into a `require_batch` warehouse (step 5.140d) | `POST /transfers/{transferId}/receive` | A tracked product arriving in a require_batch warehouse must have a batch for every unit; otherwise 400 INVALID_DATA and nothing is written | — |
 
 Tests: `WarehouseStockStoreTests` (database), `MarketingServiceTests.AnOwnTextNeedsNoTemplateButOnlyForManualSending`, the product-details part of the catalog integration test, `ProductsTests`.
 
@@ -739,7 +748,7 @@ Leaving a team (removed, or moved to another team) clears the leadership. Data s
 | `POST /orders` | A product counted in the order's warehouse: an order for more than free (stock − open orders there) is placed with `stockWarnings` (product codes); the old single figure is not touched. Other products: the old figure, 409 `OUT_OF_STOCK` when short. |
 | `POST /orders/{id}/cancel` | Gives the old figure back only for lines that took it. |
 | `POST /warehouse/orders/{id}/handover` | Takes the goods off the warehouse stock (and marks the order). |
-| `POST /deliveries/{id}/deliver`, `POST /deliveries/{id}/fail` | A failed delivery gives all of them back to the warehouse stock, a short delivery the difference; once; not for orders handed over before 5.42. |
+| `POST /deliveries/{orderId}/deliver`, `POST /deliveries/{orderId}/fail` | A failed delivery gives all of them back to the warehouse stock, a short delivery the difference; once; not for orders handed over before 5.42. |
 | `GET /warehouses/stock` | Rows also carry `reserved` and `photoKey` (step 5.51, null without a photo). |
 
 
@@ -786,6 +795,10 @@ Leaving a team (removed, or moved to another team) clears the leadership. Data s
 | `GET /warehouses/movements?from&to` | Same as `GET /warehouses/stock`: `warehouses.manage`, `warehouse.central` or `reports.read` see all warehouses; `warehouse.work` sees the ones the actor staffs; else 403 | Step 5.134: rows `{warehouseId, warehouseCode, warehouseName, productId, productCode, productName, unit, opening, in, out, closing}`; `from`/`to` are Iraq days (inclusive); no `from` = opening 0; `from` after `to` → 400 | — |
 | `GET /warehouses/expiring?days`  | Same as `GET /warehouses/movements` | Step 5.135: rows `{warehouseId, warehouseCode, warehouseName, productId, productCode, productName, unit, batchNumber, expiryDate, quantity, daysLeft}`; batches with stock that expire within `days` (default 90, 0–3650), expired ones included with negative `daysLeft`, no-expiry stock left out | — |
 | `GET /reports/daily-cash?from&to` | `reports.read` (company-wide) | Step 5.136: rows `{day, currency, cashSales, creditSales, received, paidOut}` per Iraq day and currency; from and to required, at most 366 days apart, from after to → 400 | — |
+| `POST /admin/legacy-import/ledger?dryRun` (body: text/csv, file of step 5.137) | `system.admin` only | Step 5.138: rows go into `customer_ledger` with `legacy_source_id`; a source id already there is skipped; any wrong row rejects the whole file (400 is only for a file too large or not readable); dry run writes nothing; one audit row `legacy_ledger.imported` per import | — |
+| `POST /admin/legacy-import/reconcile` (body: text/csv `customer_code,currency,expected_balance`) | `system.admin` only | Step 5.139: per customer and currency: `before` (ledger without legacy rows), `legacyAdded`, `after`, `expected`, `difference`, `status` (ok, difference, no_expected, unknown_customer); read only; wrong file → 200 with `errors` | — |
+| `PUT /warehouses/{warehouseId}/stock/{productId}` (count, body may carry `batchNumber` + `expiryDate`) | unchanged | Step 5.140b: in a `require_batch` warehouse adding a product that tracks expiry needs both, else 400 INVALID_DATA | — |
+| `POST /warehouse/orders/{id}/handover` with `approveUnbatched: true` | `warehouses.manage` or `orders.anywarehouse` (else 403) | Step 5.140: when the goods come from stock with no expiry date and no batch, the handover is 409 `UNBATCHED_APPROVAL_REQUIRED` unless this is sent; the approval is written in the note of the stock movement | — |
 | `POST /returns/{id}/approve` (5.56) | `returns.approve` | Body `{note?, lines?: [lineNo]}`; without `lines` everything is approved, with them only those lines (others `decision: rejected`, total recomputed); at least one line. |
 | `POST /warehouses/{w}/stock/{p}/write-off` (5.56) | `warehouses.manage` or `warehouse.work` (own warehouse) | `{quantity, reason, note?}` moves sellable stock into the warehouse's damaged bucket; 409 when more than in stock. |
 | `PUT /warehouses/{w}/damaged/{p}` (5.56) | `warehouses.manage` or `warehouse.work` (own warehouse) | `{quantity}` sets the damaged bucket (after the goods were thrown away). |

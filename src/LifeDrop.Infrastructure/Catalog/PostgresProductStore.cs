@@ -16,6 +16,48 @@ public sealed class PostgresProductStore(NpgsqlDataSource dataSource) : IProduct
     private static string Reserved(string a) => $"CASE WHEN EXISTS (SELECT 1 FROM warehouse_stock x JOIN warehouses xw ON xw.tenant_id = x.tenant_id AND xw.id = x.warehouse_id WHERE x.tenant_id = {a}.tenant_id AND x.product_id = {a}.id AND xw.status = 'active' AND xw.kind = 'company') THEN (SELECT coalesce(sum(oi.quantity + oi.bonus_quantity), 0) FROM order_items oi JOIN orders o ON o.tenant_id = oi.tenant_id AND o.id = oi.order_id JOIN warehouse_stock ws ON ws.tenant_id = o.tenant_id AND ws.warehouse_id = o.warehouse_id AND ws.product_id = oi.product_id WHERE oi.tenant_id = {a}.tenant_id AND oi.product_id = {a}.id AND o.status IN ('placed', 'preparing', 'ready')) END";
     private static readonly string ProductColumns = $"id, code, name, name_ckb, name_ar, name_en, unit, currency, base_price, status, updated_at, specialty, manufacturer, expiry_date, {Total("products")}, notes, (SELECT ph.photo_key FROM product_photos ph WHERE ph.tenant_id = products.tenant_id AND ph.product_id = products.id), scientific_name, available, min_stock, {Reserved("products")}, bonus_percent";
 
+    public async Task<bool> SetTracksExpiryAsync(TenantId tenantId, UserId actorId, Guid productId, bool tracksExpiry, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await using (var tenant = new NpgsqlCommand("SELECT set_config('app.current_tenant', @tenant, true)", connection, transaction))
+        {
+            tenant.Parameters.AddWithValue("tenant", tenantId.Value.ToString());
+            await tenant.ExecuteNonQueryAsync(cancellationToken);
+        }
+        int changed;
+        await using (var update = new NpgsqlCommand("UPDATE products SET tracks_expiry = @tracks, updated_at = now() WHERE tenant_id = @tenant AND id = @id", connection, transaction))
+        {
+            update.Parameters.AddWithValue("tenant", tenantId.Value);
+            update.Parameters.AddWithValue("id", productId);
+            update.Parameters.AddWithValue("tracks", tracksExpiry);
+            changed = await update.ExecuteNonQueryAsync(cancellationToken);
+        }
+        if (changed == 0) return false;
+        await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<IReadOnlyList<ExpiryFlagDto>> ListExpiryFlagsAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await using (var tenant = new NpgsqlCommand("SELECT set_config('app.current_tenant', @tenant, true)", connection, transaction))
+        {
+            tenant.Parameters.AddWithValue("tenant", tenantId.Value.ToString());
+            await tenant.ExecuteNonQueryAsync(cancellationToken);
+        }
+        var items = new List<ExpiryFlagDto>();
+        await using (var command = new NpgsqlCommand("SELECT id, code, name, tracks_expiry FROM products WHERE tenant_id = @tenant ORDER BY code", connection, transaction))
+        {
+            command.Parameters.AddWithValue("tenant", tenantId.Value);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken)) items.Add(new ExpiryFlagDto(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetBoolean(3)));
+        }
+        await transaction.CommitAsync(cancellationToken);
+        return items;
+    }
+
     public async Task<IReadOnlyList<ProductDto>> ListAsync(TenantId tenantId, bool includeInactive, string? query, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
@@ -118,7 +160,7 @@ public sealed class PostgresProductStore(NpgsqlDataSource dataSource) : IProduct
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await BeginAsync(connection, tenantId, actorId, cancellationToken);
         await using (var update = new NpgsqlCommand("""
-            UPDATE products SET specialty = @specialty, manufacturer = @manufacturer, expiry_date = @expiry, notes = @notes, scientific_name = @scientific, available = COALESCE(@available, available), min_stock = @minStock, bonus_percent = @bonusPercent, updated_at = now()
+            UPDATE products SET specialty = @specialty, manufacturer = @manufacturer, expiry_date = @expiry, notes = @notes, scientific_name = @scientific, available = COALESCE(@available, available), min_stock = @minStock, bonus_percent = @bonusPercent, tracks_expiry = COALESCE(@tracksExpiry, tracks_expiry), updated_at = now()
             WHERE tenant_id = @tenant AND id = @id
             """, connection, transaction))
         {
@@ -130,6 +172,7 @@ public sealed class PostgresProductStore(NpgsqlDataSource dataSource) : IProduct
             update.Parameters.Add(new NpgsqlParameter("notes", NpgsqlTypes.NpgsqlDbType.Text) { Value = (object?)details.Notes ?? DBNull.Value });
             update.Parameters.Add(new NpgsqlParameter("available", NpgsqlTypes.NpgsqlDbType.Boolean) { Value = (object?)details.Available ?? DBNull.Value });
             update.Parameters.Add(new NpgsqlParameter("minStock", NpgsqlTypes.NpgsqlDbType.Numeric) { Value = (object?)details.MinStock ?? DBNull.Value });
+            update.Parameters.Add(new NpgsqlParameter("tracksExpiry", NpgsqlTypes.NpgsqlDbType.Boolean) { Value = (object?)details.TracksExpiry ?? DBNull.Value });
             update.Parameters.Add(new NpgsqlParameter("bonusPercent", NpgsqlTypes.NpgsqlDbType.Numeric) { Value = (object?)details.BonusPercent ?? DBNull.Value });
             update.Parameters.Add(new NpgsqlParameter("scientific", NpgsqlTypes.NpgsqlDbType.Text) { Value = (object?)details.ScientificName ?? DBNull.Value });
             if (await update.ExecuteNonQueryAsync(cancellationToken) == 0) return false;

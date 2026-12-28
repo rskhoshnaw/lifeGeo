@@ -31,7 +31,7 @@ public class WarehouseStockStoreTests
             builder.SearchPath = $"{schema},public";
             await using var dataSource = NpgsqlDataSource.Create(builder.ConnectionString);
             await using var connection = await dataSource.OpenConnectionAsync();
-            var all = string.Concat(Directory.GetFiles(AppContext.BaseDirectory, "00??_*.sql")
+            var all = string.Concat(Directory.GetFiles(AppContext.BaseDirectory, "0???_*.sql")
                 .Select(Path.GetFileName).OrderBy(f => f, StringComparer.Ordinal)
                 .Select(f => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, f!))));
             await using (var migrate = new NpgsqlCommand($"SET search_path TO {schema}, public; {all}", connection))
@@ -104,6 +104,7 @@ public class WarehouseStockStoreTests
                     ('{tenant}','{order}',1,'{a}','A','Cough syrup','box',4,3,'short',1000,1000,0),
                     ('{tenant}','{order}',2,'{b}','B','Vitamin C','box',9,NULL,NULL,500,500,0);
                 """);
+            await InTenant(connection, tenant, $"UPDATE orders SET finalized_at = now(), finalized_by = '{manager}', gross_total = total WHERE id = '{order}'");
             Assert.Equal(OrderResult.Success, await store.HandOverAsync(t, new UserId(officer), order, driver, CancellationToken.None));
             var after = (await store.ListStockAsync(t, null, CancellationToken.None)).Where(r => r.WarehouseCode == "W1").ToDictionary(r => r.ProductCode, r => r.Quantity);
             Assert.Equal((7m, 0m), (after["A"], after["B"]));   // A: 10 - 3 prepared; B: 3 - 9 ordered, not below zero

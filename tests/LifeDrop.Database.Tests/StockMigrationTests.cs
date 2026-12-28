@@ -25,7 +25,7 @@ public class StockMigrationTests
         try
         {
             await Run(connection, $"SET search_path TO {schema}, public");
-            var files = Directory.GetFiles(AppContext.BaseDirectory, "00??_*.sql").Select(Path.GetFileName).OrderBy(f => f, StringComparer.Ordinal).ToList();
+            var files = Directory.GetFiles(AppContext.BaseDirectory, "0???_*.sql").Select(Path.GetFileName).OrderBy(f => f, StringComparer.Ordinal).ToList();
             var last = files.Single(f => f!.StartsWith("0078_", StringComparison.Ordinal));
             await Run(connection, string.Concat(files.Where(f => f != last).Select(f => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, f!)))));
 

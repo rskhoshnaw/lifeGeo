@@ -21,7 +21,7 @@ namespace LifeDrop.Application.Orders;
 // CityId / CityName: the city the warehouse serves (a place of kind city; owner request 2026-11-13), Address and Phone are optional.
 // Plan step 5.59: CustomerId / CustomerName = the customer of type wholesaler that a wholesaler warehouse is.
 public sealed record WarehouseDto(Guid Id, string Code, string Name, string Status, string Kind = "company", Guid? CityId = null, string? CityName = null, string? Address = null, string? Phone = null,
-    Guid? CustomerId = null, string? CustomerName = null, bool IsDefault = false);
+    Guid? CustomerId = null, string? CustomerName = null, bool IsDefault = false, string IntakePolicy = "manager_approval");
 
 // Plan step 5.67: the warehouse that serves a city. SetWarehouseCitiesRequest replaces the cities of one warehouse.
 public sealed record CityWarehouseDto(Guid CityId, string CityName, Guid WarehouseId, string WarehouseName);
@@ -47,11 +47,12 @@ public sealed record WarehouseStockDto(Guid WarehouseId, string WarehouseCode, s
     // Plan step 5.56: damaged and expired goods held apart in this warehouse (not part of Quantity).
     decimal Damaged = 0);
 
-public sealed record SetStockRequest(decimal? Quantity);
+// Plan step 5.140b: a count that adds stock may name the batch and its expiry day; the warehouse's intake policy decides whether they are required.
+public sealed record SetStockRequest(decimal? Quantity, string? BatchNumber = null, DateOnly? ExpiryDate = null);
 // Moves sellable stock into the damaged/expired goods of the warehouse (plan step 5.56). Reason: expired | damaged.
 public sealed record WriteOffRequest(decimal? Quantity, string? Reason, string? Note);
 // Kind is chosen when the warehouse is created (company when empty) and cannot be changed later: orders may already follow its rules.
-public sealed record SaveWarehouseRequest(string? Code, string? Name, string? Status = null, string? Kind = null, Guid? CityId = null, string? Address = null, string? Phone = null, Guid? CustomerId = null);
+public sealed record SaveWarehouseRequest(string? Code, string? Name, string? Status = null, string? Kind = null, Guid? CityId = null, string? Address = null, string? Phone = null, Guid? CustomerId = null, string? IntakePolicy = null);
 public sealed record SetUserCitiesRequest(IReadOnlyList<Guid>? CityIds);
 
 public sealed record OrderLineRequest(Guid? ProductId, decimal? Quantity);
@@ -121,7 +122,7 @@ public sealed record CreatedOrderDto(Guid Id, string Number, string Currency, de
     IReadOnlyList<string>? StockWarnings = null);
 
 // OutOfStock (plan step 4.41): a product whose stock is tracked has less than the order asks for; nothing is taken.
-public enum OrderResult { Success, Forbidden, NotFound, InvalidData, CurrencyMismatch, CustomerNotApproved, Conflict, GpsMocked, OutOfStock, WarehouseNotAllowed, NoCityWarehouse }
+public enum OrderResult { Success, Forbidden, NotFound, InvalidData, CurrencyMismatch, CustomerNotApproved, Conflict, GpsMocked, OutOfStock, WarehouseNotAllowed, NoCityWarehouse, UnbatchedApprovalRequired, NotFinalized }
 
 // Delivery (plan step 2.4). Location: what the phone knows about where it is (all optional; a fake position is refused).
 public sealed record DeliveryLocation(double? Latitude, double? Longitude, double? AccuracyMeters = null, bool IsMocked = false);
@@ -133,7 +134,8 @@ public sealed record FailDeliveryRequest(string? Reason, DeliveryLocation? Locat
 // Warehouse work (plan step 2.3). Quantity: what was really prepared (0 up to the ordered quantity); Reason: needed when it is less.
 public sealed record PreparedLineRequest(int? LineNo, decimal? Quantity, string? Reason = null);
 public sealed record MarkReadyRequest(IReadOnlyList<PreparedLineRequest>? Lines);
-public sealed record HandOverRequest(Guid? DriverId);
+// Plan step 5.140: ApproveUnbatched lets the goods that have no expiry date and no batch (NOBATCH) leave; only the warehouse manager or the sales manager may send it.
+public sealed record HandOverRequest(Guid? DriverId, bool? ApproveUnbatched = null);
 public sealed record StaffMemberDto(Guid UserId, string? Email);
 public sealed record AddStaffRequest(Guid? UserId);
 // WarehouseIds: the warehouses the driver is staff of (plan step 5.102: the list for an order shows the drivers of its warehouse first).
@@ -175,7 +177,7 @@ public interface IOrderStore
     Task<IReadOnlyList<ExpiringBatchDto>> ListExpiringAsync(TenantId tenantId, Guid? onlyStaffOf, int days, CancellationToken cancellationToken);
     Task<IReadOnlyList<DailyCashRowDto>> DailyCashAsync(TenantId tenantId, DateOnly from, DateOnly to, CancellationToken cancellationToken);
     // Sets the quantity (an upsert). NotFound: no such active warehouse or product, or (with onlyStaffOf) the user does not work in that warehouse. Audit warehouse.stock_set.
-    Task<OrderResult> SetStockAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, decimal quantity, Guid? onlyStaffOf, CancellationToken cancellationToken);
+    Task<OrderResult> SetStockAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, decimal quantity, Guid? onlyStaffOf, CancellationToken cancellationToken, string? batchNumber = null, DateOnly? expiryDate = null);
     // Plan step 5.56. Write-off: sellable stock -> damaged/expired goods of the warehouse (NotFound: no such warehouse/product/stock, or not the user's warehouse; Conflict: more than the stock; audit
     // warehouse.write_off). Set: the damaged/expired figure after the goods were thrown away (an upsert; audit warehouse.damaged_set).
     Task<OrderResult> WriteOffAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, decimal quantity, string reason, string? note, Guid? onlyStaffOf, CancellationToken cancellationToken) =>
@@ -211,7 +213,7 @@ public interface IOrderStore
     // Plan step 5.103. NotFound: no such order; Conflict: not placed or preparing any more; InvalidData: the lines are not exactly the lines of the order.
     Task<OrderResult> FinalizeAsync(TenantId tenantId, UserId actorId, Guid orderId, decimal discountPercent, IReadOnlyList<FinalizeLineRequest> lines, string? paymentType, CancellationToken cancellationToken) => throw new NotSupportedException();
     Task<OrderResult> MarkReadyAsync(TenantId tenantId, UserId actorId, Guid orderId, IReadOnlyList<PreparedLineRequest> lines, CancellationToken cancellationToken);
-    Task<OrderResult> HandOverAsync(TenantId tenantId, UserId actorId, Guid orderId, Guid driverId, CancellationToken cancellationToken);
+    Task<OrderResult> HandOverAsync(TenantId tenantId, UserId actorId, Guid orderId, Guid driverId, CancellationToken cancellationToken, bool approveUnbatched = false);
 
     // Delivery by the driver (plan step 2.4): only the orders assigned to the actor (else NotFound). Status null = the open ones (handed_over, picked_up,
     // on_the_way). pickup: handed_over -> picked_up; depart: picked_up -> on_the_way; deliver: on_the_way -> delivered with the delivered quantity of every
@@ -360,7 +362,11 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
         var manager = await ScopeAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken) is not null || await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseCentral, cancellationToken) is not null;   // step 5.102: the central officer too
         if (!manager && await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseWork, cancellationToken) is null) return OrderResult.Forbidden;
         if (warehouseId == Guid.Empty || productId == Guid.Empty || request.Quantity is not { } quantity || quantity < 0 || quantity > MaxStock || decimal.Round(quantity, 3) != quantity) return OrderResult.InvalidData;
-        return await store.SetStockAsync(tenantId, actorId, warehouseId, productId, quantity, manager ? null : actorId.Value, cancellationToken);
+        var batch = string.IsNullOrWhiteSpace(request.BatchNumber) ? null : request.BatchNumber.Trim();
+        if (batch is not null && batch.Length > 40) return OrderResult.InvalidData;
+        // A batch and its expiry day come together.
+        if ((batch is null) != (request.ExpiryDate is null)) return OrderResult.InvalidData;
+        return await store.SetStockAsync(tenantId, actorId, warehouseId, productId, quantity, manager ? null : actorId.Value, cancellationToken, batch, request.ExpiryDate);
     }
 
     public async Task<OrderResult> WriteOffAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, WriteOffRequest request, CancellationToken cancellationToken)
@@ -638,7 +644,10 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
     {
         if (await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseWork, cancellationToken) is null) return OrderResult.Forbidden;
         if (orderId == Guid.Empty || request.DriverId is null || request.DriverId == Guid.Empty) return OrderResult.InvalidData;
-        return await store.HandOverAsync(tenantId, actorId, orderId, request.DriverId.Value, cancellationToken);
+        var approve = request.ApproveUnbatched == true;
+        if (approve && await ScopeAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken) is null
+            && await ScopeAsync(tenantId, actorId, PermissionKeys.OrdersAnyWarehouse, cancellationToken) is null) return OrderResult.Forbidden;
+        return await store.HandOverAsync(tenantId, actorId, orderId, request.DriverId.Value, cancellationToken, approve);
     }
 
     // ---- Delivery by the driver (plan step 2.4): needs delivery.work and only the orders assigned to the user ----
@@ -730,6 +739,7 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
         var kind = request.Kind ?? "company";
         clean = null;
         if (string.IsNullOrEmpty(name) || name.Length > 160 || status is not ("active" or "inactive") || kind is not ("company" or "wholesaler")) return false;
+        if (request.IntakePolicy is not null && request.IntakePolicy is not ("manager_approval" or "require_batch")) return false;
         var address = string.IsNullOrWhiteSpace(request.Address) ? null : request.Address.Trim();
         var phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim();
         if (request.CityId == Guid.Empty || address?.Length > 300 || phone?.Length > 40) return false;

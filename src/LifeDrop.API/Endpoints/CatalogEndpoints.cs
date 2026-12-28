@@ -42,6 +42,29 @@ public static class CatalogEndpoints
             .WithName("UpdateProduct").WithTags("Catalog").Produces(204)
             .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(429).ProducesProblem(503);
 
+        // Plan step 5.140c: which products track expiry (their unbatched stock needs a batch in a require_batch warehouse).
+        app.MapGet("/products/expiry-flags", async (HttpContext context, CatalogService service, DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole) return Unavailable();
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var (result, items) = await service.ListExpiryFlagsAsync(tenantId, actorId, cancellationToken);
+            return result == CatalogResult.Success && items is not null ? Results.Ok(items) : ToError(result);
+        }).RequireAuthorization()
+            .WithName("ListProductExpiryFlags").WithTags("Catalog").Produces<IReadOnlyList<ExpiryFlagDto>>(200)
+            .ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).ProducesProblem(503);
+
+        app.MapPut("/products/{productId:guid}/tracks-expiry", async (Guid productId, TracksExpiryRequest request, HttpContext context, CatalogService service,
+            DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole) return Unavailable();
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            if (request.TracksExpiry is not { } tracks) return ToError(CatalogResult.InvalidData);
+            var result = await service.SetTracksExpiryAsync(tenantId, actorId, productId, tracks, cancellationToken);
+            return result == CatalogResult.Success ? Results.NoContent() : ToError(result);
+        }).RequireAuthorization()
+            .WithName("SetProductTracksExpiry").WithTags("Catalog").Produces(204)
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(429).ProducesProblem(503);
+
         app.MapPut("/products/{productId:guid}/details", async (Guid productId, ProductDetailsRequest request, HttpContext context, CatalogService service,
             DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
         {

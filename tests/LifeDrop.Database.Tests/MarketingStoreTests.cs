@@ -31,7 +31,7 @@ public class MarketingStoreTests
             builder.SearchPath = $"{schema},public";
             await using var dataSource = NpgsqlDataSource.Create(builder.ConnectionString);
             await using var connection = await dataSource.OpenConnectionAsync();
-            var all = string.Concat(Directory.GetFiles(AppContext.BaseDirectory, "00??_*.sql")
+            var all = string.Concat(Directory.GetFiles(AppContext.BaseDirectory, "0???_*.sql")
                 .Select(Path.GetFileName).OrderBy(f => f, StringComparer.Ordinal)
                 .Select(f => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, f!))));
             await using (var migrate = new NpgsqlCommand($"SET search_path TO {schema}, public; {all}", connection))

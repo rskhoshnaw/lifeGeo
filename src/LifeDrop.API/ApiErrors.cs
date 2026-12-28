@@ -36,6 +36,9 @@ public static class ApiErrors
     public const string CustomerNotApproved = "CUSTOMER_NOT_APPROVED";
     public const string CurrencyMismatch = "CURRENCY_MISMATCH";
     public const string OutOfStock = "OUT_OF_STOCK";
+    public const string UnbatchedApprovalRequired = "UNBATCHED_APPROVAL_REQUIRED";
+    // Plan step 5.142b: an order is handed over only after it was finalized (its invoice is in the customer's account).
+    public const string NotFinalized = "NOT_FINALIZED";
     // A transfer asks for more goods than the sending warehouse holds (plan step 5.60).
     public const string TransferTooMuch = "TRANSFER_TOO_MUCH";
     // The warehouse of an order is not in the sender's cities (plan step 5.59; the phone shows a clear message for an order kept offline).

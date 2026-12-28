@@ -149,6 +149,9 @@ public partial class Program
         builder.Services.AddScoped<LifeDrop.Application.Visits.IPlanGenerationStore, LifeDrop.Infrastructure.Visits.PostgresPlanGenerationStore>();
         builder.Services.AddScoped<LifeDrop.Application.Customers.IDoctorImportStore, LifeDrop.Infrastructure.Customers.PostgresDoctorImportStore>();
         builder.Services.AddScoped<LifeDrop.Application.Customers.DoctorImport>();
+        builder.Services.AddScoped<LifeDrop.Application.Accounting.ILegacyLedgerStore, LifeDrop.Infrastructure.Accounting.PostgresLegacyLedgerStore>();
+        builder.Services.AddScoped<LifeDrop.Application.Accounting.LegacyLedgerImport>();
+        builder.Services.AddScoped<LifeDrop.Application.Accounting.LegacyReconcile>();
         builder.Services.AddScoped<LifeDrop.Application.Visits.PlanGenerator>();
         builder.Services.AddScoped<LifeDrop.Application.ClientErrors.IClientErrorStore, LifeDrop.Infrastructure.ClientErrors.PostgresClientErrorStore>();
         builder.Services.AddScoped<LifeDrop.Application.ClientErrors.ClientErrorReports>();
@@ -825,6 +828,7 @@ public partial class Program
         LifeDrop.API.Endpoints.MarketingEndpoints.MapMarketingEndpoints(app);
         LifeDrop.API.Endpoints.PlanTemplateEndpoints.MapPlanTemplateEndpoints(app);
         LifeDrop.API.Endpoints.DoctorImportEndpoints.MapDoctorImportEndpoints(app);
+        LifeDrop.API.Endpoints.LegacyImportEndpoints.MapLegacyImportEndpoints(app);
         LifeDrop.API.Endpoints.PaymentEndpoints.MapPaymentEndpoints(app);
         LifeDrop.API.Endpoints.ReturnEndpoints.MapReturnEndpoints(app);
         LifeDrop.API.Endpoints.TransferEndpoints.MapTransferEndpoints(app);
