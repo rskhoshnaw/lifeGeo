@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { answerAsk } from '../test-ask.ts'
 import App from '../App.tsx'
 import { ApiClient } from '../api/client.ts'
 // WebGL is not available in jsdom: the map of the customer card is replaced by an empty box.
@@ -51,13 +52,13 @@ describe('panel management screens', () => {
   })
 
   it('approves and blocks devices and shows a server refusal', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     const { api, calls } = server(manager, { '/devices?status=pending': [device('d1', 'pending')] }, { '/devices/d1/block': json({ code: 'FORBIDDEN' }, 403) })
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Devices' }))
     await user.click(await screen.findByRole('button', { name: 'Approve' }))
     await user.click(screen.getByRole('button', { name: 'Block' }))
+    await answerAsk()
     expect(await screen.findByRole('alert')).toHaveTextContent('You do not have permission for this action.')
     expect(posts(calls).map((c) => c.path)).toEqual(['/devices/d1/approve', '/devices/d1/block'])
   })
@@ -77,16 +78,16 @@ describe('panel management screens', () => {
   })
 
   it('ends sessions only after confirmation and assigns a role', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
     const { api, calls } = server(manager, { '/users': [rep], '/roles': [{ id: 'r1', name: 'SalesRep', dataScope: 'own' }, { id: 'r2', name: 'Supervisor', dataScope: 'region' }] })
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Users' }))
     const row = (await screen.findByText('rep@t1')).closest('tr')!
     await user.click(within(row).getByRole('button', { name: 'End sessions' }))
+    await answerAsk(null)
     expect(posts(calls)).toEqual([])
     await user.click(within(row).getByRole('button', { name: 'End sessions' }))
-    expect(confirm).toHaveBeenCalledTimes(2)
+    await answerAsk()
     // The rep already has SalesRep, so only Supervisor is offered
     await user.click(within(row).getByRole('button', { name: 'Edit rep@t1' }))
     const editor = within(screen.getByRole('dialog', { name: 'rep@t1' }))
@@ -127,7 +128,6 @@ describe('panel management screens', () => {
   })
 
   it('changes e-mail and password, deactivates after confirmation and never offers it for oneself', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
     const { api, calls } = server(manager, { '/users': [rep, { ...rep, id: manager.id, email: manager.email }], '/roles': [] })
     const user = userEvent.setup()
     render(<App api={api} />)
@@ -143,7 +143,9 @@ describe('panel management screens', () => {
     await user.click(editor.getByRole('button', { name: 'Set password' }))
     await user.click(editor.getByRole('button', { name: 'Close window' }))
     await user.click(within(row).getByRole('button', { name: 'Deactivate' }))
+    await answerAsk(null)
     await user.click(within(row).getByRole('button', { name: 'Deactivate' }))
+    await answerAsk()
     expect(await screen.findAllByRole('button', { name: 'Deactivate' })).toHaveLength(1)
     expect(posts(calls)).toEqual([
       { method: 'PUT', path: '/users/u1/email', body: { email: 'new@t1' } },
@@ -186,7 +188,6 @@ describe('panel management screens', () => {
   })
 
   it('edits a customer, archives it after confirmation and restores it from the archive', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
     const staff: Me = { ...manager, permissions: [...manager.permissions, 'customers.write'] }
     const approved = { ...customer, approvalStatus: 'approved' }
     const { api, calls } = server(staff, { '/customer-approvals': [], '/customers?limit=100': [approved], '/customers?limit=100&archived=true': [{ ...approved, id: 'c9', code: 'Z-9' }] })
@@ -198,7 +199,9 @@ describe('panel management screens', () => {
     await user.type(screen.getByLabelText('Name'), 'Shifa 2')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await user.click(await screen.findByRole('button', { name: 'Archive P-1' }))
+    await answerAsk(null)
     await user.click(screen.getByRole('button', { name: 'Archive P-1' }))
+    await answerAsk()
     await user.click(screen.getByLabelText('Show archived customers'))
     await user.click(await screen.findByRole('button', { name: 'Restore Z-9' }))
     expect(posts(calls)).toEqual([
@@ -209,7 +212,6 @@ describe('panel management screens', () => {
   })
 
   it('creates, reassigns and cancels visits of the chosen day', async () => {
-    vi.spyOn(window, 'prompt').mockReturnValue(' Shop closed ')
     const planner: Me = { id: 'm', email: 'sv@t1', roles: ['Supervisor'], permissions: ['customers.read', 'visits.cancel', 'visits.write'] }
     const today = iraqToday()
     const rep2: UserSummary = { ...rep, id: 'u2', email: 'rep2@t1' }
@@ -230,6 +232,7 @@ describe('panel management screens', () => {
     await user.click(screen.getByRole('button', { name: 'Reassign' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     await user.click(within(row).getByRole('button', { name: 'Cancel' }))
+    await answerAsk([' Shop closed '])
     // Only approved customers can be planned
     await user.click(screen.getByRole('button', { name: /^New visit on/ }))
     const customerSelect = screen.getByRole('combobox', { name: 'Customer' })
@@ -262,7 +265,6 @@ describe('panel management screens', () => {
   })
 
   it('reorders one assignee\'s day, moves a visit to another day and flags visits outside the customer hours', async () => {
-    const prompt = vi.spyOn(window, 'prompt').mockReturnValueOnce(null).mockReturnValueOnce(' Customer closed ')
     const planner: Me = { id: 'm', email: 'sv@t1', roles: ['Supervisor'], permissions: ['visits.write'] }
     const today = iraqToday()
     const other: PlannedVisit = { ...visit('v3', 'Planned'), userId: 'u2', assigneeEmail: 'rep2@t1', customerCode: 'P-3' }
@@ -298,9 +300,10 @@ describe('panel management screens', () => {
     expect(screen.getByRole('button', { name: 'Move to day' })).toBeDisabled()
     fireEvent.change(dayInput, { target: { value: '2099-10-20' } })
     await user.click(screen.getByRole('button', { name: 'Move to day' }))
-    expect(prompt).toHaveBeenCalledTimes(1)
+    await answerAsk(null)
     expect(posts(calls).map((c) => c.path)).toEqual(['/visit-plan/order'])   // cancelled: nothing sent
     await user.click(screen.getByRole('button', { name: 'Move to day' }))
+    await answerAsk([' Customer closed '])
     expect(posts(calls)).toEqual([
       { method: 'PUT', path: '/visit-plan/order', body: { scheduleDate: today, visitIds: ['v2', 'v1'], assignedUserId: 'u1' } },
       { method: 'POST', path: '/visits/v2/postpone', body: { scheduleDate: '2099-10-20', reason: 'Customer closed' } },
@@ -484,7 +487,6 @@ describe('panel management screens', () => {
   })
 
   it('products: changes the base price and deactivates from the list, sending the rest of the product unchanged', async () => {
-    vi.spyOn(window, 'prompt').mockReturnValue(' 1750 ')
     const seller: Me = { id: 'm', email: 'sm@t1', roles: ['SalesManager'], permissions: ['catalog.read', 'catalog.manage'] }
     const product = { id: 'pr1', code: 'PAR-500', name: 'Paracetamol 500', nameCkb: null, nameAr: null, nameEn: 'Paracetamol', unit: 'box', currency: 'IQD', basePrice: 1500, status: 'active' }
     const { api, calls } = server(seller, { '/products?': [product] })
@@ -493,6 +495,7 @@ describe('panel management screens', () => {
     await user.click(await screen.findByRole('button', { name: 'Products' }))
     await user.click(await screen.findByRole('button', { name: 'Table' }))   // the management buttons are in the table view; the gallery is the default
     await user.click(await screen.findByRole('button', { name: 'Change price PAR-500' }))
+    await answerAsk([' 1750 '])
     await user.click(await screen.findByRole('button', { name: 'Deactivate PAR-500' }))
     const body = { name: 'Paracetamol 500', nameCkb: null, nameAr: null, nameEn: 'Paracetamol', unit: 'box', currency: 'IQD', basePrice: 1500 }
     await waitFor(() => expect(posts(calls)).toHaveLength(2))
@@ -520,7 +523,6 @@ describe('panel management screens', () => {
   })
 
   it('manages products, city prices and discounts, and reads the price a customer pays', async () => {
-    const prompt = vi.spyOn(window, 'prompt').mockReturnValue(' 2026-12-31 ')
     const seller: Me = { id: 'm', email: 'sm@t1', roles: ['SalesManager'], permissions: ['catalog.read', 'catalog.manage', 'customers.read'] }
     const product = { id: 'pr1', code: 'PAR-500', name: 'Paracetamol 500', nameCkb: null, nameAr: null, nameEn: null, unit: 'box', currency: 'IQD', basePrice: 1500, status: 'active' }
     const cityPrice = { id: 'cp1', productId: 'pr1', cityId: 'p1', cityName: 'Erbil', price: 1800, validFrom: '2026-10-01', validTo: null }
@@ -572,11 +574,11 @@ describe('panel management screens', () => {
     await user.click(screen.getByRole('button', { name: 'City prices of PAR-500' }))
     expect(await screen.findByText('Erbil', { selector: 'td' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'End price for Erbil' }))
+    await answerAsk(['2026-12-31'])
     await user.selectOptions(await screen.findByLabelText('City', { selector: 'select' }), 'p1')
     await user.type(screen.getByLabelText('Price'), '1750')
     await user.click(screen.getByRole('button', { name: 'Add rule' }))
     await waitFor(() => expect(posts(calls)).toHaveLength(6))
-    expect(prompt).toHaveBeenCalledTimes(1)
     expect(posts(calls).slice(4)).toEqual([
       { method: 'POST', path: '/city-prices/cp1/end', body: { validTo: '2026-12-31' } },
       { method: 'POST', path: '/products/pr1/city-prices', body: { cityId: 'p1', price: 1750, validFrom: null, validTo: null } },
@@ -594,6 +596,7 @@ describe('panel management screens', () => {
     await user.type(screen.getByLabelText('Value'), '5')
     await user.click(screen.getByRole('button', { name: 'Add discount' }))
     await user.click(await screen.findByRole('button', { name: 'End discount -10%' }))
+    await answerAsk(['2026-12-31'])
     await waitFor(() => expect(posts(calls)).toHaveLength(8))
     expect(posts(calls).slice(6)).toEqual([
       { method: 'POST', path: '/customers/c1/discounts', body: { productId: null, kind: 'percent', value: 5, validFrom: null, validTo: null } },
@@ -617,7 +620,6 @@ describe('panel management screens', () => {
   })
 
   it('lists orders, shows one with its lines and cancels it, and the order form shows server prices and blocks mixed currencies', async () => {
-    const prompt = vi.spyOn(window, 'prompt').mockReturnValue(' Customer changed his mind ')
     const rep2: Me = { id: 'u1', email: 'rep@t1', roles: ['SalesRep'], permissions: ['orders.read', 'orders.create', 'customers.read', 'catalog.read'] }
     const order = {
       id: 'o1', number: 'O-000001', customerId: 'c1', customerCode: 'P-1', customerName: 'Shifa', visitId: null, warehouseId: 'w1', warehouseName: 'Erbil warehouse', createdBy: 'u1',
@@ -642,8 +644,8 @@ describe('panel management screens', () => {
     await user.click(screen.getByRole('button', { name: 'Details of O-000001' }))
     expect(await screen.findByText('-10%')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Cancel order' }))
+    await answerAsk([' Customer changed his mind '])
     await waitFor(() => expect(posts(calls)).toHaveLength(1))
-    expect(prompt).toHaveBeenCalledTimes(1)
     expect(posts(calls)[0]).toEqual({ method: 'POST', path: '/orders/o1/cancel', body: { reason: 'Customer changed his mind' } })
 
     // A new order: prices are the server's, a second currency blocks the order, the order carries no price at all
@@ -733,7 +735,6 @@ describe('panel management screens', () => {
   })
 
   it('anti-fraud: a security alert shows its evidence and cannot be handled without the result of the review', async () => {
-    const prompt = vi.spyOn(window, 'prompt').mockReturnValue(' phone was in a car ')
     const boss: Me = { id: 'm', email: 'sm@t1', roles: ['SalesManager'], permissions: ['alerts.read', 'alerts.security.read', 'alerts.handle'] }
     const alert = { id: 'a1', kind: 'impossible_speed', category: 'security', severity: 'warning', subjectEmail: 'rep@t1', customerCode: null, customerName: null, detail: '600 km/h', status: 'seen',
       occurredAt: '2026-10-05T03:20:00Z', handledByEmail: null, handledNote: null, evidence: '{"distanceM":100000,"seconds":600,"speedKmh":600,"at":"2026-10-05T03:20:00Z"}', handledOutcome: null }
@@ -748,8 +749,8 @@ describe('panel management screens', () => {
     expect(handle).toBeDisabled()                          // the result of the review is needed first
     await user.selectOptions(screen.getByLabelText('Result of the review of Impossible speed between two points'), 'valid')
     await user.click(handle)
+    await answerAsk([' phone was in a car '])
     await waitFor(() => expect(posts(calls)).toHaveLength(1))
-    expect(prompt).toHaveBeenCalledTimes(1)
     expect(posts(calls)[0]).toEqual({ method: 'POST', path: '/alerts/a1/handle', body: { note: 'phone was in a car', outcome: 'valid' } })
   })
 
@@ -770,7 +771,6 @@ describe('panel management screens', () => {
   })
 
   it('alerts: the tab shows the number of new alerts; a manager marks one seen, handles it with a note and checks now', async () => {
-    const prompt = vi.spyOn(window, 'prompt').mockReturnValue(' called the pharmacy ')
     const sup: Me = { id: 's', email: 'sup@t1', roles: ['Supervisor'], permissions: ['alerts.read', 'alerts.handle'] }
     const base = { severity: 'warning', subjectEmail: 'rep@t1', customerCode: 'P-1', customerName: 'Shifa', detail: null, occurredAt: '2026-10-05T06:00:00Z', handledByEmail: null, handledNote: null }
     const { api, calls } = server(sup, {
@@ -793,8 +793,8 @@ describe('panel management screens', () => {
     await waitFor(() => expect(posts(calls)).toHaveLength(1))
     expect(posts(calls)[0]).toEqual({ method: 'POST', path: '/alerts/a1/seen', body: undefined })
     await user.click(screen.getByRole('button', { name: 'Handle Follow-up overdue' }))
+    await answerAsk([' called the pharmacy '])
     await waitFor(() => expect(posts(calls)).toHaveLength(2))
-    expect(prompt).toHaveBeenCalledTimes(1)
     expect(posts(calls)[1]).toEqual({ method: 'POST', path: '/alerts/a1/handle', body: { note: 'called the pharmacy', outcome: null } })
 
     await user.click(screen.getByRole('button', { name: 'Check now' }))
@@ -859,7 +859,6 @@ describe('panel management screens', () => {
   })
 
   it('follow-ups: a manager sees overdue ones, makes one for a rep, reassigns and cancels with a reason', async () => {
-    const prompt = vi.spyOn(window, 'prompt').mockReturnValue(' customer closed ')
     const sm: Me = { id: 'm', email: 'sm@t1', roles: ['SalesManager'], permissions: ['followups.read', 'followups.create', 'followups.manage', 'customers.read', 'user.manageroles'] }
     const base = { customerId: 'c1', customerCode: 'P-1', customerName: 'Shifa', assigneeId: 'u1', assigneeEmail: 'rep@t1', createdBy: 'u1', createdByEmail: 'rep@t1', resultNote: null, cancelReason: null, createdAt: '2026-10-01T08:00:00Z', completedAt: null }
     const { api, calls } = server(sm, {
@@ -878,8 +877,8 @@ describe('panel management screens', () => {
 
     // Cancel with a reason, reassign to another user
     await user.click(screen.getByRole('button', { name: 'Cancel Old promise' }))
+    await answerAsk([' customer closed '])
     await waitFor(() => expect(posts(calls)).toHaveLength(1))
-    expect(prompt).toHaveBeenCalledTimes(1)
     expect(posts(calls)[0]).toEqual({ method: 'POST', path: '/followups/f1/cancel', body: { reason: 'customer closed' } })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()   // the forms open in a pop-up, only when asked for
     await user.click(screen.getByRole('button', { name: 'Edit Old promise' }))
@@ -907,7 +906,6 @@ describe('panel management screens', () => {
   })
 
   it('samples: a manager reads the list and voids a record with a reason; a rep sees the tab without the void button', async () => {
-    const prompt = vi.spyOn(window, 'prompt').mockReturnValue(' typed twice ')
     const sample = { id: 's1', number: 'S-000001', customerCode: 'P-1', customerName: 'Shifa', productCode: 'PAR-500', productName: 'Paracetamol 500', unit: 'box', quantity: 3, recipientName: 'Dr. Karwan',
       batchNumber: 'B-17', expiryDate: '2027-03-31', note: null, distributedByEmail: 'sci@t1', status: 'given', voidReason: null, createdAt: '2026-10-07T08:00:00Z' }
     const sm: Me = { id: 'm', email: 'sm@t1', roles: ['SalesManager'], permissions: ['samples.read', 'samples.manage'] }
@@ -918,8 +916,8 @@ describe('panel management screens', () => {
     expect(await screen.findByText('S-000001')).toBeInTheDocument()
     expect(screen.getByText('B-17')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Void S-000001' }))
+    await answerAsk([' typed twice '])
     await waitFor(() => expect(posts(calls)).toHaveLength(1))
-    expect(prompt).toHaveBeenCalledTimes(1)
     expect(posts(calls)[0]).toEqual({ method: 'POST', path: '/samples/s1/void', body: { reason: 'typed twice' } })
     view.unmount()
 
@@ -932,7 +930,6 @@ describe('panel management screens', () => {
   })
 
   it('payments: the finance manager confirms a visitor\'s payment, corrects and voids it, and a record needs the reference for FIB', async () => {
-    const prompt = vi.spyOn(window, 'prompt').mockReturnValueOnce(' counted again ').mockReturnValueOnce('4500')
     const finance: Me = { id: 'f', email: 'fin@t1', roles: ['FinanceManager'], permissions: ['payments.read', 'payments.record', 'payments.manage', 'customers.read', 'orders.read'] }
     const pay = { id: 'p1', number: 'P-000001', customerId: 'c1', customerCode: 'P-1', customerName: 'Shifa', orderId: null, orderNumber: null, method: 'cash', currency: 'IQD', amount: 5000, reference: null, note: null,
       status: 'collected', receivedByEmail: 'rep@t1', confirmedByEmail: null, closedReason: null, createdAt: '2026-10-07T08:00:00Z' }
@@ -956,11 +953,11 @@ describe('panel management screens', () => {
     await waitFor(() => expect(posts(calls)).toHaveLength(1))
     expect(posts(calls)[0]).toEqual({ method: 'POST', path: '/payments/p1/confirm', body: undefined })
     await user.click(await screen.findByRole('button', { name: 'Correct' }))
+    await answerAsk(['4500', ' counted again '])
     await waitFor(() => expect(posts(calls)).toHaveLength(2))
-    expect(prompt).toHaveBeenCalledTimes(2)
     expect(posts(calls)[1]).toEqual({ method: 'POST', path: '/payments/p1/correct', body: { orderId: null, method: 'cash', currency: 'IQD', amount: 4500, reference: null, note: null, reason: 'counted again' } })
-    prompt.mockReturnValueOnce('typed twice')
     await user.click(screen.getByRole('button', { name: 'Void' }))
+    await answerAsk(['typed twice'])
     await waitFor(() => expect(posts(calls)).toHaveLength(3))
     expect(posts(calls)[2]).toEqual({ method: 'POST', path: '/payments/p1/void', body: { reason: 'typed twice' } })
 
@@ -1199,7 +1196,6 @@ describe('panel management screens', () => {
   })
 
   it('browses the places tree and adds, renames, moves, merges and deactivates without approval', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
     const manager2: Me = { id: 'm', email: 'm@t1', roles: ['SalesManager'], permissions: ['customers.read', 'places.manage'] }
     const none = { nameCkb: null, nameAr: null, nameEn: null }
     const erbil = place('ci', 'city', 'Erbil', null, 'active', null, 2)
@@ -1237,7 +1233,8 @@ describe('panel management screens', () => {
     expect(screen.queryByRole('combobox', { name: 'Move Duhok to' })).not.toBeInTheDocument()
     await user.selectOptions(screen.getByRole('combobox', { name: 'Merge Duhok into' }), 'ci')
     await user.click(screen.getByRole('button', { name: 'Merge Duhok' }))
-    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('AND its settings'))   // a city hands over its warehouse, prices, targets, visitor cities and province
+    expect(await screen.findByText(/AND its settings/)).toBeInTheDocument()
+    await answerAsk()   // a city hands over its warehouse, prices, targets, visitor cities and province
 
     // Below a city: neighbourhoods, and the form adds one under it
     await user.click(screen.getByRole('button', { name: 'Open Erbil' }))
@@ -1442,6 +1439,7 @@ describe('panel management screens', () => {
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Notifications' }))
+    await user.click(await screen.findByRole('button', { name: 'Send a message to staff' }))
     await user.type(await screen.findByRole('textbox', { name: 'Message' }), ' Meeting at 9 ')
     await user.click(screen.getByRole('button', { name: 'Send message' }))
     expect(await screen.findByRole('status')).toHaveTextContent('Sent to 4 people')
@@ -1511,6 +1509,15 @@ describe('panel management screens', () => {
     expect(screen.getByText('someone changed the profile of a customer')).toBeInTheDocument()   // a message without names still reads well
     expect(screen.getByText('2 unread')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Mark read' })).toHaveLength(2)              // the read one has no button
+
+    // The tabs count the messages of their part; a message opens the customer's file, but no page this user may not open.
+    expect(screen.getByRole('tab', { name: /^Customers\s*3$/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: /^Unread\s*2$/ }))
+    expect(screen.queryByText('rep@t1 changed the location of P-1 · Shifa')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: /^Returns and transfers\s*0$/ }))
+    expect(screen.getByText('Nothing in this part.')).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: /^All\s*3$/ }))
+    expect(screen.getAllByRole('button', { name: 'Open the customer' })).toHaveLength(3)
 
     await user.click(screen.getAllByRole('button', { name: 'Mark read' })[0]!)
     await user.click(screen.getByRole('button', { name: 'Mark all read' }))
@@ -1601,6 +1608,7 @@ describe('Telegram link (step 3.4)', () => {
     const { api } = server(staff, { ...base, '/channels': { enabled: false, botUsername: null, telegramLinked: false } })
     render(<App api={api} />)
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Notifications' }))
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Preferences' }))
     expect(await screen.findByText('Telegram messages are not turned on for this company.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Connect Telegram' })).not.toBeInTheDocument()
   })
@@ -1611,6 +1619,7 @@ describe('Telegram link (step 3.4)', () => {
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Notifications' }))
+    await user.click(await screen.findByRole('button', { name: 'Preferences' }))
     await user.click(await screen.findByRole('button', { name: 'Connect Telegram' }))
 
     expect(await screen.findByRole('link', { name: 'Open Telegram and press Start' })).toHaveAttribute('href', 'https://t.me/lifedrop_bot?start=acme_k3m9q2x7wb4d')
@@ -1632,6 +1641,7 @@ describe('Telegram link (step 3.4)', () => {
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Notifications' }))
+    await user.click(await screen.findByRole('button', { name: 'Preferences' }))
     await user.click(await screen.findByRole('button', { name: 'Connect Telegram' }))
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     expect(screen.queryByText(/^\/start /)).not.toBeInTheDocument()

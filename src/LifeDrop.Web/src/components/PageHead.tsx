@@ -2,12 +2,12 @@ import type { ReactNode } from 'react'
 import { Plus } from 'lucide-react'
 import { Badge, type Tone } from './Badge.tsx'
 
-/** The top of a list page: the name, and the one or two things that can be done here at the end of the line. */
-export function PageHead({ title, note, children }: { title: string; note?: ReactNode; children?: ReactNode }) {
+/** The top of a list page: the name (with a small count beside it, when the page knows one), and the one or two things that can be done here at the end of the line. */
+export function PageHead({ title, note, badge, children }: { title: string; note?: ReactNode; badge?: ReactNode; children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div className="min-w-0">
-        <h2 className="text-2xl font-bold">{title}</h2>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h2 className="text-2xl font-bold">{title}</h2>{badge}</div>
         {note && <p className="mt-1 max-w-3xl text-sm text-slate-600">{note}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2 text-sm">{children}</div>}

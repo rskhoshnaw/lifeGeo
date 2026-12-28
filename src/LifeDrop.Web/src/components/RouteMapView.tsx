@@ -5,6 +5,7 @@ import { circlePolygon } from '../api/geo.ts'
 import { t } from '../i18n.ts'
 
 import { loadMapLibre, mapStyle } from './mapStyle.ts'
+import { pin } from './mapPins.ts'
 import { customerDotColor, customerProperties } from './customerColors.ts'
 
 type MapLibre = typeof import('maplibre-gl')
@@ -63,13 +64,13 @@ export function RouteMapView({ points, stops, events, index, focus = null, group
     if (map.loaded()) apply()
     else map.once('load', apply)
     const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Asia/Baghdad', hour: '2-digit', minute: '2-digit' })
-    stopMarkers.current = stops.map((s) => {
-      const marker = new lib.Marker({ color: '#f59e0b' }).setLngLat([s.longitude, s.latitude]).setPopup(new lib.Popup().setText(`${time(s.from)}–${time(s.to)} ${s.customerName ?? ''}`)).addTo(map)
+    stopMarkers.current = stops.map((s, i) => {
+      const marker = new lib.Marker({ element: pin(String(i + 1), 'stop') }).setLngLat([s.longitude, s.latitude]).setPopup(new lib.Popup().setText(`${time(s.from)}–${time(s.to)} ${s.customerName ?? ''}`)).addTo(map)
       markers.current.push(marker)
       return marker
     })
     eventMarkers.current = events.map((e) => {
-      const marker = new lib.Marker({ color: e.accepted ? '#16a34a' : '#dc2626' })
+      const marker = new lib.Marker({ element: pin(e.accepted ? '✓' : '✕', e.accepted ? 'good' : 'bad') })
         .setLngLat([e.longitude, e.latitude])
         .setPopup(new lib.Popup().setText(`${t(`web.route.event.${e.kind}`)} ${time(e.capturedAt)} ${e.customerName ?? ''}`))
         .addTo(map)
@@ -82,8 +83,8 @@ export function RouteMapView({ points, stops, events, index, focus = null, group
       const last = g.points[g.points.length - 1]
       if (!first || !last) return
       const label = lineGroups.length > 1 ? `#${g.label} ` : ''
-      markers.current.push(new lib.Marker({ color: '#0f766e', scale: 0.9 }).setLngLat([first.longitude, first.latitude]).setPopup(new lib.Popup().setText(`${label}${t('web.route.start')} ${time(first.capturedAt)}`)).addTo(map))
-      markers.current.push(new lib.Marker({ color: '#111827', scale: 0.9 }).setLngLat([last.longitude, last.latitude]).setPopup(new lib.Popup().setText(`${label}${t('web.route.end')} ${time(last.capturedAt)}`)).addTo(map))
+      markers.current.push(new lib.Marker({ element: pin('▶', 'start') }).setLngLat([first.longitude, first.latitude]).setPopup(new lib.Popup().setText(`${label}${t('web.route.start')} ${time(first.capturedAt)}`)).addTo(map))
+      markers.current.push(new lib.Marker({ element: pin('■', 'end') }).setLngLat([last.longitude, last.latitude]).setPopup(new lib.Popup().setText(`${label}${t('web.route.end')} ${time(last.capturedAt)}`)).addTo(map))
     })
     if (points.length > 0) {
       const bounds = new lib.LngLatBounds()
@@ -138,5 +139,5 @@ export function RouteMapView({ points, stops, events, index, focus = null, group
     current.current = point ? new loaded.lib.Marker({ color: '#111827', scale: 0.8 }).setLngLat([point.longitude, point.latitude]).addTo(loaded.map) : null
   }, [loaded, points, index])
 
-  return <div ref={container} className="h-96 w-full rounded border" aria-label={t('web.route.title')} />
+  return <div ref={container} className="h-full min-h-80 w-full" aria-label={t('web.route.title')} />
 }

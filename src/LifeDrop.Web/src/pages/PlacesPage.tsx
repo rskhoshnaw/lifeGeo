@@ -1,3 +1,4 @@
+import { confirmAction } from '../components/ask.tsx'
 import { ChevronRight, Download, FileUp } from 'lucide-react'
 import { Badge } from '../components/Badge.tsx'
 import { Field } from '../components/Field.tsx'
@@ -258,9 +259,9 @@ function PlaceEditor({ admin, place, provinces, mergeTargets, moveTargets, onCha
     if (fields.name.trim()) void action.run(async () => (await admin.updatePlace(place.id, toNames(fields), place.status), onClose()))
   }
 
-  function merge() {
+  async function merge() {
     const target = mergeTargets.find((p) => p.id === mergeInto)
-    if (!target || !window.confirm(t(place.kind === 'city' ? 'web.places.mergeConfirmCity' : 'web.places.mergeConfirm', { name: place.name, target: target.name }))) return
+    if (!target || !(await confirmAction({ title: t('web.places.merge'), text: t(place.kind === 'city' ? 'web.places.mergeConfirmCity' : 'web.places.mergeConfirm', { name: place.name, target: target.name }), confirm: t('web.places.merge'), danger: true }))) return
     void action.run(async () => (await admin.mergePlace(place.id, target.id), onClose()))
   }
 

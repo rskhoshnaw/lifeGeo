@@ -5,8 +5,10 @@ import { applyTheme, storedTheme, themeKey, themeStorageKey, themes, type Theme 
 const labelKeys: Record<string, TextKey> = {
   'current-light': 'web.theme.currentLight',
   'current-dark': 'web.theme.currentDark',
+  'current-system': 'web.theme.currentSystem',
   'pine-light': 'web.theme.pineLight',
   'pine-dark': 'web.theme.pineDark',
+  'pine-system': 'web.theme.pineSystem',
 }
 
 // انتخاب تم پنل؛ انتخاب کاربر در همین مرورگر می‌ماند.

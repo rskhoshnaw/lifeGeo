@@ -3,9 +3,10 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { ApiClient } from './api/client.ts'
-import { applyTheme, storedTheme } from './lib/theme.ts'
+import { applyTheme, followDevice, storedTheme } from './lib/theme.ts'
 
 applyTheme(storedTheme())
+followDevice()
 
 const api = new ApiClient(import.meta.env.VITE_API_BASE_URL ?? '')
 

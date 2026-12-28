@@ -40,7 +40,7 @@ export function AdvancedReportsPage({ admin, me, pages }: { admin: AdminApi; me:
         {tab === 'sales' && (
           <>
             {report && <SalesFigures now={report.now} before={report.before} />}
-            <div className="panel p-5"><SalesByPlace admin={admin} filter={{ from, to, regionId: '', teamId: '', customerType: '' }} /></div>
+            <SalesByPlace admin={admin} filter={{ from, to, regionId: '', teamId: '', customerType: '' }} />
             <p className="text-sm text-slate-600">{t('web.soon.perPlaceMissing')}</p>
           </>
         )}

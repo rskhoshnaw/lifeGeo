@@ -6,6 +6,7 @@ import { useCallback, useState } from 'react'
 import { AdminApi, type PermissionInfo, type Role, type RoleInput } from '../api/admin.ts'
 import { t } from '../i18n.ts'
 import { useAction, useLoad } from './useLoad.ts'
+import { confirmAction } from './ask.tsx'
 
 const scopes = ['tenant', 'region', 'own'] as const
 
@@ -19,8 +20,8 @@ export function RolesPanel({ admin }: { admin: AdminApi }) {
     setEditing(null)
   })
 
-  function remove(role: Role) {
-    if (window.confirm(t('web.roles.confirmDelete', { role: role.name }))) void action.run(() => admin.deleteRole(role.id))
+  async function remove(role: Role) {
+    if (await confirmAction({ title: t('web.roles.confirmDelete', { role: role.name }), confirm: t('web.ask.yes'), danger: true })) void action.run(() => admin.deleteRole(role.id))
   }
 
   // A role has a long list of permissions, so it opens in place of the list instead of in a pop-up.

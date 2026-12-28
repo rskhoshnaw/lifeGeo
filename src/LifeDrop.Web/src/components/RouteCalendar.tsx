@@ -29,13 +29,13 @@ export function RouteCalendar({ month, days, selected, today, onPick, onMonth }:
   const currentMonth = `${today.slice(0, 7)}-01`
   const cells: (number | null)[] = [...Array(offset).fill(null), ...Array.from({ length }, (_, i) => i + 1)]
   return (
-    <div className="w-72 rounded border p-2 text-sm">
+    <div className="text-sm">
       <div className="mb-1 flex items-center justify-between">
-        <button type="button" className="rounded border px-2" aria-label={t('web.route.prevMonth')} onClick={() => onMonth(shift(-1))}>
+        <button type="button" className="tool-button" aria-label={t('web.route.prevMonth')} onClick={() => onMonth(shift(-1))}>
           ‹
         </button>
         <strong>{monthName.format(first)}</strong>
-        <button type="button" className="rounded border px-2" aria-label={t('web.route.nextMonth')} disabled={month >= currentMonth} onClick={() => onMonth(shift(1))}>
+        <button type="button" className="tool-button" aria-label={t('web.route.nextMonth')} disabled={month >= currentMonth} onClick={() => onMonth(shift(1))}>
           ›
         </button>
       </div>
@@ -57,14 +57,13 @@ export function RouteCalendar({ month, days, selected, today, onPick, onMonth }:
               data-level={level}
               disabled={date > today}
               onClick={() => onPick(date)}
-              className={`rounded py-1 disabled:opacity-30 ${levelClass[level]} ${date === selected ? 'ring-2 ring-slate-900' : ''}`}
+              className={`rounded py-2 disabled:opacity-30 ${levelClass[level]} ${date === selected ? 'ring-2 ring-slate-900' : ''}`}
             >
               {day}
             </button>
           )
         })}
       </div>
-      <p className="mt-1 text-xs text-slate-500">{t('web.route.legend')}</p>
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { confirmAction } from './ask.tsx'
 import { useEffect, useId, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { AdminApi, customerTypes, doctorClasses, doctorSpecialties, type Customer } from '../api/admin.ts'
@@ -86,8 +87,8 @@ export function CustomerDetailsEditor({ admin, customer, canMove = true, onClose
 
   const now = JSON.stringify([form, contact, path, doctor])
   const [saved] = useState(now)   // what the form started with
-  const close = () => {
-    if ((now !== saved || positionChanged) && !window.confirm(t('web.customers.discard'))) return
+  const close = async () => {
+    if ((now !== saved || positionChanged) && !(await confirmAction({ title: t('web.customers.discard'), confirm: t('web.ask.leave'), danger: true }))) return
     onClose()
   }
   const id = useId()

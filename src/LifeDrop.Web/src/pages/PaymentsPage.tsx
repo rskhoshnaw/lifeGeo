@@ -1,6 +1,10 @@
 import { AddButton, Facts, PageHead, Status } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { Field } from '../components/Field.tsx'
+import { ask, askReason, confirmAction } from '../components/ask.tsx'
+import { LoadState } from '../components/states.tsx'
+import { BulkBar, BulkResultNote, runEach, SelectAll, useSelection, type BulkResult } from '../components/selection.tsx'
+import { downloadCsv } from '../lib/downloadCsv.ts'
 import { moneyProblemKey, parseMoney } from './moneyInput.ts'
 import { useCallback, useState, type FormEvent } from 'react'
 import { AdminApi, can, errorMessage, Permissions, type Me, type Payment } from '../api/admin.ts'
@@ -12,16 +16,21 @@ const filters = ['', 'collected', 'confirmed', 'voided', 'superseded']
 
 // Payments (plan step 2.5): the list, the record form, and for the finance manager confirm / void / correct. A visitor's payment stays
 // "collected" until the finance manager confirms that the money arrived. Nothing is deleted: voided and corrected payments stay with their history.
-export function PaymentsPage({ admin, me }: { admin: AdminApi; me: Me }) {
+export function PaymentsPage({ admin, me, startNew = false }: { admin: AdminApi; me: Me; startNew?: boolean }) {
   const [status, setStatus] = useState('')
   const [open, setOpen] = useState<string | null>(null)
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState(startNew)
   const [saved, setSaved] = useState<string | null>(null)
   const [more, setMore] = useState<Payment[]>([])
   const [done, setDone] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const first = useLoad(useCallback(() => admin.payments(status), [admin, status]))
   const items = [...(first.data ?? []), ...more]
+  const selection = useSelection(items.map((p) => p.id))
+  const chosen = items.filter((p) => selection.has(p.id))
+  const confirmable = can(me, ...Permissions.managePayments) ? chosen.filter((p) => p.status === 'collected') : []
+  const [bulk, setBulk] = useState<BulkResult | null>(null)
+  const [busy, setBusy] = useState(false)
 
   const refresh = () => {
     setMore([])
@@ -38,6 +47,22 @@ export function PaymentsPage({ admin, me }: { admin: AdminApi; me: Me }) {
     }
   }
 
+  const amountOf = (p: Payment) => `${p.direction === 'out' ? `${t('web.payments.refundMark')} ` : ''}${money(p.amount)} ${p.currency}`
+  // One payment after the other, with the same call as the button in the payment itself; the amounts are shown before anything is confirmed.
+  async function confirmChosen() {
+    const rows = confirmable
+    const label = t('web.bulk.confirmPayments', { count: rows.length })
+    const list = <ul className="list-disc space-y-1 ps-5">{rows.map((p) => <li key={p.id}><bdi>{p.number}</bdi> · <bdi>{p.customerName}</bdi> · <bdi>{amountOf(p)}</bdi></li>)}</ul>
+    if (!(await confirmAction({ title: label, text: list, confirm: label }))) return
+    setBusy(true)
+    setBulk(null)
+    const result = await runEach(rows, (p) => p.number, (p) => admin.confirmPayment(p.id))
+    setBusy(false)
+    setBulk({ done: result.done, problems: result.failed.map((f) => f.text) })
+    selection.set(result.failed.map((f) => f.row.id))
+    refresh()
+  }
+
   return (
     <section className="space-y-6 p-6">
       <PageHead title={t('web.payments.title')}>
@@ -52,18 +77,20 @@ export function PaymentsPage({ admin, me }: { admin: AdminApi; me: Me }) {
           ))}
         </select></Field>
       </div>
-      {(first.error || error) && <p role="alert" className="text-sm text-red-700">{first.error ?? error}</p>}
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      <BulkResultNote result={bulk} />
       {saved && <p role="status" className="tile text-sm text-green-800">{saved}</p>}
       {creating && (
         <FormModal title={t('web.c360.newPayment')} wide onClose={() => setCreating(false)}>
           <RecordForm admin={admin} canRefund={can(me, ...Permissions.managePayments)} onSaved={(message) => { setCreating(false); setSaved(message); refresh() }} />
         </FormModal>
       )}
-      {first.data?.length === 0 && <p className="text-slate-600">{t('web.payments.none')}</p>}
+      <LoadState load={first} empty={t('web.payments.none')} action={status ? { label: t('web.state.clearFilters'), onClick: () => setStatus('') } : undefined} />
       {items.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
+              <th className="tick-cell"><SelectAll ids={items.map((p) => p.id)} ticked={selection.ticked} onChange={selection.set} /></th>
               <th className="py-2">{t('web.payments.number')}</th>
               <th>{t('web.payments.customer')}</th>
               <th>{t('web.payments.method')}</th>
@@ -76,13 +103,14 @@ export function PaymentsPage({ admin, me }: { admin: AdminApi; me: Me }) {
           <tbody>
             {items.map((p) => (
               <tr key={p.id} className="border-b">
+                <td className="tick-cell"><input type="checkbox" aria-label={t('web.bulk.tick', { name: p.number })} checked={selection.has(p.id)} onChange={() => selection.toggle(p.id)} /></td>
                 <td className="py-2">{p.number}</td>
                 <td>
                   {p.customerCode} · {p.customerName}
                 </td>
                 <td>{t(`web.payments.method.${p.method}` as TextKey)}</td>
                 <td>
-                  {p.direction === 'out' ? `${t('web.payments.refundMark')} ` : ''}{money(p.amount)} {p.currency}
+                  {amountOf(p)}
                 </td>
                 <td><Status value={p.status}>{t(`web.payments.status.${p.status}` as TextKey)}</Status></td>
                 <td>{p.createdAt.slice(0, 10)}</td>
@@ -101,6 +129,10 @@ export function PaymentsPage({ admin, me }: { admin: AdminApi; me: Me }) {
           {t('web.action.loadMore')}
         </button>
       )}
+      <BulkBar count={chosen.length} onClear={selection.clear}>
+        <button className="tool-button" onClick={() => downloadCsv('payments.csv', [['number', 'customer_code', 'customer', 'method', 'direction', 'amount', 'currency', 'status', 'date'], ...chosen.map((p) => [p.number, p.customerCode, p.customerName, p.method, p.direction ?? 'in', p.amount, p.currency, p.status, p.createdAt.slice(0, 10)])])}>{t('web.bulk.csv')}</button>
+        {confirmable.length > 0 && <button className="tool-button" disabled={busy} onClick={() => void confirmChosen()}>{t('web.bulk.confirmPayments', { count: confirmable.length })}</button>}
+      </BulkBar>
       {open && (
         <FormModal title={t('web.payments.details', { number: items.find((p) => p.id === open)?.number ?? '' })} wide onClose={() => setOpen(null)}>
           <PaymentDetails key={open} admin={admin} me={me} paymentId={open} onChanged={refresh} />
@@ -121,17 +153,25 @@ function PaymentDetails({ admin, me, paymentId, onChanged }: { admin: AdminApi; 
   const manage = can(me, ...Permissions.managePayments)
   const open = p?.status === 'collected' || p?.status === 'confirmed'
 
-  function close(kind: 'void' | 'correct') {
+  async function close(kind: 'void' | 'correct') {
     if (!p) return
-    const reason = window.prompt(t('web.payments.reasonPrompt'))?.trim()
-    if (!reason) return
-    if (kind === 'void') return void action.run(() => admin.voidPayment(p.id, reason))
-    const typed = window.prompt(t('web.payments.amountPrompt'), String(p.amount))
-    if (typed === null) return
-    const parsed = parseMoney(typed, p.currency)
-    if (parsed.problem) return void window.alert(t(moneyProblemKey(parsed.problem), { currency: p.currency }))
-    const amount = parsed.value
-    if (!(amount > 0)) return
+    if (kind === 'void') {
+      const reason = await askReason(t('web.payments.void'), t('web.payments.reasonPrompt'))
+      if (reason) void action.run(() => admin.voidPayment(p.id, reason))
+      return
+    }
+    const check = (typed: string) => {
+      const parsed = parseMoney(typed, p.currency)
+      if (parsed.problem) return t(moneyProblemKey(parsed.problem), { currency: p.currency })
+      return (parsed.value ?? 0) > 0 ? null : t('web.ask.positive')
+    }
+    const answer = await ask({
+      title: t('web.payments.correct'), confirm: t('web.payments.correct'),
+      fields: [{ label: t('web.payments.amountPrompt'), initial: String(p.amount), required: true, check }, { label: t('web.payments.reasonPrompt'), required: true, multiline: true, maxLength: 500 }],
+    })
+    if (!answer) return
+    const [typed, reason] = answer as [string, string]
+    const amount = parseMoney(typed, p.currency).value ?? 0
     void action.run(() => admin.correctPayment(p.id, { orderId: p.orderId, method: p.method, currency: p.currency, amount, reference: p.reference, note: p.note, reason }))
   }
 
@@ -161,11 +201,11 @@ function PaymentDetails({ admin, me, paymentId, onChanged }: { admin: AdminApi; 
               {open && (
                 <>
                   {p.direction !== 'out' && (
-                    <button className="rounded border px-3 py-1" disabled={action.busy} onClick={() => close('correct')}>
+                    <button className="rounded border px-3 py-1" disabled={action.busy} onClick={() => void close('correct')}>
                       {t('web.payments.correct')}
                     </button>
                   )}
-                  <button className="rounded border px-3 py-1" disabled={action.busy} onClick={() => close('void')}>
+                  <button className="rounded border px-3 py-1" disabled={action.busy} onClick={() => void close('void')}>
                     {t('web.payments.void')}
                   </button>
                 </>

@@ -1,6 +1,11 @@
 import { AddButton, Facts, PageHead, Status } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { Field } from '../components/Field.tsx'
+import { ask, askReason } from '../components/ask.tsx'
+import { LoadState, Skeleton } from '../components/states.tsx'
+import { OrderStages } from '../components/OrderStages.tsx'
+import { BulkBar, BulkResultNote, runEach, SelectAll, useSelection, type BulkResult } from '../components/selection.tsx'
+import { downloadCsv } from '../lib/downloadCsv.ts'
 import { DeliveryIssues } from '../components/DeliveryIssues.tsx'
 import { OrdersExport } from '../components/OrdersExport.tsx'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
@@ -21,15 +26,21 @@ const discountText = (d: { kind: 'percent' | 'amount'; value: number }) => (d.ki
 
 // Orders (plan step 2.2): the list, one order with its lines and cancel, a new order, and the warehouses. Prices always come from the
 // server; the form shows what the server gives now, and the server sets the final price when the order is placed.
-export function OrdersPage({ admin, me }: { admin: AdminApi; me: Me }) {
+// `startNew` opens the form of a new order at once (Quick create); `openId` opens one order (the search of the top bar).
+export function OrdersPage({ admin, me, startNew = false, openId = null }: { admin: AdminApi; me: Me; startNew?: boolean; openId?: string | null }) {
   const first = useLoad(useCallback(() => admin.orders(), [admin]))
   const [more, setMore] = useState<Order[]>([])
   const [done, setDone] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [open, setOpen] = useState<string | null>(null)
+  const [open, setOpen] = useState<string | null>(openId)
   const [placed, setPlaced] = useState<string | null>(null)
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState(startNew)
   const items = [...(first.data ?? []), ...more]
+  const selection = useSelection(items.map((o) => o.id))
+  const chosen = items.filter((o) => selection.has(o.id))
+  const cancellable = chosen.filter((o) => mayCancel(o, me))
+  const [bulk, setBulk] = useState<BulkResult | null>(null)
+  const [busy, setBusy] = useState(false)
 
   async function loadMore() {
     try {
@@ -47,18 +58,37 @@ export function OrdersPage({ admin, me }: { admin: AdminApi; me: Me }) {
     first.reload()
   }
 
+  // One order after the other, with the same call and the same rule as the button in the order itself.
+  async function cancelChosen() {
+    const rows = cancellable
+    const answer = await ask({
+      title: t('web.bulk.cancelOrders', { count: rows.length }), text: rows.map((o) => o.number).join('، '), danger: true, confirm: t('web.bulk.cancelOrders', { count: rows.length }),
+      fields: [{ label: t('web.ask.reason'), required: true, multiline: true, maxLength: 500 }],
+    })
+    if (!answer) return
+    setBusy(true)
+    setBulk(null)
+    const result = await runEach(rows, (o) => o.number, (o) => admin.cancelOrder(o.id, answer[0]!))
+    setBusy(false)
+    setBulk({ done: result.done, problems: result.failed.map((f) => f.text) })
+    selection.set(result.failed.map((f) => f.row.id))
+    refresh()
+  }
+
   return (
     <section className="space-y-6 p-6">
       <PageHead title={t('web.orders.title')}>
         {can(me, ...Permissions.createOrders) && <AddButton label={t('web.orders.new')} onClick={() => { setPlaced(null); setCreating(true) }} />}
       </PageHead>
       {placed && <p role="status" className="tile text-sm text-green-800">{placed}</p>}
-      {(error ?? first.error) && <p role="alert" className="text-sm text-red-700">{error ?? first.error}</p>}
-      {first.data?.length === 0 && <p className="text-slate-600">{t('web.orders.none')}</p>}
+      <BulkResultNote result={bulk} />
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      <LoadState load={first} empty={t('web.orders.none')} />
       {first.data && first.data.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
+              <th className="tick-cell"><SelectAll ids={items.map((o) => o.id)} ticked={selection.ticked} onChange={selection.set} /></th>
               <th className="py-2">{t('web.orders.number')}</th>
               <th>{t('web.orders.customer')}</th>
               <th>{t('web.orders.warehouse')}</th>
@@ -71,6 +101,7 @@ export function OrdersPage({ admin, me }: { admin: AdminApi; me: Me }) {
           <tbody>
             {items.map((o) => (
               <tr key={o.id} className="border-b">
+                <td className="tick-cell"><input type="checkbox" aria-label={t('web.bulk.tick', { name: o.number })} checked={selection.has(o.id)} onChange={() => selection.toggle(o.id)} /></td>
                 <td className="py-2">{o.number}</td>
                 <td>
                   {o.customerCode} · {o.customerName}
@@ -96,8 +127,12 @@ export function OrdersPage({ admin, me }: { admin: AdminApi; me: Me }) {
           {t('web.action.loadMore')}
         </button>
       )}
+      <BulkBar count={chosen.length} onClear={selection.clear}>
+        <button className="tool-button" onClick={() => downloadCsv('orders.csv', [['number', 'customer_code', 'customer', 'warehouse', 'total', 'currency', 'status', 'date'], ...chosen.map((o) => [o.number, o.customerCode, o.customerName, o.warehouseName, o.total, o.currency, o.status, o.createdAt.slice(0, 10)])])}>{t('web.bulk.csv')}</button>
+        {cancellable.length > 0 && <button className="tool-button text-red-700" disabled={busy} onClick={() => void cancelChosen()}>{t('web.bulk.cancelOrders', { count: cancellable.length })}</button>}
+      </BulkBar>
       {open && (
-        <FormModal title={t('web.orders.details', { number: items.find((o) => o.id === open)?.number ?? '' })} wide onClose={() => setOpen(null)}>
+        <FormModal title={t('web.orders.details', { number: items.find((o) => o.id === open)?.number ?? '' }).trim()} wide onClose={() => setOpen(null)}>
           <OrderDetails key={open} admin={admin} me={me} orderId={open} onChanged={refresh} />
         </FormModal>
       )}
@@ -148,6 +183,9 @@ export function WarehousesPage({ admin, me }: { admin: AdminApi; me: Me }) {
   )
 }
 
+// The creator cancels while it is only placed; a manager until it is handed to a driver.
+const mayCancel = (o: Order, me: Me) => (o.status === 'placed' && o.createdBy === me.id) || (['placed', 'preparing', 'ready'].includes(o.status) && can(me, ...Permissions.cancelOrders))
+
 function OrderDetails({ admin, me, orderId, onChanged }: { admin: AdminApi; me: Me; orderId: string; onChanged: () => void }) {
   const order = useLoad(useCallback(() => admin.order(orderId), [admin, orderId]))
   const action = useAction(() => {
@@ -155,21 +193,22 @@ function OrderDetails({ admin, me, orderId, onChanged }: { admin: AdminApi; me: 
     onChanged()
   })
   const o = order.data
-  // The creator cancels while it is only placed; a manager until it is handed to a driver.
-  const canCancel = o !== undefined && o !== null && ((o.status === 'placed' && o.createdBy === me.id) || (['placed', 'preparing', 'ready'].includes(o.status) && can(me, ...Permissions.cancelOrders)))
+  const canCancel = !!o && mayCancel(o, me)
 
-  function cancel() {
+  async function cancel() {
     if (!o) return
-    const reason = window.prompt(t('web.orders.cancelPrompt', { number: o.number }))?.trim()
+    const reason = await askReason(t('web.orders.cancel'), t('web.orders.cancelPrompt', { number: o.number }))
     if (reason) void action.run(() => admin.cancelOrder(o.id, reason))
   }
 
   return (
     <div className="space-y-2 rounded border p-3 text-sm">
       {(order.error ?? action.error) && <p role="alert" className="text-red-700">{order.error ?? action.error}</p>}
+      {!o && !order.error && <Skeleton rows={4} />}
       {o && (
         <>
           <h3 className="font-semibold">{t('web.orders.details', { number: o.number })}</h3>
+          <OrderStages order={o} />
           <Facts items={[
             [t('web.orders.customer'), `${o.customerCode} · ${o.customerName}`],
             [t('web.orders.warehouse'), o.warehouseName],
@@ -234,7 +273,7 @@ function OrderDetails({ admin, me, orderId, onChanged }: { admin: AdminApi; me: 
             </div>
           )}
           {canCancel && (
-            <button className="rounded border px-3 py-1 text-red-700" disabled={action.busy} onClick={cancel}>
+            <button className="rounded border px-3 py-1 text-red-700" disabled={action.busy} onClick={() => void cancel()}>
               {t('web.orders.cancel')}
             </button>
           )}

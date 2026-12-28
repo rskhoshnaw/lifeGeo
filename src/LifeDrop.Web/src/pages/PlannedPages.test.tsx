@@ -194,7 +194,7 @@ const kpis = { from: '', to: '', total: { counts: counts(4, 1000), rates: {} }, 
 
 describe('advanced reports and business intelligence', () => {
   it('shows real sales and stock counts, and no cost or value', async () => {
-    const { user } = show(['reports.read', 'warehouses.manage'], { '/reports/kpis*': kpis, '/reports/sales*': { rows: [] }, '/warehouses/stock': [{ warehouseId: 'w', warehouseName: 'Main', productId: 'x', productCode: 'P', productName: 'Sample', unit: 'box', quantity: 12, counted: true }] })
+    const { user } = show(['reports.read', 'warehouses.manage'], { '/reports/kpis*': kpis, '/reports/sales*': { rows: [], total: { id: null, name: null, orders: 0, ordersDelivered: 0, orderTotals: [], returnsApproved: 0, returnTotals: [], netSales: [] } }, '/warehouses/stock': [{ warehouseId: 'w', warehouseName: 'Main', productId: 'x', productCode: 'P', productName: 'Sample', unit: 'box', quantity: 12, counted: true }] })
     await openPage(user, 'advancedReports')
     expect(await main().findByText(/1,000/)).toBeInTheDocument()
     await user.click(tab('Stock value'))

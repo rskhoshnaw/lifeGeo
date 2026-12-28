@@ -2,6 +2,8 @@ import { iraqTime } from '../components/when.ts'
 import { AddButton, PageHead } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { Field } from '../components/Field.tsx'
+import { askReason } from '../components/ask.tsx'
+import { LoadState } from '../components/states.tsx'
 import { useCallback, useState, type FormEvent } from 'react'
 import { AdminApi, type Transfer, type WarehouseStockRow } from '../api/admin.ts'
 import { Badge, type Tone } from '../components/Badge.tsx'
@@ -16,16 +18,16 @@ const statuses = ['', 'sent', 'received', 'cancelled']
 
 // Goods moving between warehouses (plan step 5.60): the central warehouse to the cities, the cities back (returns, damaged goods) and city to city. The sender sends (the goods leave at once),
 // the receiver confirms what arrived (a smaller quantity is written down), the sender may cancel until then. The server lets a warehouse worker see and act only for his own warehouses.
-export function TransfersPage({ admin }: { admin: AdminApi }) {
+export function TransfersPage({ admin, startNew = false }: { admin: AdminApi; startNew?: boolean }) {
   const [status, setStatus] = useState('')
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState(startNew)
   const [receiving, setReceiving] = useState<Transfer | null>(null)
   const list = useLoad(useCallback(() => admin.transfers(status), [admin, status]))
   const action = useAction(() => list.reload())
 
-  function cancel(tr: Transfer) {
-    const note = window.prompt(t('web.transfers.cancelNote'))
-    if (note !== null) void action.run(() => admin.cancelTransfer(tr.id, note.trim() || null))
+  async function cancel(tr: Transfer) {
+    const note = await askReason(t('web.transfers.cancelOf', { number: tr.number }), t('web.transfers.cancelNote'), { optional: true, confirm: t('web.ask.cancelIt') })
+    if (note !== null) void action.run(() => admin.cancelTransfer(tr.id, note || null))
   }
 
   return (
@@ -40,7 +42,7 @@ export function TransfersPage({ admin }: { admin: AdminApi }) {
           ))}
         </select></Field>
       </div>
-      {(list.error ?? action.error) && <p role="alert" className="text-sm text-red-700">{list.error ?? action.error}</p>}
+      {action.error && <p role="alert" className="text-sm text-red-700">{action.error}</p>}
       {creating && (
         <FormModal title={t('web.transfers.new')} wide onClose={() => setCreating(false)}>
           <NewTransfer admin={admin} onDone={() => { setCreating(false); list.reload() }} />
@@ -53,7 +55,7 @@ export function TransfersPage({ admin }: { admin: AdminApi }) {
             onSave={(lines, note) => void action.run(async () => { await admin.receiveTransfer(receiving.id, lines, note); setReceiving(null) })} />
         </FormModal>
       )}
-      {list.data?.length === 0 && <p className="text-sm text-slate-500">{t('web.transfers.none')}</p>}
+      <LoadState load={list} empty={t('web.transfers.none')} action={status ? { label: t('web.state.clearFilters'), onClick: () => setStatus('') } : undefined} />
       <div className="space-y-3">
         {list.data?.map((tr) => (
           <article key={tr.id} className="rounded border p-3 text-sm">

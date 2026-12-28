@@ -5,6 +5,7 @@ import { useCallback, useState, type FormEvent } from 'react'
 import { AdminApi, type Place, type Province } from '../api/admin.ts'
 import { t } from '../i18n.ts'
 import { useAction, useLoad } from './useLoad.ts'
+import { confirmAction } from './ask.tsx'
 
 // Provinces (plan step 5.78): a province groups cities for statistics and work. It is a small list of its own, not a level of the places tree: the cities below stay as they are, and each city
 // may be given one province here. The server checks places.manage on every change; a province that still has cities cannot be deleted.
@@ -36,8 +37,8 @@ export function ProvincesPanel({ admin }: { admin: AdminApi }) {
     })
   }
 
-  function remove(p: Province) {
-    if (window.confirm(t('web.provinces.deleteConfirm', { name: p.name }))) void action.run(() => admin.deleteProvince(p.id))
+  async function remove(p: Province) {
+    if (await confirmAction({ title: t('web.provinces.deleteConfirm', { name: p.name }), confirm: t('web.provinces.delete'), danger: true })) void action.run(() => admin.deleteProvince(p.id))
   }
 
   // A failed load (an older server without provinces, or no right to read them) is a quiet note, not an alert on the whole Places screen; a failed change is an alert.

@@ -1,3 +1,4 @@
+import { ask } from '../components/ask.tsx'
 import { AddButton, PageHead } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { useCallback, useState, type FormEvent } from 'react'
@@ -38,14 +39,17 @@ export function PlatformPage({ admin }: { admin: AdminApi }) {
     }
   }
 
-  function rename(tenant: Tenant) {
-    const name = window.prompt(t('web.platform.renamePrompt'), tenant.name)?.trim()
-    const why = name && name !== tenant.name ? window.prompt(t('web.platform.reasonPrompt'))?.trim() : undefined
-    if (name && why) void action.run(() => admin.updateTenant(tenant.id, { name, reason: why }))
+  const reasonField = { label: t('web.platform.reasonPrompt'), required: true, multiline: true, maxLength: 500 }
+
+  async function rename(tenant: Tenant) {
+    const answer = await ask({ title: `${t('web.platform.rename')} · ${tenant.name}`, confirm: t('web.platform.rename'), fields: [{ label: t('web.platform.renamePrompt'), initial: tenant.name, required: true, maxLength: 100 }, reasonField] })
+    const [name, why] = answer ?? []
+    if (name && why && name !== tenant.name) void action.run(() => admin.updateTenant(tenant.id, { name, reason: why }))
   }
 
-  function toggle(tenant: Tenant) {
-    const why = window.prompt(t('web.platform.reasonPrompt'))?.trim()
+  async function toggle(tenant: Tenant) {
+    const verb = t(tenant.isActive ? 'web.platform.deactivate' : 'web.platform.activate')
+    const why = (await ask({ title: `${verb} · ${tenant.name}`, confirm: verb, danger: tenant.isActive, fields: [reasonField] }))?.[0]
     if (why) void action.run(() => admin.updateTenant(tenant.id, { isActive: !tenant.isActive, reason: why }))
   }
 

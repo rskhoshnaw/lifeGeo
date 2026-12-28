@@ -8291,6 +8291,286 @@
   "fa": "مشتریان جدید",
   "tr": "Yeni müşteriler"
  },
+ "web.ask.back": {
+  "en": "Back",
+  "ckb": "گەڕانەوە",
+  "ar": "رجوع",
+  "fa": "بازگشت",
+  "tr": "Geri"
+ },
+ "web.ask.required": {
+  "en": "This field must be filled in.",
+  "ckb": "ئەم خانەیە دەبێت پڕ بکرێتەوە.",
+  "ar": "يجب ملء هذا الحقل.",
+  "fa": "این خانه باید پر شود.",
+  "tr": "Bu alan doldurulmalıdır."
+ },
+ "web.ask.reason": {
+  "en": "Reason (kept in the history)",
+  "ckb": "هۆکار (لە مێژوودا دەمێنێتەوە)",
+  "ar": "السبب (يُحفظ في السجل)",
+  "fa": "دلیل (در سابقه می‌ماند)",
+  "tr": "Neden (geçmişte saklanır)"
+ },
+ "web.ask.positive": {
+  "en": "The amount must be more than zero.",
+  "ckb": "بڕەکە دەبێت لە سفر زیاتر بێت.",
+  "ar": "يجب أن يكون المبلغ أكبر من صفر.",
+  "fa": "مبلغ باید بیشتر از صفر باشد.",
+  "tr": "Tutar sıfırdan büyük olmalıdır."
+ },
+ "web.ask.yes": {
+  "en": "Yes, do it",
+  "ckb": "بەڵێ، ئەنجامی بدە",
+  "ar": "نعم، نفّذ",
+  "fa": "بله، انجام شود",
+  "tr": "Evet, yap"
+ },
+ "web.ask.leave": {
+  "en": "Leave without saving",
+  "ckb": "دەرچوون بەبێ پاشەکەوتکردن",
+  "ar": "خروج بدون حفظ",
+  "fa": "خروج بدون ذخیره",
+  "tr": "Kaydetmeden çık"
+ },
+ "web.ask.cancelIt": {
+  "en": "Yes, cancel it",
+  "ckb": "بەڵێ، هەڵیبوەشێنەوە",
+  "ar": "نعم، ألغِه",
+  "fa": "بله، لغو شود",
+  "tr": "Evet, iptal et"
+ },
+ "web.ask.moveVisit": {
+  "en": "Move the visit to {date}",
+  "ckb": "گواستنەوەی سەردان بۆ {date}",
+  "ar": "نقل الزيارة إلى {date}",
+  "fa": "انتقال ویزیت به {date}",
+  "tr": "Ziyareti {date} gününe taşı"
+ },
+ "web.ask.lastDay": {
+  "en": "Last valid day for {target}",
+  "ckb": "دوا ڕۆژی کارپێکراو بۆ {target}",
+  "ar": "آخر يوم صالح لـ {target}",
+  "fa": "آخرین روز معتبر برای {target}",
+  "tr": "{target} için son geçerli gün"
+ },
+ "web.state.loading": {
+  "en": "Loading…",
+  "ckb": "بارکردن…",
+  "ar": "جارٍ التحميل…",
+  "fa": "در حال بارگذاری…",
+  "tr": "Yükleniyor…"
+ },
+ "web.state.retry": {
+  "en": "Try again",
+  "ckb": "دووبارە هەوڵ بدەوە",
+  "ar": "أعد المحاولة",
+  "fa": "تلاش دوباره",
+  "tr": "Tekrar dene"
+ },
+ "web.state.clearFilters": {
+  "en": "Clear the filters",
+  "ckb": "لابردنی فلتەرەکان",
+  "ar": "مسح عوامل التصفية",
+  "fa": "پاک کردن فیلترها",
+  "tr": "Filtreleri temizle"
+ },
+ "web.state.noAccessHint": {
+  "en": "Your role does not include this. Ask your manager if you need it.",
+  "ckb": "ڕۆڵەکەت ئەمەی تێدا نییە. ئەگەر پێویستتە، داوا لە بەڕێوەبەرەکەت بکە.",
+  "ar": "دورك لا يشمل هذا. اطلبه من مديرك إذا كنت تحتاجه.",
+  "fa": "نقش شما این بخش را ندارد. اگر لازم دارید از مدیرتان بخواهید.",
+  "tr": "Rolünüz bunu kapsamıyor. Gerekirse yöneticinizden isteyin."
+ },
+ "web.sync.ok": {
+  "en": "Synced",
+  "ckb": "هاوکاتە",
+  "ar": "متزامن",
+  "fa": "همگام",
+  "tr": "Eşitlendi"
+ },
+ "web.sync.lost": {
+  "en": "No connection",
+  "ckb": "پەیوەندی نییە",
+  "ar": "لا يوجد اتصال",
+  "fa": "بدون اتصال",
+  "tr": "Bağlantı yok"
+ },
+ "web.sync.last": {
+  "en": "Last answer from the server: {time}",
+  "ckb": "دوا وەڵامی سێرڤەر: {time}",
+  "ar": "آخر رد من الخادم: {time}",
+  "fa": "آخرین پاسخ سرور: {time}",
+  "tr": "Sunucudan son yanıt: {time}"
+ },
+ "web.sync.banner": {
+  "en": "The connection to the server is lost. What you see may be old.",
+  "ckb": "پەیوەندی لەگەڵ سێرڤەر پچڕاوە. ئەوەی دەیبینیت ڕەنگە کۆن بێت.",
+  "ar": "انقطع الاتصال بالخادم. قد يكون ما تراه قديماً.",
+  "fa": "اتصال به سرور قطع است. آنچه می‌بینید ممکن است قدیمی باشد.",
+  "tr": "Sunucu bağlantısı kesildi. Gördükleriniz eski olabilir."
+ },
+ "web.quick.title": {
+  "en": "Quick create",
+  "ckb": "دروستکردنی خێرا",
+  "ar": "إنشاء سريع",
+  "fa": "ساخت سریع",
+  "tr": "Hızlı oluştur"
+ },
+ "web.quick.visit": {
+  "en": "New visit",
+  "ckb": "سەردانی نوێ",
+  "ar": "زيارة جديدة",
+  "fa": "ویزیت جدید",
+  "tr": "Yeni ziyaret"
+ },
+ "web.search.label": {
+  "en": "Search pages, customers, orders, products…",
+  "ckb": "گەڕان لە پەڕە، کڕیار، داواکاری، بەرهەم…",
+  "ar": "ابحث في الصفحات والعملاء والطلبات والمنتجات…",
+  "fa": "جستجوی صفحه، مشتری، سفارش، محصول…",
+  "tr": "Sayfa, müşteri, sipariş, ürün ara…"
+ },
+ "web.search.pages": {
+  "en": "Pages",
+  "ckb": "پەڕەکان",
+  "ar": "الصفحات",
+  "fa": "صفحه‌ها",
+  "tr": "Sayfalar"
+ },
+ "web.search.orders": {
+  "en": "Orders (among the latest 100)",
+  "ckb": "داواکارییەکان (لە دوا ١٠٠)",
+  "ar": "الطلبات (من آخر 100)",
+  "fa": "سفارش‌ها (در ۱۰۰ سفارش آخر)",
+  "tr": "Siparişler (son 100 içinde)"
+ },
+ "web.search.searching": {
+  "en": "Searching…",
+  "ckb": "گەڕان…",
+  "ar": "جارٍ البحث…",
+  "fa": "در حال جستجو…",
+  "tr": "Aranıyor…"
+ },
+ "web.search.none": {
+  "en": "Nothing found.",
+  "ckb": "هیچ نەدۆزرایەوە.",
+  "ar": "لم يُعثر على شيء.",
+  "fa": "چیزی پیدا نشد.",
+  "tr": "Hiçbir şey bulunamadı."
+ },
+ "web.search.failed": {
+  "en": "Could not be searched now: {kinds}",
+  "ckb": "ئێستا ناتوانرێت بگەڕێت لە: {kinds}",
+  "ar": "تعذّر البحث الآن في: {kinds}",
+  "fa": "الان جستجو نشد: {kinds}",
+  "tr": "Şu anda aranamadı: {kinds}"
+ },
+ "web.search.hint": {
+  "en": "Type at least {count} letters to search customers, orders and products.",
+  "ckb": "بۆ گەڕان لە کڕیار و داواکاری و بەرهەم لانیکەم {count} پیت بنووسە.",
+  "ar": "اكتب {count} أحرف على الأقل للبحث في العملاء والطلبات والمنتجات.",
+  "fa": "برای جستجوی مشتری، سفارش و محصول حداقل {count} حرف بنویسید.",
+  "tr": "Müşteri, sipariş ve ürün aramak için en az {count} harf yazın."
+ },
+ "web.bulk.title": {
+  "en": "Selected rows",
+  "ckb": "ڕیزە هەڵبژێردراوەکان",
+  "ar": "الصفوف المحددة",
+  "fa": "ردیف‌های انتخاب‌شده",
+  "tr": "Seçili satırlar"
+ },
+ "web.bulk.all": {
+  "en": "Select all rows",
+  "ckb": "هەڵبژاردنی هەموو ڕیزەکان",
+  "ar": "تحديد كل الصفوف",
+  "fa": "انتخاب همهٔ ردیف‌ها",
+  "tr": "Tüm satırları seç"
+ },
+ "web.bulk.tick": {
+  "en": "Select {name}",
+  "ckb": "هەڵبژاردنی {name}",
+  "ar": "تحديد {name}",
+  "fa": "انتخاب {name}",
+  "tr": "{name} seç"
+ },
+ "web.bulk.count": {
+  "en": "{count} selected",
+  "ckb": "{count} هەڵبژێردراو",
+  "ar": "تم تحديد {count}",
+  "fa": "{count} انتخاب شده",
+  "tr": "{count} seçildi"
+ },
+ "web.bulk.clear": {
+  "en": "Clear selection",
+  "ckb": "لابردنی هەڵبژاردن",
+  "ar": "إلغاء التحديد",
+  "fa": "برداشتن انتخاب",
+  "tr": "Seçimi kaldır"
+ },
+ "web.bulk.csv": {
+  "en": "Download as CSV",
+  "ckb": "داگرتن بە CSV",
+  "ar": "تنزيل بصيغة CSV",
+  "fa": "دریافت CSV",
+  "tr": "CSV olarak indir"
+ },
+ "web.bulk.cancelOrders": {
+  "en": "Cancel {count} orders",
+  "ckb": "هەڵوەشاندنەوەی {count} داواکاری",
+  "ar": "إلغاء {count} طلبات",
+  "fa": "لغو {count} سفارش",
+  "tr": "{count} siparişi iptal et"
+ },
+ "web.bulk.confirmPayments": {
+  "en": "Confirm {count} payments received",
+  "ckb": "پشتڕاستکردنەوەی وەرگرتنی {count} پارەدان",
+  "ar": "تأكيد استلام {count} دفعات",
+  "fa": "تأیید دریافت {count} پرداخت",
+  "tr": "{count} ödemenin alındığını onayla"
+ },
+ "web.bulk.done": {
+  "en": "{count} done.",
+  "ckb": "{count} ئەنجام درا.",
+  "ar": "تم تنفيذ {count}.",
+  "fa": "{count} مورد انجام شد.",
+  "tr": "{count} tamamlandı."
+ },
+ "web.bulk.failed": {
+  "en": "{count} not done:",
+  "ckb": "{count} ئەنجام نەدرا:",
+  "ar": "لم يتم تنفيذ {count}:",
+  "fa": "{count} مورد انجام نشد:",
+  "tr": "{count} tamamlanmadı:"
+ },
+ "web.stages.title": {
+  "en": "Stages of the order",
+  "ckb": "قۆناغەکانی داواکاری",
+  "ar": "مراحل الطلب",
+  "fa": "مراحل سفارش",
+  "tr": "Sipariş aşamaları"
+ },
+ "web.stages.out": {
+  "en": "With the driver",
+  "ckb": "لای شۆفێر",
+  "ar": "لدى السائق",
+  "fa": "نزد راننده",
+  "tr": "Sürücüde"
+ },
+ "web.theme.currentSystem": {
+  "en": "Current · Same as the device",
+  "ckb": "ڕووکاری ئێستا · وەک ئامێرەکە",
+  "ar": "الحالي · مثل الجهاز",
+  "fa": "فعلی · مثل دستگاه",
+  "tr": "Mevcut · Cihazla aynı"
+ },
+ "web.theme.pineSystem": {
+  "en": "Pine green · Same as the device",
+  "ckb": "سەوزی کاژ · وەک ئامێرەکە",
+  "ar": "أخضر صنوبري · مثل الجهاز",
+  "fa": "سبز کاجی · مثل دستگاه",
+  "tr": "Çam yeşili · Cihazla aynı"
+ },
  "web.dialog.close": {
   "en": "Close window",
   "ckb": "داخستنی پەنجەرە",
@@ -10721,11 +11001,11 @@
   "tr": "Sonraki ay"
  },
  "web.route.legend": {
-  "en": "Blue line: the route. Dark green: start. Black: end. Orange: stops (names are customers nearby). Green: accepted check-in or check-out. Red: refused, or a fake position. Click a stop or a visit below to find it on the map. Blue dots: customers (a circle shows where check-in works when you zoom in).",
-  "ckb": "هێڵی شین: ڕێگا. سەوزی تۆخ: دەستپێک. ڕەش: کۆتایی. پرتەقاڵی: وەستانەکان (ناوەکان کڕیارە نزیکەکانن). سەوز: چوونەژوورەوە یان دەرچوونی قبوڵکراو. سوور: ڕەتکراوە یان شوێنی ساختە. کلیک لە وەستان یان سەردانێک بکە لە خوارەوە بۆ دۆزینەوەی لەسەر نەخشە. خاڵە شینەکان: کڕیارەکان (کاتێک زووم دەکەیت بازنەیەک شوێنی چوونەژوورەوە نیشان دەدات).",
-  "ar": "الخط الأزرق: المسار. الأخضر الداكن: البداية. الأسود: النهاية. البرتقالي: التوقفات (الأسماء عملاء قريبون). الأخضر: تسجيل دخول أو خروج مقبول. الأحمر: مرفوض أو موقع مزيف. انقر على توقف أو زيارة أدناه لتجدها على الخريطة. النقاط الزرقاء: العملاء (دائرة تبيّن نطاق تسجيل الدخول عند التكبير).",
-  "fa": "خط آبی: مسیر. سبز تیره: شروع. سیاه: پایان. نارنجی: توقف‌ها (نام‌ها مشتری‌های نزدیک هستند). سبز: ورود یا خروج پذیرفته‌شده. قرمز: ردشده یا موقعیت جعلی. روی یک توقف یا ویزیت در پایین کلیک کنید تا روی نقشه پیدا شود. نقطه‌های آبی: مشتریان (با بزرگ‌نمایی دایره‌ای محدودهٔ ثبت ورود را نشان می‌دهد).",
-  "tr": "Mavi çizgi: rota. Koyu yeşil: başlangıç. Siyah: bitiş. Turuncu: duraklar (adlar yakındaki müşterilerdir). Yeşil: kabul edilen giriş veya çıkış. Kırmızı: reddedildi veya sahte konum. Haritada bulmak için aşağıdaki bir durağa veya ziyarete tıklayın. Mavi noktalar: müşteriler (yakınlaştırdığınızda daire girişin nerede çalıştığını gösterir)."
+  "en": "Blue line: the route. Blue pin: start. Black pin: end. Orange: stops (names are customers nearby). Green: accepted check-in or check-out. Red: refused, or a fake position. Click a stop or a visit below to find it on the map. Blue dots: customers (a circle shows where check-in works when you zoom in).",
+  "ckb": "هێڵی شین: ڕێگا. نیشانەی شین: دەستپێک. نیشانەی ڕەش: کۆتایی. پرتەقاڵی: وەستانەکان (ناوەکان کڕیارە نزیکەکانن). سەوز: چوونەژوورەوە یان دەرچوونی قبوڵکراو. سوور: ڕەتکراوە یان شوێنی ساختە. کلیک لە وەستان یان سەردانێک بکە لە خوارەوە بۆ دۆزینەوەی لەسەر نەخشە. خاڵە شینەکان: کڕیارەکان (کاتێک زووم دەکەیت بازنەیەک شوێنی چوونەژوورەوە نیشان دەدات).",
+  "ar": "الخط الأزرق: المسار. العلامة الزرقاء: البداية. العلامة السوداء: النهاية. البرتقالي: التوقفات (الأسماء عملاء قريبون). الأخضر: تسجيل دخول أو خروج مقبول. الأحمر: مرفوض أو موقع مزيف. انقر على توقف أو زيارة أدناه لتجدها على الخريطة. النقاط الزرقاء: العملاء (دائرة تبيّن نطاق تسجيل الدخول عند التكبير).",
+  "fa": "خط آبی: مسیر. نشان آبی: شروع. نشان سیاه: پایان. نارنجی: توقف‌ها (نام‌ها مشتری‌های نزدیک هستند). سبز: ورود یا خروج پذیرفته‌شده. قرمز: ردشده یا موقعیت جعلی. روی یک توقف یا ویزیت در پایین کلیک کنید تا روی نقشه پیدا شود. نقطه‌های آبی: مشتریان (با بزرگ‌نمایی دایره‌ای محدودهٔ ثبت ورود را نشان می‌دهد).",
+  "tr": "Mavi çizgi: rota. Mavi işaret: başlangıç. Siyah işaret: bitiş. Turuncu: duraklar (adlar yakındaki müşterilerdir). Yeşil: kabul edilen giriş veya çıkış. Kırmızı: reddedildi veya sahte konum. Haritada bulmak için aşağıdaki bir durağa veya ziyarete tıklayın. Mavi noktalar: müşteriler (yakınlaştırdığınızda daire girişin nerede çalıştığını gösterir)."
  },
  "app.customer.history": {
   "en": "History of this customer",
@@ -17546,5 +17826,37 @@
   "web.map.noMatch": {"en": "Nobody matches this filter.", "ckb": "هیچ کەس لەگەڵ ئەم پاڵێوەرە ناگونجێت.", "ar": "لا أحد يطابق هذا الفلتر.", "fa": "کسی با این فیلتر پیدا نشد.", "tr": "Bu filtreye uyan kimse yok."},
   "web.map.callUser": {"en": "Call {user}", "ckb": "پەیوەندی بە {user}", "ar": "اتصل بـ {user}", "fa": "تماس با {user}", "tr": "{user} kişisini ara"},
   "web.map.routeOf": {"en": "Route history of {user}", "ckb": "مێژووی ڕێگای {user}", "ar": "سجل مسار {user}", "fa": "مسیر گذشتهٔ {user}", "tr": "{user} geçmiş rotası"},
-  "web.map.actions": {"en": "Actions for {user}", "ckb": "کردارەکان بۆ {user}", "ar": "إجراءات {user}", "fa": "کارهای {user}", "tr": "{user} için işlemler"}
+  "web.map.actions": {"en": "Actions for {user}", "ckb": "کردارەکان بۆ {user}", "ar": "إجراءات {user}", "fa": "کارهای {user}", "tr": "{user} için işlemler"},
+  "web.route.chooseDay": {"en": "Choose the day", "ckb": "ڕۆژ هەڵبژێرە", "ar": "اختر اليوم", "fa": "انتخاب روز", "tr": "Gün seç"},
+  "web.route.start0": {"en": "Choose a user above to see the route of a day.", "ckb": "بۆ بینینی ڕێگای ڕۆژێک لە سەرەوە بەکارهێنەرێک هەڵبژێرە.", "ar": "اختر مستخدمًا في الأعلى لرؤية مسار يوم.", "fa": "برای دیدن مسیر یک روز، بالای صفحه یک کاربر انتخاب کنید.", "tr": "Bir günün rotasını görmek için yukarıdan bir kullanıcı seçin."},
+  "web.route.playback": {"en": "Route playback", "ckb": "لێدانەوەی ڕێگا", "ar": "تشغيل المسار", "fa": "پخش مسیر", "tr": "Rota oynatma"},
+  "web.route.speed": {"en": "Playback speed", "ckb": "خێرایی لێدانەوە", "ar": "سرعة التشغيل", "fa": "سرعت پخش", "tr": "Oynatma hızı"},
+  "web.route.gpx": {"en": "Export GPX", "ckb": "هەناردەی GPX", "ar": "تصدير GPX", "fa": "خروجی GPX", "tr": "GPX dışa aktar"},
+  "web.route.compare": {"en": "Compare days", "ckb": "بەراوردی ڕۆژەکان", "ar": "مقارنة الأيام", "fa": "مقایسهٔ روزها", "tr": "Günleri karşılaştır"},
+  "web.route.compareWith": {"en": "Compare with", "ckb": "بەراورد لەگەڵ", "ar": "قارن مع", "fa": "مقایسه با", "tr": "Şununla karşılaştır"},
+  "web.route.compareNote": {"en": "The second day is opened too, so it is also written in the audit log.", "ckb": "ڕۆژی دووەمیش دەکرێتەوە، بۆیە ئەویش لە تۆماری چاودێری دەنووسرێت.", "ar": "يُفتح اليوم الثاني أيضًا، لذلك يُسجَّل هو كذلك في سجل التدقيق.", "fa": "روز دوم هم باز می‌شود، پس آن هم در گزارش رویدادها ثبت می‌شود.", "tr": "İkinci gün de açılır, bu yüzden o da denetim kaydına yazılır."},
+  "web.route.distance": {"en": "Distance (about)", "ckb": "مەودا (نزیکەی)", "ar": "المسافة (تقريبًا)", "fa": "مسافت (حدودی)", "tr": "Mesafe (yaklaşık)"},
+  "web.route.distanceNote": {"en": "Straight lines between the points, without fake positions.", "ckb": "هێڵی ڕاست لەنێوان خاڵەکان، بەبێ شوێنی ساختە.", "ar": "خطوط مستقيمة بين النقاط، دون المواقع المزيفة.", "fa": "خط راست بین نقطه‌ها، بدون موقعیت‌های جعلی.", "tr": "Noktalar arası düz çizgiler, sahte konumlar hariç."},
+  "web.route.km": {"en": "{km} km", "ckb": "{km} کم", "ar": "{km} كم", "fa": "{km} کیلومتر", "tr": "{km} km"},
+  "web.route.stopCount": {"en": "Stops", "ckb": "وەستانەکان", "ar": "التوقفات", "fa": "توقف‌ها", "tr": "Duraklar"},
+  "web.route.totalTime": {"en": "From first to last point", "ckb": "لە یەکەم تا دوا خاڵ", "ar": "من أول نقطة إلى آخرها", "fa": "از اولین تا آخرین نقطه", "tr": "İlk noktadan son noktaya"},
+  "web.route.visitCount": {"en": "Accepted check-ins", "ckb": "تۆمارکردنی هاتنی پەسەندکراو", "ar": "عمليات الدخول المقبولة", "fa": "ورودهای پذیرفته", "tr": "Kabul edilen girişler"},
+  "web.route.about": {"en": "About the map", "ckb": "دەربارەی نەخشەکە", "ar": "حول الخريطة", "fa": "راهنمای نقشه", "tr": "Harita hakkında"},
+  "web.route.noStops": {"en": "No stops of 5 minutes or more.", "ckb": "هیچ وەستانێکی ٥ خولەک یان زیاتر نییە.", "ar": "لا توقفات من ٥ دقائق أو أكثر.", "fa": "توقف ۵ دقیقه‌ای یا بیشتر نیست.", "tr": "5 dakika veya daha uzun durak yok."},
+  "web.route.noEvents": {"en": "No check-ins or check-outs.", "ckb": "هیچ هاتن و دەرچوونێک نییە.", "ar": "لا عمليات دخول أو خروج.", "fa": "ورود یا خروجی ثبت نشده است.", "tr": "Giriş veya çıkış yok."},
+  "web.duration.minutes": {"en": "{minutes} min", "ckb": "{minutes} خولەک", "ar": "{minutes} دقيقة", "fa": "{minutes} دقیقه", "tr": "{minutes} dk"},
+  "web.duration.hours": {"en": "{hours} h {minutes} min", "ckb": "{hours} کاتژمێر و {minutes} خولەک", "ar": "{hours} ساعة و{minutes} دقيقة", "fa": "{hours} ساعت و {minutes} دقیقه", "tr": "{hours} sa {minutes} dk"},
+  "web.notifications.note": {"en": "What others changed in your area, and messages for you. Only you see this list.", "ckb": "ئەوەی کەسانی تر لە ناوچەکەت گۆڕیویانە، لەگەڵ نامەکانی بۆ تۆ. تەنها تۆ ئەم لیستە دەبینیت.", "ar": "ما غيّره الآخرون في منطقتك ورسائل موجّهة إليك. أنت فقط ترى هذه القائمة.", "fa": "آنچه دیگران در محدودهٔ شما تغییر داده‌اند و پیام‌های شما. فقط شما این فهرست را می‌بینید.", "tr": "Başkalarının bölgenizde değiştirdikleri ve size gelen mesajlar. Bu listeyi yalnızca siz görürsünüz."},
+  "web.notifications.preferences": {"en": "Preferences", "ckb": "ڕێکخستنەکان", "ar": "التفضيلات", "fa": "تنظیمات اعلان", "tr": "Tercihler"},
+  "web.notifications.preferencesNote": {"en": "Choosing which notifications you get is not possible yet; here you can also receive them in Telegram.", "ckb": "هێشتا ناتوانرێت هەڵبژێریت کام ئاگاداری وەربگریت؛ لێرە دەتوانیت لە Telegram یش وەریانبگریت.", "ar": "لا يمكن بعد اختيار الإشعارات التي تصلك؛ هنا يمكنك أيضًا استلامها في Telegram.", "fa": "هنوز نمی‌شود انتخاب کرد کدام اعلان‌ها بیایند؛ اینجا می‌توانید آن‌ها را در Telegram هم بگیرید.", "tr": "Hangi bildirimleri alacağınızı seçmek henüz mümkün değil; burada onları Telegram'dan da alabilirsiniz."},
+  "web.notifications.all": {"en": "All", "ckb": "هەموو", "ar": "الكل", "fa": "همه", "tr": "Tümü"},
+  "web.notifications.unreadTab": {"en": "Unread", "ckb": "نەخوێنراوە", "ar": "غير مقروءة", "fa": "خوانده‌نشده", "tr": "Okunmamış"},
+  "web.notifications.catCustomers": {"en": "Customers", "ckb": "کڕیارەکان", "ar": "العملاء", "fa": "مشتریان", "tr": "Müşteriler"},
+  "web.notifications.catGoods": {"en": "Returns and transfers", "ckb": "گەڕاندنەوە و گواستنەوە", "ar": "المرتجعات والتحويلات", "fa": "مرجوعی و انتقال", "tr": "İadeler ve transferler"},
+  "web.notifications.catField": {"en": "Field team", "ckb": "تیمی مەیدانی", "ar": "الفريق الميداني", "fa": "تیم میدانی", "tr": "Saha ekibi"},
+  "web.notifications.catMessages": {"en": "Messages and feedback", "ckb": "نامە و بۆچوون", "ar": "الرسائل والملاحظات", "fa": "پیام و بازخورد", "tr": "Mesajlar ve geri bildirim"},
+  "web.notifications.noneHere": {"en": "Nothing in this part.", "ckb": "لەم بەشەدا هیچ نییە.", "ar": "لا شيء في هذا القسم.", "fa": "در این بخش چیزی نیست.", "tr": "Bu bölümde bir şey yok."},
+  "web.notifications.openCustomer": {"en": "Open the customer", "ckb": "کردنەوەی کڕیار", "ar": "افتح العميل", "fa": "باز کردن مشتری", "tr": "Müşteriyi aç"},
+  "web.notifications.openPage": {"en": "Open {page}", "ckb": "کردنەوەی {page}", "ar": "افتح {page}", "fa": "باز کردن {page}", "tr": "{page} sayfasını aç"},
+  "web.notifications.isUnread": {"en": "unread", "ckb": "نەخوێنراوە", "ar": "غير مقروء", "fa": "خوانده‌نشده", "tr": "okunmamış"}
 }

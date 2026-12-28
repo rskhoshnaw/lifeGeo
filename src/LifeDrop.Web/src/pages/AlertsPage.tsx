@@ -1,3 +1,4 @@
+import { askReason } from '../components/ask.tsx'
 import { useCallback, useState } from 'react'
 import { RefreshCw, ShieldAlert, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { AdminApi, can, Permissions, reviewedAlertKinds, type Alert, type Me, type ShiftAlertSettings } from '../api/admin.ts'
@@ -50,8 +51,8 @@ export function AlertsPage({ admin, me, onChanged }: { admin: AdminApi; me: Me; 
   const settings = useLoad(useCallback(() => admin.shiftAlertSettings(), [admin]))
   const [outcome, setOutcome] = useState<Record<string, string>>({})
 
-  function handle(alert: Alert) {
-    const note = window.prompt(t('web.alerts.notePrompt'))?.trim()
+  async function handle(alert: Alert) {
+    const note = await askReason(t('web.alerts.handle'), t('web.alerts.notePrompt'), { danger: false })
     if (note) void action.run(() => admin.handleAlert(alert.id, note, reviewedAlertKinds.includes(alert.kind) ? (outcome[alert.id] ?? null) : null))
   }
 

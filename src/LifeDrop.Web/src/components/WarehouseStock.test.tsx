@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { answerAsk } from '../test-ask.ts'
 import type { AdminApi, WarehouseStockRow } from '../api/admin.ts'
 import { WarehouseStock } from './WarehouseStock.tsx'
 
@@ -102,7 +103,6 @@ describe('WarehouseStock', () => {
     const writeOffStock = vi.fn().mockResolvedValue(undefined)
     const setDamagedStock = vi.fn().mockResolvedValue(undefined)
     const fake = { warehouseStock: async () => rows2, setWarehouseStock: async () => {}, writeOffStock, setDamagedStock } as unknown as AdminApi
-    vi.spyOn(window, 'prompt').mockReturnValueOnce('0')
     const user = userEvent.setup()
     render(<WarehouseStock admin={fake} canEdit />)
     await user.click(await screen.findByRole('button', { name: 'Stock of Erbil warehouse' }))
@@ -112,6 +112,7 @@ describe('WarehouseStock', () => {
     await user.click(screen.getByRole('button', { name: 'Move to damaged / expired' }))
     expect(writeOffStock).toHaveBeenCalledWith('w1', 'a', 6, 'expired', null)
     await user.click(screen.getByRole('button', { name: 'Thrown away: set the figure Cough syrup' }))
+    await answerAsk(['0'])
     expect(setDamagedStock).toHaveBeenCalledWith('w1', 'a', 0)
   })
 

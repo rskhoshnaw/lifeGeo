@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { answerAsk } from '../test-ask.ts'
 import App from '../App.tsx'
 import { ApiClient } from '../api/client.ts'
 import { iraqToday, type FormField, type KpiReport, type Me, type PlatformAuditEntry, type SavedReport, type Tenant } from '../api/admin.ts'
@@ -95,7 +96,6 @@ describe('saved reports (step 3.2)', () => {
     schedule: { frequency: 'weekly', weekday: 1, dayOfMonth: null, hour: 8, isActive: true, nextRunAt: '2026-10-12T05:00:00Z', lastRunAt: null } }
 
   it('saves the filters with a schedule, runs, pauses and deletes a report', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     const data = { [`/reports/kpis?from=${iraqToday().slice(0, 8)}01&to=${iraqToday()}`]: empty, '/regions': [], '/teams': [], '/saved-reports': [saved] }
     const { api, calls } = server(me(['reports.read']), data, { 'POST /saved-reports/s1/run': json({ run: { id: 'r1', reportId: 's1', trigger: 'manual', status: 'ok', errorCode: null, from: '2026-09-28', to: '2026-10-04', ranAt: '2026-10-05T06:00:00Z' }, report: { ...empty, from: '2026-09-28', to: '2026-10-04' } }) })
     const user = userEvent.setup()
@@ -128,6 +128,7 @@ describe('saved reports (step 3.2)', () => {
     await user.click(screen.getByRole('tab', { name: 'Saved reports' }))
     await user.click(screen.getByRole('button', { name: 'Pause' }))
     await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await answerAsk()
     expect(sent(calls).slice(1)).toEqual([
       { method: 'POST', path: '/saved-reports/s1/run', body: {} },
       { method: 'PUT', path: '/saved-reports/s1', body: { name: 'Weekly KPIs', range: 'last_7_days', schedule: { frequency: 'weekly', weekday: 1, hour: 8, isActive: false } } },
@@ -162,7 +163,6 @@ describe('companies screen (step 3.1)', () => {
   })
 
   it('creates, switches off and reads another company with a reason', async () => {
-    vi.spyOn(window, 'prompt').mockReturnValue('unpaid invoice')
     const { api, calls } = server(me(['platform.tenants.manage']), { '/platform/tenants': tenants, '/platform/audit-logs': log, '/platform/tenants/t1/audit-logs?reason=support%20ticket%204711': [{ id: 'e1', actorId: 'u', actorEmail: 'rep@acme', action: 'payment.recorded', entityId: 'p-1', occurredAt: '2026-10-05T05:00:00Z' }] })
     const user = userEvent.setup()
     render(<App api={api} />)
@@ -180,6 +180,7 @@ describe('companies screen (step 3.1)', () => {
 
     const acme = screen.getByText('Acme').closest('tr')!
     await user.click(within(acme).getByRole('button', { name: 'Deactivate' }))
+    await answerAsk(['unpaid invoice'])
     expect(within(screen.getByText('Platform').closest('tr')!).queryByRole('button', { name: 'Deactivate' })).not.toBeInTheDocument()   // the platform company stays on
     expect(sent(calls).slice(1)).toEqual([{ method: 'PUT', path: '/platform/tenants/t1', body: { isActive: false, reason: 'unpaid invoice' } }])
 

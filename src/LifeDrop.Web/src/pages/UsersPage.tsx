@@ -1,3 +1,5 @@
+import { confirmAction } from '../components/ask.tsx'
+import { LoadState } from '../components/states.tsx'
 import { AddButton, PageHead, Status } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { TabPanel, Tabs } from '../components/Tabs.tsx'
@@ -10,7 +12,7 @@ import { RolesPanel } from '../components/RolesPanel.tsx'
 import { SortTh, useSort } from '../components/sort.tsx'
 import { WhatsAppButton } from '../components/WhatsAppButton.tsx'
 
-export function UsersPage({ admin, me }: { admin: AdminApi; me: Me }) {
+export function UsersPage({ admin, me, startNew = false }: { admin: AdminApi; me: Me; startNew?: boolean }) {
   const [view, setView] = useState<'users' | 'roles'>('users')
   const [showInactive, setShowInactive] = useState(false)
   const users = useLoad(useCallback(() => admin.users(showInactive), [admin, showInactive]))
@@ -23,7 +25,7 @@ export function UsersPage({ admin, me }: { admin: AdminApi; me: Me }) {
   const [editing, setEditing] = useState<string | null>(null)
   const [form, setForm] = useState({ email: '', password: '', roleId: '', phone: '' })
   const [created, setCreated] = useState(false)
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState(startNew)
 
   async function add(event: FormEvent) {
     event.preventDefault()
@@ -38,13 +40,13 @@ export function UsersPage({ admin, me }: { admin: AdminApi; me: Me }) {
 
   const edited = users.data?.find((u) => u.id === editing)
 
-  function kill(user: UserSummary) {
-    if (!window.confirm(t('web.users.confirmEnd', { user: user.email ?? user.id }))) return
+  async function kill(user: UserSummary) {
+    if (!(await confirmAction({ title: t('web.users.endSessions'), text: t('web.users.confirmEnd', { user: user.email ?? user.id }), confirm: t('web.users.endSessions'), danger: true }))) return
     void action.run(() => admin.killSessions(user.id))
   }
 
-  function deactivate(user: UserSummary) {
-    if (!window.confirm(t('web.users.confirmDeactivate', { user: user.email ?? user.id }))) return
+  async function deactivate(user: UserSummary) {
+    if (!(await confirmAction({ title: t('web.users.deactivate'), text: t('web.users.confirmDeactivate', { user: user.email ?? user.id }), confirm: t('web.users.deactivate'), danger: true }))) return
     void action.run(() => admin.deactivateUser(user.id))
   }
 
@@ -57,7 +59,7 @@ export function UsersPage({ admin, me }: { admin: AdminApi; me: Me }) {
       {view === 'users' ? (
       <TabPanel name="users" id="users" active className="space-y-5">
       {created && <p role="status" className="tile text-sm text-green-800">{t('web.users.created')}</p>}
-      {!creating && (users.error ?? action.error) && <p role="alert" className="mb-3 text-sm text-red-700">{action.error ?? users.error}</p>}
+      {!creating && action.error && <p role="alert" className="mb-3 text-sm text-red-700">{action.error}</p>}
       {creating && roles.data && (
         <FormModal title={t('web.users.new')} wide onClose={() => setCreating(false)}>
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => void add(e)}>
@@ -99,7 +101,7 @@ export function UsersPage({ admin, me }: { admin: AdminApi; me: Me }) {
           {t('web.users.showInactive')}
         </label>
       )}
-      {users.data?.length === 0 && <p className="text-slate-600">{t('web.users.none')}</p>}
+      <LoadState load={users} empty={t('web.users.none')} />
       {/* A supervisor sees the customers, visits and live map of the teams of his region; without a team he has no region and sees only himself. */}
       {users.data?.filter((u) => u.isActive && u.roles.includes('Supervisor') && !u.teamId).map((u) => (
         <p key={u.id} role="status" className="text-sm text-amber-700">{t('web.users.supervisorNoTeam', { name: u.email ?? u.id })}</p>

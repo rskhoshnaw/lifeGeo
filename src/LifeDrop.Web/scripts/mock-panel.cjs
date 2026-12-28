@@ -96,7 +96,25 @@ const reportData = (p) => {
   if (/^\/feedback\/[^/]+\/photos\//.test(p)) return '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240"><rect width="320" height="240" fill="#9fb8ad"/><circle cx="160" cy="120" r="60" fill="#dfeae5"/></svg>'
   return undefined
 }
-const data = (p) => reportData(p) ?? rest(p) ?? custData(p) ?? data0(p)
+// The live map, the route of a day, the notifications and the damaged goods: a few people in every state, a day with two shifts, one message of every kind.
+const people = ['karwan.mohammed', 'sara.ali', 'zana.rashid', 'hawar.karim', 'dilan.omar', 'shilan.aziz', 'azad.khalid', 'nma.hassan', 'lana.sabir'].map((x) => x + '@example.com')
+const roleOf = (i) => ['SalesRep', 'SalesRep', 'Driver', 'Driver', 'SalesRep', 'Supervisor', 'WarehouseKeeper', 'SalesRep', 'SalesRep'][i]
+const routePoint = (i, shiftId) => ({ latitude: 36.17 + 0.0011 * i + 0.004 * Math.sin(i / 5), longitude: 43.96 + 0.0021 * i, accuracyMeters: 8 + (i % 5), capturedAt: new Date(Date.parse('2026-12-28T05:15:00Z') + i * 300000).toISOString(), isMocked: i === 30, shiftId })
+const mapData = (p) => {
+  if (p.startsWith('/live-map')) return people.map((email, i) => ({ userId: 'u' + i, email, teamName: i % 2 ? 'تیم دوم' : 'تیم نمونه', shiftStartedAt: new Date(Date.now() - (i === 7 ? 20 : 4) * 3600000).toISOString(), lastUpdateAt: i === 8 ? null : new Date(Date.now() - (i < 6 ? 1 + i % 3 : 42) * 60000).toISOString(), isLive: i < 6, precise: true, latitude: i === 8 ? null : 36.15 + (i % 5) * 0.022, longitude: i === 8 ? null : 43.95 + ((i * 3) % 7) * 0.024, accuracyMeters: 9, isMocked: i === 4, lastCustomerName: i === 8 ? null : names[i % 5], lastVisitAt: '2026-12-28T07:00:00Z', phone: i === 5 ? null : '0750 000 000' + i, health: i === 6 ? null : { platform: i % 2 ? 'ios' : 'android', appVersion: '1.9.' + i, osVersion: '15', deviceModel: null, batteryPercent: 90 - 9 * i, locationPermission: i === 3 ? 'whenInUse' : 'always', locationServices: true, preciseLocation: true, notifications: true, batteryExempt: true, backgroundRefresh: 'available' } }))
+  if (p === '/users') return people.map((email, i) => ({ id: 'u' + i, email, roles: [roleOf(i)], teamId: 't', teamName: 'تیم نمونه', regionId: 'r', activeSessions: i % 3, isActive: true, city: null, phoneType: null, phone: '0750 000 000' + i }))
+  if (p.startsWith('/tracking/users')) return people.map((email, i) => ({ id: 'u' + i, email, teamName: 'تیم نمونه' }))
+  if (p.startsWith('/tracking/days')) return A(24, (i) => ({ date: '2026-12-' + String(i + 3).padStart(2, '0'), shifts: 1, points: [0, 40, 100, 250][i % 4] }))
+  if (p.startsWith('/tracking/history')) { const pts = A(60, (i) => routePoint(i, i < 34 ? 's1' : 's2')), at = (i, m = 0) => new Date(Date.parse(pts[i].capturedAt) + m * 60000).toISOString()
+    return { userId: 'u0', email: people[0], date: '2026-12-28', truncated: false, points: pts, shifts: [{ shiftId: 's1', startedAt: at(0, -5), endedAt: at(33, 1), pointCount: 34, pointsPurged: false }, { shiftId: 's2', startedAt: at(34, -1), endedAt: null, pointCount: 26, pointsPurged: false }],
+      stops: [6, 18, 27, 44].map((i, n) => ({ from: at(i), to: at(i, [18, 28, 22, 9][n]), seconds: [18, 28, 22, 9][n] * 60, latitude: pts[i].latitude, longitude: pts[i].longitude, customerName: n === 3 ? null : names[n], customerDistanceMeters: 12 + n, shiftId: i < 34 ? 's1' : 's2' })),
+      events: [['check_in', 6, true], ['check_out', 9, true], ['check_in', 18, true], ['check_in', 40, false]].map(([kind, i, accepted], n) => ({ kind, accepted, rejectionReason: accepted ? null : 'OUTSIDE_GEOFENCE', capturedAt: at(i, 1), latitude: pts[i].latitude + 0.002, longitude: pts[i].longitude, customerName: names[n >> 1], radiusMeters: 50, isMocked: false })) } }
+  if (p.startsWith('/notifications?')) return ['return.new', 'customer.profile_changed', 'team.shift_stopped', 'manager.message', 'transfer.sent', 'customer.location_changed', 'feedback.new', 'return.decided', 'customer.owner_changed'].map((kind, i) => ({ id: 'n' + i, kind, entityId: kind === 'manager.message' ? 'جلسهٔ هفتگی فردا ساعت ۹ است.' : kind === 'customer.owner_changed' ? '12' : gid(i % 5), actorId: 'u' + i, actorEmail: people[i], customerCode: kind.startsWith('customer.') ? 'C-' + (i % 5) : null, customerName: kind.startsWith('customer.') ? names[i % 5] : null, createdAt: new Date(Date.now() - [2, 18, 60, 130, 1500, 1600, 3000, 4500, 9000][i] * 60000).toISOString(), readAt: i < 4 ? null : '2026-12-28T06:00:00Z' }))
+  if (p.startsWith('/channels')) return { enabled: true, botUsername: 'sample_bot', telegramLinked: false }
+  if (p.startsWith('/returns/damaged')) return A(4, (i) => ({ productId: 'x' + i, productCode: 'P-' + i, productName: 'کالای نمونه ' + i, unit: 'box', reason: i % 2 ? 'expired' : 'damaged', quantity: 12 - 2 * i, value: 48000 * (4 - i), currency: 'IQD' }))
+  return undefined
+}
+const data = (p) => mapData(p) ?? reportData(p) ?? rest(p) ?? custData(p) ?? data0(p)
 const data0 = (p) => p === '/me' ? { id: 'm', email: 'manager@example.com', roles: ['SalesManager'], permissions: perms }
   : p.startsWith('/auth/') ? { accessToken: 'a', refreshToken: 'r', tokenType: 'Bearer', expiresAt: '', refreshExpiresAt: '' }
   : p.startsWith('/company-config') ? { tenantCode: 'DEMO', name: 'DEMO', industry: 'pharma', hiddenModules: [], texts: {} }
