@@ -145,7 +145,7 @@ export function AlertsPage({ admin, me, onChanged }: { admin: AdminApi; me: Me; 
 }
 
 // The sales manager sets how long the first part of a shift is and how many minutes in one place make an alert (plan step 4.33).
-function ShiftSettingsForm({ admin, current, onSaved }: { admin: AdminApi; current: ShiftAlertSettings; onSaved: () => void }) {
+export function ShiftSettingsForm({ admin, current, onSaved }: { admin: AdminApi; current: ShiftAlertSettings; onSaved: () => void }) {
   const [hours, setHours] = useState(String(current.shiftWindowHours))
   const [minutes, setMinutes] = useState(String(current.stationaryMinutes))
   const action = useAction(onSaved)

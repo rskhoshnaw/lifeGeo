@@ -277,7 +277,7 @@
     width: 1rem;
     height: 1rem;
   }
-  input:disabled, select:disabled, textarea:disabled {
+  input:disabled, fieldset:disabled :is(input, select, textarea), select:disabled, textarea:disabled {
     background: var(--color-slate-100);
     color: var(--color-slate-500);
   }
@@ -432,6 +432,7 @@
     box-shadow: 0 16px 40px -12px rgb(15 23 42 / 0.28);
   }
   .tool-button {
+    border-radius: var(--radius-md);
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
@@ -512,13 +513,21 @@
 }
 
 @media print {
-  nav, aside, header { display: none !important; }
+  nav, aside, header:not(.paper header) { display: none !important; }
   /* Printing (or saving as PDF) the visit report alone (plan step 5.119). */
   body.print-visits main section > :not(.print-area) { display: none !important; }
   body.print-visits .no-print { display: none !important; }
   body.print-visits main table { font-size: 10px; }
   .table-scroll { overflow: visible; }
+  /* One sheet (class "paper") alone: the documents and the advanced reports (step 5.144). Everything that neither holds the sheet nor is in it goes. */
+  body.print-paper :not(.paper, .paper *, :has(.paper)) { display: none !important; }
+  body.print-paper :has(.paper) { margin: 0; padding: 0; }
+  body.print-paper .paper, body.print-paper .paper .panel { border: 0; box-shadow: none; padding: 0; }
+  body.print-paper .paper { page: sheet; print-color-adjust: exact; }
+  body.print-paper .paper table { font-size: 11px; }
+  body.print-paper .paper tr, body.print-paper .paper footer { break-inside: avoid; }
 }
+@page sheet { size: A4; margin: 12mm; }
 
 /* Zoom buttons of the TV map: large enough for a remote or a touch screen. */
 .tv-map .maplibregl-ctrl-group button {

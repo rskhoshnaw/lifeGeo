@@ -40,6 +40,8 @@ export interface Account {
 export interface CompanyProfile {
   industry: string
   hiddenModules: string[]
+  name?: string | null
+  supportPhone?: string | null
   texts: Record<string, Partial<Record<'ckb' | 'ar' | 'en' | 'tr' | 'fa', string>>>
 }
 
@@ -167,8 +169,8 @@ export class ApiClient {
     try {
       const response = await this.fetcher(`${this.baseUrl}/company-config/${encodeURIComponent(tenantCode.toLowerCase())}`)
       if (!response.ok) return none
-      const body = (await response.json()) as { industry?: string; hiddenModules?: string[]; texts?: CompanyProfile['texts'] }
-      return { industry: body.industry === 'food' ? 'food' : 'pharma', hiddenModules: Array.isArray(body.hiddenModules) ? body.hiddenModules : [], texts: body.texts ?? {} }
+      const body = (await response.json()) as { industry?: string; hiddenModules?: string[]; texts?: CompanyProfile['texts']; name?: string | null; supportPhone?: string | null }
+      return { industry: body.industry === 'food' ? 'food' : 'pharma', hiddenModules: Array.isArray(body.hiddenModules) ? body.hiddenModules : [], texts: body.texts ?? {}, name: body.name ?? null, supportPhone: body.supportPhone ?? null }
     } catch {
       return none
     }

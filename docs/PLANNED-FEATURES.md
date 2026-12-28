@@ -9,16 +9,16 @@
 
 | id صفحه | گروه منو | نام | تب‌ها و محتوا (از راهنما) | پوشهٔ قالب | بخش | از API موجود | نیازمند API تازه | دیزاین |
 |---|---|---|---|---|---|---|---|---|
-| `approvals` | داشبورد | صف تأییدها | همه، سفارش خرید، پرداخت تأمین‌کننده، سند حسابداری، تخفیف سفارش، اصلاح موجودی؛ کارت با زنجیرهٔ دو سطحی | `approval_workflows_audit_trail_lifedrop_erp` | ۴.۲۳ | تأییدهای فعلی (`components/ApprovalQueue.tsx`) و `AuditPage` | تأیید چندسطحی، سقف‌ها | ⏳ |
-| `purchasing` | انبار | خرید و تأمین‌کنندگان | سفارش خرید، تأمین‌کنندگان، رسید کالا (GRN)، صورتحساب و مرجوعی تأمین‌کننده | `procurement_suppliers_lifedrop_erp` | ۴.۸ | — | همه | ⏳ |
-| `accounting` | حسابداری | نمای حسابداری | نما، دریافتنی، پرداختنی، صندوق و بانک، چک، سند حسابداری، هزینه‌ها | `accounting_overview_lifedrop_erp` | ۴.۹ | پرداخت‌ها، نقد و نسیه، صورتحساب مشتری (جمع کل طلب‌ها API ندارد) | پرداختنی، بانک، چک، سند، هزینه، سن بدهی، سود | ⏳ |
-| `statements` | حسابداری | صورت‌های مالی | سود و زیان، ترازنامه، جریان نقد، تراز آزمایشی | `financial_statements_lifedrop_erp` | ۴.۱۰ | — | همه (دفتر کل) | ⏳ |
-| `documents` | حسابداری | قالب سندها | فاکتور، رسید تحویل، خرید و GRN، سند پرداخت، صورتحساب، برگ بستانکار/بدهکار؛ A4 و چاپ | `document_templates_management_lifedrop_erp` | ۴.۲۶، ۱۰ | سفارش، پرداخت، مرجوعی، صورتحساب | ذخیرهٔ قالب، شماره‌گذاری، ارسال، سندهای خرید و حسابداری | ⏳ |
-| `advancedReports` | گزارش‌ها | گزارش‌های پیشرفته | فروش و وصول، سن بدهی، ارزش انبار، انقضا و بچ، عملکرد فروشنده، تحویل، سودآوری | `advanced_business_reports_lifedrop_erp` | ۴.۲۷ | فروش، انقضا، شاخص‌های فروشنده، تحویل | سن بدهی، ارزش انبار، سود | ⏳ |
-| `bi` | گزارش‌ها | هوش تجاری | مقایسهٔ دوره‌ها، سازندهٔ گزارش | `business_intelligence_custom_report_builder_lifedrop_erp` | ۴.۲۹ | `SavedReports`، `KpiCompareView`، `SalesByPlace` | حاشیهٔ سود، DSO | ⏳ |
-| `mobileField` | میدان | میز کار میدانی | فروشنده، راننده، انباردار، مدیر (اول برای ۳۹۰px) | `mobile_field_role_workspace_lifedrop_erp` | ۴.۲۵ | ویزیت، سفارش انبار، تأییدها، نقشهٔ زنده | امضای تحویل در وب | ⏳ |
-| `systemSettings` | تنظیمات | تنظیمات سیستم | شرکت و مالیات، ارز و سال مالی، فاکتور و بارکد، WhatsApp و SMS، سیاست‌های GPS | `system_settings_lifedrop_erp` | ۴.۱۸ | باید بررسی شود: `/company-config` | نرخ ارز، سال مالی، مالیات، شرایط پرداخت | ⏳ |
-| `integrations` | تنظیمات | یکپارچه‌سازی‌ها | WhatsApp/SMS، GPS، درگاه پرداخت و بانک، ورود و خروج فایل | `integration_management_lifedrop_erp` | ۴.۲۸ | وضعیت WhatsApp API (`/marketing/status`)، ورود و خروج CSV | درگاه پرداخت، بانک، کلید API، webhook | ⏳ |
+| `approvals` | داشبورد | صف تأییدها | همه، سفارش خرید، پرداخت تأمین‌کننده، سند حسابداری، تخفیف سفارش، اصلاح موجودی؛ کارت با زنجیرهٔ دو سطحی | `approval_workflows_audit_trail_lifedrop_erp` | ۴.۲۳ | تأییدهای فعلی (`components/ApprovalQueue.tsx`) و `AuditPage` | تأیید چندسطحی، سقف‌ها | 🎨 |
+| `purchasing` | انبار | خرید و تأمین‌کنندگان | سفارش خرید، تأمین‌کنندگان، رسید کالا (GRN)، صورتحساب و مرجوعی تأمین‌کننده | `procurement_suppliers_lifedrop_erp` | ۴.۸ | — | همه | 🎨 |
+| `accounting` | حسابداری | نمای حسابداری | نما، دریافتنی، پرداختنی، صندوق و بانک، چک، سند حسابداری، هزینه‌ها | `accounting_overview_lifedrop_erp` | ۴.۹ | پرداخت‌ها، نقد و نسیه، صورتحساب مشتری (جمع کل طلب‌ها API ندارد) | پرداختنی، بانک، چک، سند، هزینه، سن بدهی، سود | 🎨 |
+| `statements` | حسابداری | صورت‌های مالی | سود و زیان، ترازنامه، جریان نقد، تراز آزمایشی | `financial_statements_lifedrop_erp` | ۴.۱۰ | — | همه (دفتر کل) | 🎨 |
+| `documents` | حسابداری | قالب سندها | فاکتور، رسید تحویل، خرید و GRN، سند پرداخت، صورتحساب، برگ بستانکار/بدهکار؛ A4 و چاپ | `document_templates_management_lifedrop_erp` | ۴.۲۶، ۱۰ | سفارش، پرداخت، مرجوعی، صورتحساب | ذخیرهٔ قالب، شماره‌گذاری، ارسال، سندهای خرید و حسابداری | 🎨 |
+| `advancedReports` | گزارش‌ها | گزارش‌های پیشرفته | فروش و وصول، سن بدهی، ارزش انبار، انقضا و بچ، عملکرد فروشنده، تحویل، سودآوری | `advanced_business_reports_lifedrop_erp` | ۴.۲۷ | فروش، انقضا، شاخص‌های فروشنده، تحویل | سن بدهی، ارزش انبار، سود | 🎨 |
+| `bi` | گزارش‌ها | هوش تجاری | مقایسهٔ دوره‌ها، سازندهٔ گزارش | `business_intelligence_custom_report_builder_lifedrop_erp` | ۴.۲۹ | `SavedReports`، `KpiCompareView`، `SalesByPlace` | حاشیهٔ سود، DSO | 🎨 |
+| `mobileField` | میدان | میز کار میدانی | فروشنده، راننده، انباردار، مدیر (اول برای ۳۹۰px) | `mobile_field_role_workspace_lifedrop_erp` | ۴.۲۵ | ویزیت، سفارش انبار، تأییدها، نقشهٔ زنده | امضای تحویل در وب | 🎨 |
+| `systemSettings` | تنظیمات | تنظیمات سیستم | شرکت و مالیات، ارز و سال مالی، فاکتور و بارکد، WhatsApp و SMS، سیاست‌های GPS | `system_settings_lifedrop_erp` | ۴.۱۸ | نام، تلفن و نوع کار شرکت (`/company-config`، فقط خواندن)، قاعدهٔ شیفت (`/settings/shift-alerts`) | نرخ ارز، سال مالی، مالیات، شرایط پرداخت | 🎨 |
+| `integrations` | تنظیمات | یکپارچه‌سازی‌ها | WhatsApp/SMS، GPS، درگاه پرداخت و بانک، ورود و خروج فایل | `integration_management_lifedrop_erp` | ۴.۲۸ | وضعیت WhatsApp API (`/marketing/status`)، ورود و خروج CSV | درگاه پرداخت، بانک، کلید API، webhook | 🎨 |
 
 نام صفحه‌ها پیشنهاد است. «از API موجود» قبل از ساخت هر صفحه با کد بررسی شود.
 
@@ -40,5 +40,27 @@
 
 بعد از ساخت هر صفحه یک ردیف اضافه شود و وضعیت آن در جدول بالا 🎨 شود.
 
-| id صفحه | فایل | دسترسی استفاده‌شده | تاریخ / PR |
-|---|---|---|---|
+همهٔ فایل‌ها در `src/LifeDrop.Web/src/pages`؛ قطعه‌های مشترک: `components/Planned.tsx`، `KpiCard.tsx`، `SoonMark.tsx`، `figures.ts`. تست: `PlannedPages.test.tsx`.
+
+| id صفحه | فایل | دسترسی استفاده‌شده | با دادهٔ واقعی کار می‌کند | تاریخ / PR |
+|---|---|---|---|---|
+| `approvals` | `ApprovalsPage.tsx` | `customers.approve` یا `returns.approve` یا `payments.manage` | پرداخت، مرجوعی، مشتری تازه، گزارش رویدادها (`audit`) | 2026-12-28 / شاخهٔ `claude/nice-hamilton-d8zfhg` |
+| `purchasing` | `PurchasingPage.tsx` | `warehouses.manage` | هیچ (هیچ درخواستی نمی‌فرستد) | 2026-12-28 / شاخهٔ `claude/nice-hamilton-d8zfhg` |
+| `accounting` | `AccountingPage.tsx (+ Aging.tsx, CurrencySwitch.tsx, CustomerPick.tsx)` | `reports.read` یا `payments.manage` | نقد و نسیه، شش ماه دریافت/بازپرداخت، آخرین پرداخت‌ها، حساب یک مشتری، ثبت پرداخت | 2026-12-28 / شاخهٔ `claude/nice-hamilton-d8zfhg` |
+| `statements` | `StatementsPage.tsx` | `reports.read` | هیچ | 2026-12-28 / شاخهٔ `claude/nice-hamilton-d8zfhg` |
+| `documents` | `DocumentsPage.tsx` | `reports.read` یا `payments.manage` یا `orders.finalize` | فاکتور، رسید تحویل، سند پرداخت، صورتحساب، برگ بستانکار؛ چاپ و PDF از مرورگر | 2026-12-28 / شاخهٔ `claude/nice-hamilton-d8zfhg` |
+| `advancedReports` | `AdvancedReportsPage.tsx` | `reports.read` | فروش هر شهر، تعداد موجودی، انقضا، عملکرد افراد، تحویل؛ CSV و چاپ | 2026-12-28 / شاخهٔ `claude/nice-hamilton-d8zfhg` |
+| `bi` | `BiPage.tsx` | `reports.read` | مقایسهٔ دو دوره، میانگین سفارش، نسبت مرجوعی، سازندهٔ گزارش، CSV | 2026-12-28 / شاخهٔ `claude/nice-hamilton-d8zfhg` |
+| `mobileField` | `MobileFieldPage.tsx` | یکی از `visits.write`، `warehouse.work`، `customers.approve`، `returns.approve`، `payments.manage`، `tracking.read`، `tracking.summary` | ویزیت امروز، مشتری بعدی، مانده، مسیر، تماس، سفارش، دریافت پول، وضعیت گوشی، سفارش‌های در راه و انبار، تأییدها، خطاها | 2026-12-28 / شاخهٔ `claude/nice-hamilton-d8zfhg` |
+| `systemSettings` | `SystemSettingsPage.tsx` | `user.manageroles` یا `system.admin` | قاعدهٔ شیفت (تغییر با `alerts.handle`)؛ نام شرکت و وضعیت WhatsApp فقط نمایش | 2026-12-28 / شاخهٔ `claude/nice-hamilton-d8zfhg` |
+| `integrations` | `IntegrationsPage.tsx` | `user.manageroles` یا `system.admin` | WhatsApp، Telegram، گوشی‌های زنده، لینک ورود و خروج فایل | 2026-12-28 / شاخهٔ `claude/nice-hamilton-d8zfhg` |
+
+## ۴. چیزهایی که API ندارد (در صفحه‌ها «—» یا خاموش)
+
+- **تأییدها:** زنجیرهٔ دومرحله‌ای، سقف مبلغ، تأیید خرید، پرداخت تأمین‌کننده، سند، تخفیف و اصلاح موجودی.
+- **حسابداری و صورت‌های مالی:** جمع طلب همهٔ مشتریان، سن بدهی، تأمین‌کننده، بانک، چک، سند حسابداری، هزینه، سود، دفتر کل.
+- **سندها:** ارسال ایمیل و WhatsApp، قالب ذخیره‌شده، شماره‌گذاری قابل تغییر، سفارش خرید و رسید کالا. مبلغ به حروف هم ساخته نشد. فهرست انتخاب فقط آخرین سندها را دارد (صفحهٔ اول API). فاکتور بدون شماره یا با قیمت پنهان چاپ نمی‌شود.
+- **گزارش‌ها:** وصول هر شهر، ارزش پولی موجودی، حاشیهٔ سود، تحویل به‌موقع، روزهای تا وصول، فیلتر گروه محصول. میانگین سفارش فقط وقتی همهٔ سفارش‌ها یک ارز دارند.
+- **میز کار میدانی:** ثبت حضور، امضای گیرنده و بارکد فقط در اپ موبایل. سفارش‌های در راه از ۵۰ سفارش آخر.
+- **تنظیمات و یکپارچه‌سازی:** مشخصات حقوقی، نرخ ارز، سال مالی، ظاهر فاکتور، پیامک، فاصله و نگهداری موقعیت از پنل، درگاه پرداخت، بانک، ردیاب خودرو، کلید API، webhook.
+

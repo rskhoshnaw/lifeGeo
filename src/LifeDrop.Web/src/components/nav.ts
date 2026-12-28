@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight, Banknote, Boxes, Calculator, Coins, Building2, CalendarCheck, ChartColumn, ClipboardList, FlaskConical, House, Layers, ListChecks, Megaphone, Map, MapPinned, MessageSquareText, Package, Route, ScrollText, Settings, Undo2, WifiOff,
+  ChartNoAxesCombined, ChartPie, FileText, Handshake, Landmark, Plug, ShieldCheck, SlidersHorizontal, TabletSmartphone,
   ShoppingCart, Smartphone, SpellCheck, Store, Target, TriangleAlert, Truck, Tv, User, Users, Warehouse, type LucideIcon,
 } from 'lucide-react'
 import type { TextKey } from '../i18n.ts'
@@ -13,9 +14,11 @@ export interface NavItem {
 }
 
 // Where each screen lives in the menu (owner request 2026-12-28: what belongs together sits under one menu). The order inside a group is the order here.
+// `planned`: the page exists but its server side is only partly built; the menu says so (docs/PLANNED-FEATURES.md, section 2).
 // "account" is not in a group: it opens from the user menu.
-export const placement: Record<string, { group: NavGroup | null; icon: LucideIcon }> = {
+export const placement: Record<string, { group: NavGroup | null; icon: LucideIcon; planned?: boolean }> = {
   home: { group: 'overview', icon: House },
+  approvals: { group: 'overview', icon: ShieldCheck, planned: true },
   alerts: { group: 'overview', icon: TriangleAlert },
   tv: { group: 'overview', icon: Tv },
   orders: { group: 'sales', icon: ShoppingCart },
@@ -29,12 +32,19 @@ export const placement: Record<string, { group: NavGroup | null; icon: LucideIco
   route: { group: 'field', icon: Route },
   followups: { group: 'field', icon: ListChecks },
   samples: { group: 'field', icon: FlaskConical },
+  mobileField: { group: 'field', icon: TabletSmartphone, planned: true },
   warehouse: { group: 'stock', icon: Warehouse },
   warehouses: { group: 'stock', icon: Boxes },
   transfers: { group: 'stock', icon: ArrowLeftRight },
+  purchasing: { group: 'stock', icon: Handshake, planned: true },
   payments: { group: 'accounting', icon: Banknote },
   cash: { group: 'accounting', icon: Coins },
+  accounting: { group: 'accounting', icon: Calculator, planned: true },
+  statements: { group: 'accounting', icon: Landmark, planned: true },
+  documents: { group: 'accounting', icon: FileText, planned: true },
   reports: { group: 'insight', icon: ChartColumn },
+  advancedReports: { group: 'insight', icon: ChartNoAxesCombined, planned: true },
+  bi: { group: 'insight', icon: ChartPie, planned: true },
   users: { group: 'organisation', icon: Users },
   regions: { group: 'organisation', icon: Layers },
   places: { group: 'organisation', icon: MapPinned },
@@ -46,6 +56,8 @@ export const placement: Record<string, { group: NavGroup | null; icon: LucideIco
   audit: { group: 'settings', icon: ScrollText },
   clientErrors: { group: 'settings', icon: WifiOff },
   feedback: { group: 'settings', icon: MessageSquareText },
+  systemSettings: { group: 'settings', icon: SlidersHorizontal, planned: true },
+  integrations: { group: 'settings', icon: Plug, planned: true },
   account: { group: null, icon: User },
 }
 
@@ -71,4 +83,9 @@ export function menuFor(items: NavItem[]) {
 
 export function iconFor(id: string): LucideIcon {
   return placement[id]?.icon ?? House
+}
+
+/** The page is in the menu before its server side is complete. */
+export function isPlanned(id: string): boolean {
+  return placement[id]?.planned === true
 }

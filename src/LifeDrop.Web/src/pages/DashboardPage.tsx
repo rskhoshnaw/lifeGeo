@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { Banknote, BellRing, MapPinned, Package, Plus, RefreshCw, ShoppingCart, Wallet, type LucideIcon } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { Banknote, BellRing, MapPinned, Package, Plus, RefreshCw, ShoppingCart, Wallet } from 'lucide-react'
 import { can, iraqToday, Permissions, type AdminApi, type Me } from '../api/admin.ts'
 import { ApprovalQueue } from '../components/ApprovalQueue.tsx'
-import { addDays, changePercent, expired, lowStock, rangeOf, sumMoney, topProducts, trendOf, type Money, type Period } from '../components/dashboardData.ts'
+import { addDays, changePercent, expired, lowStock, rangeOf, sumMoney, topProducts, trendOf, type Period } from '../components/dashboardData.ts'
+import { moneyLine as line, number } from '../components/figures.ts'
+import { KpiCard, MoneyValue } from '../components/KpiCard.tsx'
 import { LiveTeam } from '../components/LiveTeam.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { TrendChart } from '../components/TrendChart.tsx'
@@ -13,35 +15,7 @@ import { unitLabel } from './productView.ts'
 
 export const dashboardRefreshMs = 300_000
 export const liveRefreshMs = 30_000   // the positions, as often as on the live map page
-const number = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 2 })
 const periods: Period[] = ['today', 'week', 'month', 'quarter']
-
-type Tone = 'brand' | 'info' | 'good' | 'bad'
-const wells: Record<Tone, string> = { brand: 'bg-brand-50 text-brand-700', info: 'bg-blue-100 text-blue-700', good: 'bg-green-100 text-green-800', bad: 'bg-red-100 text-red-700' }
-
-function KpiCard({ label, icon: Icon, tone, value, start, end, error, onOpen }: { label: string; icon: LucideIcon; tone: Tone; value: ReactNode; start?: ReactNode; end?: ReactNode; error?: string | null; onOpen?: () => void }) {
-  const body = (
-    <>
-      <span className="flex items-center justify-between gap-2">
-        <span className="text-sm text-slate-600">{label}</span>
-        <span className={`grid size-10 shrink-0 place-items-center rounded-lg ${wells[tone]}`}><Icon className="size-5" strokeWidth={1.75} aria-hidden="true" /></span>
-      </span>
-      <span className="block text-2xl font-bold leading-tight text-slate-900">{value}</span>
-      <span className="mt-auto flex flex-wrap items-center justify-between gap-x-3 text-xs text-slate-600">{error ? <span role="alert" className="text-red-700">{error}</span> : <><span>{start}</span><span>{end}</span></>}</span>
-    </>
-  )
-  return onOpen
-    ? <button className="panel kpi-card" onClick={onOpen}>{body}</button>
-    : <div className="panel kpi-card">{body}</div>
-}
-
-function MoneyValue({ list }: { list: Money[] }) {
-  if (list.length === 0) return <>0</>
-  return <>{list.map((m, i) => <span key={m.currency} className={`block whitespace-nowrap ${i > 0 ? 'text-base' : ''}`}><bdi>{number(m.total)}</bdi> <span className="text-sm font-medium text-slate-500">{m.currency}</span></span>)}</>
-}
-
-// Each amount is kept together (left-to-right isolate), so a right-to-left sentence does not swap the number and its currency.
-const line = (list: Money[]) => (list.length === 0 ? '0' : list.map((m) => `\u2066${number(m.total)} ${m.currency}\u2069`).join(' · '))
 
 // The manager's first page (design guide 4.1): what was sold and collected, what is open, who is in the field, what needs a decision. Every part shows only
 // when the user may read it, and each fails alone. A purchase order and a bank balance are in the design but not in the product, so they are not shown.
@@ -148,6 +122,9 @@ export function DashboardPage({ admin, me, pages, onOpen }: { admin: AdminApi; m
       {placed && <p role="status" className="tile text-green-800">{placed}</p>}
       {kpis.error && <p role="alert" className="text-sm text-red-700">{kpis.error}</p>}
 
+      {/* The live map is the first row (owner request 2026-12-28). */}
+      {showMap && <LiveTeam entries={live.data} error={live.error} onOpen={() => onOpen('map')} />}
+
       <div className={`grid gap-4 sm:grid-cols-2 xl:grid-cols-5 ${dim}`} aria-busy={stale}>
         {showReports && showOrders && (
           <KpiCard label={t('web.dash.kpiSales')} icon={Banknote} tone="brand" value={c ? <MoneyValue list={sales} /> : '…'} onOpen={() => onOpen('reports')}
@@ -192,8 +169,6 @@ export function DashboardPage({ admin, me, pages, onOpen }: { admin: AdminApi; m
         )}
         <div className="grid min-w-0 lg:col-span-5"><ApprovalQueue admin={admin} me={me} pages={pages} version={version} onOpen={onOpen} /></div>
       </div>
-
-      {showMap && <LiveTeam entries={live.data} error={live.error} onOpen={() => onOpen('map')} />}
 
       <div className="grid gap-6 lg:grid-cols-2">
         {showOrders && (

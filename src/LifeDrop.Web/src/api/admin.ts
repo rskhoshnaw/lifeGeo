@@ -1259,6 +1259,7 @@ export interface Order {
   paidAmount?: number
   balance?: number
   paymentStatus?: 'unpaid' | 'partial' | 'paid'
+  pricesHidden?: boolean   // the server sends 0 for every amount when this reader may not see the prices
 }
 export interface CreatedOrder {
   id: string

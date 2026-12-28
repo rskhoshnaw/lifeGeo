@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { t } from '../i18n.ts'
 import { Modal } from './Modal.tsx'
-import { iconFor, type menuFor } from './nav.ts'
+import { iconFor, isPlanned, type menuFor } from './nav.ts'
+import { SoonMark } from './SoonMark.tsx'
 
 // Jump to a page by typing part of its name or of its group (Ctrl+K). Only pages this user may open are listed; it does not search data.
 export function PageSearch({ menu, onChoose, onClose }: { menu: ReturnType<typeof menuFor>; onChoose: (id: string) => void; onClose: () => void }) {
@@ -59,6 +60,7 @@ export function PageSearch({ menu, onChoose, onClose }: { menu: ReturnType<typeo
             >
               <Icon className="size-[1.1rem] shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span className="font-medium">{p.label}</span>
+              {isPlanned(p.id) && <span><SoonMark /></span>}
               <span className="ms-auto text-sm text-slate-500">{p.group}</span>
             </li>
           )

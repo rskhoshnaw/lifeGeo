@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { Account, ApiClient } from './api/client.ts'
+import type { Account, ApiClient, CompanyProfile } from './api/client.ts'
 import { AdminApi, can, errorMessage, Permissions, type Me } from './api/admin.ts'
 import { LoginPage } from './pages/LoginPage.tsx'
 import { SuspendedPage } from './pages/SuspendedPage.tsx'
@@ -36,11 +36,21 @@ import { MarketingPage } from './pages/MarketingPage.tsx'
 import { PlacesPage } from './pages/PlacesPage.tsx'
 import { NotificationsPage } from './pages/NotificationsPage.tsx'
 import { FeedbackPage } from './pages/FeedbackPage.tsx'
+import { ApprovalsPage } from './pages/ApprovalsPage.tsx'
+import { MobileFieldPage } from './pages/MobileFieldPage.tsx'
+import { PurchasingPage } from './pages/PurchasingPage.tsx'
+import { AccountingPage } from './pages/AccountingPage.tsx'
+import { StatementsPage } from './pages/StatementsPage.tsx'
+import { DocumentsPage } from './pages/DocumentsPage.tsx'
+import { AdvancedReportsPage } from './pages/AdvancedReportsPage.tsx'
+import { BiPage } from './pages/BiPage.tsx'
+import { SystemSettingsPage } from './pages/SystemSettingsPage.tsx'
+import { IntegrationsPage } from './pages/IntegrationsPage.tsx'
 import { I18nProvider } from './components/I18n.tsx'
 import { Shell } from './components/Shell.tsx'
 import { setCurrentProfile, setTextOverrides, t, useLang } from './i18n.ts'
 
-type Tab = 'home' | 'map' | 'visits' | 'users' | 'devices' | 'customers' | 'places' | 'catalog' | 'orders' | 'warehouses' | 'payments' | 'cash' | 'returns' | 'transfers' | 'samples' | 'followups' | 'alerts' | 'route' | 'reports' | 'targets' | 'warehouse' | 'wholesaler' | 'marketing' | 'regions' | 'audit' | 'clientErrors' | 'forms' | 'wording' | 'platform' | 'tv' | 'notifications' | 'feedback' | 'account'
+type Tab = 'home' | 'map' | 'visits' | 'users' | 'devices' | 'customers' | 'places' | 'catalog' | 'orders' | 'warehouses' | 'payments' | 'cash' | 'returns' | 'transfers' | 'samples' | 'followups' | 'alerts' | 'route' | 'reports' | 'targets' | 'warehouse' | 'wholesaler' | 'marketing' | 'regions' | 'audit' | 'clientErrors' | 'forms' | 'wording' | 'platform' | 'tv' | 'notifications' | 'feedback' | 'approvals' | 'mobileField' | 'purchasing' | 'accounting' | 'statements' | 'documents' | 'advancedReports' | 'bi' | 'systemSettings' | 'integrations' | 'account'
 
 export default function App({ api }: { api: ApiClient }) {
   return (
@@ -84,6 +94,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
   const [unread, setUnread] = useState(0)
   const [alertCount, setAlertCount] = useState(0)
   const [, setWording] = useState('')
+  const [company, setCompany] = useState<CompanyProfile | null>(null)
   const [hiddenModules, setHiddenModules] = useState<string[]>([])
 
   // The company's profile (plan steps 4.3 and 4.48): a food distributor says shops and restaurants, a company may use its own wording and may switch parts of the product off.
@@ -92,6 +103,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       setCurrentProfile(profile.industry === 'food' ? 'food' : '')
       setTextOverrides(profile.texts)
       setHiddenModules(profile.hiddenModules)
+      setCompany(profile)
       setWording(profile.industry + JSON.stringify(profile.texts))
     })
   }, [api, account.tenantCode])
@@ -158,8 +170,21 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
     { id: 'forms', label: t('web.tab.forms'), visible: can(me, ...Permissions.forms) },
     { id: 'wording', label: t('web.tab.wording'), visible: can(me, ...Permissions.assignRoles) },
     { id: 'platform', label: t('web.tab.platform'), visible: can(me, ...Permissions.platform) },
+    // Pages whose server side is only partly built (docs/PLANNED-FEATURES.md): each uses the nearest existing permission.
+    { id: 'approvals', label: t('web.tab.approvals'), visible: can(me, ...Permissions.approveCustomers, ...Permissions.approveReturns, ...Permissions.managePayments) },
+    { id: 'mobileField', label: t('web.tab.mobileField'), visible: can(me, ...Permissions.planVisits, ...Permissions.warehouseWork, ...Permissions.approveCustomers, ...Permissions.approveReturns, ...Permissions.managePayments, ...Permissions.liveMap) },
+    { id: 'purchasing', label: t('web.tab.purchasing'), visible: shows('orders') && can(me, ...Permissions.manageWarehouses) },
+    { id: 'accounting', label: t('web.tab.accounting'), visible: can(me, ...Permissions.reports, ...Permissions.managePayments) },
+    { id: 'statements', label: t('web.tab.statements'), visible: can(me, ...Permissions.reports) },
+    { id: 'documents', label: t('web.tab.documents'), visible: can(me, ...Permissions.reports, ...Permissions.managePayments, ...Permissions.finalizeOrders) },
+    { id: 'advancedReports', label: t('web.tab.advancedReports'), visible: can(me, ...Permissions.reports) },
+    { id: 'bi', label: t('web.tab.bi'), visible: can(me, ...Permissions.reports) },
+    { id: 'systemSettings', label: t('web.tab.systemSettings'), visible: can(me, ...Permissions.assignRoles) },
+    { id: 'integrations', label: t('web.tab.integrations'), visible: can(me, ...Permissions.assignRoles) },
     { id: 'account', label: t('web.tab.account'), visible: true },
   ]
+  const pages = tabs.filter((x) => x.visible).map((x) => x.id)
+  const open = (id: string) => setTab(id as Tab)
   const notificationsLabel = unread > 0 ? `${t('web.tab.notifications')} (${unread})` : t('web.tab.notifications')
 
   return (
@@ -179,7 +204,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       {me && !fileOf && tab === 'account' && <AccountPage admin={admin} me={me} />}
       {me && !fileOf && tab === 'users' && <UsersPage admin={admin} me={me} />}
       {me && !fileOf && tab === 'devices' && <DevicesPage admin={admin} />}
-      {me && !fileOf && tab === 'customers' && <CustomersPage admin={admin} me={me} pages={tabs.filter((x) => x.visible).map((x) => x.id)} onOpen={(id) => setTab(id as Tab)} />}
+      {me && !fileOf && tab === 'customers' && <CustomersPage admin={admin} me={me} pages={pages} onOpen={open} />}
       {me && !fileOf && tab === 'map' && <LiveMapPage admin={admin} />}
       {me && !fileOf && tab === 'visits' && <VisitsPage admin={admin} me={me} />}
       {me && !fileOf && tab === 'places' && <PlacesPage admin={admin} />}
@@ -207,6 +232,16 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       {me && !fileOf && tab === 'forms' && <FormsPage admin={admin} />}
       {me && !fileOf && tab === 'wording' && <WordingPage admin={admin} onSaved={(texts) => { setTextOverrides(texts); setWording(JSON.stringify(texts)) }} />}
       {me && !fileOf && tab === 'platform' && <PlatformPage admin={admin} />}
+      {me && !fileOf && tab === 'approvals' && <ApprovalsPage admin={admin} me={me} pages={pages} onOpen={open} />}
+      {me && !fileOf && tab === 'mobileField' && <MobileFieldPage admin={admin} me={me} pages={pages} onOpen={open} />}
+      {me && !fileOf && tab === 'purchasing' && <PurchasingPage />}
+      {me && !fileOf && tab === 'accounting' && <AccountingPage admin={admin} me={me} pages={pages} onOpen={open} />}
+      {me && !fileOf && tab === 'statements' && <StatementsPage />}
+      {me && !fileOf && tab === 'documents' && <DocumentsPage admin={admin} me={me} pages={pages} company={{ code: account.tenantCode, name: company?.name ?? null, phone: company?.supportPhone ?? null }} />}
+      {me && !fileOf && tab === 'advancedReports' && <AdvancedReportsPage admin={admin} />}
+      {me && !fileOf && tab === 'bi' && <BiPage admin={admin} pages={pages} onOpen={open} />}
+      {me && !fileOf && tab === 'systemSettings' && <SystemSettingsPage admin={admin} me={me} pages={pages} company={{ ...(company ?? { industry: '', hiddenModules: [], texts: {} }), code: account.tenantCode }} onOpen={open} />}
+      {me && !fileOf && tab === 'integrations' && <IntegrationsPage admin={admin} me={me} pages={pages} onOpen={open} />}
       {me && !fileOf && tab === 'notifications' && <NotificationsPage admin={admin} me={me} onChanged={refreshUnread} />}
     </Shell>
   )

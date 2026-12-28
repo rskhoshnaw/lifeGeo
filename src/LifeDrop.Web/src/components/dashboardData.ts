@@ -23,6 +23,15 @@ export function rangeOf(period: Period, today: string): { now: Range; before: Ra
   return { now: { from, to: today }, before: { from: addDays(from, -length), to: addDays(from, -1) } }
 }
 
+export type Compare = 'month' | 'lastMonth' | 'quarter'
+/** The two periods that are compared; "last month" is a full month against the full month before it. */
+export function periods(compare: Compare, today: string): { now: Range; before: Range } {
+  if (compare !== 'lastMonth') return rangeOf(compare, today)
+  const lastDay = addDays(`${today.slice(0, 7)}-01`, -1)
+  const lastBefore = addDays(`${lastDay.slice(0, 7)}-01`, -1)
+  return { now: { from: `${lastDay.slice(0, 7)}-01`, to: lastDay }, before: { from: `${lastBefore.slice(0, 7)}-01`, to: lastBefore } }
+}
+
 /** Adds money lists per currency (never across currencies), dinars first. */
 export function sumMoney(...lists: (Money[] | null | undefined)[]): Money[] {
   const totals = new Map<string, number>()

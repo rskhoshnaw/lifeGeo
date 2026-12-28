@@ -1,7 +1,8 @@
 import { can, Permissions, type AdminApi, type Me } from '../api/admin.ts'
 import type { Account } from '../api/client.ts'
 import { ApprovalQueue } from '../components/ApprovalQueue.tsx'
-import { iconFor } from '../components/nav.ts'
+import { iconFor, isPlanned } from '../components/nav.ts'
+import { SoonMark } from '../components/SoonMark.tsx'
 import { t } from '../i18n.ts'
 import { DashboardPage } from './DashboardPage.tsx'
 
@@ -36,6 +37,7 @@ export function HomePage({ account, admin, me, shortcuts, onOpen }: { account: A
                       <Icon className="size-[1.15rem]" strokeWidth={1.75} aria-hidden="true" />
                     </span>
                     <span className="font-medium">{s.label}</span>
+                    {isPlanned(s.id) && <SoonMark />}
                   </a>
                 </li>
               )

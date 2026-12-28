@@ -1,4 +1,10 @@
-import { addDays, changePercent, niceMax, rangeOf, sumMoney, topProducts, trendOf } from './dashboardData.ts'
+import { periods, addDays, changePercent, niceMax, rangeOf, sumMoney, topProducts, trendOf } from './dashboardData.ts'
+
+describe('periods of business intelligence', () => {
+  it('compares the last full month with the full month before it, over the year', () => {
+    expect(periods('lastMonth', '2027-01-15')).toEqual({ now: { from: '2026-12-01', to: '2026-12-31' }, before: { from: '2026-11-01', to: '2026-11-30' } })
+  })
+})
 
 describe('dashboard numbers (plan step 5.144)', () => {
   it('compares a period with the days of the same length just before it', () => {

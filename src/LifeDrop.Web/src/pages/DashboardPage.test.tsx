@@ -51,6 +51,12 @@ describe('dashboard (plan step 5.144)', () => {
     expect(calls).toContain(`kpis ${iraqToday()} ${iraqToday()}`)
   })
 
+  it('puts the live map in the first row, before the numbers', async () => {
+    show(me('reports.read', 'payments.manage'), all)
+    const map = await screen.findByLabelText('Map')
+    expect(map.compareDocumentPosition(await screen.findByRole('button', { name: /^Sales \(orders\)/ })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('asks for the chosen period', async () => {
     const { calls, user } = show(me('reports.read'), all)
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Period' }), 'month')
