@@ -23,9 +23,9 @@ export function VisitImpactReport({ admin, filter }: { admin: AdminApi; filter: 
 
   const rate = (r: { rate: number | null }) => (r.rate === null ? '—' : `${r.rate}%`)
   return (
-    <div className="space-y-2">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h3 className="font-medium">{t('web.impact.title')}</h3>
+        <h3 className="flex-1 text-lg font-semibold">{t('web.impact.title')}</h3>
         <label className="flex items-center gap-1 text-sm">
           {t('web.impact.window')}
           <select aria-label={t('web.impact.window')} className="rounded border px-2 py-1" value={days} onChange={(e) => setDays(Number(e.target.value))}>
@@ -39,7 +39,7 @@ export function VisitImpactReport({ admin, filter }: { admin: AdminApi; filter: 
       </div>
       <p className="text-xs text-slate-600">{t('web.impact.note', { days })}</p>
       {failed && <p className="text-sm text-slate-600">{t('web.impact.failed')}</p>}
-      {report && report.rows.length === 0 && <p className="text-sm text-slate-600">{t('web.impact.none')}</p>}
+      {report && report.rows.length === 0 && <p className="panel p-8 text-center text-slate-600">{t('web.impact.none')}</p>}
       {report && report.rows.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>

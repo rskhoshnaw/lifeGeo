@@ -11,13 +11,14 @@ describe('warehouses and wholesalers (step 5.59)', () => {
     const admin = { warehouses, customers, createWarehouse, places: async () => [], cityWarehouses: async () => [] } as unknown as AdminApi
     const user = userEvent.setup()
     render(<Warehouses admin={admin} />)
-    expect(await screen.findByText(/Karwan Pharma\]/)).toBeInTheDocument()   // the warehouse list names the customer
+    expect(await screen.findByText('Karwan Pharma')).toBeInTheDocument()   // the warehouse list names the customer
+    await user.click(screen.getByRole('button', { name: 'Add warehouse' }))
     expect(screen.queryByRole('combobox', { name: 'Wholesaler (customer)' })).toBeNull()   // only for the wholesaler kind
     await user.selectOptions(screen.getByRole('combobox', { name: 'Warehouse type' }), 'wholesaler')
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Wholesaler (customer)' }), 'c2')
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Azad Pharma')   // the name is taken from the customer
     await user.type(screen.getByRole('textbox', { name: 'Code' }), 'WA')
-    await user.click(screen.getByRole('button', { name: 'Add warehouse' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(createWarehouse).toHaveBeenCalledWith('WA', 'Azad Pharma', 'wholesaler', expect.objectContaining({ customerId: 'c2' }))
   })
 
@@ -66,7 +67,7 @@ describe('warehouses and wholesalers (step 5.59)', () => {
     const admin = { warehouses, customers: async () => [], places, cityWarehouses, setWarehouseCities, provinces: async () => [] } as unknown as AdminApi
     const user = userEvent.setup()
     render(<Warehouses admin={admin} />)
-    expect(await screen.findByText('Cities: City A')).toBeInTheDocument()
+    expect(await screen.findByRole('cell', { name: 'City A' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cities of A wholesaler' })).toBeNull()   // a wholesaler serves no city
     await user.click(screen.getByRole('button', { name: 'Cities of North warehouse' }))
     expect(await screen.findByRole('checkbox', { name: 'City A' })).toBeChecked()

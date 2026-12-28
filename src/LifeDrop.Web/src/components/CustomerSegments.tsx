@@ -1,3 +1,4 @@
+import { askSure } from './ask.tsx'
 import { useCallback, useState } from 'react'
 import { AdminApi, errorMessage, type VisitPriority } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
@@ -18,7 +19,7 @@ export function CustomerSegments({ admin, canPrioritise }: { admin: AdminApi; ca
   const toChange = items.filter((c) => c.priority !== c.suggestedPriority)
 
   async function apply() {
-    if (!window.confirm(t('web.segments.confirm', { count: toChange.length }))) return
+    if (!(await askSure(t('web.segments.confirm', { count: toChange.length }), false))) return
     setBusy(true)
     setError(null)
     setMessage(null)

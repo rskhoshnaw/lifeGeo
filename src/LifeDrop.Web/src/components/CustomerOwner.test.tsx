@@ -1,3 +1,4 @@
+import { answerDialogs } from '../test-dialogs.ts'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { customerFilterQuery, type AdminApi, type UserSummary } from '../api/admin.ts'
@@ -45,7 +46,7 @@ describe('customer filters and hand-over (plan step 5.28)', () => {
     render(<CustomerOwnerBar admin={{ setCustomerOwner } as unknown as AdminApi} users={users} ticked={[]} onDone={() => {}} />)
     await userEvent.selectOptions(screen.getByLabelText('New owner'), 'u2')
     await userEvent.selectOptions(screen.getByLabelText('Everything owned by…'), 'u1')
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    const confirm = answerDialogs(false, true)
     await userEvent.click(screen.getByRole('button', { name: "Give all of that user's customers" }))
     expect(setCustomerOwner).not.toHaveBeenCalled()
     expect(confirm).toHaveBeenCalledWith('Give every customer of ann@x.com to bob@x.com?')

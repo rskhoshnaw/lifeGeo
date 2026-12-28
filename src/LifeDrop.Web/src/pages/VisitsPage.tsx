@@ -1,3 +1,4 @@
+import { askNote, askReason } from '../components/ask.tsx'
 import { AddButton, PageHead } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { Field } from '../components/Field.tsx'
@@ -41,8 +42,8 @@ export function VisitsPage({ admin, me }: { admin: AdminApi; me: Me }) {
     plan.reload()
   })
 
-  function cancel(visit: PlannedVisit) {
-    const reason = window.prompt(t('web.visits.cancelPrompt', { customer: visit.customerName ?? visit.customerId }))?.trim()
+  async function cancel(visit: PlannedVisit) {
+    const reason = await askReason(t('web.visits.cancelPrompt', { customer: visit.customerName ?? visit.customerId }))
     if (!reason) return
     void action.run(() => admin.cancelVisit(visit.id, reason))
   }
@@ -57,11 +58,11 @@ export function VisitsPage({ admin, me }: { admin: AdminApi; me: Me }) {
     void action.run(() => admin.reorderPlan(date, ids, visit.userId))
   }
 
-  function postpone(visit: PlannedVisit, day: string) {
+  async function postpone(visit: PlannedVisit, day: string) {
     if (!day) return
-    const reason = window.prompt(t('web.visits.postponePrompt', { customer: visit.customerName ?? visit.customerId }))
+    const reason = await askNote(t('web.visits.postponePrompt', { customer: visit.customerName ?? visit.customerId }))
     if (reason === null) return
-    void action.run(() => admin.postponeVisit(visit.id, day, reason.trim()))
+    void action.run(() => admin.postponeVisit(visit.id, day, reason))
   }
 
   const [formFor, setFormFor] = useState<PlannedVisit | null>(null)

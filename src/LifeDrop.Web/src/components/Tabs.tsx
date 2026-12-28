@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactNode } from 'react'
+import { useState, type KeyboardEvent, type ReactNode } from 'react'
 
 export interface TabItem { id: string; label: string; count?: ReactNode }
 
@@ -26,4 +26,22 @@ export function Tabs({ name, label, items, value, onChange }: { name: string; la
 
 export function TabPanel({ name, id, active, className, children }: { name: string; id: string; active: boolean; className?: string; children: ReactNode }) {
   return <div role="tabpanel" id={`${name}-panel-${id}`} aria-labelledby={`${name}-tab-${id}`} hidden={!active} className={className}>{children}</div>
+}
+
+export interface View extends TabItem { content: () => ReactNode }
+
+/** Tabs with their panels. A panel is made when its tab is opened for the first time and then stays, so what was typed in it is not lost by looking at another tab. One view has no tab bar. */
+export function Views({ name, label, items, value, onChange }: { name: string; label: string; items: View[]; value?: string; onChange?: (id: string) => void }) {
+  const [own, setOwn] = useState(items[0]?.id ?? '')
+  const chosen = value ?? own
+  const active = items.some((x) => x.id === chosen) ? chosen : (items[0]?.id ?? '')
+  const [seen, setSeen] = useState<string[]>([active])
+  if (!seen.includes(active)) setSeen([...seen, active])
+  if (items.length === 1) return <>{items[0]!.content()}</>
+  return (
+    <>
+      <Tabs name={name} label={label} items={items} value={active} onChange={onChange ?? setOwn} />
+      {items.map((x) => <TabPanel key={x.id} name={name} id={x.id} active={x.id === active} className="space-y-6">{seen.includes(x.id) && x.content()}</TabPanel>)}
+    </>
+  )
 }

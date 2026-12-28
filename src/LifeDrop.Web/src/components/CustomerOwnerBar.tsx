@@ -1,3 +1,4 @@
+import { askSure } from './ask.tsx'
 import { Field } from './Field.tsx'
 import { useState } from 'react'
 import { AdminApi, type UserSummary } from '../api/admin.ts'
@@ -21,8 +22,8 @@ export function CustomerOwnerBar({ admin, users, ticked, onDone }: { admin: Admi
     onDone()
   }
 
-  function giveAll() {
-    if (!window.confirm(t('web.ownerBar.confirmAll', { from: name(from), to: name(owner) }))) return
+  async function giveAll() {
+    if (!(await askSure(t('web.ownerBar.confirmAll', { from: name(from), to: name(owner) }), false))) return
     void give({ fromUserId: from })
   }
 

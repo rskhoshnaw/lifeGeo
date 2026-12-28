@@ -1,3 +1,4 @@
+import { askSure } from '../components/ask.tsx'
 import { useCallback, useState } from 'react'
 import { Archive, ArchiveRestore, Download, Eye, FileUp, Map as MapIcon, Megaphone, Pencil, SlidersHorizontal, UserPlus, UsersRound } from 'lucide-react'
 import { AdminApi, can, errorMessage, Permissions, type Customer, type CustomerFilters, type Me, type UserSummary } from '../api/admin.ts'
@@ -223,8 +224,8 @@ function CustomerList({ admin, me, pages, version, onEdit, onSaved }: { admin: A
   const sorted = useSort(items, { code: (c) => c.code, name: (c) => c.name, phone: (c) => c.phone ?? '', city: (c) => c.placePath?.[0]?.name ?? '', specialty: (c) => c.specialty ?? '', type: (c) => typeLabel(c.type), owner: (c) => c.ownerEmail ?? '', addedBy: (c) => c.createdByEmail ?? '', addedOn: (c) => c.createdAt, approval: (c) => c.approvalStatus, priority: (c) => t(`web.priority.${c.priority}`) })
   const head = { sort: sorted.sort, onSort: sorted.toggle }
 
-  function archive(customer: Customer) {
-    if (!window.confirm(t('web.customers.confirmArchive', { customer: `${customer.code} · ${customer.name}` }))) return
+  async function archive(customer: Customer) {
+    if (!(await askSure(t('web.customers.confirmArchive', { customer: `${customer.code} · ${customer.name}` })))) return
     void action.run(() => admin.archiveCustomer(customer.id))
   }
 

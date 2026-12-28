@@ -1,3 +1,4 @@
+import { answerDialogs } from '../test-dialogs.ts'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { AdminApi, WarehouseStockRow } from '../api/admin.ts'
@@ -102,7 +103,7 @@ describe('WarehouseStock', () => {
     const writeOffStock = vi.fn().mockResolvedValue(undefined)
     const setDamagedStock = vi.fn().mockResolvedValue(undefined)
     const fake = { warehouseStock: async () => rows2, setWarehouseStock: async () => {}, writeOffStock, setDamagedStock } as unknown as AdminApi
-    vi.spyOn(window, 'prompt').mockReturnValueOnce('0')
+    answerDialogs('0')
     const user = userEvent.setup()
     render(<WarehouseStock admin={fake} canEdit />)
     await user.click(await screen.findByRole('button', { name: 'Stock of Erbil warehouse' }))

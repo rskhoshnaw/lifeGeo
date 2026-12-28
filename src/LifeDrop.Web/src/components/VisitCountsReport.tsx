@@ -29,18 +29,18 @@ export function VisitCountsReport({ admin, filter }: { admin: AdminApi; filter: 
   }, [admin, filter.from, filter.to, filter.regionId, filter.teamId, filter.customerType])
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h3 className="font-medium">{t('web.visitCounts.title')}</h3>
+        <h3 className="flex-1 text-lg font-semibold">{t('web.visitCounts.title')}</h3>
         {report && report.rows.length > 0 && (
-          <button className="rounded border px-3 py-1 text-sm" onClick={() => downloadText(`visit-counts-${report.from}-${report.to}.csv`, visitCountsCsv(report), 'text/csv;charset=utf-8')}>
+          <button className="tool-button" onClick={() => downloadText(`visit-counts-${report.from}-${report.to}.csv`, visitCountsCsv(report), 'text/csv;charset=utf-8')}>
             {t('web.visitCounts.excel')}
           </button>
         )}
       </div>
       <p className="text-xs text-slate-600">{t('web.visitCounts.note')}</p>
       {failed && <p className="text-sm text-slate-600">{t('web.visitCounts.failed')}</p>}
-      {report && report.rows.length === 0 && <p className="text-sm text-slate-600">{t('web.visitCounts.none')}</p>}
+      {report && report.rows.length === 0 && <p className="panel p-8 text-center text-slate-600">{t('web.visitCounts.none')}</p>}
       {report && report.rows.length > 0 && (
         <>
           <p className="text-sm">{t('web.visitCounts.summary', { customers: report.customers, completed: report.completed, failed: report.failed })}</p>

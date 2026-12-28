@@ -34,7 +34,7 @@ export function KpiCompareView({ admin }: { admin: AdminApi }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <h3 className="font-medium">{t('web.kpiCompare.title')}</h3>
+        <h3 className="flex-1 text-lg font-semibold">{t('web.kpiCompare.title')}</h3>
         {users.length > 0 && (
           <Field><select aria-label={t('web.kpiCompare.user')} className="rounded border px-2 py-1 text-sm" value={userId} onChange={(e) => setUserId(e.target.value)}>
             <option value="">{t('web.kpiCompare.me')}</option>

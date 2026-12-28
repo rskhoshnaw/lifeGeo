@@ -45,22 +45,22 @@ export function SalesByPlace({ admin, filter }: { admin: AdminApi; filter: { fro
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h3 className="font-medium">{t('web.reports.salesBy')}</h3>
+        <h3 className="flex-1 text-lg font-semibold">{t('web.reports.salesBy')}</h3>
         <Field><select aria-label={t('web.reports.salesBy')} className="rounded border px-2 py-1 text-sm" value={by} onChange={(e) => setBy(e.target.value as 'warehouse' | 'city' | 'province')}>
           <option value="warehouse">{t('web.reports.byWarehouse')}</option>
           <option value="city">{t('web.reports.byCity')}</option>
           <option value="province">{t('web.reports.byProvince')}</option>
         </select></Field>
         {report && report.rows.length > 0 && (
-          <button className="rounded border px-3 py-1 text-sm" onClick={download}>
+          <button className="tool-button" onClick={download}>
             {t('web.reports.download')}
           </button>
         )}
       </div>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      {report && report.rows.length === 0 && <p className="text-slate-600">{t('web.reports.none')}</p>}
+      {report && report.rows.length === 0 && <p className="panel p-8 text-center text-slate-600">{t('web.reports.none')}</p>}
       {report && report.rows.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
@@ -79,7 +79,8 @@ export function SalesByPlace({ admin, filter }: { admin: AdminApi; filter: { fro
                 <tr key={last ? 'total' : (r.id ?? 'none')} className={`border-b ${last ? 'font-semibold' : ''}`}>
                   <td className="py-2">{last ? t('web.reports.total') : name(r)}{!last && by === 'city' && r.id && provinceOfCity[r.id] && <span className="ms-2 text-slate-500">· {provinceOfCity[r.id]}</span>}</td>
                   <td>
-                    {r.orders} {money(r.orderTotals)}
+                    {r.orders}
+                    <div className="text-xs font-normal text-slate-600">{money(r.orderTotals)}</div>
                   </td>
                   <td>
                     {r.ordersDelivered}/{r.orders}

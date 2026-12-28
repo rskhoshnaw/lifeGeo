@@ -1,3 +1,4 @@
+import { askReason, askValue } from '../components/ask.tsx'
 import { AddButton, PageHead } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { useCallback, useState, type FormEvent } from 'react'
@@ -38,14 +39,14 @@ export function PlatformPage({ admin }: { admin: AdminApi }) {
     }
   }
 
-  function rename(tenant: Tenant) {
-    const name = window.prompt(t('web.platform.renamePrompt'), tenant.name)?.trim()
-    const why = name && name !== tenant.name ? window.prompt(t('web.platform.reasonPrompt'))?.trim() : undefined
+  async function rename(tenant: Tenant) {
+    const name = await askValue(t('web.platform.renamePrompt'), tenant.name)
+    const why = name && name !== tenant.name ? await askReason(t('web.platform.reasonPrompt'), false) : undefined
     if (name && why) void action.run(() => admin.updateTenant(tenant.id, { name, reason: why }))
   }
 
-  function toggle(tenant: Tenant) {
-    const why = window.prompt(t('web.platform.reasonPrompt'))?.trim()
+  async function toggle(tenant: Tenant) {
+    const why = await askReason(t('web.platform.reasonPrompt'), tenant.isActive)
     if (why) void action.run(() => admin.updateTenant(tenant.id, { isActive: !tenant.isActive, reason: why }))
   }
 
@@ -257,7 +258,7 @@ function ProfileEditor({ admin, tenant, onSaved }: { admin: AdminApi; tenant: Te
   const [problem, setProblem] = useState<string | null>(null)
   const action = useAction(onSaved)
 
-  function toggle(module: string) {
+  async function toggle(module: string) {
     setHidden(hidden.includes(module) ? hidden.filter((m) => m !== module) : [...hidden, module])
   }
 

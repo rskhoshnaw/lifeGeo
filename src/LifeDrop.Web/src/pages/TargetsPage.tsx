@@ -1,4 +1,10 @@
+import { Download } from 'lucide-react'
 import { Field } from '../components/Field.tsx'
+import { number } from '../components/figures.ts'
+import { FormModal } from '../components/Modal.tsx'
+import { AddButton, PageHead } from '../components/PageHead.tsx'
+import { Loaded } from '../components/States.tsx'
+import { TabPanel, Tabs } from '../components/Tabs.tsx'
 import { useCallback, useState, type FormEvent } from 'react'
 import { AdminApi, can, iraqToday, Permissions, type CityTargetRow, type Me, type Place, type Product, type TargetRow, type UserSummary } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
@@ -28,56 +34,63 @@ export function TargetsPage({ admin, me }: { admin: AdminApi; me: Me }) {
   const rows = mode === 'visitors' ? visitorRows : { ...cityRows, data: cityRows.data?.map((r): TargetRow => ({ userId: r.cityId, userEmail: provinceOf.get(r.cityId) ? `${r.cityName} · ${provinceOf.get(r.cityId)}` : r.cityName, productId: r.productId, productCode: r.productCode, productName: r.productName, unit: r.unit, target: r.target, actual: r.actual })) }
   const manage = can(me, ...Permissions.manageTargets)
   const lines = targetLines(rows.data ?? [], view)
+  const [setting, setSetting] = useState(false)
   const firstLabel = (v: { value: TargetView; label: TextKey }): TextKey => (mode === 'cities' && v.value === 'visitor' ? 'web.targets.byCity' : v.label)
+  const heading = t(firstLabel(views.find((v) => v.value === view)!))
 
   return (
-    <section className="space-y-4 p-6">
-      <h2 className="text-xl font-semibold">{t('web.targets.title')}</h2>
-      <p className="text-xs text-slate-600">{t('web.targets.note')}</p>
-      {rows.error && <p role="alert" className="text-sm text-red-700">{rows.error}</p>}
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <Field><select aria-label={t('web.targets.mode')} className="rounded border px-2 py-1" value={mode} onChange={(e) => setMode(e.target.value as 'visitors' | 'cities')}>
+    <section className="space-y-6 p-6 text-sm">
+      <PageHead title={t('web.targets.title')}>
+        <button className="tool-button" disabled={lines.length === 0} onClick={() => downloadText(`targets-${month}-${view}.csv`, targetsCsv(lines, heading), 'text/csv;charset=utf-8')}>
+          <Download className="size-4" aria-hidden="true" />{t('web.reports.download')}
+        </button>
+        {manage && <AddButton label={t('web.targets.setButton')} onClick={() => setSetting(true)} />}
+      </PageHead>
+      <p className="text-slate-600">{t('web.targets.note')}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <Field><select aria-label={t('web.targets.mode')} value={mode} onChange={(e) => setMode(e.target.value as 'visitors' | 'cities')}>
           <option value="visitors">{t('web.targets.modeVisitors')}</option>
           <option value="cities">{t('web.targets.modeCities')}</option>
         </select></Field>
-        <Field><input type="month" aria-label={t('web.targets.month')} className="rounded border px-2 py-1" max={iraqToday().slice(0, 7)} value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} /></Field>
-        {views.map((v) => (
-          <label key={v.value} className="flex items-center gap-1">
-            <input type="radio" name="targetView" checked={view === v.value} onChange={() => setView(v.value)} />
-            {t(firstLabel(v))}
-          </label>
-        ))}
-        <button className="rounded border px-3 py-1" disabled={lines.length === 0} onClick={() => downloadText(`targets-${month}-${view}.csv`, targetsCsv(lines, t(firstLabel(views.find((v) => v.value === view)!))), 'text/csv;charset=utf-8')}>
-          {t('web.reports.download')}
-        </button>
+        <Field><input type="month" aria-label={t('web.targets.month')} max={iraqToday().slice(0, 7)} value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} /></Field>
       </div>
-      {rows.data?.length === 0 && <p className="text-slate-600">{t('web.targets.none')}</p>}
-      {lines.length > 0 && (
-        <div className="table-scroll"><table className="w-full text-start text-sm">
-          <thead>
-            <tr className="border-b">
-              <th className="py-2">{t(firstLabel(views.find((v) => v.value === view)!))}</th>
-              <th>{t('web.targets.target')}</th>
-              <th>{t('web.targets.delivered')}</th>
-              <th>{t('web.targets.percent')}</th>
-              <th>{t('web.targets.untargeted')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {lines.map((l) => (
-              <tr key={l.key} className="border-b">
-                <td className="py-2">{l.label}</td>
-                <td>{l.target > 0 ? `${l.target}${l.unit ? ` ${unitLabel(l.unit)}` : ''}` : '—'}</td>
-                <td>{`${l.actual}${l.unit ? ` ${unitLabel(l.unit)}` : ''}`}</td>
-                <td>{l.percent === null ? '—' : <strong className={l.percent >= 100 ? 'text-green-700' : l.percent < 50 ? 'text-red-700' : ''}>{l.percent}%</strong>}</td>
-                <td>{l.untargeted > 0 ? l.untargeted : '—'}</td>
+      <Tabs name="targets" label={t('web.targets.view')} value={view} onChange={(id) => setView(id as TargetView)} items={views.map((v) => ({ id: v.value, label: t(firstLabel(v)) }))} />
+      <TabPanel name="targets" id={view} active>
+        <Loaded load={rows} none={t('web.targets.none')} empty={() => lines.length === 0}>{() => (
+          <div className="table-scroll"><table className="w-full">
+            <thead>
+              <tr>
+                <th>{heading}</th>
+                <th>{t('web.targets.target')}</th>
+                <th>{t('web.targets.delivered')}</th>
+                <th>{t('web.targets.percent')}</th>
+                <th>{t('web.targets.untargeted')}</th>
               </tr>
-            ))}
-          </tbody>
-        </table></div>
+            </thead>
+            <tbody>
+              {lines.map((l) => (
+                <tr key={l.key}>
+                  <td>{l.label}</td>
+                  <td>{l.target > 0 ? `${number(l.target)}${l.unit ? ` ${unitLabel(l.unit)}` : ''}` : '—'}</td>
+                  <td>{`${number(l.actual)}${l.unit ? ` ${unitLabel(l.unit)}` : ''}`}</td>
+                  <td>{l.percent === null ? '—' : (
+                    <span className="flex items-center gap-3">
+                      <strong className={`w-12 ${l.percent >= 100 ? 'text-green-700' : l.percent < 50 ? 'text-red-700' : ''}`}>{l.percent}%</strong>
+                      <span aria-hidden="true" className="h-2 w-28 shrink-0 rounded-full bg-slate-200"><span className={`block h-full rounded-full ${l.percent >= 100 ? 'bg-green-700' : l.percent < 50 ? 'bg-red-700' : 'bg-chart-1'}`} style={{ width: `${Math.min(100, l.percent)}%` }} /></span>
+                    </span>
+                  )}</td>
+                  <td>{l.untargeted > 0 ? number(l.untargeted) : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+        )}</Loaded>
+      </TabPanel>
+      {manage && setting && (
+        <FormModal title={t(mode === 'visitors' ? 'web.targets.set' : 'web.targets.setCity', { month })} wide onClose={() => setSetting(false)}>
+          {mode === 'visitors' ? <TargetForm admin={admin} month={month} onChanged={visitorRows.reload} /> : <CityTargetForm admin={admin} month={month} onChanged={cityRows.reload} />}
+        </FormModal>
       )}
-      {manage && mode === 'visitors' && <TargetForm admin={admin} month={month} onChanged={visitorRows.reload} />}
-      {manage && mode === 'cities' && <CityTargetForm admin={admin} month={month} onChanged={cityRows.reload} />}
     </section>
   )
 }
@@ -102,8 +115,7 @@ export function TargetForm({ admin, month, onChanged }: { admin: AdminApi; month
   }
 
   return (
-    <form className="grid max-w-3xl grid-cols-1 gap-3 rounded border p-4 text-sm sm:grid-cols-4" onSubmit={(e) => void submit(e)}>
-      <h3 className="font-medium sm:col-span-4">{t('web.targets.set', { month })}</h3>
+    <form className="grid items-end gap-4 text-sm sm:grid-cols-4" onSubmit={(e) => void submit(e)}>
       {(action.error ?? users.error ?? products.error) && <p role="alert" className="text-red-700 sm:col-span-4">{action.error ?? users.error ?? products.error}</p>}
       <Field><select aria-label={t('web.targets.visitor')} className="rounded border px-2 py-1" required value={userId} onChange={(e) => setUserId(e.target.value)}>
         <option value="">{t('web.targets.chooseVisitor')}</option>
@@ -145,8 +157,7 @@ export function CityTargetForm({ admin, month, onChanged }: { admin: AdminApi; m
   }
 
   return (
-    <form className="grid max-w-3xl grid-cols-1 gap-3 rounded border p-4 text-sm sm:grid-cols-4" onSubmit={(e) => void submit(e)}>
-      <h3 className="font-medium sm:col-span-4">{t('web.targets.setCity', { month })}</h3>
+    <form className="grid items-end gap-4 text-sm sm:grid-cols-4" onSubmit={(e) => void submit(e)}>
       {(action.error ?? cities.error ?? products.error) && <p role="alert" className="text-red-700 sm:col-span-4">{action.error ?? cities.error ?? products.error}</p>}
       <Field><select aria-label={t('web.targets.city')} className="rounded border px-2 py-1" required value={cityId} onChange={(e) => setCityId(e.target.value)}>
         <option value="">{t('web.targets.chooseCity')}</option>

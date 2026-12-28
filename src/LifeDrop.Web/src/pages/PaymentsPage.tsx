@@ -1,3 +1,4 @@
+import { askReason, askValue } from '../components/ask.tsx'
 import { AddButton, Facts, PageHead, Status } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { Field } from '../components/Field.tsx'
@@ -121,17 +122,17 @@ function PaymentDetails({ admin, me, paymentId, onChanged }: { admin: AdminApi; 
   const manage = can(me, ...Permissions.managePayments)
   const open = p?.status === 'collected' || p?.status === 'confirmed'
 
-  function close(kind: 'void' | 'correct') {
+  async function close(kind: 'void' | 'correct') {
     if (!p) return
-    const reason = window.prompt(t('web.payments.reasonPrompt'))?.trim()
+    const reason = await askReason(t('web.payments.reasonPrompt'), kind === 'void')
     if (!reason) return
     if (kind === 'void') return void action.run(() => admin.voidPayment(p.id, reason))
-    const typed = window.prompt(t('web.payments.amountPrompt'), String(p.amount))
+    const typed = await askValue(t('web.payments.amountPrompt'), String(p.amount), { check: (text) => {
+      const { problem, value } = parseMoney(text, p.currency)
+      return problem ? t(moneyProblemKey(problem), { currency: p.currency }) : (value ?? 0) > 0 ? null : t('web.error.badData')
+    } })
     if (typed === null) return
-    const parsed = parseMoney(typed, p.currency)
-    if (parsed.problem) return void window.alert(t(moneyProblemKey(parsed.problem), { currency: p.currency }))
-    const amount = parsed.value
-    if (!(amount > 0)) return
+    const amount = parseMoney(typed, p.currency).value!
     void action.run(() => admin.correctPayment(p.id, { orderId: p.orderId, method: p.method, currency: p.currency, amount, reference: p.reference, note: p.note, reason }))
   }
 

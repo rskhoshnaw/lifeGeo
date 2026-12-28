@@ -17,9 +17,9 @@ export function AddButton({ label, onClick }: { label: string; onClick: () => vo
 }
 
 const tones: Record<string, Tone> = {
-  placed: 'warn', collected: 'warn', pending: 'warn', requested: 'warn', sent: 'warn',
-  picked_up: 'info', dispatched: 'info', preparing: 'info', ready: 'info', in_progress: 'info', handed_over: 'info', out_for_delivery: 'info', on_the_way: 'info',
-  delivered: 'good', confirmed: 'good', completed: 'good', approved: 'good', given: 'good', received: 'good', active: 'good', paid: 'good',
+  placed: 'warn', collected: 'warn', pending: 'warn', requested: 'warn', sent: 'warn', new: 'warn',
+  seen: 'info', picked_up: 'info', dispatched: 'info', preparing: 'info', ready: 'info', in_progress: 'info', handed_over: 'info', out_for_delivery: 'info', on_the_way: 'info',
+  delivered: 'good', confirmed: 'good', completed: 'good', approved: 'good', given: 'good', received: 'good', active: 'good', paid: 'good', handled: 'good',
   failed: 'bad', delivery_failed: 'bad', rejected: 'bad', voided: 'bad', cancelled: 'neutral', superseded: 'neutral',
 }
 /** A status in a table: the same colour for the same meaning on every page; the word carries it. */

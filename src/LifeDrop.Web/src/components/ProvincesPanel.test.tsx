@@ -1,3 +1,4 @@
+import { answerDialogs } from '../test-dialogs.ts'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { AdminApi, Place, Province } from '../api/admin.ts'
@@ -19,12 +20,10 @@ describe('provinces (step 5.78)', () => {
       createProvince, setCityProvince, updateProvince, deleteProvince,
     } as unknown as AdminApi
     const user = userEvent.setup()
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
-    vi.spyOn(window, 'prompt').mockReturnValue('Kurdistan region')
+    answerDialogs('  Duhok ', 'Kurdistan region', true)
     render(<ProvincesPanel admin={admin} />)
     expect(await screen.findByText('2 cities')).toBeInTheDocument()
 
-    await user.type(screen.getByRole('textbox', { name: 'Province name' }), '  Duhok ')
     await user.click(screen.getByRole('button', { name: 'Add province' }))
     await waitFor(() => expect(createProvince).toHaveBeenCalledWith({ name: 'Duhok', nameCkb: null, nameAr: null, nameEn: null }))
 

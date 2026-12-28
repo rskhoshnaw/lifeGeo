@@ -1,3 +1,4 @@
+import { askReason } from '../components/ask.tsx'
 import { AddButton, PageHead, Status } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { Field } from '../components/Field.tsx'
@@ -34,8 +35,8 @@ export function SamplesPage({ admin, me }: { admin: AdminApi; me: Me }) {
     }
   }
 
-  function voidSample(sample: Sample) {
-    const reason = window.prompt(t('web.samples.reasonPrompt'))?.trim()
+  async function voidSample(sample: Sample) {
+    const reason = await askReason(t('web.samples.reasonPrompt'))
     if (reason) void action.run(() => admin.voidSample(sample.id, reason))
   }
 

@@ -1,3 +1,4 @@
+import { askReason } from '../components/ask.tsx'
 import { AddButton, PageHead, Status } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { Field } from '../components/Field.tsx'
@@ -23,8 +24,8 @@ export function FollowUpsPage({ admin, me }: { admin: AdminApi; me: Me }) {
     list.reload()
   })
 
-  function cancel(f: FollowUp) {
-    const reason = window.prompt(t('web.followups.reasonPrompt'))?.trim()
+  async function cancel(f: FollowUp) {
+    const reason = await askReason(t('web.followups.reasonPrompt'))
     if (reason) void action.run(() => admin.cancelFollowUp(f.id, reason))
   }
 

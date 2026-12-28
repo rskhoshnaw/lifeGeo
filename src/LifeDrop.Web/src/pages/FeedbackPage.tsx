@@ -3,6 +3,9 @@ import { Field } from '../components/Field.tsx'
 import { useCallback, useEffect, useState } from 'react'
 import { AdminApi, errorMessage, type Feedback, type FeedbackFilters, type FeedbackStatus, type UserSummary } from '../api/admin.ts'
 import { Badge, type Tone } from '../components/Badge.tsx'
+import { Modal } from '../components/Modal.tsx'
+import { PageHead } from '../components/PageHead.tsx'
+import { Loaded } from '../components/States.tsx'
 import { useAction, useLoad } from '../components/useLoad.ts'
 import { t, type TextKey } from '../i18n.ts'
 
@@ -47,24 +50,24 @@ export function FeedbackPage({ admin }: { admin: AdminApi }) {
   }
 
   return (
-    <section className="space-y-4 p-6 text-sm">
-      <h2 className="text-xl font-semibold">{t('web.feedback.title')}</h2>
-      {(error ?? first.error) && <p role="alert" className="text-red-700">{error ?? first.error}</p>}
+    <section className="space-y-6 p-6 text-sm">
+      <PageHead title={t('web.feedback.title')} />
+      {error && <p role="alert" className="text-red-700">{error}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <Field><select aria-label={t('web.feedback.allStatuses')} className="rounded border px-2 py-1" value={filters.status ?? ''} onChange={(e) => change({ ...filters, status: e.target.value as FeedbackStatus | '' })}>
+        <Field><select aria-label={t('web.feedback.allStatuses')} value={filters.status ?? ''} onChange={(e) => change({ ...filters, status: e.target.value as FeedbackStatus | '' })}>
           <option value="">{t('web.feedback.allStatuses')}</option>
           {statuses.map((s) => (
             <option key={s} value={s}>{t(`web.feedback.status.${s}` as TextKey)}</option>
           ))}
         </select></Field>
-        <Field><select aria-label={t('web.feedback.allKinds')} className="rounded border px-2 py-1" value={filters.kind ?? ''} onChange={(e) => change({ ...filters, kind: e.target.value as (typeof kinds)[number] | '' })}>
+        <Field><select aria-label={t('web.feedback.allKinds')} value={filters.kind ?? ''} onChange={(e) => change({ ...filters, kind: e.target.value as (typeof kinds)[number] | '' })}>
           <option value="">{t('web.feedback.allKinds')}</option>
           {kinds.map((k) => (
             <option key={k} value={k}>{t(`web.feedback.kind.${k}` as TextKey)}</option>
           ))}
         </select></Field>
         {(users.data ?? []).length > 0 && (
-          <Field><select aria-label={t('web.feedback.allUsers')} className="rounded border px-2 py-1" value={filters.userId ?? ''} onChange={(e) => change({ ...filters, userId: e.target.value })}>
+          <Field><select aria-label={t('web.feedback.allUsers')} value={filters.userId ?? ''} onChange={(e) => change({ ...filters, userId: e.target.value })}>
             <option value="">{t('web.feedback.allUsers')}</option>
             {(users.data ?? []).map((u) => (
               <option key={u.id} value={u.id}>{u.email ?? u.id}</option>
@@ -72,8 +75,7 @@ export function FeedbackPage({ admin }: { admin: AdminApi }) {
           </select></Field>
         )}
       </div>
-      {first.data && items.length === 0 && <p className="text-slate-600">{t('web.feedback.none')}</p>}
-      {items.length > 0 && (
+      <Loaded load={first} none={t('web.feedback.none')}>{() => (
         <div className="table-scroll"><table className="w-full text-start">
           <thead>
             <tr className="border-b">
@@ -96,7 +98,7 @@ export function FeedbackPage({ admin }: { admin: AdminApi }) {
                 <td>{f.customerCode ? `${f.customerCode} · ${f.customerName ?? ''}` : '—'}</td>
                 <td className="max-w-md truncate">{f.body}</td>
                 <td className="text-end">
-                  <button className="rounded border px-2 py-1" aria-label={`${t('web.feedback.open')} ${f.userEmail ?? ''}`} onClick={() => setOpenId(f.id === openId ? null : f.id)}>
+                  <button className="rounded border px-2 py-1" aria-label={`${t('web.feedback.open')} ${f.userEmail ?? ''}`} onClick={() => setOpenId(f.id)}>
                     {t('web.feedback.open')}
                   </button>
                 </td>
@@ -104,7 +106,7 @@ export function FeedbackPage({ admin }: { admin: AdminApi }) {
             ))}
           </tbody>
         </table></div>
-      )}
+      )}</Loaded>
       {open && <FeedbackDetail key={open.id} admin={admin} item={open} onChanged={refresh} onClose={() => setOpenId(null)} />}
       {first.data && first.data.length === 50 && !done && (
         <button className="rounded border px-3 py-1" onClick={() => void loadMore()}>
@@ -138,6 +140,8 @@ function FeedbackDetail({ admin, item, onChanged, onClose }: { admin: AdminApi; 
     }
   }, [admin, item.id, photoKey])
 
+  const title = `${t(`web.feedback.kind.${item.kind}` as TextKey)} · ${item.userEmail ?? item.userId}`
+
   async function send() {
     const text = reply.trim()
     if (!text) return
@@ -148,11 +152,7 @@ function FeedbackDetail({ admin, item, onChanged, onClose }: { admin: AdminApi; 
   }
 
   return (
-    <div className="space-y-3 rounded border p-4">
-      <div className="flex items-center justify-between">
-        <h3 className="font-semibold">{t(`web.feedback.kind.${item.kind}` as TextKey)} · {item.userEmail ?? item.userId}</h3>
-        <button className="rounded border px-2 py-1" onClick={onClose}>{t('web.feedback.close')}</button>
-      </div>
+    <Modal side form label={title} title={title} onClose={onClose}><div className="space-y-4 p-5">
       {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
       <p className="whitespace-pre-wrap">{item.body}</p>
       {item.customerCode && <p className="text-slate-600">{t('web.feedback.customer')}: {item.customerCode} · {item.customerName}</p>}
@@ -183,10 +183,10 @@ function FeedbackDetail({ admin, item, onChanged, onClose }: { admin: AdminApi; 
           </li>
         ))}
       </ul>
-      <div className="flex items-start gap-2">
-        <Field wide><textarea aria-label={t('web.feedback.replyPlaceholder')} className="min-h-16 flex-1 rounded border px-2 py-1" maxLength={1000} value={reply} onChange={(e) => setReply(e.target.value)} /></Field>
-        <button className="rounded border px-3 py-1" disabled={action.busy || !reply.trim()} onClick={() => void send()}>{t('web.feedback.send')}</button>
+      <div className="space-y-3">
+        <Field wide><textarea aria-label={t('web.feedback.replyPlaceholder')} rows={3} maxLength={1000} value={reply} onChange={(e) => setReply(e.target.value)} /></Field>
+        <button className="bg-brand-700 px-4 py-2 text-white" disabled={action.busy || !reply.trim()} onClick={() => void send()}>{t('web.feedback.send')}</button>
       </div>
-    </div>
+    </div></Modal>
   )
 }

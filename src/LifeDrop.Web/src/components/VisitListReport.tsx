@@ -72,9 +72,9 @@ export function VisitListReport({ admin, users, filter }: {
   )
 
   return (
-    <div className="print-area space-y-2">
+    <div className="print-area space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h3 className="font-medium">{t('web.visitList.title')}</h3>
+        <h3 className="flex-1 text-lg font-semibold">{t('web.visitList.title')}</h3>
         {select('web.reports.user', userId, setUser, users.map((u) => ({ value: u.id, label: u.email ?? u.id })))}
         {select('web.visitList.province', provinceId, (v) => (setProvince(v), setCity('')), provinces.map((p) => ({ value: p.id, label: p.name })))}
         {select('web.export.city', cityId, setCity, cities.filter((c) => !provinceId || c.provinceId === provinceId).map((c) => ({ value: c.id, label: c.name })))}
@@ -82,17 +82,17 @@ export function VisitListReport({ admin, users, filter }: {
         {select('web.visitList.outcome', outcome, setOutcome, [...outcomes.map((o) => ({ value: o as string, label: outcomeText(o) })), { value: 'none', label: t('web.visitList.noReport') }])}
         {report && report.rows.length > 0 && (
           <>
-            <button className="no-print rounded border px-3 py-1 text-sm" onClick={() => downloadText(`visits-${report.from}-${report.to}.csv`, visitListCsv(report), 'text/csv;charset=utf-8')}>
+            <button className="no-print tool-button" onClick={() => downloadText(`visits-${report.from}-${report.to}.csv`, visitListCsv(report), 'text/csv;charset=utf-8')}>
               {t('web.visitCounts.excel')}
             </button>
-            <button className="no-print rounded border px-3 py-1 text-sm" onClick={printVisits}>
+            <button className="no-print tool-button" onClick={printVisits}>
               {t('web.visitList.pdf')}
             </button>
           </>
         )}
       </div>
       {failed && <p className="text-sm text-slate-600">{t('web.visitList.loadFailed')}</p>}
-      {report && report.rows.length === 0 && <p className="text-sm text-slate-600">{t('web.visitCounts.none')}</p>}
+      {report && report.rows.length === 0 && <p className="panel p-8 text-center text-slate-600">{t('web.visitCounts.none')}</p>}
       {report && report.rows.length > 0 && (
         <>
           <p className="text-xs text-slate-600">

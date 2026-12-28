@@ -3,6 +3,10 @@ import { useCallback, useState } from 'react'
 import { AdminApi, type Device, type DeviceStatus } from '../api/admin.ts'
 import { Badge } from '../components/Badge.tsx'
 import { t, type TextKey } from '../i18n.ts'
+import { askSure, askValue } from '../components/ask.tsx'
+import { PageHead } from '../components/PageHead.tsx'
+import { Loaded } from '../components/States.tsx'
+import { TabPanel, Tabs } from '../components/Tabs.tsx'
 import { useAction, useLoad } from '../components/useLoad.ts'
 import { SortTh, useSort } from '../components/sort.tsx'
 
@@ -23,34 +27,26 @@ export function DevicesPage({ admin }: { admin: AdminApi }) {
   const action = useAction(devices.reload)
   const sorted = useSort(devices.data, { user: (d) => d.userEmail ?? d.userId, device: (d) => d.adminLabel || d.label, app: (d) => d.appVersion, registered: (d) => d.registeredAt, status: (d) => d.status })
 
-  function block(device: Device) {
-    if (!window.confirm(t('web.devices.confirmBlock', { device: device.label, user: device.userEmail ?? device.userId }))) return
+  async function block(device: Device) {
+    if (!(await askSure(t('web.devices.confirmBlock', { device: device.label, user: device.userEmail ?? device.userId })))) return
     void action.run(() => admin.blockDevice(device.id))
   }
 
-  function rename(device: Device) {
-    const label = window.prompt(t('web.devices.labelPrompt', { device: device.label }), device.adminLabel ?? '')
-    if (label !== null) void action.run(() => admin.setDeviceLabel(device.id, label.trim() || null))
+  async function rename(device: Device) {
+    const label = await askValue(t('web.devices.labelPrompt', { device: device.label }), device.adminLabel ?? '', { optional: true })
+    if (label !== null) void action.run(() => admin.setDeviceLabel(device.id, label || null))
   }
 
-  function remove(device: Device) {
-    if (window.confirm(t('web.devices.confirmDelete', { device: device.adminLabel ?? device.label, user: device.userEmail ?? device.userId }))) void action.run(() => admin.deleteDevice(device.id))
+  async function remove(device: Device) {
+    if (await askSure(t('web.devices.confirmDelete', { device: device.adminLabel ?? device.label, user: device.userEmail ?? device.userId }))) void action.run(() => admin.deleteDevice(device.id))
   }
 
   return (
-    <section className="p-6">
-      <h2 className="mb-4 text-xl font-semibold">{t('web.devices.title')}</h2>
-      <label className="mb-4 block text-sm">
-        {t('web.devices.show')}{' '}
-        <select className="rounded border px-1 py-1" value={filter} onChange={(e) => setFilter(e.target.value as DeviceStatus | 'all')}>
-          {filters.map((f) => (
-            <option key={f.value} value={f.value}>
-              {t(f.label)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="mb-4 flex flex-wrap items-center gap-3 text-sm">
+    <section className="space-y-6 p-6 text-sm">
+      <PageHead title={t('web.devices.title')} />
+      <Tabs name="devices" label={t('web.devices.show')} value={filter} onChange={(id) => setFilter(id as DeviceStatus | 'all')} items={filters.map((f) => ({ id: f.value, label: t(f.label) }))} />
+      <TabPanel name="devices" id={filter} active className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
         <Field><select aria-label={t('web.devices.platform')} className="rounded border px-1 py-1" value={platform} onChange={(e) => setPlatform(e.target.value)}>
           <option value="">{t('web.devices.allPlatforms')}</option>
           <option value="android">Android</option>
@@ -58,9 +54,8 @@ export function DevicesPage({ admin }: { admin: AdminApi }) {
         </select></Field>
         <Field><input aria-label={t('web.devices.search')} className="rounded border px-2 py-1" maxLength={100} value={search} onChange={(e) => setSearch(e.target.value)} /></Field>
       </div>
-      {(devices.error ?? action.error) && <p role="alert" className="mb-3 text-sm text-red-700">{action.error ?? devices.error}</p>}
-      {devices.data?.length === 0 && <p className="text-slate-600">{t('web.devices.none')}</p>}
-      {devices.data && devices.data.length > 0 && (
+      {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
+      <Loaded load={devices} none={t('web.devices.none')}>{(all) => (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
@@ -73,7 +68,7 @@ export function DevicesPage({ admin }: { admin: AdminApi }) {
             </tr>
           </thead>
           <tbody>
-            {(sorted.rows ?? devices.data).map((device) => (
+            {(sorted.rows ?? all).map((device) => (
               <tr key={device.id} className="border-b">
                 <td className="py-2">{device.userEmail ?? device.userId}</td>
                 <td>
@@ -86,7 +81,7 @@ export function DevicesPage({ admin }: { admin: AdminApi }) {
                 </td>
                 <td>{new Date(device.registeredAt).toLocaleString('en-GB', { timeZone: 'Asia/Baghdad' })}</td>
                 <td><Badge tone={({ approved: 'good', pending: 'warn', blocked: 'bad' } as const)[device.status]}>{t(statusText[device.status])}</Badge></td>
-                <td className="space-x-2 py-2 text-end">
+                <td className="whitespace-nowrap py-2 text-end [&>button]:ms-2">
                   <button className="rounded border px-2 py-1" disabled={action.busy} onClick={() => rename(device)}>
                     {t('web.devices.rename')}
                   </button>
@@ -108,7 +103,8 @@ export function DevicesPage({ admin }: { admin: AdminApi }) {
             ))}
           </tbody>
         </table></div>
-      )}
+      )}</Loaded>
+      </TabPanel>
     </section>
   )
 }

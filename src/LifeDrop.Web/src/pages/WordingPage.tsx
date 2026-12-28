@@ -1,6 +1,8 @@
 import { useCallback, useState } from 'react'
 import type { AdminApi } from '../api/admin.ts'
 import { builtInText, currentLang, isRtl, languages, t, textKeys, type Lang, type TextKey, type TextOverrides } from '../i18n.ts'
+import { PageHead } from '../components/PageHead.tsx'
+import { Empty, Skeleton } from '../components/States.tsx'
 import { useAction, useLoad } from '../components/useLoad.ts'
 
 const shown = 50
@@ -36,14 +38,14 @@ export function WordingPage({ admin, onSaved }: { admin: AdminApi; onSaved: (tex
   }
 
   return (
-    <section className="space-y-4 p-6">
-      <h2 className="text-xl font-semibold">{t('web.wording.title')}</h2>
-      <p className="text-sm text-gray-600">{t('web.wording.help')}</p>
+    <section className="space-y-6 p-6">
+      <PageHead title={t('web.wording.title')} />
+      <p className="text-sm text-slate-600">{t('web.wording.help')}</p>
       {(wording.error || action.error) && <p role="alert" className="text-sm text-red-700">{wording.error ?? action.error}</p>}
-      <div className="flex flex-wrap items-end gap-3 text-sm">
+      <div className="panel flex flex-wrap items-end gap-4 p-5 text-sm">
         <label>
           {t('web.language')}
-          <select className="mt-1 block rounded border px-2 py-1" value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+          <select value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
             {languages.map((l) => (
               <option key={l.code} value={l.code}>
                 {l.name}
@@ -53,13 +55,15 @@ export function WordingPage({ admin, onSaved }: { admin: AdminApi; onSaved: (tex
         </label>
         <label>
           {t('web.wording.search')}
-          <input className="mt-1 block rounded border px-2 py-1" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} />
         </label>
-        <label className="flex items-center gap-1">
+        <label className="flex items-center gap-2">
           <input type="checkbox" checked={onlyChanged} onChange={(e) => setOnlyChanged(e.target.checked)} />
           {t('web.wording.onlyChanged')}
         </label>
       </div>
+      {!wording.data && !wording.error && <Skeleton />}
+      {wording.data && found.length === 0 && <Empty text={t('web.wording.nothing')} />}
       {wording.data && (
         <ul className="space-y-3">
           {found.slice(0, shown).map((key) => (
@@ -67,7 +71,7 @@ export function WordingPage({ admin, onSaved }: { admin: AdminApi; onSaved: (tex
           ))}
         </ul>
       )}
-      {found.length > shown && <p className="text-sm text-gray-600">{t('web.wording.more', { count: found.length - shown })}</p>}
+      {found.length > shown && <p className="text-sm text-slate-600">{t('web.wording.more', { count: found.length - shown })}</p>}
     </section>
   )
 }
@@ -77,12 +81,12 @@ function WordingRow({ textKey, lang, own, busy, onSave }: { textKey: TextKey; la
   const original = builtInText(textKey, lang)
   const broken = value.trim() !== '' && marks(value) !== marks(original)
   return (
-    <li className="rounded border p-3 text-sm">
+    <li className="panel p-4 text-sm">
       <p dir={isRtl(lang) ? 'rtl' : 'ltr'} lang={lang}>
         {original}
       </p>
       {lang !== 'en' && (
-        <p dir="ltr" lang="en" className="text-gray-500">
+        <p dir="ltr" lang="en" className="text-slate-500">
           {builtInText(textKey, 'en')}
         </p>
       )}

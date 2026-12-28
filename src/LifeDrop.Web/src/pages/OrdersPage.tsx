@@ -1,4 +1,7 @@
 import { AddButton, Facts, PageHead, Status } from '../components/PageHead.tsx'
+import { askReason } from '../components/ask.tsx'
+import { Loaded } from '../components/States.tsx'
+import { Views, type View } from '../components/Tabs.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { Field } from '../components/Field.tsx'
 import { DeliveryIssues } from '../components/DeliveryIssues.tsx'
@@ -114,15 +117,19 @@ export function OrdersPage({ admin, me }: { admin: AdminApi; me: Me }) {
 // Warehouse management has its own tab (owner request 2026-11-27: it was hidden at the bottom of the Orders tab): the list with staff and
 // the add form, then the stock of every warehouse.
 export function WarehousesPage({ admin, me }: { admin: AdminApi; me: Me }) {
+  const manage = can(me, ...Permissions.manageWarehouses)
+  const views: View[] = [
+    ...(manage ? [{ id: 'list', label: t('web.warehouses.list'), content: () => <Warehouses admin={admin} /> }] : []),
+    { id: 'stock', label: t('web.warehouses.tabStock'), content: () => <WarehouseStock admin={admin} canEdit={manage} /> },
+    ...(manage ? [{ id: 'shortages', label: t('web.warehouses.tabShortages'), content: () => <StockShortages admin={admin} /> }] : []),
+    { id: 'movements', label: t('web.warehouses.tabMovements'), content: () => <StockMovements admin={admin} /> },
+    { id: 'expiring', label: t('web.warehouses.tabExpiring'), content: () => <ExpiringStock admin={admin} /> },
+    ...(manage ? [{ id: 'tracking', label: t('web.warehouses.tabTracking'), content: () => <ExpiryFlags admin={admin} /> }] : []),
+  ]
   return (
     <section className="space-y-6 p-6">
-      <h2 className="text-xl font-semibold">{t('web.orders.warehouses')}</h2>
-      {can(me, ...Permissions.manageWarehouses) && <Warehouses admin={admin} />}
-      {can(me, ...Permissions.manageWarehouses) && <StockShortages admin={admin} />}
-      {can(me, ...Permissions.manageWarehouses, ...Permissions.reports) && <WarehouseStock admin={admin} canEdit={can(me, ...Permissions.manageWarehouses)} />}
-      {can(me, ...Permissions.manageWarehouses, ...Permissions.reports) && <StockMovements admin={admin} />}
-      {can(me, ...Permissions.manageWarehouses, ...Permissions.reports) && <ExpiringStock admin={admin} />}
-      {can(me, ...Permissions.manageWarehouses) && <ExpiryFlags admin={admin} />}
+      <PageHead title={t('web.orders.warehouses')} />
+      <Views name="warehouses" label={t('web.orders.warehouses')} items={views} />
     </section>
   )
 }
@@ -137,9 +144,9 @@ function OrderDetails({ admin, me, orderId, onChanged }: { admin: AdminApi; me: 
   // The creator cancels while it is only placed; a manager until it is handed to a driver.
   const canCancel = o !== undefined && o !== null && ((o.status === 'placed' && o.createdBy === me.id) || (['placed', 'preparing', 'ready'].includes(o.status) && can(me, ...Permissions.cancelOrders)))
 
-  function cancel() {
+  async function cancel() {
     if (!o) return
-    const reason = window.prompt(t('web.orders.cancelPrompt', { number: o.number }))?.trim()
+    const reason = await askReason(t('web.orders.cancelPrompt', { number: o.number }))
     if (reason) void action.run(() => admin.cancelOrder(o.id, reason))
   }
 
@@ -414,93 +421,126 @@ export function Warehouses({ admin }: { admin: AdminApi }) {
   const [citiesFor, setCitiesFor] = useState<Warehouse | null>(null)
   const citiesOf = (id: string) => (served.data ?? []).filter((c) => c.warehouseId === id).map((c) => c.cityName)
 
-  function add(e: FormEvent) {
+  const [adding, setAdding] = useState(false)
+  const [added, setAdded] = useState<string | null>(null)
+
+  async function add(e: FormEvent) {
     e.preventDefault()
-    void action.run(async () => {
-      await admin.createWarehouse(code.trim(), name.trim(), kind, { cityId, address: address.trim(), phone: phone.trim(), customerId: kind === 'wholesaler' ? customerId : '' })
-      setCustomerId('')
-      setCode('')
-      setName('')
-      setAddress('')
-      setPhone('')
-    })
+    const done = await action.run(async () => (await admin.createWarehouse(code.trim(), name.trim(), kind, { cityId, address: address.trim(), phone: phone.trim(), customerId: kind === 'wholesaler' ? customerId : '' }), true))
+    if (!done) return
+    setAdded(name.trim())
+    setAdding(false)
+    setCustomerId('')
+    setCode('')
+    setName('')
+    setAddress('')
+    setPhone('')
   }
 
   const toggle = (w: Warehouse) => void action.run(() => admin.updateWarehouse(w.id, w.name, w.status === 'active' ? 'inactive' : 'active', { cityId: w.cityId, address: w.address, phone: w.phone, customerId: w.customerId }))
 
   return (
-    <div className="space-y-2 rounded border p-3 text-sm">
-      <h3 className="font-semibold">{t('web.orders.warehouses')}</h3>
-      {(action.error ?? list.error) && <p role="alert" className="text-red-700">{action.error ?? list.error}</p>}
-      {list.data?.map((w) => (
-        <div key={w.id} className="flex items-center gap-3 border-b py-1">
-          <span className="min-w-20">{w.code}</span>
-          <span className="flex-1">
-            {w.name} {w.cityName && <em>[{w.cityName}] </em>}{w.kind === 'wholesaler' && <em>[{t('web.orders.kind.wholesaler')}{w.customerName ? `: ${w.customerName}` : ''}] </em>}{w.status === 'inactive' && <em>({t('web.orders.inactive')})</em>}
-          </span>
-          {w.kind !== 'wholesaler' && citiesOf(w.id).length > 0 && <span className="text-xs text-slate-600">{t('web.orders.servedCities', { cities: citiesOf(w.id).join('، ') })}</span>}
-          {w.kind === 'wholesaler' && !w.customerId && (
-            <select aria-label={t('web.orders.linkCustomer', { name: w.name })} className="rounded border px-2 py-1" value="" disabled={action.busy}
-              onChange={(e) => e.target.value && void action.run(() => admin.updateWarehouse(w.id, w.name, w.status, { cityId: w.cityId, address: w.address, phone: w.phone, customerId: e.target.value }))}>
-              <option value="">{t('web.orders.wholesalerCustomer')}</option>
-              {wholesalers.filter((c) => !(list.data ?? []).some((x) => x.customerId === c.id)).map((c) => (
-                <option key={c.id} value={c.id}>{c.code} · {c.name}</option>
+    <div className="space-y-4 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {added ? <p role="status" className="tile text-green-800">{t('web.warehouses.added', { name: added })}</p> : <span />}
+        <AddButton label={t('web.orders.addWarehouse')} onClick={() => { setAdded(null); setAdding(true) }} />
+      </div>
+      {!adding && action.error && <p role="alert" className="text-red-700">{action.error}</p>}
+      <Loaded load={list} none={t('web.reports.none')}>{(all) => (
+        <div className="table-scroll"><table className="w-full">
+          <thead>
+            <tr>
+              <th>{t('web.orders.warehouse')}</th>
+              <th>{t('web.orders.kind')}</th>
+              <th>{t('web.orders.warehouseCity')}</th>
+              <th>{t('web.warehouses.servedHead')}</th>
+              <th>{t('web.orders.intakePolicy.label')}</th>
+              <th>{t('web.orders.status')}</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {all.map((w) => {
+              const wholesaler = w.kind === 'wholesaler'
+              return (
+                <tr key={w.id}>
+                  <td>{w.name}<span className="block text-xs font-normal text-slate-500">{[w.code, w.phone, w.address].filter(Boolean).join(' · ')}</span></td>
+                  <td>
+                    {t(wholesaler ? 'web.orders.kind.wholesaler' : 'web.orders.kind.company')}
+                    {wholesaler && w.customerName && <span className="block text-xs text-slate-500">{w.customerName}</span>}
+                    {wholesaler && !w.customerId && (
+                      <select aria-label={t('web.orders.linkCustomer', { name: w.name })} className="mt-1 block" value="" disabled={action.busy}
+                        onChange={(e) => e.target.value && void action.run(() => admin.updateWarehouse(w.id, w.name, w.status, { cityId: w.cityId, address: w.address, phone: w.phone, customerId: e.target.value }))}>
+                        <option value="">{t('web.orders.wholesalerCustomer')}</option>
+                        {wholesalers.filter((c) => !all.some((x) => x.customerId === c.id)).map((c) => (
+                          <option key={c.id} value={c.id}>{c.code} · {c.name}</option>
+                        ))}
+                      </select>
+                    )}
+                  </td>
+                  <td>{w.cityName ?? '—'}</td>
+                  <td>{citiesOf(w.id).join('، ') || '—'}</td>
+                  <td>
+                    {wholesaler ? '—' : (
+                      <select aria-label={`${t('web.orders.intakePolicy.label')}: ${w.name}`} value={w.intakePolicy ?? 'manager_approval'} disabled={action.busy}
+                        onChange={(e) => void action.run(() => admin.updateWarehouse(w.id, w.name, w.status, { cityId: w.cityId, address: w.address, phone: w.phone, customerId: w.customerId }, e.target.value as 'manager_approval' | 'require_batch'))}>
+                        <option value="manager_approval">{t('web.orders.intakePolicy.manager_approval')}</option>
+                        <option value="require_batch">{t('web.orders.intakePolicy.require_batch')}</option>
+                      </select>
+                    )}
+                  </td>
+                  <td><Status value={w.status}>{t(w.status === 'active' ? 'web.places.status.active' : 'web.places.status.inactive')}</Status></td>
+                  <td>
+                    <div className="flex justify-end gap-2">
+                      {!wholesaler && <button className="border px-2 py-1" aria-label={t('web.orders.citiesOf', { name: w.name })} onClick={() => setCitiesFor(w)}>{t('web.orders.cities')}</button>}
+                      <button className="border px-2 py-1" aria-label={t('web.orders.staffOf', { name: w.name })} onClick={() => setStaffFor(w)}>{t('web.orders.staff')}</button>
+                      <button className="border px-2 py-1" disabled={action.busy} onClick={() => toggle(w)}>{t(w.status === 'active' ? 'web.orders.deactivate' : 'web.orders.activate')}</button>
+                    </div>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table></div>
+      )}</Loaded>
+      {citiesFor && <FormModal title={t('web.orders.citiesOf', { name: citiesFor.name })} wide onClose={() => setCitiesFor(null)}><WarehouseCities key={citiesFor.id} admin={admin} warehouse={citiesFor} onSaved={() => { served.reload(); setCitiesFor(null) }} /></FormModal>}
+      {staffFor && <FormModal title={t('web.orders.staffOf', { name: staffFor.name })} onClose={() => setStaffFor(null)}><WarehouseStaff key={staffFor.id} admin={admin} warehouse={staffFor} /></FormModal>}
+      {adding && (
+        <FormModal title={t('web.orders.addWarehouse')} wide onClose={() => setAdding(false)}>
+          <form onSubmit={(e) => void add(e)} className="grid gap-4 sm:grid-cols-2">
+            {action.error && <p role="alert" className="text-red-700 sm:col-span-2">{action.error}</p>}
+            <Field><select aria-label={t('web.orders.kind')} value={kind} onChange={(e) => setKind(e.target.value as 'company' | 'wholesaler')}>
+              <option value="company">{t('web.orders.kind.company')}</option>
+              <option value="wholesaler">{t('web.orders.kind.wholesaler')}</option>
+            </select></Field>
+            {kind === 'wholesaler' && (
+              <Field><select aria-label={t('web.orders.wholesalerCustomer')} value={customerId} onChange={(e) => {
+                const picked = wholesalers.find((c) => c.id === e.target.value)
+                setCustomerId(e.target.value)
+                if (picked && !name.trim()) setName(picked.name)
+              }}>
+                <option value="">{t('web.orders.wholesalerCustomer')}</option>
+                {wholesalers.map((c) => (
+                  <option key={c.id} value={c.id}>{c.code} · {c.name}</option>
+                ))}
+              </select></Field>
+            )}
+            <Field><input aria-label={t('web.orders.warehouseCode')} maxLength={40} value={code} onChange={(e) => setCode(e.target.value)} /></Field>
+            <Field><input aria-label={t('web.orders.warehouseName')} maxLength={160} value={name} onChange={(e) => setName(e.target.value)} /></Field>
+            <Field><select aria-label={t('web.orders.warehouseCity')} value={cityId} onChange={(e) => setCityId(e.target.value)}>
+              <option value="">{t('web.orders.warehouseCity')}</option>
+              {cities.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
               ))}
-            </select>
-          )}
-          {w.kind !== 'wholesaler' && (
-            <select aria-label={`${t('web.orders.intakePolicy.label')}: ${w.name}`} className="rounded border px-2 py-1" value={w.intakePolicy ?? 'manager_approval'} disabled={action.busy}
-              onChange={(e) => void action.run(() => admin.updateWarehouse(w.id, w.name, w.status, { cityId: w.cityId, address: w.address, phone: w.phone, customerId: w.customerId }, e.target.value as 'manager_approval' | 'require_batch'))}>
-              <option value="manager_approval">{t('web.orders.intakePolicy.manager_approval')}</option>
-              <option value="require_batch">{t('web.orders.intakePolicy.require_batch')}</option>
-            </select>
-          )}
-          {w.kind !== 'wholesaler' && (
-            <button className="rounded border px-2 py-1" aria-label={t('web.orders.citiesOf', { name: w.name })} onClick={() => setCitiesFor(citiesFor?.id === w.id ? null : w)}>
-              {t('web.orders.cities')}
-            </button>
-          )}
-          <button className="rounded border px-2 py-1" aria-label={t('web.orders.staffOf', { name: w.name })} onClick={() => setStaffFor(staffFor?.id === w.id ? null : w)}>
-            {t('web.orders.staff')}
-          </button>
-          <button className="rounded border px-2 py-1" disabled={action.busy} onClick={() => toggle(w)}>
-            {t(w.status === 'active' ? 'web.orders.deactivate' : 'web.orders.activate')}
-          </button>
-        </div>
-      ))}
-      {citiesFor && <WarehouseCities key={citiesFor.id} admin={admin} warehouse={citiesFor} onSaved={() => served.reload()} />}
-      {staffFor && <WarehouseStaff key={staffFor.id} admin={admin} warehouse={staffFor} />}
-      <form onSubmit={add} className="flex flex-wrap items-center gap-2">
-        <Field><input aria-label={t('web.orders.warehouseCode')} maxLength={40} className="rounded border px-2 py-1" value={code} onChange={(e) => setCode(e.target.value)} /></Field>
-        <Field><input aria-label={t('web.orders.warehouseName')} maxLength={160} className="rounded border px-2 py-1" value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <Field><select aria-label={t('web.orders.kind')} className="rounded border px-2 py-1" value={kind} onChange={(e) => setKind(e.target.value as 'company' | 'wholesaler')}>
-          <option value="company">{t('web.orders.kind.company')}</option>
-          <option value="wholesaler">{t('web.orders.kind.wholesaler')}</option>
-        </select></Field>
-        {kind === 'wholesaler' && (
-          <Field><select aria-label={t('web.orders.wholesalerCustomer')} className="rounded border px-2 py-1" value={customerId} onChange={(e) => {
-            const picked = wholesalers.find((c) => c.id === e.target.value)
-            setCustomerId(e.target.value)
-            if (picked && !name.trim()) setName(picked.name)
-          }}>
-            <option value="">{t('web.orders.wholesalerCustomer')}</option>
-            {wholesalers.map((c) => (
-              <option key={c.id} value={c.id}>{c.code} · {c.name}</option>
-            ))}
-          </select></Field>
-        )}
-        <Field><select aria-label={t('web.orders.warehouseCity')} className="rounded border px-2 py-1" value={cityId} onChange={(e) => setCityId(e.target.value)}>
-          <option value="">{t('web.orders.warehouseCity')}</option>
-          {cities.map((c) => (
-            <option key={c.id} value={c.id}>{c.name}</option>
-          ))}
-        </select></Field>
-        <Field><input aria-label={t('web.orders.warehouseAddress')} maxLength={300} className="rounded border px-2 py-1" value={address} onChange={(e) => setAddress(e.target.value)} /></Field>
-        <Field><input aria-label={t('web.orders.warehousePhone')} maxLength={40} className="rounded border px-2 py-1" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
-        <button type="submit" className="rounded border px-3 py-1" disabled={action.busy || !code.trim() || !name.trim()}>
-          {t('web.orders.addWarehouse')}
-        </button>
-      </form>
+            </select></Field>
+            <Field><input aria-label={t('web.orders.warehousePhone')} maxLength={40} value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
+            <Field wide><input aria-label={t('web.orders.warehouseAddress')} maxLength={300} value={address} onChange={(e) => setAddress(e.target.value)} /></Field>
+            <div className="text-end sm:col-span-2">
+              <button type="submit" className="bg-brand-700 px-4 py-2 text-white" disabled={action.busy || !code.trim() || !name.trim()}>{t('web.places.save')}</button>
+            </div>
+          </form>
+        </FormModal>
+      )}
     </div>
   )
 }
@@ -527,8 +567,7 @@ function WarehouseCities({ admin, warehouse, onSaved }: { admin: AdminApi; wareh
   }
 
   return (
-    <div className="space-y-2 rounded border bg-slate-50 p-2">
-      <h4 className="font-semibold">{t('web.orders.citiesOf', { name: warehouse.name })}</h4>
+    <div className="space-y-4 text-sm">
       <p className="text-slate-600">{t('web.orders.citiesHint')}</p>
       {(cities.error ?? served.error ?? action.error) && <p role="alert" className="text-red-700">{cities.error ?? served.error ?? action.error}</p>}
       {(provinces.data ?? []).length > 0 && (
@@ -545,7 +584,7 @@ function WarehouseCities({ admin, warehouse, onSaved }: { admin: AdminApi; wareh
           </select>
         </label>
       )}
-      <div className="flex flex-wrap gap-3">
+      <div className="grid max-h-[45vh] gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
         {(cities.data ?? []).map((c) => (
           <label key={c.id} className="flex items-center gap-1">
             <input type="checkbox" checked={current.has(c.id)} onChange={() => toggle(c.id)} />
@@ -554,9 +593,9 @@ function WarehouseCities({ admin, warehouse, onSaved }: { admin: AdminApi; wareh
           </label>
         ))}
       </div>
-      <button className="rounded border px-3 py-1" disabled={action.busy || served.data === undefined} onClick={() => void action.run(() => admin.setWarehouseCities(warehouse.id, [...current]))}>
+      <div className="text-end"><button className="bg-brand-700 px-4 py-2 text-white" disabled={action.busy || !served.data} onClick={() => void action.run(() => admin.setWarehouseCities(warehouse.id, [...current]))}>
         {t('web.orders.saveCities')}
-      </button>
+      </button></div>
     </div>
   )
 }
@@ -571,8 +610,7 @@ function WarehouseStaff({ admin, warehouse }: { admin: AdminApi; warehouse: Ware
   const candidates = (users.data ?? []).filter((u) => (warehouse.kind === 'wholesaler' ? u.roles.includes('WholesalerOfficer') : u.roles.includes('WarehouseManager') || u.roles.includes('Driver')) && !inside.has(u.id))
 
   return (
-    <div className="space-y-2 rounded border bg-slate-50 p-2">
-      <h4 className="font-semibold">{t('web.orders.staffOf', { name: warehouse.name })}</h4>
+    <div className="space-y-4 text-sm">
       {(action.error ?? staff.error) && <p role="alert" className="text-red-700">{action.error ?? staff.error}</p>}
       {staff.data?.length === 0 && <p className="text-slate-600">{t('web.orders.noStaff')}</p>}
       {staff.data?.map((s) => (

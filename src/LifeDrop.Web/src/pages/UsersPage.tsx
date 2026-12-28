@@ -1,4 +1,6 @@
+import { askSure } from '../components/ask.tsx'
 import { AddButton, PageHead, Status } from '../components/PageHead.tsx'
+import { Views } from '../components/Tabs.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { Field } from '../components/Field.tsx'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
@@ -36,18 +38,18 @@ export function UsersPage({ admin, me }: { admin: AdminApi; me: Me }) {
 
   const edited = users.data?.find((u) => u.id === editing)
 
-  function kill(user: UserSummary) {
-    if (!window.confirm(t('web.users.confirmEnd', { user: user.email ?? user.id }))) return
+  async function kill(user: UserSummary) {
+    if (!(await askSure(t('web.users.confirmEnd', { user: user.email ?? user.id })))) return
     void action.run(() => admin.killSessions(user.id))
   }
 
-  function deactivate(user: UserSummary) {
-    if (!window.confirm(t('web.users.confirmDeactivate', { user: user.email ?? user.id }))) return
+  async function deactivate(user: UserSummary) {
+    if (!(await askSure(t('web.users.confirmDeactivate', { user: user.email ?? user.id })))) return
     void action.run(() => admin.deactivateUser(user.id))
   }
 
-  return (
-    <section className="space-y-6 p-6">
+  const list = () => (
+    <>
       <PageHead title={t('web.users.title')}>
         {canAssign && roles.data && roles.data.length > 0 && <AddButton label={t('web.users.new')} onClick={() => { setCreated(false); setCreating(true) }} />}
       </PageHead>
@@ -153,7 +155,14 @@ export function UsersPage({ admin, me }: { admin: AdminApi; me: Me }) {
           <UserEditor user={edited} roles={roles.data} self={edited.id === me.id} admin={admin} onClose={() => setEditing(null)} onChanged={users.reload} />
         </FormModal>
       )}
-      {canAssign && <RolesPanel admin={admin} />}
+    </>
+  )
+  return (
+    <section className="space-y-6 p-6">
+      {canAssign ? <Views name="users" label={t('web.users.title')} items={[
+        { id: 'users', label: t('web.users.title'), content: list },
+        { id: 'roles', label: t('web.roles.title'), content: () => <RolesPanel admin={admin} /> },
+      ]} /> : list()}
     </section>
   )
 }

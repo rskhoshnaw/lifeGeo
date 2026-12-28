@@ -44,9 +44,9 @@ export function NewCustomersReportView({ admin, users, filter }: { admin: AdminA
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h3 className="font-medium">{t('web.newCustomers.title')}</h3>
+        <h3 className="flex-1 text-lg font-semibold">{t('web.newCustomers.title')}</h3>
         <label className="flex items-center gap-1">
           {t('web.newCustomers.from')}
           <input type="month" aria-label={t('web.newCustomers.from')} className="rounded border px-2 py-1 text-sm" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
@@ -64,13 +64,13 @@ export function NewCustomersReportView({ admin, users, filter }: { admin: AdminA
           ))}
         </select></Field>
         {report && report.rows.length > 0 && (
-          <button className="rounded border px-3 py-1 text-sm" onClick={download}>
+          <button className="tool-button" onClick={download}>
             {t('web.reports.download')}
           </button>
         )}
       </div>
       {error && <p className="text-sm text-slate-600">{t('web.newCustomers.failed')}</p>}
-      {report && report.rows.length === 0 && <p className="text-sm text-slate-600">{t('web.newCustomers.none')}</p>}
+      {report && report.rows.length === 0 && <p className="panel p-8 text-center text-slate-600">{t('web.newCustomers.none')}</p>}
       {report && report.rows.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>

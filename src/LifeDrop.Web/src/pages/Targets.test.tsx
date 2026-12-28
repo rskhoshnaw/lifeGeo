@@ -41,6 +41,7 @@ describe('targets page', () => {
     expect(await screen.findByRole('cell', { name: 'rep1@t1' })).toBeInTheDocument()
     expect(screen.getByText('93%')).toBeInTheDocument()
 
+    await userEvent.click(screen.getByRole('button', { name: 'Set a target' }))
     await userEvent.selectOptions(screen.getByLabelText('Visitor'), 'u1')
     await userEvent.selectOptions(screen.getByLabelText('Product'), 'p-A')
     await userEvent.type(screen.getByLabelText('Target (units)'), '120')
@@ -56,7 +57,7 @@ describe('targets page', () => {
     const admin = { targets: vi.fn().mockResolvedValue(rows) } as unknown as AdminApi
     render(<TargetsPage admin={admin} me={{ ...me, permissions: ['targets.read'] }} />)
     expect(await screen.findByRole('cell', { name: 'rep1@t1' })).toBeInTheDocument()
-    expect(screen.queryByLabelText('Visitor')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Set a target' })).not.toBeInTheDocument()
   })
 
   // Step 5.76: the targets of cities, seen like the targets of visitors, set and cleared for a city
@@ -76,6 +77,7 @@ describe('targets page', () => {
     expect(screen.getByRole('columnheader', { name: 'By city' })).toBeInTheDocument()
     expect(cityTargets).toHaveBeenCalledWith(expect.stringMatching(/^\d{4}-\d{2}-01$/))
 
+    await userEvent.click(screen.getByRole('button', { name: 'Set a target' }))
     await userEvent.selectOptions(screen.getByLabelText('City'), 'c-erbil')
     await userEvent.selectOptions(screen.getByLabelText('Product'), 'p-A')
     await userEvent.type(screen.getByLabelText('Target (units)'), '250')

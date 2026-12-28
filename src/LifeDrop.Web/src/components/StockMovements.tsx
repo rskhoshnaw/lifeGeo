@@ -1,4 +1,6 @@
 import { useCallback, useState } from 'react'
+import { Download } from 'lucide-react'
+import { Loaded } from './States.tsx'
 import type { AdminApi } from '../api/admin.ts'
 import { t } from '../i18n.ts'
 import { downloadText } from './download.ts'
@@ -13,20 +15,19 @@ export function StockMovements({ admin }: { admin: AdminApi }) {
   const [to, setTo] = useState('')
   const rows = useLoad(useCallback(() => admin.warehouseMovements(from, to), [admin, from, to]))
   return (
-    <section className="mt-6">
-      <div className="flex items-center gap-3">
-        <h3 className="font-semibold">{t('web.movements.title')}</h3>
+    <section className="space-y-4 text-sm">
+      <div className="flex flex-wrap items-center gap-3">
+        <h3 className="flex-1 text-lg font-semibold">{t('web.movements.title')}</h3>
         {rows.data && rows.data.length > 0 && (
-          <button type="button" className="text-sm underline" onClick={() => downloadText(`stock-movements-${from || 'all'}-${to || 'all'}.csv`, movementsCsv(rows.data ?? []), 'text/csv;charset=utf-8')}>CSV</button>
+          <button type="button" className="tool-button" onClick={() => downloadText(`stock-movements-${from || 'all'}-${to || 'all'}.csv`, movementsCsv(rows.data ?? []), 'text/csv;charset=utf-8')}><Download className="size-4" aria-hidden="true" />CSV</button>
         )}
       </div>
-      <div className="mt-2 flex flex-wrap items-end gap-3 text-sm">
+      <div className="flex flex-wrap items-end gap-3">
         <label className="grid gap-1">{t('web.movements.from')}<input type="date" className="rounded border px-2 py-1" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
         <label className="grid gap-1">{t('web.movements.to')}<input type="date" className="rounded border px-2 py-1" value={to} onChange={(e) => setTo(e.target.value)} /></label>
       </div>
-      {rows.data && rows.data.length === 0 && <p className="mt-2 text-sm text-slate-600">{t('web.movements.none')}</p>}
-      {rows.data && rows.data.length > 0 && (
-        <div className="mt-2 overflow-x-auto">
+      <Loaded load={rows} none={t('web.movements.none')}>{(list) => (
+        <div className="table-scroll">
           <table className="w-full text-start text-sm">
             <thead>
               <tr className="border-b">
@@ -39,7 +40,7 @@ export function StockMovements({ admin }: { admin: AdminApi }) {
               </tr>
             </thead>
             <tbody>
-              {rows.data.map((r) => (
+              {list.map((r) => (
                 <tr key={`${r.warehouseId}-${r.productId}`} className="border-b">
                   <td className="py-1">{r.warehouseCode} {r.warehouseName}</td>
                   <td>{r.productCode} {r.productName} ({r.unit})</td>
@@ -52,7 +53,7 @@ export function StockMovements({ admin }: { admin: AdminApi }) {
             </tbody>
           </table>
         </div>
-      )}
+      )}</Loaded>
     </section>
   )
 }

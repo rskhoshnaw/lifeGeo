@@ -1,6 +1,9 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { AdminApi, type FormField, type NewFormField } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
+import { FormModal } from '../components/Modal.tsx'
+import { AddButton, PageHead, Status } from '../components/PageHead.tsx'
+import { Loaded } from '../components/States.tsx'
 import { useAction, useLoad } from '../components/useLoad.ts'
 
 const types: FormField['type'][] = ['text', 'number', 'choice', 'yes_no', 'date']
@@ -15,40 +18,45 @@ export function FormsPage({ admin }: { admin: AdminApi }) {
   const list = useLoad(useCallback(() => admin.formFields(showInactive), [admin, showInactive]))
   const action = useAction(list.reload)
   const [form, setForm] = useState(empty)
+  const [adding, setAdding] = useState(false)
+  const [added, setAdded] = useState<string | null>(null)
 
   async function add(event: FormEvent) {
     event.preventDefault()
     const body: NewFormField = { ...form, key: form.key.trim(), options: form.type === 'choice' ? form.options.split(',').map((o) => o.trim()).filter(Boolean) : [] }
     const done = await action.run(async () => (await admin.createFormField(body), true))
-    if (done) setForm(empty)
+    if (!done) return
+    setAdded(body.labelEn || body.labelCkb || body.labelAr || body.labelFa || body.key)
+    setForm(empty)
+    setAdding(false)
   }
 
   const input = (key: 'labelEn' | 'labelCkb' | 'labelAr' | 'labelFa', text: TextKey) => (
     <label className="text-sm">
       {t(text)}
-      <input className="mt-1 block w-full rounded border px-2 py-1" value={form[key]} maxLength={100} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
+      <input value={form[key]} maxLength={100} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
     </label>
   )
 
   return (
-    <section className="space-y-6 p-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-xl font-semibold">{t('web.forms.title')}</h2>
-        <label className="flex items-center gap-1 text-sm">
-          <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
-          {t('web.forms.showInactive')}
-        </label>
-      </div>
-      {(list.error || action.error) && <p role="alert" className="text-sm text-red-700">{list.error ?? action.error}</p>}
-
-      <form className="grid max-w-3xl grid-cols-2 gap-3 rounded border p-4" onSubmit={(e) => void add(e)}>
+    <section className="space-y-6 p-6 text-sm">
+      <PageHead title={t('web.forms.title')}><AddButton label={t('web.forms.add')} onClick={() => (setAdded(null), setAdding(true))} /></PageHead>
+      {added && <p role="status" className="tile text-green-800">{t('web.forms.added', { name: added })}</p>}
+      {!adding && action.error && <p role="alert" className="text-red-700">{action.error}</p>}
+      <label className="flex items-center gap-2">
+        <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
+        {t('web.forms.showInactive')}
+      </label>
+      {adding && <FormModal title={t('web.forms.add')} wide onClose={() => setAdding(false)}>
+      <form className="grid gap-4 text-sm sm:grid-cols-2" onSubmit={(e) => void add(e)}>
+        {action.error && <p role="alert" className="text-red-700 sm:col-span-2">{action.error}</p>}
         <label className="text-sm">
           {t('web.forms.key')}
-          <input className="mt-1 block w-full rounded border px-2 py-1" value={form.key} maxLength={40} required pattern="[a-z][a-z0-9_]{1,39}" onChange={(e) => setForm({ ...form, key: e.target.value })} />
+          <input value={form.key} maxLength={40} required pattern="[a-z][a-z0-9_]{1,39}" onChange={(e) => setForm({ ...form, key: e.target.value })} />
         </label>
         <label className="text-sm">
           {t('web.forms.type')}
-          <select className="mt-1 block w-full rounded border px-2 py-1" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as FormField['type'] })}>
+          <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as FormField['type'] })}>
             {types.map((x) => (
               <option key={x} value={x}>
                 {t(`web.forms.type.${x}` as TextKey)}
@@ -58,7 +66,7 @@ export function FormsPage({ admin }: { admin: AdminApi }) {
         </label>
         <label className="text-sm">
           {t('web.forms.appliesTo')}
-          <select className="mt-1 block w-full rounded border px-2 py-1" value={form.appliesTo} onChange={(e) => setForm({ ...form, appliesTo: e.target.value as FormField['appliesTo'] })}>
+          <select value={form.appliesTo} onChange={(e) => setForm({ ...form, appliesTo: e.target.value as FormField['appliesTo'] })}>
             {appliesTo.map((x) => (
               <option key={x} value={x}>
                 {t(`web.forms.applies.${x}` as TextKey)}
@@ -68,16 +76,16 @@ export function FormsPage({ admin }: { admin: AdminApi }) {
         </label>
         <label className="text-sm">
           {t('web.forms.sort')}
-          <input type="number" min={0} max={1000} className="mt-1 block w-full rounded border px-2 py-1" value={form.sortOrder} onChange={(e) => setForm({ ...form, sortOrder: Number(e.target.value) || 0 })} />
+          <input type="number" min={0} max={1000} value={form.sortOrder} onChange={(e) => setForm({ ...form, sortOrder: Number(e.target.value) || 0 })} />
         </label>
         {input('labelEn', 'web.forms.labelEn')}
         {input('labelCkb', 'web.forms.labelCkb')}
         {input('labelAr', 'web.forms.labelAr')}
         {input('labelFa', 'web.forms.labelFa')}
         {form.type === 'choice' && (
-          <label className="col-span-2 text-sm">
+          <label className="sm:col-span-2 text-sm">
             {t('web.forms.options')}
-            <input className="mt-1 block w-full rounded border px-2 py-1" value={form.options} onChange={(e) => setForm({ ...form, options: e.target.value })} />
+            <input value={form.options} onChange={(e) => setForm({ ...form, options: e.target.value })} />
           </label>
         )}
         <label className="flex items-center gap-2 text-sm">
@@ -85,14 +93,13 @@ export function FormsPage({ admin }: { admin: AdminApi }) {
           {t('web.forms.required')}
         </label>
         <div className="text-end">
-          <button className="rounded bg-brand-700 px-3 py-1 text-white disabled:opacity-50" disabled={action.busy || !(form.labelEn || form.labelCkb || form.labelAr || form.labelFa)}>
-            {t('web.forms.add')}
+          <button className="bg-brand-700 px-4 py-2 text-white" disabled={action.busy || !(form.labelEn || form.labelCkb || form.labelAr || form.labelFa)}>
+            {t('web.places.save')}
           </button>
         </div>
       </form>
-
-      {list.data?.length === 0 && <p className="text-slate-600">{t('web.forms.none')}</p>}
-      {list.data && list.data.length > 0 && (
+      </FormModal>}
+      <Loaded load={list} none={t('web.forms.none')}>{(all) => (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
@@ -106,7 +113,7 @@ export function FormsPage({ admin }: { admin: AdminApi }) {
             </tr>
           </thead>
           <tbody>
-            {list.data.map((f) => (
+            {all.map((f) => (
               <tr key={f.id} className="border-b align-top">
                 <td className="py-2">
                   {label(f)}
@@ -116,8 +123,8 @@ export function FormsPage({ admin }: { admin: AdminApi }) {
                 <td>{t(`web.forms.type.${f.type}` as TextKey)}</td>
                 <td>{t(`web.forms.applies.${f.appliesTo}` as TextKey)}</td>
                 <td>{f.isRequired ? '✓' : ''}</td>
-                <td>{f.isActive ? t('web.forms.active') : t('web.forms.inactive')}</td>
-                <td className="space-x-2 py-2 text-end">
+                <td><Status value={f.isActive ? 'active' : 'inactive'}>{f.isActive ? t('web.forms.active') : t('web.forms.inactive')}</Status></td>
+                <td className="whitespace-nowrap py-2 text-end [&>button]:ms-2">
                   <button className="rounded border px-2 py-1" disabled={action.busy} onClick={() => void action.run(() => admin.updateFormField(f.id, { isRequired: !f.isRequired }))}>
                     {f.isRequired ? t('web.forms.makeOptional') : t('web.forms.makeRequired')}
                   </button>
@@ -129,7 +136,7 @@ export function FormsPage({ admin }: { admin: AdminApi }) {
             ))}
           </tbody>
         </table></div>
-      )}
+      )}</Loaded>
     </section>
   )
 }

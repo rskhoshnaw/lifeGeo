@@ -1,3 +1,4 @@
+import { askDay, askValue } from '../components/ask.tsx'
 import { AddButton, PageHead, Status } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { Field } from '../components/Field.tsx'
@@ -32,12 +33,12 @@ export function CatalogPage({ admin, me }: { admin: AdminApi; me: Me }) {
     name: p.name, nameCkb: p.nameCkb, nameAr: p.nameAr, nameEn: p.nameEn, unit: p.unit, currency: p.currency, basePrice: p.basePrice, status: p.status, ...change,
   })
 
-  function changePrice(p: Product) {
-    const text = window.prompt(t('web.catalog.pricePrompt', { code: p.code, currency: p.currency }), String(p.basePrice))
-    if (text === null || text.trim() === '') return
-    const parsed = parseMoney(text, p.currency)
-    if (parsed.problem) window.alert(t(moneyProblemKey(parsed.problem), { currency: p.currency }))
-    else void quick.run(() => admin.updateProduct(p.id, asInput(p, { basePrice: parsed.value })))
+  async function changePrice(p: Product) {
+    const text = await askValue(t('web.catalog.pricePrompt', { code: p.code, currency: p.currency }), String(p.basePrice), { check: (typed) => {
+      const { problem } = parseMoney(typed, p.currency)
+      return problem ? t(moneyProblemKey(problem), { currency: p.currency }) : null
+    } })
+    if (text !== null) void quick.run(() => admin.updateProduct(p.id, asInput(p, { basePrice: parseMoney(text, p.currency).value })))
   }
 
   const makers = [...new Set((products.data ?? []).map((p) => p.manufacturer?.trim()).filter((m): m is string => !!m))].sort((a, b) => a.localeCompare(b))
@@ -453,8 +454,8 @@ function CityPrices({ admin, product, canManage }: { admin: AdminApi; product: P
     })
   }
 
-  function end(row: CityPrice) {
-    const day = window.prompt(t('web.catalog.endPrompt', { target: row.cityName }))?.trim()
+  async function end(row: CityPrice) {
+    const day = await askDay(t('web.catalog.endPrompt', { target: row.cityName }))
     if (day) void action.run(() => admin.endCityPrice(row.id, day))
   }
 
@@ -607,8 +608,8 @@ export function CustomerDiscounts({ admin, customerId, canManage, onChanged }: {
     })
   }
 
-  function end(d: CustomerDiscount) {
-    const day = window.prompt(t('web.catalog.endPrompt', { target: discountText(d) }))?.trim()
+  async function end(d: CustomerDiscount) {
+    const day = await askDay(t('web.catalog.endPrompt', { target: discountText(d) }))
     if (day) void action.run(() => admin.endDiscount(d.id, day))
   }
 

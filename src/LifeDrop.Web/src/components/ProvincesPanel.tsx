@@ -1,70 +1,65 @@
-import { Field } from './Field.tsx'
-import { useCallback, useState, type FormEvent } from 'react'
+import { useCallback } from 'react'
+import { askSure, askValue } from './ask.tsx'
+import { AddButton } from './PageHead.tsx'
+import { Empty } from './States.tsx'
 import { AdminApi, type Place, type Province } from '../api/admin.ts'
 import { t } from '../i18n.ts'
 import { useAction, useLoad } from './useLoad.ts'
 
 // Provinces (plan step 5.78): a province groups cities for statistics and work. It is a small list of its own, not a level of the places tree: the cities below stay as they are, and each city
 // may be given one province here. The server checks places.manage on every change; a province that still has cities cannot be deleted.
-export function ProvincesPanel({ admin }: { admin: AdminApi }) {
+export function ProvincesPanel({ admin, onChanged = () => {} }: { admin: AdminApi; onChanged?: () => void }) {
   const provinces = useLoad(useCallback(() => admin.provinces(), [admin]))
   const cities = useLoad(useCallback(() => admin.places(null), [admin]))
   const action = useAction(() => {
     provinces.reload()
     cities.reload()
+    onChanged()
   })
-  const [name, setName] = useState('')
   const list: Province[] = provinces.data ?? []
 
-  function add(e: FormEvent) {
-    e.preventDefault()
-    const value = name.trim()
-    if (!value) return
-    void action.run(async () => {
-      await admin.createProvince({ name: value, nameCkb: null, nameAr: null, nameEn: null })
-      setName('')
-    })
+  async function add() {
+    const name = await askValue(t('web.provinces.add'))
+    if (name) void action.run(() => admin.createProvince({ name, nameCkb: null, nameAr: null, nameEn: null }))
   }
 
-  function rename(p: Province) {
-    const value = window.prompt(t('web.provinces.renamePrompt', { name: p.name }), p.name)?.trim()
+  async function rename(p: Province) {
+    const value = await askValue(t('web.provinces.renamePrompt', { name: p.name }), p.name)
     if (value && value !== p.name) void action.run(() => admin.updateProvince(p.id, { name: value, nameCkb: p.nameCkb, nameAr: p.nameAr, nameEn: p.nameEn }))
   }
 
-  function remove(p: Province) {
-    if (window.confirm(t('web.provinces.deleteConfirm', { name: p.name }))) void action.run(() => admin.deleteProvince(p.id))
+  async function remove(p: Province) {
+    if (await askSure(t('web.provinces.deleteConfirm', { name: p.name }))) void action.run(() => admin.deleteProvince(p.id))
   }
 
   // A failed load (an older server without provinces, or no right to read them) is a quiet note, not an alert on the whole Places screen; a failed change is an alert.
   const error = action.error
   return (
-    <details open className="space-y-3 rounded border p-3">
-      <summary className="cursor-pointer font-semibold">{t('web.provinces.title')}</summary>
-      <p className="text-slate-600">{t('web.provinces.help')}</p>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-3xl text-slate-600">{t('web.provinces.help')}</p>
+        <AddButton label={t('web.provinces.add')} onClick={() => void add()} />
+      </div>
       {error && <p role="alert" className="text-red-700">{error}</p>}
-      {(provinces.error ?? cities.error) && <p className="text-slate-500">{t('web.provinces.unavailable')}</p>}
-      <form onSubmit={add} className="flex flex-wrap items-center gap-2">
-        <Field><input aria-label={t('web.provinces.name')} maxLength={160} className="rounded border px-2 py-1" value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <button type="submit" className="rounded border px-3 py-1" disabled={action.busy || !name.trim()}>
-          {t('web.provinces.add')}
-        </button>
-      </form>
-      {provinces.data && list.length === 0 && <p className="text-slate-600">{t('web.provinces.none')}</p>}
+      {(provinces.error ?? cities.error) && <p className="panel p-8 text-center text-slate-600">{t('web.provinces.unavailable')}</p>}
+      {provinces.data && list.length === 0 && <Empty text={t('web.provinces.none')} />}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
       {list.length > 0 && (
-        <ul className="space-y-1">
-          {list.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center gap-3 border-b py-1">
-              <span className="min-w-40 font-medium">{p.name}</span>
-              <span className="text-slate-600">{t('web.provinces.cities', { count: p.cityCount })}</span>
-              <button className="rounded border px-2 py-1" aria-label={`${t('web.provinces.rename')} ${p.name}`} disabled={action.busy} onClick={() => rename(p)}>
-                {t('web.provinces.rename')}
-              </button>
-              <button className="rounded border px-2 py-1" aria-label={`${t('web.provinces.delete')} ${p.name}`} disabled={action.busy || p.cityCount > 0} title={p.cityCount > 0 ? t('web.provinces.deleteBlocked') : undefined} onClick={() => remove(p)}>
-                {t('web.provinces.delete')}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="table-scroll"><table className="w-full">
+          <thead><tr><th>{t('web.provinces.province')}</th><th>{t('web.targets.modeCities')}</th><th /></tr></thead>
+          <tbody>
+            {list.map((p) => (
+              <tr key={p.id}>
+                <td>{p.name}</td>
+                <td>{t('web.provinces.cities', { count: p.cityCount })}</td>
+                <td><div className="flex justify-end gap-2">
+                  <button className="border px-2 py-1" aria-label={`${t('web.provinces.rename')} ${p.name}`} disabled={action.busy} onClick={() => void rename(p)}>{t('web.provinces.rename')}</button>
+                  <button className="border px-2 py-1" aria-label={`${t('web.provinces.delete')} ${p.name}`} disabled={action.busy || p.cityCount > 0} title={p.cityCount > 0 ? t('web.provinces.deleteBlocked') : undefined} onClick={() => void remove(p)}>{t('web.provinces.delete')}</button>
+                </div></td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
       )}
       {(cities.data ?? []).length > 0 && (
         <div className="table-scroll"><table className="w-full text-start">
@@ -92,6 +87,7 @@ export function ProvincesPanel({ admin }: { admin: AdminApi }) {
           </tbody>
         </table></div>
       )}
-    </details>
+      </div>
+    </div>
   )
 }

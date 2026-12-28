@@ -1,3 +1,4 @@
+import { askNote, askReason } from '../components/ask.tsx'
 import { iraqTime } from '../components/when.ts'
 import { AddButton, PageHead } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
@@ -28,20 +29,20 @@ export function ReturnsPage({ admin, me }: { admin: AdminApi; me: Me }) {
   const canCreate = can(me, ...Permissions.createReturns)
   const action = useAction(() => list.reload())
 
-  function approve(r: CustomerReturn) {
-    const note = window.prompt(t('web.returns.approveNote'))
-    if (note !== null) void action.run(() => admin.approveReturn(r.id, note.trim() || null))
+  async function approve(r: CustomerReturn) {
+    const note = await askNote(t('web.returns.approveNote'))
+    if (note !== null) void action.run(() => admin.approveReturn(r.id, note || null))
   }
-  function approveLines(r: CustomerReturn, lines: number[]) {
-    const note = window.prompt(t('web.returns.approveNote'))
-    if (note !== null) void action.run(() => admin.approveReturn(r.id, note.trim() || null, lines))
+  async function approveLines(r: CustomerReturn, lines: number[]) {
+    const note = await askNote(t('web.returns.approveNote'))
+    if (note !== null) void action.run(() => admin.approveReturn(r.id, note || null, lines))
   }
-  function reject(r: CustomerReturn) {
-    const reason = window.prompt(t('web.returns.rejectReason'))?.trim()
+  async function reject(r: CustomerReturn) {
+    const reason = await askReason(t('web.returns.rejectReason'))
     if (reason) void action.run(() => admin.rejectReturn(r.id, reason))
   }
-  function cancel(r: CustomerReturn) {
-    const reason = window.prompt(t('web.returns.cancelReason'))?.trim()
+  async function cancel(r: CustomerReturn) {
+    const reason = await askReason(t('web.returns.cancelReason'))
     if (reason) void action.run(() => admin.cancelReturn(r.id, reason))
   }
 
@@ -218,7 +219,7 @@ export function NewReturnForm({ admin, onSent, fixedCustomer }: { admin: AdminAp
   async function send() {
     const created = await action.run(() =>
       admin.createReturn({
-        customerId: customer, orderId: orderId || null, warehouseId: warehouse || null, note: note.trim() || null, clientRef,
+        customerId: customer, orderId: orderId || null, warehouseId: warehouse || null, note: note || null, clientRef,
         items: lines.map((l) => ({ productId: l.productId, quantity: Number(l.quantity), reason: l.reason, destination: l.destination })),
       }),
     )

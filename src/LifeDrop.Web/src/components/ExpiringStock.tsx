@@ -1,4 +1,6 @@
 import { useCallback, useState } from 'react'
+import { Download } from 'lucide-react'
+import { Loaded } from './States.tsx'
 import type { AdminApi } from '../api/admin.ts'
 import { t } from '../i18n.ts'
 import { downloadText } from './download.ts'
@@ -12,19 +14,18 @@ export function ExpiringStock({ admin }: { admin: AdminApi }) {
   const [days, setDays] = useState(90)
   const rows = useLoad(useCallback(() => admin.expiringBatches(days), [admin, days]))
   return (
-    <section className="mt-6">
-      <div className="flex items-center gap-3">
-        <h3 className="font-semibold">{t('web.expiring.title')}</h3>
+    <section className="space-y-4 text-sm">
+      <div className="flex flex-wrap items-center gap-3">
+        <h3 className="flex-1 text-lg font-semibold">{t('web.expiring.title')}</h3>
         {rows.data && rows.data.length > 0 && (
-          <button type="button" className="text-sm underline" onClick={() => downloadText(`expiring-stock-${days}-days.csv`, expiringCsv(rows.data ?? []), 'text/csv;charset=utf-8')}>CSV</button>
+          <button type="button" className="tool-button" onClick={() => downloadText(`expiring-stock-${days}-days.csv`, expiringCsv(rows.data ?? []), 'text/csv;charset=utf-8')}><Download className="size-4" aria-hidden="true" />CSV</button>
         )}
       </div>
-      <label className="mt-2 grid w-fit gap-1 text-sm">{t('web.expiring.days')}
+      <label className="grid w-fit gap-1">{t('web.expiring.days')}
         <input type="number" min={0} max={3650} className="w-28 rounded border px-2 py-1" value={days} onChange={(e) => setDays(Math.max(0, Math.min(3650, Number(e.target.value) || 0)))} />
       </label>
-      {rows.data && rows.data.length === 0 && <p className="mt-2 text-sm text-slate-600">{t('web.expiring.none')}</p>}
-      {rows.data && rows.data.length > 0 && (
-        <div className="mt-2 overflow-x-auto">
+      <Loaded load={rows} none={t('web.expiring.none')}>{(list) => (
+        <div className="table-scroll">
           <table className="w-full text-start text-sm">
             <thead>
               <tr className="border-b">
@@ -37,7 +38,7 @@ export function ExpiringStock({ admin }: { admin: AdminApi }) {
               </tr>
             </thead>
             <tbody>
-              {rows.data.map((r) => (
+              {list.map((r) => (
                 <tr key={`${r.warehouseId}-${r.productId}-${r.batchNumber}-${r.expiryDate}`} className={`border-b ${r.daysLeft < 0 ? 'text-red-700' : ''}`}>
                   <td className="py-1">{r.warehouseCode} {r.warehouseName}</td>
                   <td>{r.productCode} {r.productName} ({r.unit})</td>
@@ -50,7 +51,7 @@ export function ExpiringStock({ admin }: { admin: AdminApi }) {
             </tbody>
           </table>
         </div>
-      )}
+      )}</Loaded>
     </section>
   )
 }

@@ -1,3 +1,4 @@
+import { answerDialogs } from '../test-dialogs.ts'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../App.tsx'
@@ -49,13 +50,15 @@ describe('form builder screen (step 3.2)', () => {
     expect(await screen.findByText('Label notes')).toBeInTheDocument()
     expect(screen.getByText('good · bad')).toBeInTheDocument()
 
+    await user.click(screen.getByRole('button', { name: 'Add field' }))
     await user.type(screen.getByLabelText('Key (a-z, 0-9, _)'), 'rating2')
     await user.selectOptions(screen.getByLabelText('Type'), 'choice')
     await user.selectOptions(screen.getByLabelText('Visit type'), 'doctor')
     await user.type(screen.getByLabelText('Label (English)'), 'Rating')
     await user.type(screen.getByLabelText('Choices (separated by commas)'), 'good, bad , neutral,')
     await user.click(screen.getByLabelText('Required'))
-    await user.click(screen.getByRole('button', { name: 'Add field' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('The field Rating was added.')
     expect(sent(calls)).toEqual([
       { method: 'POST', path: '/form-fields', body: { key: 'rating2', type: 'choice', appliesTo: 'doctor', labelEn: 'Rating', labelCkb: '', labelAr: '', labelFa: '', options: ['good', 'bad', 'neutral'], isRequired: true, sortOrder: 0 } },
     ])
@@ -76,25 +79,31 @@ describe('saved reports (step 3.2)', () => {
     schedule: { frequency: 'weekly', weekday: 1, dayOfMonth: null, hour: 8, isActive: true, nextRunAt: '2026-10-12T05:00:00Z', lastRunAt: null } }
 
   it('saves the filters with a schedule, runs, pauses and deletes a report', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    answerDialogs(true)
     const data = { [`/reports/kpis?from=${iraqToday().slice(0, 8)}01&to=${iraqToday()}`]: empty, '/regions': [], '/teams': [], '/saved-reports': [saved] }
     const { api, calls } = server(me(['reports.read']), data, { 'POST /saved-reports/s1/run': json({ run: { id: 'r1', reportId: 's1', trigger: 'manual', status: 'ok', errorCode: null, from: '2026-09-28', to: '2026-10-04', ranAt: '2026-10-05T06:00:00Z' }, report: { ...empty, from: '2026-09-28', to: '2026-10-04' } }) })
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Reports' }))
+    await user.click(await screen.findByRole('tab', { name: 'Saved reports' }))
     expect(await screen.findByText('Weekly KPIs')).toBeInTheDocument()
-    expect(screen.getByText(/Next run: 2026-10-12 05:00/)).toBeInTheDocument()
+    expect(screen.getByText(/Next run: \u20662026-10-12 05:00/)).toBeInTheDocument()
 
+    await user.click(screen.getByRole('button', { name: 'Save this report' }))
     await user.type(screen.getByLabelText('Report name'), 'Daily')
     await user.selectOptions(screen.getByLabelText('Period'), 'yesterday')
     await user.selectOptions(screen.getByLabelText('Schedule'), 'weekly')
     await user.selectOptions(screen.getByLabelText('Day of the week'), '3')
     await user.clear(screen.getByLabelText('Hour (Iraq time)'))
     await user.type(screen.getByLabelText('Hour (Iraq time)'), '7')
-    await user.click(screen.getByRole('button', { name: 'Save this report' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('The report Daily was saved.')
     expect(sent(calls)).toEqual([{ method: 'POST', path: '/saved-reports', body: { name: 'Daily', range: 'yesterday', schedule: { frequency: 'weekly', hour: 7, isActive: true, weekday: 3 } } }])
 
     await user.click(screen.getByRole('button', { name: 'Run now' }))
+    expect(await screen.findByText(/Shown: \u20662026-09-28\u2069 to \u20662026-10-04/)).toBeInTheDocument()   // the result opens in the summary
+    expect(screen.getByRole('tab', { name: 'Summary' })).toHaveAttribute('aria-selected', 'true')
+    await user.click(screen.getByRole('tab', { name: 'Saved reports' }))
     await user.click(screen.getByRole('button', { name: 'Pause' }))
     await user.click(screen.getByRole('button', { name: 'Delete' }))
     expect(sent(calls).slice(1)).toEqual([
@@ -131,7 +140,7 @@ describe('companies screen (step 3.1)', () => {
   })
 
   it('creates, switches off and reads another company with a reason', async () => {
-    vi.spyOn(window, 'prompt').mockReturnValue('unpaid invoice')
+    answerDialogs('unpaid invoice')
     const { api, calls } = server(me(['platform.tenants.manage']), { '/platform/tenants': tenants, '/platform/audit-logs': log, '/platform/tenants/t1/audit-logs?reason=support%20ticket%204711': [{ id: 'e1', actorId: 'u', actorEmail: 'rep@acme', action: 'payment.recorded', entityId: 'p-1', occurredAt: '2026-10-05T05:00:00Z' }] })
     const user = userEvent.setup()
     render(<App api={api} />)

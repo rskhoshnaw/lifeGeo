@@ -1,3 +1,4 @@
+import { askNote } from '../components/ask.tsx'
 import { iraqTime } from '../components/when.ts'
 import { AddButton, PageHead } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
@@ -23,9 +24,9 @@ export function TransfersPage({ admin }: { admin: AdminApi }) {
   const list = useLoad(useCallback(() => admin.transfers(status), [admin, status]))
   const action = useAction(() => list.reload())
 
-  function cancel(tr: Transfer) {
-    const note = window.prompt(t('web.transfers.cancelNote'))
-    if (note !== null) void action.run(() => admin.cancelTransfer(tr.id, note.trim() || null))
+  async function cancel(tr: Transfer) {
+    const note = await askNote(t('web.transfers.cancelNote'))
+    if (note !== null) void action.run(() => admin.cancelTransfer(tr.id, note || null))
   }
 
   return (
@@ -92,7 +93,7 @@ function ReceiveForm({ transfer, busy, error, onSave, onCancel }: { transfer: Tr
   const [note, setNote] = useState('')
   const valid = transfer.items.every((i) => { const v = Number(arrived[i.lineNo]); return arrived[i.lineNo] !== '' && v >= 0 && v <= i.quantity })
   return (
-    <form className="space-y-2 rounded border p-3 text-sm" onSubmit={(e) => { e.preventDefault(); onSave(transfer.items.map((i) => ({ lineNo: i.lineNo, receivedQuantity: Number(arrived[i.lineNo]) })), note.trim() || null) }}>
+    <form className="space-y-2 rounded border p-3 text-sm" onSubmit={(e) => { e.preventDefault(); onSave(transfer.items.map((i) => ({ lineNo: i.lineNo, receivedQuantity: Number(arrived[i.lineNo]) })), note || null) }}>
       {error && <p role="alert" className="text-red-700">{error}</p>}
       {transfer.items.map((i) => (
         <label key={i.lineNo} className="flex flex-wrap items-center gap-2">
@@ -131,7 +132,7 @@ function NewTransfer({ admin, onDone }: { admin: AdminApi; onDone: () => void })
   function submit(e: FormEvent) {
     e.preventDefault()
     void action.run(async () => {
-      await admin.createTransfer({ fromWarehouseId: from, toWarehouseId: to, note: note.trim() || null, items })
+      await admin.createTransfer({ fromWarehouseId: from, toWarehouseId: to, note: note || null, items })
       onDone()
     })
   }

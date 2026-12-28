@@ -1,3 +1,4 @@
+import { answerDialogs } from '../test-dialogs.ts'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CustomerDetailsEditor } from './CustomerDetailsEditor.tsx'
@@ -115,7 +116,7 @@ describe('customer details editor (plan steps 4.27 and 5.106)', () => {
   })
 
   it('keeps what was typed when the tab changes, and asks before it is thrown away', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    const confirm = answerDialogs(false, true)
     const onClose = vi.fn()
     const { unmount } = render(<CustomerDetailsEditor admin={fake() as unknown as AdminApi} customer={pharmacy} onClose={onClose} onSaved={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
