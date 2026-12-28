@@ -1022,3 +1022,15 @@ Read = `costs.read`, `purchasing.bills` or `finance.approve`.
 | `PUT /suppliers/{id}/opening` | `purchasing.bills` | `{currency, amount}`, above zero = we owed. Again = corrected by the difference. | `purchasing.supplier_opening` |
 
 `GET /accounting/journals` rows have `event`: what wrote the entry (null for a voucher by hand).
+
+## Expenses and matching with the bank (step 5.161)
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `GET /accounting/expenses?from=&to=&accountId=&before=&limit=` | `finance.read` | Newest first. | — |
+| `POST /accounting/expenses` | `finance.post` | `{id, date, accountId, moneyAccountId, amount, receiptNumber, note}`; an account of the type expense that vouchers may use; the currency is the one of the box or bank. | `accounting.expense_posted` |
+| `POST /accounting/expenses/{id}/reverse` | `finance.post` | Once. | `accounting.expense_reversed` |
+| `GET /accounting/reconciliations`, `/{id}/lines` | `finance.read` | | — |
+| `GET /accounting/reconciliations/open?accountId=&date=` | `finance.post` | The lines that were on no statement yet, at most 2,000. | — |
+| `POST /accounting/reconciliations` | `finance.post` | Saved only when the last balance and the ticked lines make the balance of the statement (`JOURNAL_NOT_BALANCED`). | `accounting.reconciled` |
+| `POST /accounting/reconciliations/{id}/cancel` | `finance.post` | Only the last one of the account (`STILL_IN_USE`). | `accounting.reconciliation_cancelled` |

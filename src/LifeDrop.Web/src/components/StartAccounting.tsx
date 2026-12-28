@@ -1,10 +1,10 @@
 import { useCallback, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { can, Permissions, type AdminApi, type Integrity, type Me, type OpeningReport } from '../api/admin.ts'
-import { parseMoney } from '../pages/moneyInput.ts'
 import { t, type TextKey } from '../i18n.ts'
 import { ask, confirmAction } from './ask.tsx'
 import { Badge } from './Badge.tsx'
+import { parseBalance } from './BankMatch.tsx'
 import { Field } from './Field.tsx'
 import { accountLabel, accountName } from './ledger.ts'
 import { amount, money } from './money.ts'
@@ -41,12 +41,7 @@ export function StartAccounting({ admin, onClose, onStarted }: { admin: AdminApi
   const [report, setReport] = useState<OpeningReport | null>(null)
   const action = useAction()
   const active = (accounts.data ?? []).filter((a) => a.isActive)
-  const read = active.filter((a) => typed[a.id]?.trim()).map((a) => {
-    const text = typed[a.id]!.trim()
-    const minus = /^[-−]/.test(text)   // an account at the bank can be overdrawn
-    const value = Number(text) === 0 || /^[0۰٠]+$/.test(text) ? 0 : parseMoney(text.replace(/^[-−]\s*/, ''), a.currency).value
-    return { accountId: a.id, balance: value === undefined ? undefined : minus ? -value : value }
-  })
+  const read = active.filter((a) => typed[a.id]?.trim()).map((a) => ({ accountId: a.id, balance: parseBalance(typed[a.id]!, a.currency) }))
   const wrong = read.filter((x) => x.balance === undefined).map((x) => x.accountId)
   const counted = () => read.map((x) => ({ accountId: x.accountId, balance: x.balance! }))
 

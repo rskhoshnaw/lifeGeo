@@ -214,7 +214,8 @@ public class CustomerApiIntegrationTests
                 var m113 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0113_auto_postings.sql"));
                 var m114 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0114_auto_postings_stock.sql"));
                 var m115 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0115_start_accounting.sql"));
-                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92 + m93 + m94 + m95 + m96 + m97 + m98 + m99 + m100 + m102 + m103 + m104 + m105 + m106 + m107 + m108 + m109 + m110 + m111 + m112 + m113 + m114 + m115;
+                var m116 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0116_expenses_reconciliation.sql"));
+                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92 + m93 + m94 + m95 + m96 + m97 + m98 + m99 + m100 + m102 + m103 + m104 + m105 + m106 + m107 + m108 + m109 + m110 + m111 + m112 + m113 + m114 + m115 + m116;
             }
 
             await using (var cmd = new NpgsqlCommand(migrations, migrationConnection))
@@ -3251,6 +3252,15 @@ public class CustomerApiIntegrationTests
             Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Get, path, manager)).Status);
             Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Get, path, rep)).Status);
         }
+        // Step 5.161: expenses and statements of the bank.
+        foreach (var path in new[] { "/accounting/expenses?limit=5", "/accounting/reconciliations", $"/accounting/reconciliations/{Guid.NewGuid()}/lines" })
+        {
+            Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Get, path, manager)).Status);
+            Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Get, path, rep)).Status);
+        }
+        foreach (var path in new[] { "/accounting/expenses", $"/accounting/expenses/{Guid.NewGuid()}/reverse", "/accounting/reconciliations", $"/accounting/reconciliations/{Guid.NewGuid()}/cancel" }) Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Post, path, manager, new { id = Guid.NewGuid(), date = "2026-01-01" })).Status);
+        Assert.Contains("INVALID_DATA", (await Send(HttpMethod.Post, "/accounting/expenses", finance, new { id = Guid.NewGuid(), date = "2026-01-01", accountId = Guid.NewGuid(), moneyAccountId = Guid.NewGuid(), amount = 5 })).Body);
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Get, $"/accounting/reconciliations/open?accountId={Guid.NewGuid()}&date=2026-01-01", finance)).Status);
         // Step 5.160: the accounting is started and stopped by the finance manager only.
         Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Put, $"/suppliers/{supplier}/opening", finance, new { currency = "IQD", amount = 5000 })).Status);
         Assert.Contains("\"systemKey\":\"payable\"", (await Send(HttpMethod.Post, "/accounting/opening/preview", finance, new { money = Array.Empty<object>() })).Body);

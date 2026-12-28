@@ -3,6 +3,8 @@ import { SupplierPayables } from '../components/SupplierPayables.tsx'
 import { useCallback, useState } from 'react'
 import { can, iraqToday, Permissions, type AdminApi, type Customer, type Me } from '../api/admin.ts'
 import { ageing, lastMonths, monthlyFlow } from '../components/accountingData.ts'
+import { BankMatch } from '../components/BankMatch.tsx'
+import { ExpensesPanel } from '../components/ExpensesPanel.tsx'
 import { CustomerPicker } from '../components/CustomerPicker.tsx'
 import { CustomerStatement } from '../components/CustomerStatement.tsx'
 import { DailyCash } from '../components/DailyCash.tsx'
@@ -19,11 +21,12 @@ import { AccountingState, IntegrityReport, StartAccounting } from '../components
 import { EntryWindow, Journals } from './JournalsPage.tsx'
 import { RecordForm } from './PaymentsPage.tsx'
 
-// The accounting overview (design guide 4.9). Money from customers is real (payments, daily cash, statement of one customer); and so are the journal vouchers, cash boxes, bank accounts and supplier payments; cheques and expenses have no server side.
+// The accounting overview (design guide 4.9). Money from customers is real (payments, daily cash, statement of one customer); and so are the journal vouchers, cash boxes, bank accounts and supplier payments; cheques have no server side.
 export function AccountingPage({ admin, me, pages, onOpen, onNewJournal, onLedger }: { admin: AdminApi; me: Me; pages: string[]; onOpen: (id: string) => void; onNewJournal: () => void; onLedger: (accountId: string) => void }) {
   const [tab, setTab] = useState('overview')
   const [form, setForm] = useState<FormDef | null>(null)
   const [paying, setPaying] = useState(false)
+  const [addingExpense, setAddingExpense] = useState(false)
   const [starting, setStarting] = useState(false)
   const [entry, setEntry] = useState<string | null>(null)
   const [payingSupplier, setPayingSupplier] = useState(false)
@@ -42,7 +45,7 @@ export function AccountingPage({ admin, me, pages, onOpen, onNewJournal, onLedge
         {payments && can(me, ...Permissions.recordPayments) && <AddButton label={t('web.c360.newPayment')} onClick={() => { setSaved(null); setPaying(true) }} />}
         {can(me, ...Permissions.postJournals) && <AddButton label={t('web.soon.newJournal')} onClick={onNewJournal} />}
         {can(me, ...Permissions.supplierBills) && <AddButton label={t('web.soon.paySupplier')} onClick={() => { setTab('payables'); setPayingSupplier(true) }} />}
-        <OpenForm form={forms.expense} onOpen={setForm} />
+        {can(me, ...Permissions.postJournals) && <AddButton label={t('web.soon.newExpense')} onClick={() => { setTab('expenses'); setAddingExpense(true) }} />}
       </PlannedHead>
       {saved && <p role="status" className="tile text-sm text-green-800">{saved}</p>}
       <TabbedView name="accounting" label={t('web.tab.accounting')} value={tab} onChange={setTab} items={tabs.map(([id, label]) => ({ id, label: t(label) }))}>
@@ -64,7 +67,7 @@ export function AccountingPage({ admin, me, pages, onOpen, onNewJournal, onLedge
         {tab === 'bank' && (
           <>
             <MoneyAccounts admin={admin} me={me} onLedger={onLedger} />
-            <Block title={t('web.soon.reconcile')}><OpenForm form={forms.reconcile} onOpen={setForm} /></Block>
+            {finance && <BankMatch admin={admin} me={me} />}
             {cash && <div className="panel p-5"><DailyCash admin={admin} /></div>}
           </>
         )}
@@ -75,11 +78,7 @@ export function AccountingPage({ admin, me, pages, onOpen, onNewJournal, onLedge
         )}
         {tab === 'journal' && <Journals admin={admin} me={me} />}
         {tab === 'compare' && <IntegrityReport key={version} admin={admin} me={me} onEntry={setEntry} />}
-        {tab === 'expenses' && (
-          <Block title={t('web.soon.tabExpenses')} hint={t('web.soon.expensesHint')} end={<OpenForm form={forms.expense} onOpen={setForm} />}>
-            <EmptyTable label={t('web.soon.tabExpenses')} columns={['web.payments.number', 'web.payments.date', 'web.soon.expenseKind', 'web.soon.fromAccount', 'web.payments.amount', 'web.payments.status']} />
-          </Block>
-        )}
+        {tab === 'expenses' && <ExpensesPanel admin={admin} me={me} adding={addingExpense} onAdding={setAddingExpense} />}
       </TabbedView>
       {form && <PlannedForm form={form} onClose={() => setForm(null)} />}
       {entry && <EntryWindow key={entry} admin={admin} id={entry} mayPost={false} onOpen={setEntry} onClose={() => setEntry(null)} onReversed={() => setEntry(null)} />}

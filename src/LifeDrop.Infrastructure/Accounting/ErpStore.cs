@@ -47,6 +47,16 @@ public abstract class ErpStore(NpgsqlDataSource dataSource)
         }
     }
 
+    // One function of the database that makes or changes a document, with its audit line. It answers null when there is no such document.
+    protected async Task<LedgerResult> DoAsync(TenantId tenantId, UserId actorId, string action, Guid target, string sql, CancellationToken cancellationToken, params (string, NpgsqlDbType, object?)[] values) =>
+        (await WriteAsync<bool>(tenantId, async (transaction, company) =>
+        {
+            var command = Command(transaction, sql, tenantId, [P("company", company), P("actor", actorId.Value), .. values]);
+            if (await ScalarAsync(command, cancellationToken) is null) return (LedgerResult.NotFound, false);
+            await AuditAsync(transaction, tenantId, actorId, action, target.ToString(), cancellationToken);
+            return (LedgerResult.Success, true);
+        }, cancellationToken)).Result;
+
     protected async Task<T> ReadAsync<T>(TenantId tenantId, Func<NpgsqlTransaction, Guid, Task<T>> work, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);

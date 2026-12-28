@@ -101,6 +101,8 @@ GRANT SELECT, INSERT ON fiscal_period_events TO lifedrop_app;
 GRANT SELECT, INSERT, UPDATE ON money_accounts TO lifedrop_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON money_account_defaults TO lifedrop_app;
 GRANT SELECT, INSERT ON money_transfers TO lifedrop_app;
+GRANT SELECT, INSERT ON expenses, bank_reconciliation_lines TO lifedrop_app;
+GRANT SELECT, INSERT, UPDATE ON bank_reconciliations TO lifedrop_app;
 -- Steps 5.151-5.153: suppliers, purchase orders and goods receipts. Ledgers, events and receipts are only added.
 GRANT SELECT, INSERT, UPDATE ON suppliers, purchase_orders TO lifedrop_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON purchase_order_items TO lifedrop_app;

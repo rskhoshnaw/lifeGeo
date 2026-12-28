@@ -14,9 +14,7 @@ const amount = money('web.payments.amount')
 const short = (title: TextKey, fields: FieldDef[]): FormDef => ({ title, sections: [{ title, fields }] })
 
 export const forms = {
-  expense: short('web.soon.newExpense', [pick('web.soon.expenseKind'), pick('web.soon.fromAccount'), currency, amount, date('web.payments.date'), text('web.soon.receiptNumber'), note]),
   cheque: short('web.soon.newCheque', [pick('web.soon.chequeKind'), text('web.soon.party'), text('web.soon.bank'), text('web.soon.chequeNumber'), currency, amount, date('web.soon.dueDate'), note]),
-  reconcile: short('web.soon.reconcile', [pick('web.soon.account'), date('web.soon.statementDate'), money('web.soon.statementBalance'), note]),
   approvalLimits: short('web.soon.limits', [pick('web.soon.requestKind'), currency, money('web.soon.limit1'), pick('web.soon.approver1'), money('web.soon.limit2'), pick('web.soon.approver2')]),
   template: short('web.soon.editTemplate', [text('web.soon.legalName'), text('web.soon.taxNumber'), text('web.wholesaler.phone'), text('web.wholesaler.address'), { label: 'web.soon.footerText', kind: 'note' }]),
   apiKey: short('web.soon.newApiKey', [text('web.soon.integrationName'), pick('web.soon.scopes'), date('web.soon.validUntil')]),

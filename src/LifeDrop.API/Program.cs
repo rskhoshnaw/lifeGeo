@@ -175,6 +175,8 @@ public partial class Program
         builder.Services.AddScoped<LifeDrop.Application.Accounting.ProductCosts>();
         builder.Services.AddScoped<LifeDrop.Application.Accounting.IOpeningStore, LifeDrop.Infrastructure.Accounting.PostgresOpeningStore>();
         builder.Services.AddScoped<LifeDrop.Application.Accounting.Opening>();
+        builder.Services.AddScoped<LifeDrop.Application.Accounting.IExpenseStore, LifeDrop.Infrastructure.Accounting.PostgresExpenseStore>();
+        builder.Services.AddScoped<LifeDrop.Application.Accounting.Expenses>();
         builder.Services.AddScoped<LifeDrop.Application.Accounting.IPayablesStore, LifeDrop.Infrastructure.Accounting.PostgresPayablesStore>();
         builder.Services.AddScoped<LifeDrop.Application.Accounting.Payables>();
         builder.Services.AddScoped<LifeDrop.Application.Customers.ICustomerHistoryStore, LifeDrop.Infrastructure.Customers.PostgresCustomerHistoryStore>();
@@ -867,6 +869,7 @@ public partial class Program
         LifeDrop.API.Endpoints.TreasuryEndpoints.MapTreasuryEndpoints(app);
         LifeDrop.API.Endpoints.PurchasingEndpoints.MapPurchasingEndpoints(app);
         LifeDrop.API.Endpoints.OpeningEndpoints.MapOpeningEndpoints(app);
+        LifeDrop.API.Endpoints.ExpenseEndpoints.MapExpenseEndpoints(app);
         LifeDrop.API.Endpoints.PayablesEndpoints.MapPayablesEndpoints(app);
         LifeDrop.API.Endpoints.SessionEndpoints.MapSessionEndpoints(app);
         LifeDrop.API.Endpoints.AuditEndpoints.MapAuditEndpoints(app);

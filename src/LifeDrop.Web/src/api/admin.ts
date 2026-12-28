@@ -215,6 +215,15 @@ export interface Integrity {
   notes: { key: IntegrityNoteKey; currency: string | null; count: number; amount: number | null }[]
   history: { id: number; action: 'started' | 'stopped'; entryId: string | null; entryNumber: string | null; reason: string | null; actor: string | null; at: string }[]
 }
+export interface Expense {
+  id: string; seq: number; number: string; date: string; accountId: string; accountCode: string; accountName: string | null; accountSystemKey: string | null; paidFrom: string; currency: string; amount: number
+  receiptNumber: string | null; note: string | null; entryId: string; entryNumber: string; createdBy: string | null; reversesId: string | null; reversedById: string | null
+}
+export interface StatementEntry { entryId: string; lineNo: number; entryNumber: string; date: string; description: string | null; reference: string | null; event: string | null; amount: number }
+export interface OpenStatement { lastBalance: number; lastDate: string | null; booksBalance: number; lines: StatementEntry[] }
+export interface Reconciliation {
+  id: string; accountId: string; accountName: string; currency: string; date: string; balance: number; lines: number; note: string | null; createdBy: string | null; createdAt: string; cancelledBy: string | null; cancelReason: string | null; mayCancel: boolean
+}
 export interface JournalEntry {
   event?: string | null
   id: string; seq: number; number: string; kind: JournalKind; date: string; description: string | null; reference: string | null; total: number; createdBy: string | null; createdAt: string
@@ -1982,6 +1991,15 @@ export class AdminApi {
   startAccounting = (money: MoneyBalance[]) => this.post('/accounting/opening/start', { money })
   stopAccounting = (reason: string) => this.post('/accounting/opening/stop', { reason })
   integrity = () => this.get<Integrity>('/accounting/integrity')
+  expenses = (filter: { from?: string; to?: string; accountId?: string; before?: number }) =>
+    this.get<Expense[]>(`/accounting/expenses?${new URLSearchParams(Object.entries(filter).flatMap(([k, v]) => (v ? [[k, String(v)]] : [])))}`)
+  createExpense = (expense: { id: string; date: string; accountId: string; moneyAccountId: string; amount: number; receiptNumber: string | null; note: string | null }) => this.post('/accounting/expenses', expense)
+  reverseExpense = (id: string, back: { id: string; date: string; reason: string }) => this.post(`/accounting/expenses/${id}/reverse`, back)
+  reconciliations = () => this.get<Reconciliation[]>('/accounting/reconciliations')
+  openStatement = (accountId: string, date: string) => this.get<OpenStatement>(`/accounting/reconciliations/open?accountId=${accountId}&date=${date}`)
+  reconciledLines = (id: string) => this.get<StatementEntry[]>(`/accounting/reconciliations/${id}/lines`)
+  reconcile = (statement: { id: string; accountId: string; date: string; balance: number; note: string | null; lines: { entryId: string; lineNo: number }[] }) => this.post('/accounting/reconciliations', statement)
+  cancelReconciliation = (id: string, reason: string) => this.post(`/accounting/reconciliations/${id}/cancel`, { reason })
   supplierOpening = (id: string, currency: string, amount: number) => this.send('PUT', `/suppliers/${id}/opening`, { currency, amount })
   moneyAccounts = () => this.get<MoneyAccount[]>('/accounting/money-accounts')
   createMoneyAccount = (account: Pick<MoneyAccount, 'id' | 'kind' | 'name' | 'institution' | 'accountNumber' | 'currency'>) => this.post('/accounting/money-accounts', account)

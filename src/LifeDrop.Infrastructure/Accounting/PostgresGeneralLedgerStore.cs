@@ -130,9 +130,8 @@ public sealed class PostgresGeneralLedgerStore(NpgsqlDataSource dataSource) : Er
         }, cancellationToken);
 
     private const string EntrySelect = """
-        SELECT e.id, e.seq, e.number, e.kind, e.entry_date, e.description, e.reference, e.total, u.email, e.created_at, e.reverses_id, o.number, r.id, r.number, g.event
+        SELECT e.id, e.seq, e.number, e.kind, e.entry_date, e.description, e.reference, e.total, u.email, e.created_at, e.reverses_id, o.number, r.id, r.number, entry_event(e.tenant_id, e.id)
         FROM journal_entries e
-        LEFT JOIN gl_postings g ON g.tenant_id = e.tenant_id AND g.entry_id = e.id
         LEFT JOIN users u ON u.tenant_id = e.tenant_id AND u.id = e.created_by
         LEFT JOIN journal_entries o ON o.tenant_id = e.tenant_id AND o.id = e.reverses_id
         LEFT JOIN journal_entries r ON r.tenant_id = e.tenant_id AND r.reverses_id = e.id
