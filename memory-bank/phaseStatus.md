@@ -321,3 +321,4 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 - 2026-12-27 5.140d: transfer receive into require_batch warehouse checks the batched part of the send (tracked products only). DB test and mutation pass.
 - 2026-12-27 5.142: review of ERP-SCHEMA column 2. Gaps closed: approved return writes return_credit; cancel of a finalized order writes an adjustment reversing its invoice. Open: GET /customers/{id}/balance still computes from deliveries/payments/returns, not the ledger.
 - 2026-12-27 5.142b: hand-over requires finalized order (NOT_FINALIZED). Account follows delivery (settled/failed adjustments). Customer balance read from customer_ledger. Test seeds mark orders finalized; collected cash counts in balance (5.130).
+- 2026-12-28 5.142b backfill: migration 0101 writes missing invoices for handed-over/delivered/failed orders, delivery settlements and reversals of cancelled invoices; idempotent. Test AccountBackfill.

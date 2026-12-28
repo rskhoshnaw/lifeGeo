@@ -6414,6 +6414,88 @@ public class CustomerApiIntegrationTests
     }
 
 
+    [SkippableFact]
+    public async Task AccountBackfill_ForOrdersBeforeTheChange_BooksInvoicesDeliveriesAndCancellations()
+    {
+        // Plan step 5.142b: migration 0101 brings the orders that existed before the change into the account; running it again adds nothing
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var t1 = Guid.NewGuid();
+        var manager = Guid.NewGuid();
+        var driver = Guid.NewGuid();
+        var warehouse = Guid.NewGuid();
+        var customer = Guid.NewGuid();
+        var product = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand(@"
+                INSERT INTO tenants (id, name, code) VALUES (@t1, 'T1', 'T1');
+                SELECT set_config('app.current_tenant', @t1::text, false);
+                INSERT INTO users (id, tenant_id, email) VALUES (@m, @t1, 'm@t1'), (@d, @t1, 'd@t1');
+                INSERT INTO user_roles (tenant_id, user_id, role_id) SELECT @t1, @d, id FROM roles WHERE tenant_id = @t1 AND name = 'Driver';
+                INSERT INTO warehouses (id, tenant_id, code, name, kind) VALUES (@w, @t1, 'W', 'Main', 'company');
+                INSERT INTO customers (id, tenant_id, type, code, name) VALUES (@c, @t1, 'Pharmacy', 'C-1', 'Shifa');
+                INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price) VALUES (@p, @t1, 'P', 'Product', 'box', 'IQD', 500);
+                INSERT INTO orders (id, tenant_id, number, customer_id, warehouse_id, created_by, status, currency, total, client_ref, driver_id, receiver_name, failure_reason, cancelled_at, cancel_reason) VALUES
+                    (@oa, @t1, 1, @c, @w, @m, 'delivered', 'IQD', 1000, gen_random_uuid(), @d, 'Ali', NULL, NULL, NULL),
+                    (@ob, @t1, 2, @c, @w, @m, 'delivery_failed', 'IQD', 300, gen_random_uuid(), @d, NULL, 'closed', NULL, NULL),
+                    (@oc, @t1, 3, @c, @w, @m, 'cancelled', 'IQD', 400, gen_random_uuid(), NULL, NULL, NULL, now(), 'changed mind'),
+                    (@od, @t1, 4, @c, @w, @m, 'handed_over', 'IQD', 200, gen_random_uuid(), @d, NULL, NULL, NULL, NULL),
+                    (@oe, @t1, 5, @c, @w, @m, 'placed', 'IQD', 100, gen_random_uuid(), NULL, NULL, NULL, NULL, NULL);
+                INSERT INTO order_items (tenant_id, order_id, line_no, product_id, product_code, product_name, unit, quantity, delivered_quantity, delivery_reason, list_price, unit_price, line_total) VALUES
+                    (@t1, @oa, 1, @p, 'P', 'Product', 'box', 2, 1, 'short', 500, 500, 1000);
+                INSERT INTO order_items (tenant_id, order_id, line_no, product_id, product_code, product_name, unit, quantity, list_price, unit_price, line_total) VALUES
+                    (@t1, @ob, 1, @p, 'P', 'Product', 'box', 1, 300, 300, 300),
+                    (@t1, @oc, 1, @p, 'P', 'Product', 'box', 1, 400, 400, 400),
+                    (@t1, @od, 1, @p, 'P', 'Product', 'box', 1, 200, 200, 200),
+                    (@t1, @oe, 1, @p, 'P', 'Product', 'box', 1, 100, 100, 100);
+                UPDATE orders SET finalized_at = now(), finalized_by = @m WHERE id = @oc;
+                INSERT INTO customer_ledger (tenant_id, customer_id, currency, entry_kind, amount, order_id, note, created_by) VALUES (@t1, @c, 'IQD', 'invoice', 400, @oc, 'invoice', @m);", conn);
+            cmd.Parameters.AddWithValue("t1", t1);
+            cmd.Parameters.AddWithValue("m", manager);
+            cmd.Parameters.AddWithValue("d", driver);
+            cmd.Parameters.AddWithValue("w", warehouse);
+            cmd.Parameters.AddWithValue("c", customer);
+            cmd.Parameters.AddWithValue("p", product);
+            cmd.Parameters.AddWithValue("oa", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("ob", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("oc", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("od", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("oe", Guid.NewGuid());
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        async Task<string> Totals()
+        {
+            await using var conn = new NpgsqlConnection(schemaBlock.ConnectionString);
+            await conn.OpenAsync();
+            await using (var set = new NpgsqlCommand("SELECT set_config('app.current_tenant', @t, false)", conn)) { set.Parameters.AddWithValue("t", t1.ToString()); await set.ExecuteNonQueryAsync(); }
+            await using var cmd = new NpgsqlCommand("SELECT string_agg(o.number || '=' || trim_scale(coalesce(s.total, 0)), ' ' ORDER BY o.number) FROM orders o LEFT JOIN (SELECT order_id, sum(amount) AS total FROM customer_ledger WHERE entry_kind IN ('invoice', 'adjustment') GROUP BY order_id) s ON s.order_id = o.id", conn);
+            return (string)(await cmd.ExecuteScalarAsync())!;
+        }
+        const string expected = "1=500 2=0 3=0 4=200 5=0";
+
+        var migration = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0101_account_backfill_delivery.sql"));
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var run = new NpgsqlCommand(migration, conn);
+            await run.ExecuteNonQueryAsync();
+        }
+        Assert.Equal(expected, await Totals());
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var again = new NpgsqlCommand(migration, conn);
+            await again.ExecuteNonQueryAsync();
+        }
+        Assert.Equal(expected, await Totals());
+    }
+
     private static async Task<(string Batch, decimal Quantity)[]> BatchesAsync(string connectionString, LifeDrop.Domain.Common.TenantId tenant, Guid warehouse, Guid product)
     {
         await using var conn = new NpgsqlConnection(connectionString);
