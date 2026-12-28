@@ -17,27 +17,12 @@ public class AccountingFoundationTests
     private static AccountingFoundation Service(MigratedSchema db, DateTimeOffset now) =>
         new(new PostgresAccountingFoundationStore(db.Source), new PostgresPermissionStore(db.Source), new Clock(now));
 
-    private sealed record Company(TenantId Id, UserId Finance, UserId Manager, UserId Sales);
-
-    private static async Task<Company> AddCompanyAsync(MigratedSchema db, string code)
-    {
-        Guid tenant = Guid.NewGuid(), finance = Guid.NewGuid(), manager = Guid.NewGuid(), sales = Guid.NewGuid();
-        await db.SqlAsync(tenant, $"""
-            INSERT INTO tenants (id, name, code) VALUES ('{tenant}', 'Company {code}', '{code}');
-            INSERT INTO users (id, tenant_id, email) VALUES ('{finance}', '{tenant}', 'finance@{code}.test'), ('{manager}', '{tenant}', 'manager@{code}.test'), ('{sales}', '{tenant}', 'sales@{code}.test');
-            SELECT seed_default_roles('{tenant}');
-            INSERT INTO user_roles (tenant_id, user_id, role_id)
-            SELECT '{tenant}', u.id, r.id FROM (VALUES ('{finance}'::uuid, 'FinanceManager'), ('{manager}'::uuid, 'CompanyManager'), ('{sales}'::uuid, 'SalesManager')) u(id, role) JOIN roles r ON r.tenant_id = '{tenant}' AND r.name = u.role;
-            """);
-        return new Company(new TenantId(tenant), new UserId(finance), new UserId(manager), new UserId(sales));
-    }
-
     [Fact]
     public async Task Foundation_FinanceManagerSetsCompanyRateAndYear_OthersReadOrAreRefused()
     {
         await using var db = await MigratedSchema.CreateAsync();
-        var a = await AddCompanyAsync(db, "a");
-        var b = await AddCompanyAsync(db, "b");
+        var a = await ErpCompany.AddAsync(db, "a");
+        var b = await ErpCompany.AddAsync(db, "b");
         var service = Service(db, December);
         var none = CancellationToken.None;
 
@@ -121,7 +106,7 @@ public class AccountingFoundationTests
     public async Task Foundation_MigrationGivesExistingCompaniesTheirRowAndOnlyTheNewPermissions()
     {
         await using var db = await MigratedSchema.CreateAsync("0101");
-        var a = await AddCompanyAsync(db, "a");
+        var a = await ErpCompany.AddAsync(db, "a");
         // The owner had taken one permission away and made a role of his own: neither is touched.
         await db.SqlAsync(a.Id.Value, $"""
             DELETE FROM role_permissions WHERE permission_key = 'orders.finalize';
@@ -130,7 +115,7 @@ public class AccountingFoundationTests
         const string Keys = "SELECT string_agg(r.name || ':' || p.permission_key, ',' ORDER BY r.name COLLATE \"C\", p.permission_key COLLATE \"C\") FROM role_permissions p JOIN roles r ON r.id = p.role_id";
         var before = ((string)(await db.SqlAsync(a.Id.Value, Keys))!).Split(',');
 
-        await db.MigrateAsync("0101");
+        await db.MigrateAsync("0101", "0102");
 
         var after = ((string)(await db.SqlAsync(a.Id.Value, Keys))!).Split(',');
         Assert.Equal(["CompanyManager:finance.read", "FinanceManager:finance.manage", "FinanceManager:finance.read"], after.Except(before));

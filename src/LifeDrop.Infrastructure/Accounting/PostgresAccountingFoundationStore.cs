@@ -2,37 +2,13 @@ using LifeDrop.Application.Accounting;
 using LifeDrop.Domain.Common;
 using Npgsql;
 using NpgsqlTypes;
+using static LifeDrop.Infrastructure.Accounting.AccountingSql;
 
 namespace LifeDrop.Infrastructure.Accounting;
 
 // The company, the exchange rates and the financial years (migration 0102). Every write leaves its audit row in the same transaction.
 public sealed class PostgresAccountingFoundationStore(NpgsqlDataSource dataSource) : IAccountingFoundationStore
 {
-    private static NpgsqlCommand Command(NpgsqlTransaction transaction, string sql, TenantId tenantId, params (string Name, NpgsqlDbType Type, object? Value)[] values)
-    {
-        var command = new NpgsqlCommand(sql, transaction.Connection, transaction);
-        command.Parameters.Add(new NpgsqlParameter("tenant", NpgsqlDbType.Uuid) { Value = tenantId.Value });
-        foreach (var (name, type, value) in values) command.Parameters.Add(new NpgsqlParameter(name, type) { Value = value ?? DBNull.Value });
-        return command;
-    }
-
-    private static async Task<(NpgsqlTransaction Transaction, Guid Company)> BeginAsync(NpgsqlConnection connection, TenantId tenantId, CancellationToken cancellationToken)
-    {
-        var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        await using (var set = Command(transaction, "SELECT set_config('app.current_tenant', @tenant::text, true)", tenantId)) await set.ExecuteNonQueryAsync(cancellationToken);
-        await using var company = Command(transaction, "SELECT default_company(@tenant)", tenantId);
-        return (transaction, (Guid)(await company.ExecuteScalarAsync(cancellationToken))!);
-    }
-
-    private static async Task AuditAsync(NpgsqlTransaction transaction, TenantId tenantId, UserId actorId, string action, string entity, CancellationToken cancellationToken)
-    {
-        await using var audit = Command(transaction, "INSERT INTO audit_logs (id, tenant_id, actor_id, action, entity_id, occurred_at) VALUES (gen_random_uuid(), @tenant, @actor, @action, @entity, now())",
-            tenantId, ("actor", NpgsqlDbType.Uuid, actorId.Value), ("action", NpgsqlDbType.Text, action), ("entity", NpgsqlDbType.Text, entity));
-        await audit.ExecuteNonQueryAsync(cancellationToken);
-    }
-
-    private static string? Text(NpgsqlDataReader reader, int column) => reader.IsDBNull(column) ? null : reader.GetString(column);
-
     // trim_scale: a rate typed as 1310.5 comes back as 1310.5, not 1310.50000000.
     private const string RateColumns = "r.id, r.rate_date, trim_scale(r.rate), r.note, u.email, r.created_at FROM exchange_rates r LEFT JOIN users u ON u.tenant_id = r.tenant_id AND u.id = r.created_by";
     private static ExchangeRateDto ReadRate(NpgsqlDataReader reader) =>

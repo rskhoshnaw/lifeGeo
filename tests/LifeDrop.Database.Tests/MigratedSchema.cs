@@ -55,9 +55,33 @@ internal sealed class MigratedSchema(string url, string name, NpgsqlDataSource s
         return value;
     }
 
+    private NpgsqlDataSource? _app;
+
+    // The restricted role the API runs with on the server, with the real grants file. The other connections own the tables, so a missing grant would not be noticed with them.
+    public async Task<NpgsqlDataSource> AsAppRoleAsync()
+    {
+        if (_app is not null) return _app;
+        var admin = Environment.GetEnvironmentVariable("TEST_SUPERUSER_DATABASE_URL") ?? throw new InvalidOperationException("TEST_SUPERUSER_DATABASE_URL is needed to make the role of the API.");
+        await using var super = NpgsqlDataSource.Create(admin);
+        await using (var grant = super.CreateCommand($"""
+            CREATE ROLE {name}_app WITH LOGIN PASSWORD 'erptestpass' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
+            GRANT USAGE ON SCHEMA {name}, public TO {name}_app;
+            SET search_path TO {name};
+            {(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "lifedrop_app_grants.sql"))).Replace("lifedrop_app", name + "_app")}
+            """)) await grant.ExecuteNonQueryAsync();
+        return _app = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(admin) { Username = name + "_app", Password = "erptestpass", SearchPath = $"{name},public" }.ConnectionString);
+    }
+
     public async ValueTask DisposeAsync()
     {
         await Source.DisposeAsync();
+        if (_app is not null)
+        {
+            await _app.DisposeAsync();
+            await using var super = NpgsqlDataSource.Create(Environment.GetEnvironmentVariable("TEST_SUPERUSER_DATABASE_URL")!);
+            await using var dropRole = super.CreateCommand($"DROP OWNED BY {name}_app; DROP ROLE {name}_app");
+            await dropRole.ExecuteNonQueryAsync();
+        }
         await using var setup = NpgsqlDataSource.Create(url);
         await using var drop = setup.CreateCommand($"DROP SCHEMA IF EXISTS {name} CASCADE");
         await drop.ExecuteNonQueryAsync();

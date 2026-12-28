@@ -909,9 +909,27 @@ All rows: valid access token, whole-company data scope, own company from the tok
 
 | Route | Who | Behaviour | Audit |
 |---|---|---|---|
-| `GET /accounting/settings` | `finance.read` or `finance.manage` | The company on the papers, base currency, `postingEnabled` (off until step 5.160), `startDate`, `taxEnabled` (off), the rate valid today (null when none was typed) and the opened years. The first call makes the company row with the tenant's name. | — |
+| `GET /accounting/settings` | `finance.read`, `finance.post` or `finance.manage` | The company on the papers, base currency, `postingEnabled` (off until step 5.160), `startDate`, `taxEnabled` (off), the rate valid today (null when none was typed) and the opened years. The first call makes the company row with the tenant's name. | — |
 | `PUT /accounting/company` | `finance.manage` | `legalName` (required, max 200), `phone`, `city`, `address`, `taxNumber`; empty = none. The base currency cannot be changed. 400 bad data. | `accounting.company_changed` |
-| `GET /accounting/exchange-rates?before=&limit=` | `finance.read` or `finance.manage` | Newest first, 50 by default, 1-200; `before` = id of the last row read. | — |
+| `GET /accounting/exchange-rates?before=&limit=` | `finance.read`, `finance.post` or `finance.manage` | Newest first, 50 by default, 1-200; `before` = id of the last row read. | — |
 | `POST /accounting/exchange-rates` | `finance.manage` | `{date, rate, note}`: dinars for ONE dollar, 100-10,000, at most 4 decimals, not after today (Iraq). Only added, never changed: a second one for the same day corrects the first. 201 with `id`. | `accounting.rate_added` |
-| `GET /accounting/periods?year=` | `finance.read` or `finance.manage` | The months of the year with `open`/`closed`; empty when the year was not opened. | — |
+| `GET /accounting/periods?year=` | `finance.read`, `finance.post` or `finance.manage` | The months of the year with `open`/`closed`; empty when the year was not opened. | — |
 | `POST /accounting/fiscal-years` | `finance.manage` | `{year}` (2020 to next year): makes the twelve open months; a year that exists stays as it is (204). | `accounting.year_created` |
+
+## General ledger (step 5.148)
+
+All rows: valid access token, whole-company data scope, own company from the token; 403 otherwise. New permission: `finance.post` (default: finance manager): write, post and reverse vouchers; it also reads. "Read" below = `finance.read`, `finance.post` or `finance.manage`. Refusals (409): `JOURNAL_NOT_BALANCED`, `PERIOD_NOT_OPEN`, `NO_EXCHANGE_RATE`, `ACCOUNT_NOT_ALLOWED`, `ALREADY_REVERSED`, `DUPLICATE_CODE`, `CONCURRENCY_CONFLICT`.
+
+| Route | Who | Behaviour | Audit |
+|---|---|---|---|
+| `GET /accounting/accounts` | Read | The whole chart in the order of the codes. `name` null = built-in name of `systemKey`; `manualPosting` false = only the program writes on it. | — |
+| `POST /accounting/accounts` | `finance.manage` | `{code, name, parentId, isGroup, currency}`: 3-10 digits, below an active group, whose type it takes. 201 with `id`. | `accounting.account_created` |
+| `PUT /accounting/accounts/{id}` | `finance.manage` | `{name, isActive}` only. A system account stays active; a group with active accounts too. 204. | `accounting.account_changed` |
+| `GET /accounting/exchange-rates/on?date=` | Read | The rate valid on that day, or null. | — |
+| `GET /accounting/journal-drafts` | Read | Drafts, newest day first, at most 200. | — |
+| `PUT /accounting/journal-drafts` | `finance.post` | `{id, date, description, reference, lines, version}`; `id` from the client, `version` null for a new one. May be unbalanced; 1-200 lines; not after today. Control accounts refused. Answers the new `version`. | — |
+| `DELETE /accounting/journal-drafts/{id}` | `finance.post` | 204. | `accounting.draft_deleted` |
+| `POST /accounting/journal-drafts/{id}/post` | `finance.post` | `{version}`: makes the entry with the rate of its day and removes the draft. The same request again answers the same entry. | `accounting.entry_posted` |
+| `GET /accounting/journals?from=&to=&q=&before=&limit=` | Read | Newest first, 50 by default, 1-200; `before` = `seq` of the last row read; `q` in number, description, reference. | — |
+| `GET /accounting/journals/{id}` | Read | The entry with its lines, debit and credit in the base currency, original amount and rate. | — |
+| `POST /accounting/journals/{id}/reverse` | `finance.post` | `{date, reason}`: a new entry with the sides exchanged. Once, only an entry written by hand, not before its day. | `accounting.entry_reversed` |

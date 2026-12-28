@@ -31,10 +31,6 @@ export const forms = {
     { title: 'web.soon.sectionReturn', fields: [supplier, pick('web.movements.warehouse'), date('web.payments.date'), pick('web.returns.reason')] },
     { title: 'web.soon.sectionGoods', fields: [], lines: ['web.movements.product', 'web.expiring.batch', 'web.orders.quantity', 'web.orders.unitPrice', 'web.orders.lineTotal'], totals: ['web.orders.total'] },
   ] },
-  journal: { title: 'web.soon.newJournal', sections: [
-    { title: 'web.soon.sectionVoucher', fields: [date('web.payments.date'), text('web.payments.reference'), currency, note] },
-    { title: 'web.soon.sectionLines', fields: [], lines: ['web.soon.account', 'web.payments.note', 'web.soon.debit', 'web.soon.credit'], totals: ['web.soon.debitTotal', 'web.soon.creditTotal', 'web.soon.difference'] },
-  ] },
   paySupplier: short('web.soon.paySupplier', [supplier, pick('web.soon.bill'), pick('web.soon.fromAccount'), pick('web.payments.method'), currency, amount, date('web.payments.date'), text('web.payments.reference')]),
   expense: short('web.soon.newExpense', [pick('web.soon.expenseKind'), pick('web.soon.fromAccount'), currency, amount, date('web.payments.date'), text('web.soon.receiptNumber'), note]),
   cheque: short('web.soon.newCheque', [pick('web.soon.chequeKind'), text('web.soon.party'), text('web.soon.bank'), text('web.soon.chequeNumber'), currency, amount, date('web.soon.dueDate'), note]),

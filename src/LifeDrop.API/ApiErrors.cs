@@ -67,6 +67,13 @@ public static class ApiErrors
     public const string GpsMocked = "GPS_MOCKED";
     public const string OfflineExpired = "OFFLINE_EXPIRED";
 
+    // Accounting (plan step 5.148): why a voucher was not posted or reversed.
+    public const string JournalNotBalanced = "JOURNAL_NOT_BALANCED";
+    public const string PeriodNotOpen = "PERIOD_NOT_OPEN";
+    public const string NoExchangeRate = "NO_EXCHANGE_RATE";
+    public const string AccountNotAllowed = "ACCOUNT_NOT_ALLOWED";
+    public const string AlreadyReversed = "ALREADY_REVERSED";
+
     // Generic codes for responses produced without a specific code
     // (empty-bodied results, authentication challenges, rate limiting, unhandled exceptions).
     public const string BadRequest = "BAD_REQUEST";

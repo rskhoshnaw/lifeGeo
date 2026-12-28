@@ -5,7 +5,7 @@ Updated: 2026-11-28 (step 5.75). Plan and step table: `docs/IMPLEMENTATION-PLAN.
 
 ## Now (2026-12-28)
 - Merged up to PR 325; migrations 0001–0101. The panel design (5.144) is done for the web; the mobile app design waits until after the ERP (owner).
-- **Running: 5.146, the ERP stage** (prompt 3 in `docs/NEXT-CHAT-PROMPTS.md`). Design and the owner's 20 answers: `docs/ERP-DESIGN.md`. 5.147 is built (migration 0102); next 5.148, after the owner merges.
+- **Running: 5.146, the ERP stage** (prompt 3 in `docs/NEXT-CHAT-PROMPTS.md`). Design and the owner's 20 answers: `docs/ERP-DESIGN.md`. 5.147 (0102) is merged, 5.148 is built (0103); next 5.149, after the owner merges.
 
 ## State on 2026-11-28 (older)
 - Last merged: PR #241 (step 5.74). Migrations 0001–0087 (latest: 0087 `provinces`; 0086 `city_targets`; 0085 `city_warehouses` + `orders.anywarehouse`). Tests at the last runs: database 127 (all pass; `MIN_EXPECTED_TESTS` = 127 = the total), Application 254, Mobile.Visits 534, Mobile.Auth 179, Domain 173, panel 269. Everything below the line "Log" is the history; the newest steps are 5.49–5.71 at the end of the log.
@@ -345,3 +345,4 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 - 2026-12-28 docs: the owner's ERP guide and SaaS specification are in docs/specs/ with an update table on top (text of the owner unchanged); prompt 3 rewritten for the ERP stage (5.146); order set by the owner: ERP, then the mobile app design. No code.
 - 2026-12-28 docs: prompt 4 (mobile app design, after the ERP) added to docs/NEXT-CHAT-PROMPTS.md. No code.
 - 2026-12-28 5.147 (DB, API, web): ERP foundation: companies, accounting_settings (automatic postings and tax off), exchange_rates (append-only, refused in the database), fiscal_periods; permissions finance.read / finance.manage; the company and currency tabs of the system settings are real. Owner accepted all 20 suggestions of docs/ERP-DESIGN.md. New test helper MigratedSchema.cs. Mock data only in the panel; not run on the real server.
+- 2026-12-28 5.148 (DB, API, web): general ledger: chart of accounts (31 system accounts), voucher drafts, posted entries numbered per year, one reversal; balance, open month and append-only kept by the database (LD101-LD105); permission finance.post. New menu pages `journals` and `accounts`, quick create, tab in the accounting overview. MigratedSchema.AsAppRoleAsync runs the ERP tests with the real grants. Mock data only in the panel; not run on the real server.
