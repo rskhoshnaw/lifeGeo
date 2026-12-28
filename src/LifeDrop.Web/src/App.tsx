@@ -214,7 +214,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
     { id: 'advancedReports', label: t('web.tab.advancedReports'), visible: pages.includes('reports') },
     { id: 'bi', label: t('web.tab.bi'), visible: pages.includes('reports') },
     { id: 'mobileField', label: t('web.tab.mobileField'), visible: roles.length > 0 },
-    { id: 'systemSettings', label: t('web.tab.systemSettings'), visible: can(me, ...Permissions.assignRoles) },
+    { id: 'systemSettings', label: t('web.tab.systemSettings'), visible: can(me, ...Permissions.assignRoles, ...Permissions.finance) },
     { id: 'integrations', label: t('web.tab.integrations'), visible: can(me, ...Permissions.assignRoles) },
     { id: 'systemOverview', label: t('web.tab.systemOverview'), visible: can(me, ...Permissions.assignRoles) },
   ]

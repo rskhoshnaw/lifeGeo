@@ -902,3 +902,16 @@ Migration 0087 (additive): `provinces` (name and optional ckb/ar/en names, uniqu
 |---|---|---|---|
 | `GET /company/wording` | `user.manageroles` or `system.admin`; own company from the token | The company's own texts: key → language → text. 403 otherwise. | — |
 | `PUT /company/wording/{key}` | same | `{texts:{ckb,ar,en,tr,fa}}` replaces that key; an empty or missing language goes back to the built-in text. 400 bad key, language or a text over 300 characters, or more than 2000 texts. | `company.wording_changed` |
+
+## Accounting foundation (step 5.147)
+
+All rows: valid access token, whole-company data scope, own company from the token; 403 otherwise. New permissions: `finance.read` (default: finance manager, company manager) and `finance.manage` (default: finance manager; it also reads).
+
+| Route | Who | Behaviour | Audit |
+|---|---|---|---|
+| `GET /accounting/settings` | `finance.read` or `finance.manage` | The company on the papers, base currency, `postingEnabled` (off until step 5.160), `startDate`, `taxEnabled` (off), the rate valid today (null when none was typed) and the opened years. The first call makes the company row with the tenant's name. | — |
+| `PUT /accounting/company` | `finance.manage` | `legalName` (required, max 200), `phone`, `city`, `address`, `taxNumber`; empty = none. The base currency cannot be changed. 400 bad data. | `accounting.company_changed` |
+| `GET /accounting/exchange-rates?before=&limit=` | `finance.read` or `finance.manage` | Newest first, 50 by default, 1-200; `before` = id of the last row read. | — |
+| `POST /accounting/exchange-rates` | `finance.manage` | `{date, rate, note}`: dinars for ONE dollar, 100-10,000, at most 4 decimals, not after today (Iraq). Only added, never changed: a second one for the same day corrects the first. 201 with `id`. | `accounting.rate_added` |
+| `GET /accounting/periods?year=` | `finance.read` or `finance.manage` | The months of the year with `open`/`closed`; empty when the year was not opened. | — |
+| `POST /accounting/fiscal-years` | `finance.manage` | `{year}` (2020 to next year): makes the twelve open months; a year that exists stays as it is (204). | `accounting.year_created` |

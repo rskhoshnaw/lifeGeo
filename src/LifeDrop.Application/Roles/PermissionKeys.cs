@@ -93,6 +93,10 @@ public static class PermissionKeys
     // Connection errors reported by the mobile app (plan step 5.10): listed in the panel.
     public const string ClientErrorsRead = "client_errors.read";
 
+    // Accounting (plan step 5.147, docs/ERP-DESIGN.md): read the books and the settings (finance and company manager); manage the company, the exchange rate and the financial year (finance manager).
+    public const string FinanceRead = "finance.read";
+    public const string FinanceManage = "finance.manage";
+
     // Live map (plan step 1.19, decision D3): exact positions, or status without coordinates.
     public const string TrackingRead = "tracking.read";
     public const string TrackingSummary = "tracking.summary";

@@ -200,7 +200,8 @@ public class CustomerApiIntegrationTests
                 var m98 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0098_stock_batches_fefo.sql"));
                 var m99 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0099_legacy_ledger_import.sql"));
                 var m100 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0100_stock_intake_policy.sql"));
-                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92 + m93 + m94 + m95 + m96 + m97 + m98 + m99 + m100;
+                var m102 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0102_accounting_foundation.sql"));
+                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92 + m93 + m94 + m95 + m96 + m97 + m98 + m99 + m100 + m102;
             }
 
             await using (var cmd = new NpgsqlCommand(migrations, migrationConnection))
@@ -2174,7 +2175,7 @@ public class CustomerApiIntegrationTests
         Assert.Equal(new[] { "catalog.prices.restricted", "catalog.read", "customers.location.write", "customers.read", "customers.write", "followups.create", "marketing.use", "orders.create", "orders.read", "payments.record", "returns.create", "samples.record", "visits.create_unplanned", "visits.fail", "visits.plan" }, await RowsAsync(
             "SELECT rp.permission_key FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE r.tenant_id = @t1 AND r.name = 'SalesRep' ORDER BY 1"));
         var grantsBefore = await RowsAsync("SELECT count(*)::text FROM role_permissions WHERE tenant_id = @t1");
-        Assert.Equal(new[] { "147" }, grantsBefore);   // returns.create/read/approve: SalesRep 1, SalesManager 3, Supervisor 2, CompanyManager 1, FinanceManager 1 (5.54) + CentralWarehouse 5 (5.102) + orders.finalize 3 (5.103) + feedback.manage for CompanyManager, SalesManager and Supervisor (5.30) + 41 + visits.plan for the two reps (1.23) + places.manage for SalesManager and Supervisor (1.23-b) + catalog.read/manage, 7 grants (2.1) + orders and warehouses, 11 grants (2.2) + warehouse.work (2.3) + delivery.work (2.4) + payments (2.5) + samples (2.6) + followups (2.8) + alerts (2.9) + reports (2.12) + forms.manage for CompanyManager and SalesManager (3.2) + samples.record for SalesManager (4.13) + notifications.send for SalesManager and Supervisor (4.16) + customers.doctors.read for five roles (4.35) + customers.write / location.write / doctors.only for ScientificRep (4.36) + catalog.prices.restricted for the two field roles (4.42) + targets.manage/read for SalesManager and Supervisor, targets.read for CompanyManager and FinanceManager (5.5) + wholesaler.work for the new WholesalerOfficer (5.6) + marketing.use for four roles and marketing.manage for SalesManager (5.7) + client_errors.read for CompanyManager and SalesManager (5.10) + tracking.read for TvDisplay (5.11) + orders.anywarehouse for SalesManager (5.67)
+        Assert.Equal(new[] { "150" }, grantsBefore);   // finance.read 2 and finance.manage 1 (5.147) + returns.create/read/approve: SalesRep 1, SalesManager 3, Supervisor 2, CompanyManager 1, FinanceManager 1 (5.54) + CentralWarehouse 5 (5.102) + orders.finalize 3 (5.103) + feedback.manage for CompanyManager, SalesManager and Supervisor (5.30) + 41 + visits.plan for the two reps (1.23) + places.manage for SalesManager and Supervisor (1.23-b) + catalog.read/manage, 7 grants (2.1) + orders and warehouses, 11 grants (2.2) + warehouse.work (2.3) + delivery.work (2.4) + payments (2.5) + samples (2.6) + followups (2.8) + alerts (2.9) + reports (2.12) + forms.manage for CompanyManager and SalesManager (3.2) + samples.record for SalesManager (4.13) + notifications.send for SalesManager and Supervisor (4.16) + customers.doctors.read for five roles (4.35) + customers.write / location.write / doctors.only for ScientificRep (4.36) + catalog.prices.restricted for the two field roles (4.42) + targets.manage/read for SalesManager and Supervisor, targets.read for CompanyManager and FinanceManager (5.5) + wholesaler.work for the new WholesalerOfficer (5.6) + marketing.use for four roles and marketing.manage for SalesManager (5.7) + client_errors.read for CompanyManager and SalesManager (5.10) + tracking.read for TvDisplay (5.11) + orders.anywarehouse for SalesManager (5.67)
 
         // Re-running adds nothing and keeps a tenant's own change to a default role
         await ExecAsync("UPDATE roles SET data_scope = 'region' WHERE tenant_id = @t1 AND name = 'Supervisor'; SELECT seed_default_roles(@t1); SELECT seed_default_roles(@t1);");
@@ -3109,6 +3110,67 @@ public class CustomerApiIntegrationTests
         Assert.Equal(HttpStatusCode.TooManyRequests, await Put("session-one"));
         Assert.Equal(HttpStatusCode.Unauthorized, await Put("session-two"));                             // another session has its own allowance
         Assert.NotEqual(HttpStatusCode.TooManyRequests, (await client.GetAsync("/health")).StatusCode);   // other requests are not limited by it
+    }
+
+    // Plan step 5.147: the accounting settings over HTTP; who may read, who may change, and nothing without a token.
+    [SkippableFact]
+    public async Task Accounting_SettingsRoutesCheckThePermissionOnTheServer()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        await VerifyRoleAsync(url, expectElevated: false);
+        var (schemaBlock, factory) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = factory;
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        Guid t1 = Guid.NewGuid(), finance = Guid.NewGuid(), manager = Guid.NewGuid(), rep = Guid.NewGuid();
+        await using (var conn = new NpgsqlConnection(schemaBlock.ConnectionString))
+        {
+            await conn.OpenAsync();
+            await using var cmd = new NpgsqlCommand($"""
+                INSERT INTO tenants (id, name, code) VALUES ('{t1}', 'T1', 'T1');
+                SELECT seed_default_roles('{t1}');
+                INSERT INTO users (id, tenant_id) VALUES ('{finance}', '{t1}'), ('{manager}', '{t1}'), ('{rep}', '{t1}');
+                INSERT INTO user_roles (tenant_id, user_id, role_id)
+                SELECT '{t1}', u.id, r.id FROM (VALUES ('{finance}'::uuid, 'FinanceManager'), ('{manager}'::uuid, 'CompanyManager'), ('{rep}'::uuid, 'SalesRep')) u(id, role) JOIN roles r ON r.tenant_id = '{t1}' AND r.name = u.role;
+                """, conn);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        async Task<(HttpStatusCode Status, string Body)> Send(HttpMethod method, string path, Guid? user, object? body = null)
+        {
+            using var request = new HttpRequestMessage(method, path) { Content = body is null ? null : JsonContent.Create(body) };
+            if (user is { } u) request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", GenerateToken(t1, u, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+            using var response = await client.SendAsync(request);
+            return (response.StatusCode, await response.Content.ReadAsStringAsync());
+        }
+
+        // The clock of the host stands on 5 October 2026.
+        var writes = new (HttpMethod Method, string Path, object Body, HttpStatusCode Good)[]
+        {
+            (HttpMethod.Put, "/accounting/company", new { legalName = "Sample Ltd" }, HttpStatusCode.NoContent),
+            (HttpMethod.Post, "/accounting/exchange-rates", new { date = "2026-10-05", rate = 1500.5 }, HttpStatusCode.Created),
+            (HttpMethod.Post, "/accounting/fiscal-years", new { year = 2026 }, HttpStatusCode.NoContent),
+        };
+        foreach (var (method, path, body, good) in writes)
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, (await Send(method, path, null, body)).Status);
+            Assert.Equal(HttpStatusCode.Forbidden, (await Send(method, path, rep, body)).Status);
+            Assert.Equal(HttpStatusCode.Forbidden, (await Send(method, path, manager, body)).Status);   // the company manager only reads
+            Assert.Equal(good, (await Send(method, path, finance, body)).Status);
+        }
+        foreach (var path in new[] { "/accounting/settings", "/accounting/exchange-rates", "/accounting/periods?year=2026" })
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, (await Send(HttpMethod.Get, path, null)).Status);
+            Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Get, path, rep)).Status);
+            Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Get, path, manager)).Status);
+        }
+        using var settings = JsonDocument.Parse((await Send(HttpMethod.Get, "/accounting/settings", manager)).Body);
+        Assert.Equal("Sample Ltd", settings.RootElement.GetProperty("company").GetProperty("legalName").GetString());
+        Assert.Equal(1500.5m, settings.RootElement.GetProperty("currentRate").GetProperty("rate").GetDecimal());
+        Assert.False(settings.RootElement.GetProperty("postingEnabled").GetBoolean());
+        var refused = await Send(HttpMethod.Post, "/accounting/exchange-rates", finance, new { date = "2026-10-06", rate = 1500 });
+        Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
+        Assert.Contains("INVALID_DATA", refused.Body);
     }
 
     [SkippableFact]

@@ -86,3 +86,6 @@ GRANT SELECT, INSERT, UPDATE ON stock_shortages TO lifedrop_app;
 -- stock_batches is the current quantity per batch and expiry, so it is updated.
 GRANT SELECT, INSERT ON stock_movements, customer_ledger TO lifedrop_app;
 GRANT SELECT, INSERT, UPDATE ON stock_batches TO lifedrop_app;
+-- Step 5.147: the foundation of the accounting. The settings are only read and made with their defaults (the start of the accounting comes in step 5.160); a rate is only added.
+GRANT SELECT, INSERT, UPDATE ON companies TO lifedrop_app;
+GRANT SELECT, INSERT ON accounting_settings, exchange_rates, fiscal_periods TO lifedrop_app;

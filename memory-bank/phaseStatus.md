@@ -5,7 +5,7 @@ Updated: 2026-11-28 (step 5.75). Plan and step table: `docs/IMPLEMENTATION-PLAN.
 
 ## Now (2026-12-28)
 - Merged up to PR 325; migrations 0001–0101. The panel design (5.144) is done for the web; the mobile app design waits until after the ERP (owner).
-- **Next: 5.146, the ERP stage** (accounting, stock value, purchasing, approvals): prompt 3 in `docs/NEXT-CHAT-PROMPTS.md`; first the design and the owner's answers, then code. Requirements: `docs/specs/`.
+- **Running: 5.146, the ERP stage** (prompt 3 in `docs/NEXT-CHAT-PROMPTS.md`). Design and the owner's 20 answers: `docs/ERP-DESIGN.md`. 5.147 is built (migration 0102); next 5.148, after the owner merges.
 
 ## State on 2026-11-28 (older)
 - Last merged: PR #241 (step 5.74). Migrations 0001–0087 (latest: 0087 `provinces`; 0086 `city_targets`; 0085 `city_warehouses` + `orders.anywarehouse`). Tests at the last runs: database 127 (all pass; `MIN_EXPECTED_TESTS` = 127 = the total), Application 254, Mobile.Visits 534, Mobile.Auth 179, Domain 173, panel 269. Everything below the line "Log" is the history; the newest steps are 5.49–5.71 at the end of the log.
@@ -343,3 +343,4 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 - 2026-12-28 5.144 (web, PR 322): the parts that needed no new API: customers of a place on a map beside the tree, a day of a route as paper/PDF, related documents and the customer's place in an order, visitors compared by rank, permissions of the roles side by side, the problem of a field under the field, G + letter shortcuts and filter tabs in Ctrl+K, the customer's address on the invoice and delivery note. API and permissions unchanged. Mock data only.
 - 2026-12-28 5.144 (web): the history of an order, a payment and the warehouse work, and "finalized by", are shown in Iraq time (were UTC); the movement and expiry reports show the unit in the user's language. PR 324, a second build of prompt 2 made at the same time as PR 322, is closed without merge. API and permissions unchanged.
 - 2026-12-28 docs: the owner's ERP guide and SaaS specification are in docs/specs/ with an update table on top (text of the owner unchanged); prompt 3 rewritten for the ERP stage (5.146); order set by the owner: ERP, then the mobile app design. No code.
+- 2026-12-28 5.147 (DB, API, web): ERP foundation: companies, accounting_settings (automatic postings and tax off), exchange_rates (append-only, refused in the database), fiscal_periods; permissions finance.read / finance.manage; the company and currency tabs of the system settings are real. Owner accepted all 20 suggestions of docs/ERP-DESIGN.md. New test helper MigratedSchema.cs. Mock data only in the panel; not run on the real server.

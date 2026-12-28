@@ -54,7 +54,8 @@ const pages: [id: string, title: string, dead: string, needs: string[], tooLittl
   ['advancedReports', 'Advanced reports', 'Excel', ['reports.read'], ['payments.manage']],
   ['bi', 'Business intelligence', '', ['reports.read'], ['payments.manage']],
   ['mobileField', 'Field desk', '', ['visits.write'], ['reports.read']],
-  ['systemSettings', 'System settings', 'Save', ['user.manageroles'], ['payments.manage']],
+  ['systemSettings', 'System settings', '', ['user.manageroles'], ['payments.manage']],
+  ['systemSettings', 'System settings', '', ['finance.read'], ['reports.read']],
   ['integrations', 'Integrations', 'Connect', ['user.manageroles'], ['payments.manage']],
 ]
 
@@ -243,7 +244,10 @@ describe('system settings and integrations', () => {
     const { user, calls } = show(['user.manageroles', 'alerts.read', 'alerts.handle'], { '/settings/shift-alerts': { shiftWindowHours: 12, stationaryMinutes: 45 } })
     await openPage(user, 'systemSettings')
     expect(await main().findByText('Sample company')).toBeInTheDocument()
-    expect(main().getByLabelText('Tax number')).toBeDisabled()
+    expect(main().getByText('Only the finance manager and the company manager see this part.')).toBeInTheDocument()
+    expect(calls.filter((c) => c.path.startsWith('/accounting'))).toEqual([])
+    await user.click(tab('Currency and financial year'))
+    expect(disabled('Save')).toBeInTheDocument()   // the payment terms, not built yet
     await user.click(tab('GPS rules'))
     const block = await main().findByRole('article', { name: /shift/i })
     await user.click(await within(block).findByRole('button', { name: 'Save' }))
