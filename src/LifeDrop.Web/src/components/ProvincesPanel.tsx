@@ -111,7 +111,7 @@ export function ProvincesPanel({ admin }: { admin: AdminApi }) {
         <FormModal title={form === 'new' ? t('web.provinces.add') : t('web.provinces.renamePrompt', { name: form.name })} onClose={() => setForm(null)}>
           <form onSubmit={save} className="grid gap-4">
             {error && <p role="alert" className="text-red-700">{error}</p>}
-            <Field><input aria-label={t('web.provinces.name')} maxLength={160} className="rounded border px-2 py-1" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+            <Field><input aria-label={t('web.provinces.name')} required maxLength={160} className="rounded border px-2 py-1" value={name} onChange={(e) => setName(e.target.value)} /></Field>
             <button type="submit" className="rounded border px-4 py-2" disabled={action.busy || !name.trim()}>
               {form === 'new' ? t('web.provinces.add') : t('web.places.save')}
             </button>

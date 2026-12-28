@@ -2,12 +2,29 @@ import { useCallback, useRef } from 'react'
 import { Printer } from 'lucide-react'
 import type { AdminApi } from '../api/admin.ts'
 import { t } from '../i18n.ts'
-import type { DocSheet } from './documentData.ts'
+import type { DocSheet, Drawing } from './documentData.ts'
 import { Modal } from './Modal.tsx'
 import { printCopies } from './printDocument.ts'
 import { Logo } from './Shell.tsx'
 import { LoadFailed, Skeleton } from './states.tsx'
 import { useLoad } from './useLoad.ts'
+
+function DrawingView({ drawing: d }: { drawing: Drawing }) {
+  return (
+    <figure className="rounded-lg border p-3">
+      <svg viewBox={`0 0 ${d.width} ${d.height}`} role="img" aria-label={d.label} className="mx-auto max-h-80 w-full">
+        {d.lines.map((l, i) => <polyline key={i} points={l.points.map((p) => p.join(',')).join(' ')} fill="none" stroke={l.color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />)}
+        {d.marks.map((m) => (
+          <g key={m.text}>
+            <circle cx={m.x} cy={m.y} r="10" fill="#b45309" stroke="#fff" strokeWidth="2" />
+            <text x={m.x} y={m.y} dy="0.36em" textAnchor="middle" fontSize="11" fontWeight="700" fill="#fff">{m.text}</text>
+          </g>
+        ))}
+      </svg>
+      <figcaption className="mt-2 text-xs text-slate-600">{d.label}</figcaption>
+    </figure>
+  )
+}
 
 // One A4 page. It stays white with dark ink in every theme, because it is paper.
 export function DocumentSheet({ doc, company }: { doc: DocSheet; company: string }) {
@@ -20,8 +37,9 @@ export function DocumentSheet({ doc, company }: { doc: DocSheet; company: string
         </div>
         {doc.warning && <p className="border px-3 py-2 text-sm font-semibold">{doc.warning}</p>}
         <dl className="grid gap-x-8 gap-y-3 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-2">
-          {([[t('web.payments.customer'), doc.party], ...doc.refs] as [string, string][]).map(([label, value]) => <div key={label}><dt className="text-xs text-slate-600">{label}</dt><dd className="font-medium"><bdi>{value}</bdi></dd></div>)}
+          {([[doc.partyLabel ?? t('web.payments.customer'), doc.party], ...doc.refs] as [string, string][]).map(([label, value]) => <div key={label}><dt className="text-xs text-slate-600">{label}</dt><dd className="font-medium"><bdi>{value}</bdi></dd></div>)}
         </dl>
+        {doc.drawing && <DrawingView drawing={doc.drawing} />}
         <div className="table-scroll"><table className="w-full text-sm">
           <thead><tr>{doc.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
           <tbody>{doc.rows.map((row, i) => <tr key={i}>{row.map((cell, j) => <td key={j}>{cell}</td>)}</tr>)}</tbody>

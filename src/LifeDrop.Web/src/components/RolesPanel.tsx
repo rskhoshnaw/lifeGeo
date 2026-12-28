@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Check } from 'lucide-react'
 import { Badge } from './Badge.tsx'
 import { Field } from './Field.tsx'
 import { AddButton } from './PageHead.tsx'
@@ -14,6 +14,7 @@ const scopes = ['tenant', 'region', 'own'] as const
 export function RolesPanel({ admin }: { admin: AdminApi }) {
   const roles = useLoad(useCallback(() => admin.roles(), [admin]))
   const permissions = useLoad(useCallback(() => admin.permissions(), [admin]))
+  const [matrix, setMatrix] = useState(false)
   const [editing, setEditing] = useState<Role | 'new' | null>(null)
   const action = useAction(() => {
     roles.reload()
@@ -45,9 +46,16 @@ export function RolesPanel({ admin }: { admin: AdminApi }) {
 
   return (
     <section className="space-y-4">
-      <div className="flex justify-end text-sm"><AddButton label={t('web.roles.new')} onClick={() => setEditing('new')} /></div>
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+        <div className="segments" role="group" aria-label={t('web.roles.view')}>
+          <button type="button" aria-pressed={!matrix} onClick={() => setMatrix(false)}>{t('web.roles.list')}</button>
+          <button type="button" aria-pressed={matrix} onClick={() => setMatrix(true)}>{t('web.roles.matrix')}</button>
+        </div>
+        <AddButton label={t('web.roles.new')} onClick={() => setEditing('new')} />
+      </div>
       {(action.error ?? roles.error ?? permissions.error) && <p role="alert" className="text-sm text-red-700">{action.error ?? roles.error ?? permissions.error}</p>}
-      {roles.data && (
+      {matrix && roles.data && permissions.data && <RoleMatrix roles={roles.data} permissions={permissions.data} />}
+      {!matrix && roles.data && (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
@@ -87,6 +95,33 @@ export function RolesPanel({ admin }: { admin: AdminApi }) {
   )
 }
 
+// Every permission against every role, to compare them; only to read, a role is changed in its own form.
+function RoleMatrix({ roles, permissions }: { roles: Role[]; permissions: PermissionInfo[] }) {
+  const groups = [...new Set(permissions.map((p) => p.group))]
+  return (
+    <div className="table-scroll max-h-[70vh]"><table className="w-full text-start text-sm">
+      <thead className="sticky top-0 z-10 bg-white">
+        <tr><th>{t('web.roles.permissions')}</th>{roles.map((r) => <th key={r.id} className="text-center">{r.name}</th>)}</tr>
+      </thead>
+      {groups.map((group) => (
+        <tbody key={group}>
+          <tr><th scope="rowgroup" colSpan={roles.length + 1} className="bg-slate-50">{group}</th></tr>
+          {permissions.filter((p) => p.group === group).map((p) => (
+            <tr key={p.key}>
+              <th scope="row" className="font-normal"><bdi dir="ltr">{p.key}</bdi></th>
+              {roles.map((r) => (
+                <td key={r.id} className="text-center">
+                  {r.permissions?.includes(p.key) ? <Check className="mx-auto size-4 text-green-700" role="img" aria-label={t('web.roles.has')} /> : <span className="text-slate-500" role="img" aria-label={t('web.roles.hasNot')}>—</span>}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      ))}
+    </table></div>
+  )
+}
+
 export function RoleForm({ role, permissions, busy, onSave, onClose }: { role: Role | null; permissions: PermissionInfo[]; busy: boolean; onSave: (input: RoleInput) => void; onClose: () => void }) {
   const [name, setName] = useState(role?.name ?? '')
   const [scope, setScope] = useState<RoleInput['dataScope']>((role?.dataScope as RoleInput['dataScope']) ?? 'own')
@@ -109,7 +144,7 @@ export function RoleForm({ role, permissions, busy, onSave, onClose }: { role: R
       }}
     >
       <div className="flex flex-wrap items-center gap-3">
-        <Field><input aria-label={t('web.roles.name')} className="rounded border px-2 py-1" maxLength={60} disabled={!!role?.isDefault} value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field><input aria-label={t('web.roles.name')} required className="rounded border px-2 py-1" maxLength={60} disabled={!!role?.isDefault} value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field><select aria-label={t('web.roles.scope')} className="rounded border px-2 py-1" value={scope} onChange={(e) => setScope(e.target.value as RoleInput['dataScope'])}>
           {scopes.map((s) => (
             <option key={s} value={s}>

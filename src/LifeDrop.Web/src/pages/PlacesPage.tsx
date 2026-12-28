@@ -8,6 +8,7 @@ import { TabPanel, Tabs } from '../components/Tabs.tsx'
 import { useCallback, useState, type ChangeEvent, type FormEvent } from 'react'
 import { AdminApi, errorMessage, type ImportSummary, type Place, type PlaceKind, type PlaceNames, type Province } from '../api/admin.ts'
 import { placesFromCsv } from '../components/csv.ts'
+import { PlaceMap } from '../components/PlaceMap.tsx'
 import { ProvincesPanel } from '../components/ProvincesPanel.tsx'
 import { downloadText } from '../components/download.ts'
 import { useAction, useLoad } from '../components/useLoad.ts'
@@ -32,7 +33,7 @@ const childKinds: Record<PlaceKind | 'root', PlaceKind[]> = { root: ['city'], ci
 // Places tree (plan step 1.23-b): browse city -> neighbourhood -> street -> alley, add, fix spelling, move, deactivate and
 // merge duplicates without any approval step, import a CSV and export the tree for other projects. The server checks
 // places.manage on every change.
-export function PlacesPage({ admin }: { admin: AdminApi }) {
+export function PlacesPage({ admin, showMap = false }: { admin: AdminApi; showMap?: boolean }) {
   const [trail, setTrail] = useState<Place[]>([])
   const current = trail[trail.length - 1] ?? null
   const [showInactive, setShowInactive] = useState(false)
@@ -133,7 +134,8 @@ export function PlacesPage({ admin }: { admin: AdminApi }) {
 
       <Tabs name="places" label={t('web.tab.places')} value={view} onChange={show} items={[{ id: 'places', label: t('web.places.title') }, { id: 'provinces', label: t('web.provinces.title') }]} />
       {view === 'provinces' ? <TabPanel name="places" id="provinces" active><ProvincesPanel admin={admin} /></TabPanel> : (
-      <TabPanel name="places" id="places" active className="space-y-5">
+      <TabPanel name="places" id="places" active className={showMap ? 'grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}>
+      <div className="min-w-0 space-y-5">
       <nav aria-label={t('web.places.title')} className="flex flex-wrap items-center gap-2 text-base">
         <button className={trail.length === 0 ? 'font-semibold' : 'text-brand-700 underline'} onClick={() => goTo(0)}>
           {t('web.places.allCities')}
@@ -163,10 +165,6 @@ export function PlacesPage({ admin }: { admin: AdminApi }) {
             <tr>
               <th>{t('web.places.name')}</th>
               <th>{t('web.places.kind')}</th>
-              {!current && <th>{t('web.provinces.province')}</th>}
-              <th>{t('web.places.nameCkb')}</th>
-              <th>{t('web.places.nameAr')}</th>
-              <th>{t('web.places.nameEn')}</th>
               <th>{t('web.places.status')}</th>
               <th />
             </tr>
@@ -186,12 +184,11 @@ export function PlacesPage({ admin }: { admin: AdminApi }) {
                       </button>
                     )}
                     {place.childCount > 0 && <span className="ms-2 text-xs font-normal text-slate-600">{t('web.places.below', { count: place.childCount })}</span>}
+                    <span className="flex flex-wrap gap-x-2 text-xs font-normal text-slate-600">
+                      {([['web.places.nameCkb', place.nameCkb], ['web.places.nameAr', place.nameAr], ['web.places.nameEn', place.nameEn]] as const).map(([label, name]) => name && <bdi key={label} title={t(label)}>{name}</bdi>)}
+                    </span>
                   </td>
-                  <td>{kindText(place.kind)}</td>
-                  {!current && <td>{place.provinceName ?? '—'}</td>}
-                  <td>{place.nameCkb}</td>
-                  <td>{place.nameAr}</td>
-                  <td>{place.nameEn}</td>
+                  <td>{kindText(place.kind)}{place.provinceName && <span className="block text-xs text-slate-600">{place.provinceName}</span>}</td>
                   <td>
                     <span className="inline-flex flex-wrap gap-1">
                       <Status value={merged ? 'merged' : place.status}>{merged ? t('web.places.merged') : t(`web.places.status.${place.status}` as TextKey)}</Status>
@@ -221,6 +218,8 @@ export function PlacesPage({ admin }: { admin: AdminApi }) {
           </tbody>
         </table></div>
       )}
+      </div>
+      {showMap && <PlaceMap admin={admin} place={current} />}
       </TabPanel>
       )}
       {adding && (
@@ -323,7 +322,7 @@ function PlaceEditor({ admin, place, provinces, mergeTargets, moveTargets, onCha
 
 function NameInputs({ fields, onChange }: { fields: NameFields; onChange: (fields: NameFields) => void }) {
   return ([['name', 'web.places.name'], ['nameCkb', 'web.places.nameCkb'], ['nameAr', 'web.places.nameAr'], ['nameEn', 'web.places.nameEn']] as const).map(([key, label]) => (
-    <Field key={key}><input aria-label={t(label)} className="rounded border px-2 py-1" value={fields[key]} onChange={(e) => onChange({ ...fields, [key]: e.target.value })} /></Field>
+    <Field key={key}><input aria-label={t(label)} required={key === 'name'} className="rounded border px-2 py-1" value={fields[key]} onChange={(e) => onChange({ ...fields, [key]: e.target.value })} /></Field>
   ))
 }
 

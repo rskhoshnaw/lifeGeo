@@ -1,4 +1,6 @@
 import type { RouteHistory, RoutePoint } from '../api/admin.ts'
+import { formatDuration } from '../api/geo.ts'
+import { t } from '../i18n.ts'
 import type { RouteView } from './routeShifts.ts'
 
 const radius = 6_371_000
@@ -26,6 +28,14 @@ export function summary(view: RouteView): RouteSummary {
     visits: view.events.filter((e) => e.kind === 'check_in' && e.accepted).length,
   }
 }
+
+/** The same figures with their names, for the page and for the paper. */
+export const summaryRows = (s: RouteSummary): [string, string][] => [
+  [t('web.route.distance'), t('web.route.km', { km: (s.meters / 1000).toFixed(1) })],
+  [t('web.route.stopCount'), String(s.stops)],
+  [t('web.route.totalTime'), formatDuration(s.seconds)],
+  [t('web.route.visitCount'), String(s.visits)],
+]
 
 const xml = (text: string) => text.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`)
 

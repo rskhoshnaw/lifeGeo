@@ -833,7 +833,7 @@ main :is(form, div, section, article, fieldset, details).rounded.border:is(.p-2,
   font-size: 0.8rem;
   font-weight: 500;
 }
-.field > [aria-invalid="true"] { border-color: var(--color-red-700); }
+:is(.field, .field-named) > [aria-invalid="true"] { border-color: var(--color-red-700); }
 .field-wide { flex: 2 1 20rem; max-width: 34rem; }
 .field > :is(input, select, textarea), main label:not(:has(> span)) > :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
   width: 100%;

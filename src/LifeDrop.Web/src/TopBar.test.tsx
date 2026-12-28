@@ -195,3 +195,26 @@ describe('the address of the open page (design guide 2.4)', () => {
     expect(window.location.hash).toBe('#/orders')
   })
 })
+
+describe('the letters and the parts of the page search', () => {
+  it('opens a page with G and its letter, but not while somebody types or for a page outside the role', async () => {
+    const { user } = open(['orders.read', 'returns.read'], { '/orders?limit=50': [], '/returns?limit=50': [] })
+    await screen.findByRole('button', { name: /^Search pages/ })
+    await user.keyboard('[KeyG][KeyR]')
+    expect(window.location.hash).toBe('#/returns')
+    await user.keyboard('[KeyG][KeyU]')
+    expect(window.location.hash).toBe('#/returns')
+    await user.type(screen.getByRole('searchbox'), 'go')
+    expect(window.location.hash).toBe('#/returns')
+  })
+
+  it('shows one part of the results at a time', async () => {
+    const { user } = open(['orders.read', 'customers.read', 'orders.create'], records)
+    await search(user, 'Sh')
+    expect(await screen.findByRole('option', { name: /O-1/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Records' }))
+    expect(within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.id)).toEqual([`customer-${shifa.id}`, 'order-o1'])
+    await user.click(screen.getByRole('button', { name: 'Pages' }))
+    expect(screen.queryByRole('option', { name: /O-1/ })).not.toBeInTheDocument()
+  })
+})

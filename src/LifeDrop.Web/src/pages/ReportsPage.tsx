@@ -12,6 +12,7 @@ import { kpiCsv } from '../components/reportCsv.ts'
 import { SalesByPlace } from '../components/SalesByPlace.tsx'
 import { SavedReports } from '../components/SavedReports.tsx'
 import { TabPanel, Tabs } from '../components/Tabs.tsx'
+import { TeamCompare } from '../components/TeamCompare.tsx'
 import { TeamScoreboard } from '../components/TeamScoreboard.tsx'
 import { VisitCountsReport } from '../components/VisitCountsReport.tsx'
 import { VisitImpactReport } from '../components/VisitImpactReport.tsx'
@@ -133,6 +134,7 @@ export function ReportsPage({ admin }: { admin: AdminApi }) {
       {part('team', (
         <>
           <TeamScoreboard users={users} />
+          {report && <TeamCompare users={users} total={report.total} />}
           <NewCustomersReportView admin={admin} users={people} filter={{ regionId: region, teamId: team }} />
         </>
       ))}

@@ -1,6 +1,7 @@
 import { ListFilter, Printer, Truck } from 'lucide-react'
 import { Badge } from '../components/Badge.tsx'
 import { CustomerPicker } from '../components/CustomerPicker.tsx'
+import { OrderRelated } from '../components/OrderRelated.tsx'
 import { PrintDialog } from '../components/DocumentSheet.tsx'
 import { deliverySheet, invoiceSheet } from '../components/documentData.ts'
 import { iraqDay, iraqTime } from '../components/when.ts'
@@ -345,6 +346,7 @@ function OrderDetails({ admin, me, orderId, onChanged, onPrint }: { admin: Admin
             </p>
           )}
           {can(me, ...Permissions.finalizeOrders) && (o.status === 'placed' || o.status === 'preparing') && <FinalizeOrder key={`${o.id}-${o.finalizedAt ?? ''}`} admin={admin} order={o} onDone={() => { order.reload(); onChanged() }} />}
+          <OrderRelated admin={admin} me={me} order={o} />
           {o.delivery?.failureReason && <p className="text-red-700">{t('web.orders.failure', { reason: o.delivery.failureReason })}</p>}
           {o.history && o.history.length > 0 && (
             <div>
@@ -440,7 +442,7 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
       <h3 className="font-semibold">{t('web.orders.new')}</h3>
       {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <Field><select aria-label={t('web.orders.customer')} className="rounded border px-2 py-1" disabled={!!fixedCustomer} value={customer} onChange={(e) => { setCustomer(e.target.value); setLines([]) }}>
+        <Field><select aria-label={t('web.orders.customer')} required className="rounded border px-2 py-1" disabled={!!fixedCustomer} value={customer} onChange={(e) => { setCustomer(e.target.value); setLines([]) }}>
           {!fixedCustomer && <option value="">{t('web.orders.chooseCustomer')}</option>}
           {(fixedCustomer ? [fixedCustomer] : approved).map((c) => (
             <option key={c.id} value={c.id}>
@@ -454,7 +456,7 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
             <option value="wholesaler">{t('web.orders.toWholesaler')}</option>
           </select></Field>
         )}
-        <Field><select aria-label={t(kind === 'wholesaler' ? 'web.orders.wholesaler' : 'web.orders.warehouse')} className="rounded border px-2 py-1" value={warehouse} onChange={(e) => setWarehouse(e.target.value)}>
+        <Field><select aria-label={t(kind === 'wholesaler' ? 'web.orders.wholesaler' : 'web.orders.warehouse')} required className="rounded border px-2 py-1" value={warehouse} onChange={(e) => setWarehouse(e.target.value)}>
           <option value="">{t(kind === 'wholesaler' ? 'web.orders.chooseWholesaler' : 'web.orders.chooseWarehouse')}</option>
           {offered.map((w) => (
             <option key={w.id} value={w.id}>
@@ -662,8 +664,8 @@ function NewWarehouseForm({ admin, wholesalers, onCreated }: { admin: AdminApi; 
   return (
     <form onSubmit={add} className="grid gap-4 text-sm sm:grid-cols-2">
       {action.error && <p role="alert" className="text-red-700 sm:col-span-2">{action.error}</p>}
-      <Field><input aria-label={t('web.orders.warehouseCode')} maxLength={40} className="rounded border px-2 py-1" value={code} onChange={(e) => setCode(e.target.value)} /></Field>
-      <Field><input aria-label={t('web.orders.warehouseName')} maxLength={160} className="rounded border px-2 py-1" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+      <Field><input aria-label={t('web.orders.warehouseCode')} required maxLength={40} className="rounded border px-2 py-1" value={code} onChange={(e) => setCode(e.target.value)} /></Field>
+      <Field><input aria-label={t('web.orders.warehouseName')} required maxLength={160} className="rounded border px-2 py-1" value={name} onChange={(e) => setName(e.target.value)} /></Field>
       <Field><select aria-label={t('web.orders.kind')} className="rounded border px-2 py-1" value={kind} onChange={(e) => setKind(e.target.value as 'company' | 'wholesaler')}>
         <option value="company">{t('web.orders.kind.company')}</option>
         <option value="wholesaler">{t('web.orders.kind.wholesaler')}</option>

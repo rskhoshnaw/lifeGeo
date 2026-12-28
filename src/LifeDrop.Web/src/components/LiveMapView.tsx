@@ -15,8 +15,9 @@ const updateTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Baghdad', 
 // Popups use plain text only (no HTML from the server).
 // Zoom buttons (+ and −) are on the map; with `large` (the TV screen) or `fill` (the live map page) the map fills its parent; with `large` the buttons are big enough for a remote or a touch screen.
 // The map frames all people only until someone moves or zooms it: the 30-second refresh must not undo the zoom the user chose.
+// `fitCustomers` (the places page): the map frames the customers each time they change.
 // `focus` (a user id and a counter that changes at every click) flies to that person, zooms in and opens the name; the person stays in view through the refreshes.
-export function LiveMapView({ entries, customers = [], large = false, fill = false, focus = null }: { entries: LiveMapEntry[]; customers?: MapCustomer[]; large?: boolean; fill?: boolean; focus?: { userId: string; seq: number } | null }) {
+export function LiveMapView({ entries, customers = [], large = false, fill = false, focus = null, fitCustomers = false }: { entries: LiveMapEntry[]; customers?: MapCustomer[]; large?: boolean; fill?: boolean; focus?: { userId: string; seq: number } | null; fitCustomers?: boolean }) {
   const container = useRef<HTMLDivElement>(null)
   const markers = useRef<Marker[]>([])
   const userMoved = useRef(false)
@@ -116,7 +117,12 @@ export function LiveMapView({ entries, customers = [], large = false, fill = fal
     }
     if (map.loaded()) apply()
     else map.once('load', apply)
-  }, [loaded, customers])
+    if (fitCustomers && customers.length > 0) {
+      const bounds = new loaded.lib.LngLatBounds()
+      customers.forEach((c) => bounds.extend([c.longitude, c.latitude]))
+      map.fitBounds(bounds, { padding: 50, maxZoom: 15, duration: 0 })
+    }
+  }, [loaded, customers, fitCustomers])
 
   return <div ref={container} className={`${large ? 'h-full min-h-96 tv-map rounded border' : fill ? 'h-full' : 'h-96 rounded border'} w-full`} aria-label={t('web.map.title')} />
 }

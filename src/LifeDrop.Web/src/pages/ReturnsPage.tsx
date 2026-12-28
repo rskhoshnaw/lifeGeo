@@ -318,7 +318,7 @@ export function NewReturnForm({ admin, onSent, fixedCustomer }: { admin: AdminAp
       <h3 className="font-semibold">{t('web.returns.new')}</h3>
       {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <Field><select aria-label={t('web.returns.customer')} className="rounded border px-2 py-1" disabled={!!fixedCustomer} value={customer} onChange={(e) => { setCustomer(e.target.value); setOrderId(''); setLines([]) }}>
+        <Field><select aria-label={t('web.returns.customer')} required className="rounded border px-2 py-1" disabled={!!fixedCustomer} value={customer} onChange={(e) => { setCustomer(e.target.value); setOrderId(''); setLines([]) }}>
           {!fixedCustomer && <option value="">{t('web.payments.chooseCustomer')}</option>}
           {(fixedCustomer ? [fixedCustomer] : (customers.data ?? [])).map((c) => (
             <option key={c.id} value={c.id}>{c.code} · {c.name}</option>
@@ -330,7 +330,7 @@ export function NewReturnForm({ admin, onSent, fixedCustomer }: { admin: AdminAp
             <option key={o.id} value={o.id}>{o.number} ({money(o.total)} {o.currency})</option>
           ))}
         </select></Field>
-        <Field><select aria-label={t('web.returns.warehouse')} className="rounded border px-2 py-1" value={warehouse} onChange={(e) => setWarehouse(e.target.value)}>
+        <Field><select aria-label={t('web.returns.warehouse')} required className="rounded border px-2 py-1" value={warehouse} onChange={(e) => setWarehouse(e.target.value)}>
           <option value="">{t('web.returns.chooseWarehouse')}</option>
           {(warehouses.data ?? []).filter((w) => w.status === 'active' && (w.kind ?? 'company') === 'company').map((w) => (
             <option key={w.id} value={w.id}>{w.code} · {w.name}</option>

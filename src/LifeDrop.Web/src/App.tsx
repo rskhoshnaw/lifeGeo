@@ -277,7 +277,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       {me && !fileOf && !refused && tab === 'customers' && <CustomersPage key={run} admin={admin} me={me} startNew={isNew('customers')} pages={tabs.filter((x) => x.visible).map((x) => x.id)} onOpen={(id) => setTab(id as Tab)} />}
       {me && !fileOf && !refused && tab === 'map' && <LiveMapPage admin={admin} me={me} onRoute={(userId) => start('route', userId)} />}
       {me && !fileOf && !refused && tab === 'visits' && <VisitsPage key={run} admin={admin} me={me} startNew={isNew('visits')} />}
-      {me && !fileOf && !refused && tab === 'places' && <PlacesPage admin={admin} />}
+      {me && !fileOf && !refused && tab === 'places' && <PlacesPage admin={admin} showMap={can(me, ...Permissions.customers)} />}
       {me && !fileOf && !refused && tab === 'catalog' && <CatalogPage key={run} admin={admin} me={me} startNew={isNew('catalog')} openId={opened('catalog')} />}
       {me && !fileOf && !refused && tab === 'orders' && <OrdersPage key={run} admin={admin} me={me} company={account.tenantCode} startNew={isNew('orders')} openId={opened('orders')} />}
       {me && !fileOf && !refused && tab === 'warehouses' && <WarehousesPage admin={admin} me={me} />}
@@ -288,7 +288,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       {me && !fileOf && !refused && tab === 'samples' && <SamplesPage key={run} admin={admin} me={me} startNew={isNew('samples')} />}
       {me && !fileOf && !refused && tab === 'followups' && <FollowUpsPage key={run} admin={admin} me={me} startNew={isNew('followups')} />}
       {me && !fileOf && !refused && tab === 'alerts' && <AlertsPage admin={admin} me={me} onChanged={refreshAlerts} />}
-      {me && !fileOf && !refused && tab === 'route' && <RouteHistoryPage key={run} admin={admin} initialUser={opened('route')} />}
+      {me && !fileOf && !refused && tab === 'route' && <RouteHistoryPage key={run} admin={admin} company={account.tenantCode} initialUser={opened('route')} />}
       {me && !fileOf && !refused && tab === 'reports' && <ReportsPage admin={admin} />}
       {me && !fileOf && !refused && tab === 'feedback' && <FeedbackPage admin={admin} />}
       {me && !fileOf && !refused && tab === 'targets' && <TargetsPage admin={admin} me={me} />}

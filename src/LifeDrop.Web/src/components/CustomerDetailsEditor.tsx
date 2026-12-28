@@ -113,8 +113,8 @@ export function CustomerDetailsEditor({ admin, customer, canMove = true, onClose
         </div>
         <TabPanel name="customer-edit" id="basics" active={tab === 'basics'} className="space-y-5 p-5">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field id={id + 'name'} label={t('web.customers.name')} className="sm:col-span-2"><input id={id + 'name'} maxLength={200} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
-            <Field id={id + 'code'} label={t('web.customers.code')}><input id={id + 'code'} maxLength={50} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} /></Field>
+            <Field id={id + 'name'} label={t('web.customers.name')} className="sm:col-span-2"><input id={id + 'name'} required maxLength={200} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
+            <Field id={id + 'code'} label={t('web.customers.code')}><input id={id + 'code'} required maxLength={50} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} /></Field>
             <Field id={id + 'type'} label={t('web.customers.type')}>
               <select id={id + 'type'} value={typeOptions.find((x) => x.toLowerCase() === form.type.toLowerCase()) ?? form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
                 {typeOptions.map((x) => <option key={x} value={x}>{typeLabel(x)}</option>)}

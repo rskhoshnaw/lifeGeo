@@ -92,7 +92,7 @@ export function BroadcastForm({ admin }: { admin: AdminApi }) {
           ))}
         </div>
       )}
-      <Field wide><textarea aria-label={t('web.broadcast.message')} className="block w-full rounded border px-2 py-1" rows={3} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} /></Field>
+      <Field wide><textarea aria-label={t('web.broadcast.message')} required className="block w-full rounded border px-2 py-1" rows={3} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} /></Field>
       <button type="submit" className="rounded border px-3 py-1" disabled={!ready || action.busy}>
         {t('web.broadcast.send')}
       </button>

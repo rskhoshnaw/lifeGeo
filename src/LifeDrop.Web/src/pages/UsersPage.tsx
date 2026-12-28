@@ -73,29 +73,17 @@ export function UsersPage({ admin, me, startNew = false }: { admin: AdminApi; me
         <FormModal title={t('web.users.new')} wide onClose={() => setCreating(false)}>
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => void add(e)}>
           {action.error && <p role="alert" className="text-sm text-red-700 sm:col-span-2">{action.error}</p>}
-          <label className="text-sm">
-            {t('web.users.email')}
-            <input type="email" autoComplete="off" className="mt-1 block w-full rounded border px-2 py-1" value={form.email} required maxLength={200} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-          </label>
-          <label className="text-sm">
-            {t('web.users.newPassword')}
-            <input type="password" autoComplete="new-password" className="mt-1 block w-full rounded border px-2 py-1" value={form.password} required minLength={12} maxLength={200} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-          </label>
-          <label className="text-sm">
-            {t('web.users.newRole')}
-            <select className="mt-1 block w-full rounded border px-2 py-1" value={form.roleId} required onChange={(e) => setForm({ ...form, roleId: e.target.value })}>
+          <Field><input aria-label={t('web.users.email')} type="email" autoComplete="off" className="rounded border px-2 py-1" value={form.email} required maxLength={200} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
+          <Field><input aria-label={t('web.users.newPassword')} type="password" autoComplete="new-password" className="rounded border px-2 py-1" value={form.password} required minLength={12} maxLength={200} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
+          <Field><select aria-label={t('web.users.newRole')} className="rounded border px-2 py-1" value={form.roleId} required onChange={(e) => setForm({ ...form, roleId: e.target.value })}>
               <option value="">{t('web.users.chooseRole')}</option>
               {roles.data.map((role) => (
                 <option key={role.id} value={role.id}>
                   {role.name}
                 </option>
               ))}
-            </select>
-          </label>
-          <label className="text-sm">
-            {t('web.users.mobile')}
-            <input type="tel" dir="ltr" autoComplete="off" className="mt-1 block w-full rounded border px-2 py-1" value={form.phone} maxLength={40} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-          </label>
+            </select></Field>
+          <Field><input aria-label={t('web.users.mobile')} type="tel" dir="ltr" autoComplete="off" className="rounded border px-2 py-1" value={form.phone} maxLength={40} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
           <div className="text-end sm:col-span-2">
             <button className="rounded bg-brand-700 px-3 py-1 text-white disabled:opacity-50" disabled={action.busy}>
               {t('web.users.create')}

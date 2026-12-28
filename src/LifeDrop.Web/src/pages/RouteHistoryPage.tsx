@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { CalendarDays, Download, GitCompareArrows, MapPin, Pause, Play } from 'lucide-react'
+import { CalendarDays, Download, GitCompareArrows, MapPin, Pause, Play, Printer } from 'lucide-react'
 import { Badge } from '../components/Badge.tsx'
 import { downloadText } from '../components/download.ts'
 import { Field } from '../components/Field.tsx'
 import { Modal } from '../components/Modal.tsx'
+import { PrintDialog } from '../components/DocumentSheet.tsx'
+import { routeSheet } from '../components/routeSheet.ts'
 import { PageHead } from '../components/PageHead.tsx'
 import { EmptyState, LoadFailed } from '../components/states.tsx'
 import { AdminApi, iraqToday, type MapCustomer, type TrackableUser } from '../api/admin.ts'
@@ -12,7 +14,7 @@ import { useLoad } from '../components/useLoad.ts'
 import { RouteMapView, type RouteFocus } from '../components/RouteMapView.tsx'
 import { RouteCalendar } from '../components/RouteCalendar.tsx'
 import { t, type TextKey } from '../i18n.ts'
-import { summary, toGpx, type RouteSummary } from './routeSummary.ts'
+import { summary, summaryRows, toGpx, type RouteSummary } from './routeSummary.ts'
 import { routeView, shiftColor } from './routeShifts.ts'
 import { errorMessage, type RouteDay, type RouteHistory } from '../api/admin.ts'
 
@@ -24,7 +26,7 @@ const minutes = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Baghdad', hou
 // Route history and playback (plan step 2.11, decision D6): one user, one day; the line, the stops, the check-ins and a slider with a play button.
 // Needs tracking.read and a user inside the reader's area. Exact points are kept for 90 days; every opening is audited by the server.
 // `initialUser`: opened from a person on the live map.
-export function RouteHistoryPage({ admin, initialUser = '' }: { admin: AdminApi; initialUser?: string }) {
+export function RouteHistoryPage({ admin, initialUser = '', company = '' }: { admin: AdminApi; initialUser?: string; company?: string }) {
   const users = useLoad(useCallback(() => admin.trackingUsers(), [admin]))
   const [user, setUser] = useState(initialUser)
   // The customers of the reader's area on the map (as on the live map); the route works when the reader may not read customers.
@@ -43,6 +45,7 @@ export function RouteHistoryPage({ admin, initialUser = '' }: { admin: AdminApi;
   const [speed, setSpeed] = useState(1)
   const [picking, setPicking] = useState(false)
   const [comparing, setComparing] = useState(false)
+  const [printing, setPrinting] = useState(false)
   // '' = all shifts of the day together, otherwise the id of one shift (plan step 5.24).
   const [shiftId, setShiftId] = useState('')
 
@@ -91,6 +94,7 @@ export function RouteHistoryPage({ admin, initialUser = '' }: { admin: AdminApi;
     return () => clearTimeout(timer)
   }, [playing, index, count, speed])
 
+  const loadSheet = useCallback(() => Promise.resolve(route && view ? [routeSheet(route, view)] : []), [route, view])
   const point = view?.points[index]
   const figures = view && count > 0 ? summary(view) : null
   const chooseShift = (id: string) => {
@@ -126,6 +130,7 @@ export function RouteHistoryPage({ admin, initialUser = '' }: { admin: AdminApi;
         {route && view && count > 0 && (
           <>
             <button className="tool-button" onClick={() => downloadText(`route-${route.date}.gpx`, toGpx(route, view), 'application/gpx+xml')}><Download className="size-4" aria-hidden="true" />{t('web.route.gpx')}</button>
+            <button className="tool-button" onClick={() => setPrinting(true)}><Printer className="size-4" aria-hidden="true" />{t('web.route.pdf')}</button>
             <button className="tool-button" onClick={() => setComparing(true)}><GitCompareArrows className="size-4" aria-hidden="true" />{t('web.route.compare')}</button>
           </>
         )}
@@ -135,6 +140,7 @@ export function RouteHistoryPage({ admin, initialUser = '' }: { admin: AdminApi;
           <div className="route-calendar p-5"><RouteCalendar month={month} days={user ? days : []} selected={date} today={iraqToday()} onPick={(d) => (reset(), setDate(d), setPicking(false))} onMonth={(m) => (setMonth(m), setDays([]))} /></div>
         </Modal>
       )}
+      {printing && figures && <PrintDialog title={`${t('web.route.title')} · ${date}`} admin={admin} company={company} load={loadSheet} onClose={() => setPrinting(false)} />}
       {comparing && figures && <CompareDays admin={admin} user={user} day={date} figures={summary(routeView(route!, ''))} onClose={() => setComparing(false)} />}
       {!user && !users.error && <EmptyState text={t('web.route.start0')} />}
       {route && route.shifts.length > 1 && (
@@ -181,7 +187,7 @@ export function RouteHistoryPage({ admin, initialUser = '' }: { admin: AdminApi;
               </p>
             </article>
             <dl className="grid grid-cols-2 gap-3">
-              {figureRows(figures).map(([label, value]) => <div key={label} className="panel p-3"><dt className="text-xs text-slate-600">{label}</dt><dd className="text-lg font-bold">{value}</dd></div>)}
+              {summaryRows(figures).map(([label, value]) => <div key={label} className="panel p-3"><dt className="text-xs text-slate-600">{label}</dt><dd className="text-lg font-bold">{value}</dd></div>)}
             </dl>
             <p className="text-xs text-slate-600">{t('web.route.distanceNote')}</p>
             <article className="panel space-y-3 p-4 text-sm">
@@ -219,13 +225,6 @@ export function RouteHistoryPage({ admin, initialUser = '' }: { admin: AdminApi;
   )
 }
 
-const figureRows = (s: RouteSummary): [string, string][] => [
-  [t('web.route.distance'), t('web.route.km', { km: (s.meters / 1000).toFixed(1) })],
-  [t('web.route.stopCount'), String(s.stops)],
-  [t('web.route.totalTime'), formatDuration(s.seconds)],
-  [t('web.route.visitCount'), String(s.visits)],
-]
-
 /** The figures of the open day beside those of another day of the same person. */
 function CompareDays({ admin, user, day, figures, onClose }: { admin: AdminApi; user: string; day: string; figures: RouteSummary; onClose: () => void }) {
   const [other, setOther] = useState('')
@@ -242,7 +241,7 @@ function CompareDays({ admin, user, day, figures, onClose }: { admin: AdminApi; 
     }
   }, [admin, user, other])
   const second = result?.day === other ? result : null
-  const others = second?.figures ? figureRows(second.figures) : null
+  const others = second?.figures ? summaryRows(second.figures) : null
   return (
     <Modal label={t('web.route.compare')} title={t('web.route.compare')} form onClose={onClose}>
       <div className="space-y-4 p-5 text-sm">
@@ -252,7 +251,7 @@ function CompareDays({ admin, user, day, figures, onClose }: { admin: AdminApi; 
         {second && !second.error && !others && <p role="status" className="text-slate-600">{t('web.route.nopoints')}</p>}
         <div className="table-scroll"><table className="w-full">
           <thead><tr><th /><th>{day}</th><th>{other || '—'}</th></tr></thead>
-          <tbody>{figureRows(figures).map(([label, value], i) => <tr key={label}><td>{label}</td><td>{value}</td><td>{others?.[i]![1] ?? '—'}</td></tr>)}</tbody>
+          <tbody>{summaryRows(figures).map(([label, value], i) => <tr key={label}><td>{label}</td><td>{value}</td><td>{others?.[i]![1] ?? '—'}</td></tr>)}</tbody>
         </table></div>
       </div>
     </Modal>

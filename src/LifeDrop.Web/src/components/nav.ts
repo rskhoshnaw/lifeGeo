@@ -75,6 +75,12 @@ export const groups: { id: NavGroup; label: TextKey; icon: LucideIcon }[] = [
   { id: 'settings', label: 'web.nav.settings', icon: Settings },
 ]
 
+/** G and then this letter opens the page (design guide 6: G R = returns). The letter is the key of an English keyboard, so it is the same key in every keyboard language. */
+export const pageKeys: Record<string, string> = {
+  home: 'H', approvals: 'Q', alerts: 'A', orders: 'O', returns: 'R', catalog: 'K', customers: 'C', map: 'M', visits: 'V', route: 'G', followups: 'F',
+  warehouses: 'W', transfers: 'T', payments: 'P', reports: 'E', users: 'U', places: 'L',
+}
+
 const order = Object.keys(placement)
 
 /** The groups that have at least one page this user may open, each with those pages in menu order. */

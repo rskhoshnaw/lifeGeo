@@ -284,7 +284,7 @@ export function RecordForm({ admin, onSaved, fixedCustomer, canRefund = false }:
       <h3 className="font-semibold">{refund ? t('web.payments.refund') : t('web.payments.record')}</h3>
       {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <Field><select aria-label={t('web.payments.customer')} className="rounded border px-2 py-1" disabled={!!fixedCustomer} value={customer} onChange={(e) => { setCustomer(e.target.value); setOrder('') }}>
+        <Field><select aria-label={t('web.payments.customer')} required className="rounded border px-2 py-1" disabled={!!fixedCustomer} value={customer} onChange={(e) => { setCustomer(e.target.value); setOrder('') }}>
           {!fixedCustomer && <option value="">{t('web.payments.chooseCustomer')}</option>}
           {(fixedCustomer ? [fixedCustomer] : (customers.data ?? [])).map((c) => (
             <option key={c.id} value={c.id}>
@@ -317,11 +317,10 @@ export function RecordForm({ admin, onSaved, fixedCustomer, canRefund = false }:
           <option value="IQD">IQD</option>
           <option value="USD">USD</option>
         </select></Field>
-        <Field><input aria-label={t('web.payments.amount')} className="w-32 rounded border px-2 py-1" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
-        {amountProblem && <span role="alert" className="text-red-700">{amountProblem}</span>}
+        <Field problem={amountProblem}><input aria-label={t('web.payments.amount')} required className="w-32 rounded border px-2 py-1" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Field wide><input aria-label={t('web.payments.reference')} className="w-64 rounded border px-2 py-1" maxLength={100} value={reference} onChange={(e) => setReference(e.target.value)} /></Field>
+        <Field wide><input aria-label={t('web.payments.reference')} required={needsReference} className="w-64 rounded border px-2 py-1" maxLength={100} value={reference} onChange={(e) => setReference(e.target.value)} /></Field>
         <Field wide><input aria-label={t('web.payments.note')} className="w-64 rounded border px-2 py-1" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
         <button type="submit" className="bg-brand-700 px-4 py-2 text-white" disabled={!ready || action.busy}>
           {t('web.payments.save')}

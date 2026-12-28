@@ -20,12 +20,12 @@
 |---|---|---|---|---|---|
 | ۲ ساختار برنامه | ۱۶ | ۱۴ | ۱ | ۰ | ۱ |
 | ۳ رنگ، نوشته و فاصله | ۱۲ | ۹ | ۲ | ۰ | ۱ |
-| ۴ صفحه‌ها | ۳۰ | ۲ | ۲۷ | ۰ | ۱ |
-| ۵ اجزای مشترک | ۱۱ | ۹ | ۲ | ۰ | ۰ |
-| ۶ رفتارها | ۷ | ۰ | ۷ | ۰ | ۰ |
-| ۱۰ سندهای چاپی | ۱۲ | ۲ | ۸ | ۲ | ۰ |
-| ۱۱ اندازه‌های صفحه | ۵ | ۳ | ۲ | ۰ | ۰ |
-| **جمع** | **۹۳** | **۳۹** | **۴۹** | **۲** | **۳** |
+| ۴ صفحه‌ها | ۳۰ | ۳ | ۲۶ | ۰ | ۱ |
+| ۵ اجزای مشترک | ۱۱ | ۱۱ | ۰ | ۰ | ۰ |
+| ۶ رفتارها | ۷ | ۱ | ۶ | ۰ | ۰ |
+| ۱۰ سندهای چاپی | ۱۲ | ۳ | ۷ | ۲ | ۰ |
+| ۱۱ اندازه‌های صفحه | ۵ | ۴ | ۱ | ۰ | ۰ |
+| **جمع** | **۹۳** | **۴۵** | **۴۳** | **۲** | **۳** |
 
 ## بخش ۲: ساختار برنامه
 
@@ -81,16 +81,16 @@
 | ۴.۱۰ صورت‌های مالی | 🟡 فقط چیدمان، با برچسب «در حال ساخت» | `pages/StatementsPage.tsx` | لازم: همه (دفتر کل) |
 | ۴.۱۱ مرجوعی و برگ بستانکاری | 🟡 شاخص‌ها، تب کالای خراب، جستجو، ستون کالا، دلیل و مقصد، چاپ برگ بستانکاری و «بیشتر» هست. مرجوعی به تأمین‌کننده فقط در صفحهٔ خرید و «در حال ساخت» است | `pages/ReturnsPage.tsx`، `pages/Returns.test.tsx`، `pages/OrdersList.test.tsx` | موجود: `GET /returns`، `GET /returns/damaged`، `POST /returns/{returnId}/approve`. لازم: مرجوعی تأمین‌کننده |
 | ۴.۱۲ نقشهٔ زنده | 🟡 جستجو، فیلتر نقش (برای کسی که کاربران را می‌بیند)، تب‌ها، کارت هر نفر، WhatsApp، تماس، مسیر و تمام‌صفحه هست. نیست: نقشهٔ ماهواره‌ای و حالت بی‌حرکت | `pages/LiveMapPage.tsx`، `components/mapPins.ts`، `pages/LiveMap.test.tsx` | موجود: `GET /live-map`، `GET /customers/map`. لازم: نقش و حالت بی‌حرکت در پاسخ، منبع تصویر ماهواره‌ای |
-| ۴.۱۳ مسیر گذشته | 🟡 پخش ۱×، ۲× و ۴×، توقف‌ها و ویزیت‌ها، خروجی GPX و مقایسهٔ روزها هست. نیست: خروجی PDF و سفارش‌های روی مسیر. نگهداری ۹۰ روز است، راهنما ۳۰ روز | `pages/RouteHistoryPage.tsx`، `pages/routeSummary.ts`، `pages/routeSummary.test.ts` | موجود: `GET /tracking/history`، `GET /tracking/days`. لازم: سفارش‌ها در پاسخ مسیر |
-| ۴.۱۴ مکان‌ها | 🟡 تب استان‌ها، سطح‌ها، افزودن، ادغام، ورود و خروج فایل هست. نیست: نقشهٔ کنار درخت، مرز محله‌ها، تعداد مشتری | `pages/PlacesPage.tsx`، `components/ProvincesPanel.tsx`، `pages/RegionsPage.tsx` | موجود: `GET /places`، `POST /places/import`، `GET /customers/map`. لازم: مرز مکان، تعداد مشتری |
-| ۴.۱۵ عملکرد فروشندگان | 🟡 جدول شاخص‌ها، امتیاز تیم، اهداف و مقایسهٔ ماه‌ها در دو صفحه پخش است. نیست: نمودار مقایسه، قیف ویزیت به سفارش، رتبه، کمیسیون | `pages/ReportsPage.tsx`، `components/TeamScoreboard.tsx`، `components/KpiCompareView.tsx`، `pages/TargetsPage.tsx` | موجود: `GET /reports/kpis`، `GET /reports/kpi-compare`، `GET /targets`. لازم: کمیسیون |
+| ۴.۱۳ مسیر گذشته | 🟡 پخش ۱×، ۲× و ۴×، توقف‌ها و ویزیت‌ها، خروجی GPX، چاپ/PDF (با طرح مسیر، بدون نقشهٔ خیابان) و مقایسهٔ روزها هست. نیست: سفارش‌های روی مسیر. نگهداری ۹۰ روز است، راهنما ۳۰ روز | `pages/RouteHistoryPage.tsx`، `components/routeSheet.ts`، `pages/routeSummary.ts`، `pages/routeSummary.test.ts` | موجود: `GET /tracking/history`، `GET /tracking/days`. لازم: سفارش‌ها در پاسخ مسیر |
+| ۴.۱۴ مکان‌ها | 🟡 تب استان‌ها، سطح‌ها، افزودن، ادغام، ورود و خروج فایل، و نقشهٔ مشتریان هر مکان با تعدادشان (تا ۱۰۰۰) کنار فهرست هست. نیست: مرز محله‌ها، تعداد مشتری در هر ردیف | `pages/PlacesPage.tsx`، `components/PlaceMap.tsx`، `components/ProvincesPanel.tsx`، `pages/RegionsPage.tsx` | موجود: `GET /places`، `POST /places/import`، `GET /customers/map`. لازم: مرز مکان، تعداد مشتری |
+| ۴.۱۵ عملکرد فروشندگان | 🟡 جدول شاخص‌ها، امتیاز تیم، اهداف و مقایسهٔ ماه‌ها در دو صفحه پخش است؛ نمودار مقایسه با رتبه و مرحله‌های ویزیت تا تحویل هم هست. نیست: کمیسیون | `pages/ReportsPage.tsx`، `components/TeamScoreboard.tsx`، `components/TeamCompare.tsx`، `components/KpiCompareView.tsx`، `pages/TargetsPage.tsx` | موجود: `GET /reports/kpis`، `GET /reports/kpi-compare`، `GET /targets`. لازم: کمیسیون |
 | ۴.۱۶ گزارش فروش | 🟡 فروش بر اساس انبار، شهر و استان، و خروجی CSV هست. نیست: نمودار روند، انتخاب محصول، خریداران برتر، جدول فاکتورها. چیدمان با کار ج است | `pages/ReportsPage.tsx`، `components/SalesByPlace.tsx`، `pages/ReportsMoney.test.tsx` | موجود: `GET /reports/sales`، `GET /orders/export`. لازم: فروش روزانهٔ هر محصول (اکنون فقط از خروجی سفارش‌ها) |
-| ۴.۱۷ کاربران و نقش‌ها | 🟡 تب نقش‌ها، جستجو، فیلتر نقش، خروجی و همهٔ دسترسی‌ها هست. نیست: آنلاین بودن (فقط تعداد ورودهای باز) و جدول ماتریسی | `pages/UsersPage.tsx`، `components/RolesPanel.tsx`، `pages/OrdersList.test.tsx` | موجود: `GET /users`، `GET /roles`، `GET /permissions`، `GET /audit-logs` |
+| ۴.۱۷ کاربران و نقش‌ها | 🟡 تب نقش‌ها، جستجو، فیلتر نقش، خروجی، همهٔ دسترسی‌ها و جدول مقایسهٔ نقش‌ها هست. نیست: آنلاین بودن (فقط تعداد ورودهای باز) | `pages/UsersPage.tsx`، `components/RolesPanel.tsx`، `pages/OrdersList.test.tsx` | موجود: `GET /users`، `GET /roles`، `GET /permissions`، `GET /audit-logs` |
 | ۴.۱۸ تنظیمات سیستم | 🟡 هشدار شیفت و وضعیت پیام‌ها واقعی‌اند؛ بقیه «در حال ساخت» | `pages/SystemSettingsPage.tsx` | موجود: `GET /settings/shift-alerts`، `/company-config/{code}` (فقط خواندن، در openapi نیست). لازم: مشخصات شرکت، نرخ ارز، سال مالی، مالیات |
-| ۴.۱۹ پنجرهٔ فرمان Ctrl+K | 🟡 صفحه‌ها، کارهای سریع و رکوردها هست. تب‌های فیلتر و میان‌بر حرفی نیست | `components/PageSearch.tsx`، `TopBar.test.tsx` | موجود: `GET /customers?q`، `GET /products?q`. لازم: جستجوی متنی سفارش و فاکتور |
+| ۴.۱۹ پنجرهٔ فرمان Ctrl+K | 🟡 صفحه‌ها، کارهای سریع، رکوردها، تب‌های فیلتر و میان‌بر حرفی هست. سفارش فقط بین ۱۰۰ تای آخر جستجو می‌شود | `components/PageSearch.tsx`، `TopBar.test.tsx` | موجود: `GET /customers?q`، `GET /products?q`. لازم: جستجوی متنی سفارش و فاکتور |
 | ۴.۲۰ مرکز اعلان‌ها | 🟡 تب‌های دسته با تعداد، دکمهٔ کار، نشان خوانده‌نشده و پیوند تلگرام هست. تنظیم نوع اعلان نیست | `pages/NotificationsPage.tsx`، `pages/Panel.test.tsx` | موجود: `GET /notifications`، `POST /notifications/read-all`. لازم: تنظیمات اعلان هر کاربر |
 | ۴.۲۱ فرم‌های ثبت و ویرایش | 🟡 سفارش، محصول، مشتری و پرداخت هست. نیست: سند حسابداری، سفارش خرید و رسید، هشدار سقف اعتبار، پیش‌نویس سفارش | `pages/OrdersPage.tsx` (`NewOrderForm`)، `pages/CatalogPage.tsx`، `components/NewCustomerForm.tsx`، `pages/PaymentsPage.tsx`، `components/Modal.tsx` (`FormModal`) | موجود: `POST /orders`، `POST /products`، `POST /customers`، `POST /payments`. لازم: سند، خرید، سقف اعتبار، پیش‌نویس |
-| ۴.۲۲ صفحهٔ جزئیات سفارش | 🟡 در پنجرهٔ شناور: نوار مراحل، قلم‌ها، پرداخت، تاریخچه و چاپ فاکتور و رسید. نیست: کارت سندهای مرتبط و نقشه | `pages/OrdersPage.tsx` (`OrderDetails`)، `components/OrderStages.tsx` | موجود: `GET /orders/{orderId}` (با `history`)، `POST /payments`، `POST /returns` |
+| ۴.۲۲ صفحهٔ جزئیات سفارش | ✅ در پنجرهٔ شناور: نوار مراحل، قلم‌ها، پرداخت، سندهای مرتبط، جای مشتری روی نقشه، تاریخچه و چاپ فاکتور و رسید | `pages/OrdersPage.tsx` (`OrderDetails`)، `components/OrderRelated.tsx`، `components/OrderStages.tsx` | موجود: `GET /orders/{orderId}` (با `history`)، `POST /payments`، `POST /returns` |
 | ۴.۲۳ تأییدها و گزارش رویدادها | 🟡 صف تأیید و رویدادها در یک صفحه؛ تأیید دومرحله‌ای «در حال ساخت» | `pages/ApprovalsPage.tsx`، `pages/AuditPage.tsx` | موجود: `GET /customer-approvals`، `GET /returns?status`، `GET /payments?status`، `GET /audit-logs`. لازم: تأیید دومرحله‌ای، سقف‌ها، IP در رویدادها |
 | ۴.۲۴ خطاها و حالت‌های سیستم | 🟡 حالت خالی، دسترسی ندارید، اسکلت، خطای بارگذاری، قطع اتصال، انتخاب گروهی و تأیید با دلیل هست. نمای ذخیره‌شده نیست | `components/states.tsx`، `components/ask.tsx`، `components/selection.tsx` | لازم: نمای ذخیره‌شدهٔ جدول |
 | ۴.۲۵ میز کار میدانی | 🟡 چهار نقش با دادهٔ موجود؛ ثبت ورود، امضا و اسکن در وب نیست | `pages/MobileFieldPage.tsx` | موجود: `GET /visit-plan`، `GET /deliveries`، `GET /warehouse/orders`، `GET /customer-approvals`. لازم: امضای تحویل |
@@ -107,13 +107,13 @@
 | Badge | ✅ | `components/Badge.tsx` | — |
 | Button | ✅ اصلی، ساده، آیکونی، با آیکون و غیرفعال | `index.css` (`.tool-button`، `.icon-button`، `button:disabled`)، `components/PageHead.tsx` (`AddButton`) | — |
 | Card | ✅ ساده و قابل کلیک | `index.css` (`.panel`، `.tile`، `button.kpi-card`) | — |
-| Input Field | 🟡 نام بالای فیلد و خطای کنار فیلد (`Field problem`) هست، ولی فقط در قیمت محصول، قیمت شهر، تخفیف و پنجرهٔ دلیل استفاده شده | `components/Field.tsx`، `components/ask.tsx` | — |
+| Input Field | ✅ نام بالای فیلد و خطا زیر همان فیلد: پس از ترک فیلد و هنگام فرستادن فرم | `components/Field.tsx`، `components/fieldCheck.ts`، `components/ask.tsx` | — |
 | Table | ✅ ظاهر یکسان، تیک ردیف و «انتخاب همه» در مشتری، سفارش، پرداخت و محصول | `index.css` (`.table-scroll`)، `components/selection.tsx` | — |
 | AppHeader | ✅ | `components/Shell.tsx` | — |
 | KpiCard | ✅ | `components/KpiCard.tsx` | — |
 | StatusStepper | ✅ | `components/OrderStages.tsx` | موجود: `history` در `GET /orders/{orderId}` |
 | ConfirmDialog با دلیل اجباری | ✅ هیچ پنجرهٔ مرورگر نمانده | `components/ask.tsx`، `components/ask.test.tsx` | موجود: دلیل را همین API‌ها می‌گیرند |
-| CommandPaletteModal | 🟡 تب‌های فیلتر نیست | `components/PageSearch.tsx` | مثل ردیف ۴.۱۹ |
+| CommandPaletteModal | ✅ | `components/PageSearch.tsx` | مثل ردیف ۴.۱۹ |
 | DocumentPreviewSheet | ✅ | `components/DocumentSheet.tsx` | مثل ردیف ۴.۲۶ |
 
 ## بخش ۶: رفتارها
@@ -123,9 +123,9 @@
 | ثبت، ویرایش و لغو رکوردها | 🟡 سفارش، محصول، مشتری، پرداخت، مرجوعی و کاربر هست. تأمین‌کننده، خرید و سند نیست | `components/Modal.tsx` (`FormModal`)، `components/CustomerDetailsEditor.tsx` | لازم: تأمین‌کننده، خرید، سند |
 | جستجو و فیلتر | 🟡 همهٔ فهرست‌های اصلی فیلتر دارند. فیلترهای سفارش بجز وضعیت و مشتری فقط ردیف‌های بارشده را می‌بینند | `pages/OrdersPage.tsx` (`filterOrders`)، `components/CustomerFilterBar.tsx`، `pages/CatalogPage.tsx` | لازم: فیلترهای بیشتر در `GET /orders` |
 | کار گروهی روی ردیف‌ها | 🟡 مشتری: مالک و اولویت؛ سفارش: لغو، چاپ و CSV؛ پرداخت: تأیید؛ محصول: CSV | `components/selection.tsx` | موجود: `PUT /customers/owner`، `PUT /customers/priority`. لازم: endpoint گروهی و سپردن به راننده |
-| بررسی فرم | 🟡 خطا بالای فرم می‌آید و کد تکراری پیام روشن دارد. خطای کنار فیلد، هشدار تلفن تکراری و هشدار اعتبار نیست | `api/admin.ts` (`DUPLICATE_CODE`)، `pages/moneyInput.ts` | لازم: بررسی تلفن تکراری، سقف اعتبار |
+| بررسی فرم | 🟡 خطای هر فیلد زیر خودش و خطای سرور بالای فرم می‌آید و کد تکراری پیام روشن دارد. هشدار تلفن تکراری و هشدار اعتبار نیست | `api/admin.ts` (`DUPLICATE_CODE`)، `pages/moneyInput.ts` | لازم: بررسی تلفن تکراری، سقف اعتبار |
 | گردش تأیید بر اساس سقف | 🟡 تأیید یک‌مرحله‌ای با دسترسی هست. سقف مبلغ و مرحلهٔ دوم نیست | `components/ApprovalQueue.tsx`، `pages/DashboardPage.test.tsx` | لازم: سقف‌ها و زنجیرهٔ دو مرحله‌ای |
-| میان‌برهای صفحه‌کلید | 🟡 `Ctrl+K` هست، `G` سپس `R` نیست | `components/Shell.tsx` (`KeyK`)، `components/Shell.test.tsx` | — |
+| میان‌برهای صفحه‌کلید | ✅ `Ctrl+K`، و `G` سپس یک حرف برای ۱۷ صفحه (حرف کنار نام صفحه در Ctrl+K نوشته شده) | `components/nav.ts` (`pageKeys`)، `components/Shell.tsx`، `components/Shell.test.tsx` | — |
 | خروجی، ورود و چاپ | 🟡 خروجی CSV، ورود مکان و پزشک، چاپ پنج سند، گزارش ویزیت و سفارش مذخر هست. فایل `.xlsx` و ورود محصول نیست | `components/csv.ts`، `components/OrdersExport.tsx`، `components/DoctorImport.tsx`، `components/VisitListReport.tsx` (`printVisits`)، `pages/WholesalerPage.tsx` | موجود: `GET /orders/export`، `POST /places/import`، `POST /customers/import-doctors`. لازم: ورود محصول |
 
 ## بخش ۱۰: سندهای چاپی
@@ -142,7 +142,7 @@
 | برگ بستانکاری و بدهکاری | 🟡 برگ بستانکاری چاپ می‌شود، از صفحهٔ مرجوعی هم؛ برگ بدهکاری نیست | `components/documentData.ts` (`creditSheet`) | موجود: `GET /returns/{returnId}`. لازم: برگ بدهکاری |
 | سربرگ و مشخصات شرکت | 🟡 نام شرکت هست؛ نشانی و شمارهٔ مالیاتی نیست | `components/DocumentSheet.tsx` | لازم: نشانی، شمارهٔ مالیاتی، تلفن و ایمیل شرکت |
 | کد QR | ⏳ QR فقط برای لینک دعوت شرکت هست | `components/inviteLinks.ts`، `pages/PlatformPage.tsx` | لازم: نشانی برای بررسی سند |
-| بخش طرف حساب و مرجع | 🟡 کد و نام مشتری و شمارهٔ مرجع هست؛ نشانی نیست | `components/documentData.ts` | موجود: `GET /customers/{id}` |
+| بخش طرف حساب و مرجع | ✅ کد، نام و شمارهٔ مرجع؛ نشانی و تلفن مشتری در فاکتور و رسید تحویل | `components/documentData.ts` | موجود: `delivery` در `GET /orders/{orderId}` |
 | جدول قلم‌ها با USD، IQD و دوگانه | 🟡 جدول هست، با همان یک ارز سفارش | `components/documentData.ts` | لازم: نرخ ارز |
 | جای امضا و مهر | ✅ | `components/DocumentSheet.tsx` | — |
 | قواعد چاپ (`@media print`) | ✅ A4، سفید با نوشتهٔ تیره در هر تم، هر سند در یک صفحه | `index.css` (`@media print`)، `components/printDocument.ts` | — |
@@ -153,7 +153,7 @@
 
 | جزء | وضعیت | مدرک | API موجود یا لازم |
 |---|---|---|---|
-| دسکتاپ (از ۱۰۲۴px) | 🟡 نوار دو ردیفه و شبکهٔ ۱۲ ستونی داشبورد هست. تقسیم ۴۰/۶۰ مکان‌ها نیست | `components/Shell.tsx`، `pages/DashboardPage.tsx` (`lg:grid-cols-12`)، `pages/PlacesPage.tsx` | — |
+| دسکتاپ (از ۱۰۲۴px) | ✅ نوار دو ردیفه، شبکهٔ ۱۲ ستونی داشبورد و تقسیم ۴۰/۶۰ مکان‌ها (از ۱۲۸۰px) | `components/Shell.tsx`، `pages/DashboardPage.tsx` (`lg:grid-cols-12`)، `pages/PlacesPage.tsx` | — |
 | تبلت (۷۶۸ تا ۱۰۲۳px) | ✅ شاخص‌ها دو ستونی، جدول داخل قاب خودش می‌لغزد | `pages/DashboardPage.tsx` (`sm:grid-cols-2`)، `index.css` (`.table-scroll`) | — |
 | موبایل: نوار و منوی دو ستونی | ✅ | `components/Shell.tsx` (`max-lg:grid-cols-2`) | — |
 | موبایل: میز کار چهار نقش | 🟡 مثل ردیف ۴.۲۵ | `pages/MobileFieldPage.tsx` | مثل ردیف ۴.۲۵ |
@@ -161,6 +161,6 @@
 
 ## چه مانده است
 
-**بدون API تازه ساخته می‌شود، ولی هنوز نیست:** تب‌های فیلتر و میان‌برهای حرفی در Ctrl+K، خطای کنار فیلد در بقیهٔ فرم‌ها، کارت سندهای مرتبط و نقشه در جزئیات سفارش، نقشهٔ کنار درخت مکان‌ها، نمودار مقایسه و رتبهٔ فروشندگان، خروجی PDF مسیر.
+**بدون API تازه ساخته می‌شود، ولی هنوز نیست:** حرکت بسته شدن پنجره، توکن نام‌دار برای اندازهٔ نوشته، زبان و تم داخل منوی موبایل (اکنون در منوی کاربر)، عکس محصول در فهرست سفارش‌ها، خروجی `.xlsx`.
 
 **API می‌خواهد:** ستون آخر جدول‌ها؛ فهرست کامل در `docs/PLANNED-FEATURES.md`.

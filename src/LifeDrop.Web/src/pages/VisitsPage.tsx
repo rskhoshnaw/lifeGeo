@@ -171,7 +171,7 @@ export function VisitsPage({ admin, me, startNew = false }: { admin: AdminApi; m
               {edit.visit.status === 'Planned' && (
                 <div className="flex flex-wrap items-center gap-2 border-t pt-4">
                   <Field wide>
-                    <select aria-label={t('web.visits.assignee')} value={edit.assignee} onChange={(e) => setEdit({ ...edit, assignee: e.target.value })}>
+                    <select aria-label={t('web.visits.assignee')} required value={edit.assignee} onChange={(e) => setEdit({ ...edit, assignee: e.target.value })}>
                       <option value="">{t('web.visits.reassignTo')}</option>
                       {(users.data ?? []).filter((u) => u.id !== edit.visit.userId).map((u) => <option key={u.id} value={u.id}>{u.email ?? u.id}</option>)}
                     </select>
@@ -219,7 +219,7 @@ function NewVisitForm({ admin, date, users, onCreated }: { admin: AdminApi; date
     <form onSubmit={submit} className="flex flex-wrap items-end gap-2 text-sm">
       <h3 className="w-full text-lg font-semibold">{t('web.visits.newVisit', { date })}</h3>
       {(action.error ?? customers.error) && <p role="alert" className="w-full text-red-700">{action.error ?? customers.error}</p>}
-      <Field><select aria-label={t('web.visits.assignee')} className="rounded border px-2 py-1" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+      <Field><select aria-label={t('web.visits.assignee')} required className="rounded border px-2 py-1" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
         <option value="">{t('web.visits.chooseAssignee')}</option>
         {users.map((u) => (
           <option key={u.id} value={u.id}>
@@ -227,7 +227,7 @@ function NewVisitForm({ admin, date, users, onCreated }: { admin: AdminApi; date
           </option>
         ))}
       </select></Field>
-      <Field><select aria-label={t('web.visits.customer')} className="rounded border px-2 py-1" value={customer} onChange={(e) => setCustomer(e.target.value)}>
+      <Field><select aria-label={t('web.visits.customer')} required className="rounded border px-2 py-1" value={customer} onChange={(e) => setCustomer(e.target.value)}>
         <option value="">{t('web.visits.chooseCustomer')}</option>
         {approved.map((c) => (
           <option key={c.id} value={c.id}>

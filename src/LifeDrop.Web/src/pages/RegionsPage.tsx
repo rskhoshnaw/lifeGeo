@@ -127,7 +127,7 @@ export function RegionsPage({ admin, me }: { admin: AdminApi; me: Me }) {
         <FormModal title={t('web.regions.add')} onClose={() => setDialog(null)}>
           <form onSubmit={addRegion} className="grid gap-4 text-sm">
             {alert}
-            <Field><input aria-label={t('web.regions.newName')} className="rounded border px-2 py-1" value={regionName} onChange={(e) => setRegionName(e.target.value)} /></Field>
+            <Field><input aria-label={t('web.regions.newName')} required className="rounded border px-2 py-1" value={regionName} onChange={(e) => setRegionName(e.target.value)} /></Field>
             <button type="submit" className="rounded border px-4 py-2" disabled={action.busy || !regionName.trim()}>
               {t('web.regions.add')}
             </button>
@@ -138,8 +138,8 @@ export function RegionsPage({ admin, me }: { admin: AdminApi; me: Me }) {
         <FormModal title={t('web.teams.add')} onClose={() => setDialog(null)}>
           <form onSubmit={addTeam} className="grid gap-4 text-sm">
             {alert}
-            <Field><input aria-label={t('web.teams.newName')} className="rounded border px-2 py-1" value={teamName} onChange={(e) => setTeamName(e.target.value)} /></Field>
-            <Field><select aria-label={t('web.teams.regionOfNew')} className="rounded border px-1 py-1" value={teamRegion} onChange={(e) => setTeamRegion(e.target.value)}>
+            <Field><input aria-label={t('web.teams.newName')} required className="rounded border px-2 py-1" value={teamName} onChange={(e) => setTeamName(e.target.value)} /></Field>
+            <Field><select aria-label={t('web.teams.regionOfNew')} required className="rounded border px-1 py-1" value={teamRegion} onChange={(e) => setTeamRegion(e.target.value)}>
               <option value="">{t('web.teams.chooseRegion')}</option>
               {regions.data.map((r) => (
                 <option key={r.id} value={r.id}>

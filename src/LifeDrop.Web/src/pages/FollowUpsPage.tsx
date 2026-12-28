@@ -160,7 +160,7 @@ export function NewFollowUp({ admin, manage, users, onCreated, fixedCustomer }: 
       <h3 className="font-semibold">{t('web.followups.new')}</h3>
       {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <Field><select aria-label={t('web.followups.customer')} className="rounded border px-2 py-1" disabled={!!fixedCustomer} value={customer} onChange={(e) => setCustomer(e.target.value)}>
+        <Field><select aria-label={t('web.followups.customer')} required className="rounded border px-2 py-1" disabled={!!fixedCustomer} value={customer} onChange={(e) => setCustomer(e.target.value)}>
           {!fixedCustomer && <option value="">{t('web.followups.chooseCustomer')}</option>}
           {(fixedCustomer ? [fixedCustomer] : (customers.data ?? [])).map((c) => (
             <option key={c.id} value={c.id}>
@@ -168,7 +168,7 @@ export function NewFollowUp({ admin, manage, users, onCreated, fixedCustomer }: 
             </option>
           ))}
         </select></Field>
-        <Field wide><input aria-label={t('web.followups.subject')} className="w-64 rounded border px-2 py-1" maxLength={200} value={subject} onChange={(e) => setSubject(e.target.value)} /></Field>
+        <Field wide><input aria-label={t('web.followups.subject')} required className="w-64 rounded border px-2 py-1" maxLength={200} value={subject} onChange={(e) => setSubject(e.target.value)} /></Field>
         <Field><input type="date" aria-label={t('web.followups.due')} className="rounded border px-2 py-1" min={iraqToday()} value={due} onChange={(e) => e.target.value && setDue(e.target.value)} /></Field>
         {manage && (
           <Field><select aria-label={t('web.followups.chooseAssignee')} className="rounded border px-2 py-1" value={assignee} onChange={(e) => setAssignee(e.target.value)}>

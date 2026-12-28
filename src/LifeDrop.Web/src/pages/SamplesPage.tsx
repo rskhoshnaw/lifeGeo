@@ -160,7 +160,7 @@ export function NewSample({ admin, onRecorded, fixedCustomer }: { admin: AdminAp
       {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
       {recorded && <p role="status" className="text-green-700">{t('web.samples.recorded')}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <Field><select aria-label={t('web.samples.customer')} className="rounded border px-2 py-1" disabled={!!fixedCustomer} value={form.customerId} onChange={(e) => setForm({ ...form, customerId: e.target.value })}>
+        <Field><select aria-label={t('web.samples.customer')} required className="rounded border px-2 py-1" disabled={!!fixedCustomer} value={form.customerId} onChange={(e) => setForm({ ...form, customerId: e.target.value })}>
           {!fixedCustomer && <option value="">{t('web.samples.chooseCustomer')}</option>}
           {(fixedCustomer ? [fixedCustomer] : (customers.data ?? [])).map((c) => (
             <option key={c.id} value={c.id}>
@@ -168,7 +168,7 @@ export function NewSample({ admin, onRecorded, fixedCustomer }: { admin: AdminAp
             </option>
           ))}
         </select></Field>
-        <Field><select aria-label={t('web.samples.product')} className="rounded border px-2 py-1" value={form.productId} onChange={(e) => setForm({ ...form, productId: e.target.value })}>
+        <Field><select aria-label={t('web.samples.product')} required className="rounded border px-2 py-1" value={form.productId} onChange={(e) => setForm({ ...form, productId: e.target.value })}>
           <option value="">{t('web.samples.chooseProduct')}</option>
           {(products.data ?? []).map((p) => (
             <option key={p.id} value={p.id}>
@@ -176,7 +176,7 @@ export function NewSample({ admin, onRecorded, fixedCustomer }: { admin: AdminAp
             </option>
           ))}
         </select></Field>
-        <Field><input type="number" min="0" step="0.001" aria-label={t('web.samples.quantity')} className="w-28 rounded border px-2 py-1" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} /></Field>
+        <Field><input type="number" min="0" step="0.001" aria-label={t('web.samples.quantity')} required className="w-28 rounded border px-2 py-1" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} /></Field>
         <Field><input aria-label={t('web.samples.recipient')} className="rounded border px-2 py-1" maxLength={100} value={form.recipientName} onChange={(e) => setForm({ ...form, recipientName: e.target.value })} /></Field>
         <Field><input aria-label={t('web.samples.batch')} className="w-32 rounded border px-2 py-1" maxLength={50} value={form.batchNumber} onChange={(e) => setForm({ ...form, batchNumber: e.target.value })} /></Field>
         <Field><input type="date" aria-label={t('web.samples.expiry')} className="rounded border px-2 py-1" min={iraqToday()} value={form.expiryDate} onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} /></Field>

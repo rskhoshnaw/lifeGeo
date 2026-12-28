@@ -407,8 +407,8 @@ function ProductForm({ admin, product, onDone }: { admin: AdminApi; product: Pro
       <h3 className="font-semibold">{product ? t('web.catalog.editProduct', { code: product.code }) : t('web.catalog.newProduct')}</h3>
       {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
       <div className="flex flex-wrap gap-2">
-        <Field><input aria-label={t('web.catalog.code')} className={field} maxLength={40} title={product ? t('web.catalog.codeFixed') : undefined} value={code} onChange={(e) => setCode(e.target.value)} /></Field>
-        <Field><input aria-label={t('web.catalog.name')} className={`${field} min-w-56`} maxLength={160} value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field><input aria-label={t('web.catalog.code')} required className={field} maxLength={40} title={product ? t('web.catalog.codeFixed') : undefined} value={code} onChange={(e) => setCode(e.target.value)} /></Field>
+        <Field><input aria-label={t('web.catalog.name')} required className={`${field} min-w-56`} maxLength={160} value={name} onChange={(e) => setName(e.target.value)} /></Field>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Field><select aria-label={t('web.catalog.specialty')} className={field} value={specialty} onChange={(e) => setSpecialty(e.target.value)}>
@@ -446,7 +446,7 @@ function ProductForm({ admin, product, onDone }: { admin: AdminApi; product: Pro
         <Field wide><input aria-label={t('web.catalog.notes')} className={`${field} min-w-56 flex-1`} maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Field><select aria-label={t('web.catalog.unit')} className={field} value={unit} onChange={(e) => setUnit(e.target.value)}>
+        <Field><select aria-label={t('web.catalog.unit')} required className={field} value={unit} onChange={(e) => setUnit(e.target.value)}>
           <option value="">{t('web.catalog.unit')}</option>
           {[...productUnits, ...(unit && !productUnits.includes(unit as ProductUnit) ? [unit] : [])].map((u) => (
             <option key={u} value={u}>{productUnits.includes(u as ProductUnit) ? t(`web.unit.${u}` as TextKey) : u}</option>
@@ -456,7 +456,7 @@ function ProductForm({ admin, product, onDone }: { admin: AdminApi; product: Pro
           <option value="IQD">IQD</option>
           <option value="USD">USD</option>
         </select></Field>
-        <Field problem={priceProblem}><input aria-label={t('web.catalog.basePrice')} inputMode="decimal" className={field} value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
+        <Field problem={priceProblem}><input aria-label={t('web.catalog.basePrice')} required inputMode="decimal" className={field} value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
         <Field><select aria-label={t('web.catalog.status')} className={field} value={status} onChange={(e) => setStatus(e.target.value as 'active' | 'inactive')}>
           <option value="active">{t('web.catalog.active')}</option>
           <option value="inactive">{t('web.catalog.inactive')}</option>

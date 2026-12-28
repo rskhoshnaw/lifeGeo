@@ -142,12 +142,12 @@ function NewTransfer({ admin, onDone }: { admin: AdminApi; onDone: () => void })
     <form onSubmit={submit} className="space-y-3 rounded border p-3 text-sm">
       {(warehouses.error ?? stock.error ?? action.error) && <p role="alert" className="text-red-700">{warehouses.error ?? stock.error ?? action.error}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <Field><select aria-label={t('web.transfers.from')} className="rounded border px-2 py-1" value={from} onChange={(e) => { setFrom(e.target.value); setSellable({}); setDamaged({}) }}>
+        <Field><select aria-label={t('web.transfers.from')} required className="rounded border px-2 py-1" value={from} onChange={(e) => { setFrom(e.target.value); setSellable({}); setDamaged({}) }}>
           <option value="">{t('web.transfers.from')}</option>
           {company.filter((w) => mine.has(w.id)).map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}
         </select></Field>
         <span aria-hidden>→</span>
-        <Field><select aria-label={t('web.transfers.to')} className="rounded border px-2 py-1" value={to} onChange={(e) => setTo(e.target.value)}>
+        <Field><select aria-label={t('web.transfers.to')} required className="rounded border px-2 py-1" value={to} onChange={(e) => setTo(e.target.value)}>
           <option value="">{t('web.transfers.to')}</option>
           {company.filter((w) => w.id !== from).map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}
         </select></Field>

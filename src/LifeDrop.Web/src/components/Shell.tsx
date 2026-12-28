@@ -6,7 +6,7 @@ import { Credit } from './Credit.tsx'
 import { PageSearch, type QuickAction, type RecordFinder } from './PageSearch.tsx'
 import { ConnectionBanner, SyncedPill, type ConnectionSource } from './Connection.tsx'
 import { t } from '../i18n.ts'
-import { iconFor, menuFor, planned, type NavItem } from './nav.ts'
+import { iconFor, menuFor, pageKeys, planned, type NavItem } from './nav.ts'
 import { PlannedTag } from './Planned.tsx'
 
 // The drop with a position dot: the one mark of the product (a delivery and a place).
@@ -88,6 +88,30 @@ export function Shell({ items, current, onSelect, notifications, email, company,
     onSelect(id)
     setOpen(null)
   }
+  // G and then a letter opens a page. Not while somebody types, and not under an open window.
+  const jump = useRef<(letter: string) => boolean>(() => false)
+  useEffect(() => {
+    jump.current = (letter) => {
+      const page = menu.flatMap((g) => g.pages).find((p) => pageKeys[p.id] === letter)
+      if (page) choose(page.id)
+      return page !== undefined
+    }
+  })
+  useEffect(() => {
+    if (kiosk) return
+    let since = 0
+    const onKey = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLElement && (e.target.matches('input, select, textarea') || e.target.isContentEditable)
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || typing || document.querySelector('dialog[open]')) return void (since = 0)
+      const letter = /^Key([A-Z])$/.exec(e.code)?.[1]
+      if (since > 0 && e.timeStamp - since < 1500) {
+        since = 0
+        if (letter && jump.current(letter)) e.preventDefault()
+      } else since = letter === 'G' ? e.timeStamp : 0
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [kiosk])
   const sheet = open === 'sheet'
   const searchLabel = t(records ? 'web.search.label' : 'web.nav.search')
 

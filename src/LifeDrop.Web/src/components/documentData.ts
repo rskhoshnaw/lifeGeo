@@ -3,6 +3,9 @@ import { t, type TextKey } from '../i18n.ts'
 import { unitLabel } from '../pages/productView.ts'
 import { amount, money } from './money.ts'
 
+/** Lines and numbered marks on a plain sheet; y grows downwards. */
+export interface Drawing { label: string; width: number; height: number; lines: { color: string; points: [number, number][] }[]; marks: { text: string; x: number; y: number }[] }
+
 // A printed document as plain data, made only from what the server gives (docs/PLANNED-FEATURES.md, `documents`).
 export interface DocSheet {
   title: string
@@ -10,6 +13,8 @@ export interface DocSheet {
   date: string
   warning?: string            // a paper that is not final says so on the paper itself
   party: string
+  partyLabel?: string         // what the party is, when it is not a customer
+  drawing?: Drawing
   refs: [string, string][]
   columns: string[]
   rows: string[][]
@@ -20,6 +25,8 @@ export interface DocSheet {
 
 const day = (at: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baghdad' }).format(new Date(at))
 const refs = (...items: [string, string | null | undefined][]) => items.filter((x): x is [string, string] => !!x[1])
+// The server sends the customer's own address and phone with one order.
+const addressOf = (o: Order): [string, string | null | undefined][] => [[t('web.customers.address'), o.delivery?.address], [t('web.customers.phone'), o.delivery?.phone]]
 const both = () => [t('web.soon.preparedBy'), t('web.soon.receivedSign')]
 
 export function invoiceSheet(o: Order): DocSheet {
@@ -33,7 +40,7 @@ export function invoiceSheet(o: Order): DocSheet {
     date: day(o.finalizedAt ?? o.createdAt),
     ...(o.status === 'cancelled' ? { warning: t('web.soon.cancelledOrder') } : o.invoiceNumber == null ? { warning: t('web.soon.notFinal') } : {}),
     party: `${o.customerCode} · ${o.customerName}`,
-    refs: refs([t('web.soon.orderNumber'), o.number], [t('web.orders.warehouse'), o.warehouseName], [t('web.soon.seller'), o.createdByEmail]),
+    refs: refs([t('web.soon.orderNumber'), o.number], [t('web.orders.warehouse'), o.warehouseName], [t('web.soon.seller'), o.createdByEmail], ...addressOf(o)),
     columns: ['#', t('web.orders.product'), t('web.expiring.batch'), t('web.orders.quantity'), t('web.orders.unitPrice'), t('web.orders.lineTotal')],
     rows: o.items.map((l) => [String(l.lineNo), `${l.productCode} · ${l.productName}`, [l.batchNumber, l.expiryDate].filter(Boolean).join(' · ') || '—', `${amount(l.quantity)} ${unitLabel(l.unit)}${l.bonus ? ` + ${amount(l.bonus)} ${t('web.finalize.bonus')}` : ''}`, price(l.unitPrice), price(l.lineTotal)]),
     totals: [
@@ -53,7 +60,7 @@ export function deliverySheet(o: Order): DocSheet {
     title: t('web.soon.docDelivery'), number: o.number, date: day(o.createdAt),
     ...(o.status === 'cancelled' ? { warning: t('web.soon.cancelledOrder') } : {}),
     party: `${o.customerCode} · ${o.customerName}`,
-    refs: refs([t('web.orders.warehouse'), o.warehouseName], [t('web.orders.driver'), o.driverEmail], [t('web.orders.receiver'), o.delivery?.receiverName]),
+    refs: refs([t('web.orders.warehouse'), o.warehouseName], [t('web.orders.driver'), o.driverEmail], [t('web.orders.receiver'), o.delivery?.receiverName], ...addressOf(o)),
     columns: ['#', t('web.orders.product'), t('web.expiring.batch'), t('web.c360.ordered'), t('web.orders.prepared'), t('web.orders.deliveredQuantity')],
     rows: o.items.map((l) => [String(l.lineNo), `${l.productCode} · ${l.productName}`, [l.batchNumber, l.expiryDate].filter(Boolean).join(' · ') || '—', `${amount(l.quantity)} ${unitLabel(l.unit)}`, quantity(l.preparedQuantity), quantity(l.deliveredQuantity)]),
     totals: [], note: o.delivery?.deliveryNote ?? o.note, signatures: both(),

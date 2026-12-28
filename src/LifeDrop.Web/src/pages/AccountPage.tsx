@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { AdminApi, type Me } from '../api/admin.ts'
 import { t } from '../i18n.ts'
+import { Field } from '../components/Field.tsx'
 import { useAction } from '../components/useLoad.ts'
 
 const MinLength = 12
@@ -11,6 +12,7 @@ export function AccountPage({ admin, me }: { admin: AdminApi; me: Me }) {
   const [next, setNext] = useState('')
   const [repeat, setRepeat] = useState('')
   const [done, setDone] = useState(false)
+  const [mismatch, setMismatch] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const action = useAction(() => undefined)
 
@@ -18,7 +20,8 @@ export function AccountPage({ admin, me }: { admin: AdminApi; me: Me }) {
     event.preventDefault()
     setDone(false)
     setProblem(null)
-    if (next !== repeat) return setProblem(t('web.account.mismatch'))
+    setMismatch(next !== repeat)
+    if (next !== repeat) return
     if (next.length < MinLength || next === current) return setProblem(t('web.account.tooShort', { min: MinLength }))
     const ok = await action.run(async () => (await admin.changeOwnPassword(current, next), true))
     if (ok) {
@@ -38,18 +41,9 @@ export function AccountPage({ admin, me }: { admin: AdminApi; me: Me }) {
       <form onSubmit={(e) => void submit(e)} className="max-w-md space-y-3 rounded border p-4 text-sm">
         <h3 className="font-medium">{t('web.account.passwordTitle')}</h3>
         {(problem ?? action.error) && <p role="alert" className="text-red-700">{problem ?? action.error}</p>}
-        <label className="block">
-          {t('web.account.current')}
-          <input type="password" autoComplete="current-password" className="mt-1 block w-full rounded border px-2 py-1" value={current} onChange={(e) => setCurrent(e.target.value)} />
-        </label>
-        <label className="block">
-          {t('web.account.new', { min: MinLength })}
-          <input type="password" autoComplete="new-password" className="mt-1 block w-full rounded border px-2 py-1" value={next} maxLength={200} onChange={(e) => setNext(e.target.value)} />
-        </label>
-        <label className="block">
-          {t('web.account.repeat')}
-          <input type="password" autoComplete="new-password" className="mt-1 block w-full rounded border px-2 py-1" value={repeat} maxLength={200} onChange={(e) => setRepeat(e.target.value)} />
-        </label>
+        <Field><input aria-label={t('web.account.current')} type="password" required autoComplete="current-password" className="rounded border px-2 py-1" value={current} onChange={(e) => setCurrent(e.target.value)} /></Field>
+        <Field><input aria-label={t('web.account.new', { min: MinLength })} type="password" required minLength={MinLength} autoComplete="new-password" className="rounded border px-2 py-1" value={next} maxLength={200} onChange={(e) => setNext(e.target.value)} /></Field>
+        <Field problem={mismatch ? t('web.account.mismatch') : null}><input aria-label={t('web.account.repeat')} type="password" required minLength={MinLength} autoComplete="new-password" className="rounded border px-2 py-1" value={repeat} maxLength={200} onChange={(e) => { setRepeat(e.target.value); setMismatch(false) }} /></Field>
         <button type="submit" className="rounded bg-brand-700 px-3 py-1 text-white disabled:opacity-50" disabled={action.busy || !current || !next}>
           {t('web.account.change')}
         </button>
