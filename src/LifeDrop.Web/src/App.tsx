@@ -311,7 +311,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       {me && !fileOf && !refused && tab === 'platform' && <PlatformPage admin={admin} />}
       {me && !fileOf && !refused && tab === 'approvals' && <ApprovalsPage admin={admin} me={me} pages={pages} onOpen={open} />}
       {me && !fileOf && !refused && tab === 'purchasing' && <PurchasingPage />}
-      {me && !fileOf && !refused && tab === 'accounting' && <AccountingPage admin={admin} me={me} pages={pages} onOpen={open} onNewJournal={() => start('journals')} />}
+      {me && !fileOf && !refused && tab === 'accounting' && <AccountingPage admin={admin} me={me} pages={pages} onOpen={open} onNewJournal={() => start('journals')} onLedger={(id) => start('ledger', id)} />}
       {me && !fileOf && !refused && tab === 'journals' && <JournalsPage key={run} admin={admin} me={me} startNew={isNew('journals')} />}
       {me && !fileOf && !refused && tab === 'accounts' && <AccountsPage admin={admin} me={me} onLedger={(id) => start('ledger', id)} />}
       {me && !fileOf && !refused && tab === 'ledger' && <LedgerPage key={run} admin={admin} me={me} initialAccount={opened('ledger')} />}

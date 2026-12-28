@@ -67,7 +67,7 @@ function Lines({ admin, mayPost, accountId, dates }: { admin: AdminApi; mayPost:
             </tr></thead>
             <tbody>{rows.map((r) => (
               <tr key={r.lineId}>
-                <td><button className="font-semibold whitespace-nowrap text-brand-800 underline" onClick={() => setOpen(r.entryId)}><bdi dir="ltr">{r.number}</bdi></button><bdi dir="ltr" className="block text-slate-600 sm:hidden">{r.date}</bdi></td>
+                <td><button className="font-semibold whitespace-nowrap text-brand-800 underline" onClick={() => setOpen(r.entryId)}><bdi dir="ltr">{r.number}</bdi></button><span className="block text-slate-600 sm:hidden"><bdi dir="ltr">{r.date}</bdi></span></td>
                 <td className="max-sm:hidden"><bdi dir="ltr" className="whitespace-nowrap">{r.date}</bdi></td><td>{r.debit > 0 ? amount(r.debit) : ''}</td><td>{r.credit > 0 ? amount(r.credit) : ''}</td><td className="font-semibold whitespace-nowrap">{balanceText(r.balance)}</td>
                 {account.isGroup && <td>{accountLabel({ code: r.accountCode, name: r.accountName, systemKey: r.accountSystemKey })}</td>}
                 <td>{[r.description, r.note].filter(Boolean).join(' · ') || '—'}</td><td className="whitespace-nowrap">{r.currency === 'IQD' ? '—' : money(r.amount, r.currency)}</td>

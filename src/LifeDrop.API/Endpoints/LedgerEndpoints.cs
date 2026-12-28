@@ -100,6 +100,7 @@ public static class LedgerEndpoints
         LedgerResult.PeriodNotOpen => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.PeriodNotOpen),
         LedgerResult.NoExchangeRate => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.NoExchangeRate),
         LedgerResult.AccountNotAllowed => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.AccountNotAllowed),
+        LedgerResult.InUse => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.StillInUse),
         LedgerResult.AlreadyReversed => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.AlreadyReversed),
         _ => Results.Forbid()
     };

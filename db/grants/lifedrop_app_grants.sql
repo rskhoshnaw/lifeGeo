@@ -97,3 +97,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON journal_drafts TO lifedrop_app;
 GRANT UPDATE ON fiscal_periods TO lifedrop_app;
 -- Step 5.149: the history of closing and reopening a month is only added to.
 GRANT SELECT, INSERT ON fiscal_period_events TO lifedrop_app;
+-- Step 5.150: cash boxes and bank accounts; a transfer is only added.
+GRANT SELECT, INSERT, UPDATE ON money_accounts TO lifedrop_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON money_account_defaults TO lifedrop_app;
+GRANT SELECT, INSERT ON money_transfers TO lifedrop_app;

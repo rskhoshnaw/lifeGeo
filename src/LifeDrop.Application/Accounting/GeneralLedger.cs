@@ -31,7 +31,7 @@ public sealed record PostedJournalDto(Guid Id, string Number);
 // Before: the Seq of the last entry already read; the list is ordered by day, then by the order of posting.
 public sealed record JournalFilter(DateOnly? From, DateOnly? To, string? Query, long? Before, int Limit);
 
-public enum LedgerResult { Success, Forbidden, NotFound, InvalidData, DuplicateCode, VersionConflict, NotBalanced, PeriodNotOpen, NoExchangeRate, AccountNotAllowed, AlreadyReversed }
+public enum LedgerResult { Success, Forbidden, NotFound, InvalidData, DuplicateCode, VersionConflict, NotBalanced, PeriodNotOpen, NoExchangeRate, AccountNotAllowed, AlreadyReversed, InUse }
 
 public interface IGeneralLedgerStore
 {

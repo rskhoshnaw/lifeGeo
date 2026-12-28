@@ -945,3 +945,17 @@ Read = `finance.read`, `finance.post` or `finance.manage`. Amounts are in the ba
 | `GET /accounting/period-events?year=` | Read | Who closed or reopened, when and why; newest first, at most 200. | — |
 | `GET /accounting/ledger?accountId=&from=&to=&after=&limit=` | Read | Opening, sums and closing of the whole time; lines by day with the balance after each, 100 by default, 1-500; `after` = `lineId` of the last row read. A group holds every account below it. | — |
 | `GET /reports/trial-balance?from=&to=` | Read | Every account that has an entry up to `to`, with the totals of both sides. | — |
+
+## Cash boxes, bank accounts and transfers (step 5.150)
+
+Read = as step 5.149. New error code: `STILL_IN_USE` (409).
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `GET /accounting/money-accounts` | Read | Cash boxes, bank accounts and wallets with the balance in their own and in the base currency. | — |
+| `POST /accounting/money-accounts` | `finance.manage` | `{id, kind, name, institution, accountNumber, currency}`; `id` from the client. Makes its account in the chart. A name is used once (`DUPLICATE_CODE`). | `accounting.money_account_created` |
+| `PUT /accounting/money-accounts/{id}` | `finance.manage` | Name, institution, number, `isActive`. Out of use only when it is empty and no payment method points at it (`STILL_IN_USE`). | `accounting.money_account_changed` |
+| `GET`, `PUT /accounting/money-defaults` | Read, `finance.manage` | The account of a payment method in a currency; `accountId` null removes it. | `accounting.money_default_set` |
+| `GET /accounting/money-transfers?before=&limit=` | Read | Newest first, 50 by default, 1-200; `before` = `seq`. | — |
+| `POST /accounting/money-transfers` | `finance.post` | `{id, date, fromAccountId, toAccountId, amountOut, amountIn, note}`; the same `id` again makes no second one. `amountIn` only between two currencies; the difference at the rate of the day goes to "exchange difference". | `accounting.money_moved` |
+| `POST /accounting/money-transfers/{id}/reverse` | `finance.post` | `{id, date, reason}`: moved back once, with the same amounts and rate. | `accounting.money_moved_back` |
