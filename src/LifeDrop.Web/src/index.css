@@ -53,6 +53,10 @@
   --color-hero: #9c0030;
   --color-hero-ink: #fff0f3;
 
+  /* The two chart lines (sales, money received); checked for colour-blind readers in all four themes. */
+  --color-chart-1: #e52b50;
+  --color-chart-2: #2a52be;
+
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;
@@ -134,6 +138,7 @@
   --color-brand-700: #1f5143;
   --color-brand-800: #1b4136;
   --color-brand-900: #17352c;
+  --color-chart-1: #0f8a58;
   --color-hero: #1b4136;
   --color-hero-ink: #edf6f2;
   --color-clay-500: #b9602b;
@@ -175,10 +180,13 @@
   --color-emerald-700: #6ee7b7;
   --color-gray-500: #97a3b8;
   --color-gray-600: #aeb8c9;
+  --color-blue-100: #1c2b4d;
   --color-blue-700: #93c5fd;
   --color-clay-500: #ff6b87;
   --color-clay-600: #ff8fa3;
   --color-white: #151c2a; /* bg-white کارت‌ها؛ text-white روی دکمه‌ها هم تیره می‌شود (کنتراست روی برند روشن) */
+  --color-chart-1: #e5486a;
+  --color-chart-2: #5b8def;
   color-scheme: dark;
 }
 
@@ -203,6 +211,8 @@
   --color-clay-500: #d8875a;
   --color-clay-600: #e6a07a;
   --color-white: #1c1b16;
+  --color-chart-1: #1f9d6b;
+  --color-chart-2: #6f8df5;
 }
 
 @layer base {
@@ -345,6 +355,28 @@
     border-radius: var(--radius-lg);
     box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 20px -8px rgb(15 23 42 / 0.08);
   }
+  .tile {
+    background: var(--color-slate-50);
+    border: 1px solid var(--color-slate-200);
+    border-radius: var(--radius-md);
+    padding: 0.7rem 0.85rem;
+  }
+  .kpi-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    min-width: 0;
+    padding: 1rem;
+    text-align: start;
+    transition: border-color 120ms, box-shadow 120ms;
+  }
+  button.kpi-card {
+    border-radius: var(--radius-lg);
+  }
+  button.kpi-card:hover {
+    border-color: var(--color-brand-300);
+    box-shadow: 0 2px 4px rgb(15 23 42 / 0.05), 0 14px 28px -10px rgb(15 23 42 / 0.16);
+  }
   .eyebrow {
     font-size: 0.7rem;
     font-weight: 600;
@@ -474,3 +506,5 @@ main table th,
 main table td { text-align: center !important; }
 main h2, main h3, main h4, main dt, main dd, main li, main p { text-align: center; }
 main dl > div { justify-content: center; }
+/* The dashboard follows its design template (step 5.144): titles and rows start at the reading edge. Its tables stay centred like everywhere else. */
+main .dash :is(h2, h3, dt, dd, li, p) { text-align: start; }

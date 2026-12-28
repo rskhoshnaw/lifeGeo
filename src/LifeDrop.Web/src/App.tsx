@@ -175,7 +175,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
     >
       {error && <p role="alert" className="p-6 text-sm text-red-700">{error}</p>}
       {me && fileOf && can(me, ...Permissions.customers) && <CustomerFilePage key={fileOf} admin={admin} customerId={fileOf} me={me} />}
-      {!fileOf && tab === 'home' && <HomePage account={account} shortcuts={tabs.filter((x) => x.visible && x.id !== 'home')} onOpen={(id) => setTab(id as Tab)} />}
+      {!fileOf && tab === 'home' && <HomePage account={account} admin={admin} me={me} shortcuts={tabs.filter((x) => x.visible && x.id !== 'home')} onOpen={(id) => setTab(id as Tab)} />}
       {me && !fileOf && tab === 'account' && <AccountPage admin={admin} me={me} />}
       {me && !fileOf && tab === 'users' && <UsersPage admin={admin} me={me} />}
       {me && !fileOf && tab === 'devices' && <DevicesPage admin={admin} />}
