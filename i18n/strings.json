@@ -17904,5 +17904,8 @@
   "web.overview.ledger": {"en": "Posting to the ledger", "ckb": "تۆمارکردن لە دەفتەری گشتی", "ar": "الترحيل إلى دفتر الأستاذ", "fa": "ثبت در دفتر کل", "tr": "Deftere kayıt"},
   "web.overview.returnRequest": {"en": "Return request", "ckb": "داوای گەڕاندنەوە", "ar": "طلب الإرجاع", "fa": "درخواست مرجوعی", "tr": "İade talebi"},
   "web.overview.returnApproval": {"en": "Approval line by line", "ckb": "پەسەندکردن هێڵ بە هێڵ", "ar": "الاعتماد سطرًا بسطر", "fa": "تأیید ردیف به ردیف", "tr": "Satır satır onay"},
-  "web.overview.returnGoods": {"en": "Goods to the shelf or apart", "ckb": "کاڵا بۆ ڕەفە یان جیاکراوە", "ar": "البضاعة إلى الرف أو جانبًا", "fa": "کالا به قفسه یا جدا", "tr": "Ürün rafa veya ayrı"}
+  "web.overview.returnGoods": {"en": "Goods to the shelf or apart", "ckb": "کاڵا بۆ ڕەفە یان جیاکراوە", "ar": "البضاعة إلى الرف أو جانبًا", "fa": "کالا به قفسه یا جدا", "tr": "Ürün rafa veya ayrı"},
+  "web.users.search": {"en": "Search name, team, city or phone", "ckb": "گەڕان بە ناو، تیم، شار یان مۆبایل", "ar": "البحث بالاسم أو الفريق أو المدينة أو الهاتف", "fa": "جستجوی نام، تیم، شهر یا موبایل", "tr": "Ad, ekip, şehir veya telefon ara"},
+  "web.users.findRole": {"en": "Filter by role", "ckb": "پاڵاوتن بە ڕۆڵ", "ar": "تصفية حسب الدور", "fa": "فیلتر نقش", "tr": "Role göre süz"},
+  "web.users.count": {"en": "{count} people", "ckb": "{count} کەس", "ar": "{count} شخصًا", "fa": "{count} نفر", "tr": "{count} kişi"}
 }

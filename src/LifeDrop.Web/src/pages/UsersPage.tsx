@@ -1,5 +1,8 @@
 import { confirmAction } from '../components/ask.tsx'
-import { LoadState } from '../components/states.tsx'
+import { Download } from 'lucide-react'
+import { Badge } from '../components/Badge.tsx'
+import { downloadCsv } from '../lib/downloadCsv.ts'
+import { EmptyState, LoadState } from '../components/states.tsx'
 import { AddButton, PageHead, Status } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { TabPanel, Tabs } from '../components/Tabs.tsx'
@@ -20,7 +23,12 @@ export function UsersPage({ admin, me, startNew = false }: { admin: AdminApi; me
   const canAssign = can(me, ...Permissions.assignRoles)
   const roles = useLoad(useCallback(() => (canAssign ? admin.roles() : Promise.resolve<Role[]>([])), [admin, canAssign]))
   const action = useAction(users.reload)
-  const sorted = useSort(users.data, { email: (u) => u.email ?? u.id, roles: (u) => u.roles.join(', '), team: (u) => u.teamName, city: (u) => u.city, phone: (u) => u.phoneType, sessions: (u) => u.activeSessions, status: (u) => u.isActive })
+  const [text, setText] = useState('')
+  const [role, setRole] = useState('')
+  const query = text.trim().toLowerCase()
+  const found = users.data?.filter((u) => (!role || u.roles.includes(role)) && (!query || [u.email, u.teamName, u.city, u.phone].some((v) => v?.toLowerCase().includes(query)))) ?? null
+  const roleNames = [...new Set((users.data ?? []).flatMap((u) => u.roles))].sort()
+  const sorted = useSort(found, { email: (u) => u.email ?? u.id, roles: (u) => u.roles.join(', '), team: (u) => u.teamName, city: (u) => u.city, phone: (u) => u.phoneType, sessions: (u) => u.activeSessions, status: (u) => u.isActive })
 
   const [editing, setEditing] = useState<string | null>(null)
   const [form, setForm] = useState({ email: '', password: '', roleId: '', phone: '' })
@@ -52,7 +60,8 @@ export function UsersPage({ admin, me, startNew = false }: { admin: AdminApi; me
 
   return (
     <section className="space-y-6 p-6">
-      <PageHead title={t('web.users.title')}>
+      <PageHead title={t('web.users.title')} badge={view === 'users' && found && found.length > 0 && <Badge>{t('web.users.count', { count: found.length })}</Badge>}>
+        {view === 'users' && found && found.length > 0 && <button type="button" className="tool-button" onClick={() => downloadCsv('users.csv', [['email', 'roles', 'team', 'city', 'active_sessions', 'active'], ...found.map((u) => [u.email ?? u.id, u.roles.join(' / '), u.teamName, u.city, u.activeSessions, u.isActive ? 'yes' : 'no'])])}><Download className="size-4" aria-hidden="true" />CSV</button>}
         {view === 'users' && canAssign && roles.data && roles.data.length > 0 && <AddButton label={t('web.users.new')} onClick={() => { setCreated(false); setCreating(true) }} />}
       </PageHead>
       {canAssign && <Tabs name="users" label={t('web.users.title')} value={view} onChange={(id) => { setView(id as 'users' | 'roles'); roles.reload() }} items={[{ id: 'users', label: t('web.users.title') }, { id: 'roles', label: t('web.roles.title') }]} />}
@@ -95,18 +104,26 @@ export function UsersPage({ admin, me, startNew = false }: { admin: AdminApi; me
         </form>
         </FormModal>
       )}
-      {canAssign && (
-        <label className="mb-3 flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
-          {t('web.users.showInactive')}
-        </label>
-      )}
+      <div className="toolbar">
+        <Field wide><input type="search" aria-label={t('web.users.search')} value={text} onChange={(e) => setText(e.target.value)} /></Field>
+        <Field><select aria-label={t('web.users.findRole')} value={role} onChange={(e) => setRole(e.target.value)}>
+          <option value="">{t('web.export.any')}</option>
+          {roleNames.map((x) => <option key={x}>{x}</option>)}
+        </select></Field>
+        {canAssign && (
+          <label className="flex min-h-[2.6rem] items-center gap-2 text-sm">
+            <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
+            {t('web.users.showInactive')}
+          </label>
+        )}
+      </div>
       <LoadState load={users} empty={t('web.users.none')} />
       {/* A supervisor sees the customers, visits and live map of the teams of his region; without a team he has no region and sees only himself. */}
       {users.data?.filter((u) => u.isActive && u.roles.includes('Supervisor') && !u.teamId).map((u) => (
         <p key={u.id} role="status" className="text-sm text-amber-700">{t('web.users.supervisorNoTeam', { name: u.email ?? u.id })}</p>
       ))}
-      {users.data && users.data.length > 0 && (
+      {users.data && users.data.length > 0 && found?.length === 0 && <EmptyState text={t('web.users.none')} action={{ label: t('web.state.clearFilters'), onClick: () => { setText(''); setRole('') } }} />}
+      {found && found.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
@@ -121,7 +138,7 @@ export function UsersPage({ admin, me, startNew = false }: { admin: AdminApi; me
             </tr>
           </thead>
           <tbody>
-            {(sorted.rows ?? users.data).map((user) => (
+            {(sorted.rows ?? found).map((user) => (
               <tr key={user.id} className="border-b align-top">
                 <td className="py-2">
                   {user.email ?? user.id}
@@ -135,17 +152,17 @@ export function UsersPage({ admin, me, startNew = false }: { admin: AdminApi; me
                 <td><Status value={user.isActive ? 'active' : 'inactive'}>{user.isActive ? t('web.users.active') : t('web.users.inactive')}</Status></td>
                 <td className="space-x-2 py-2 text-end">
                   {canAssign && (
-                    <button className="rounded border px-2 py-1" aria-label={t('web.users.edit', { user: user.email ?? user.id })} onClick={() => setEditing(user.id)}>
+                    <button className="tool-button" aria-label={t('web.users.edit', { user: user.email ?? user.id })} onClick={() => setEditing(user.id)}>
                       {t('web.places.edit')}
                     </button>
                   )}
                   {canAssign && user.id !== me.id && (
-                    <button className="rounded border px-2 py-1" disabled={action.busy} onClick={() => (user.isActive ? deactivate(user) : void action.run(() => admin.activateUser(user.id)))}>
+                    <button className="tool-button" disabled={action.busy} onClick={() => (user.isActive ? deactivate(user) : void action.run(() => admin.activateUser(user.id)))}>
                       {user.isActive ? t('web.users.deactivate') : t('web.users.activate')}
                     </button>
                   )}
                   {canKill && user.activeSessions > 0 && user.id !== me.id && (
-                    <button className="rounded border px-2 py-1" disabled={action.busy} onClick={() => kill(user)}>
+                    <button className="tool-button" disabled={action.busy} onClick={() => kill(user)}>
                       {t('web.users.endSessions')}
                     </button>
                   )}
@@ -182,7 +199,7 @@ export function UserEditor({ user, roles, self, admin, onClose, onChanged }: { u
         <>
           <div className="flex flex-wrap items-center gap-2">
             <Field><input type="email" aria-label={t('web.users.email')} className="rounded border px-2 py-1" maxLength={200} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-            <button className="rounded border px-2 py-1" disabled={action.busy || !email.trim() || email.trim() === user.email} onClick={() => void action.run(() => admin.changeUserEmail(user.id, email.trim()))}>
+            <button className="tool-button" disabled={action.busy || !email.trim() || email.trim() === user.email} onClick={() => void action.run(() => admin.changeUserEmail(user.id, email.trim()))}>
               {t('web.users.changeEmail')}
             </button>
           </div>
@@ -201,13 +218,13 @@ export function UserEditor({ user, roles, self, admin, onClose, onChanged }: { u
       <UserCities admin={admin} userId={user.id} />
       <div className="flex flex-wrap items-center gap-2">
         <Field><input aria-label={t('web.users.city')} className="rounded border px-2 py-1" maxLength={80} value={city} onChange={(e) => setCity(e.target.value)} /></Field>
-        <button className="rounded border px-2 py-1" disabled={action.busy} onClick={() => void action.run(() => admin.setUserCity(user.id, city.trim() || null))}>
+        <button className="tool-button" disabled={action.busy} onClick={() => void action.run(() => admin.setUserCity(user.id, city.trim() || null))}>
           {t('web.places.save')}
         </button>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Field><input type="tel" dir="ltr" aria-label={t('web.users.mobile')} className="rounded border px-2 py-1" maxLength={40} value={mobile} onChange={(e) => setMobile(e.target.value)} /></Field>
-        <button className="rounded border px-2 py-1" disabled={action.busy || mobile.trim() === (user.phone ?? '')} onClick={() => void action.run(() => admin.setUserPhone(user.id, mobile.trim() || null))}>
+        <button className="tool-button" disabled={action.busy || mobile.trim() === (user.phone ?? '')} onClick={() => void action.run(() => admin.setUserPhone(user.id, mobile.trim() || null))}>
           {t('web.users.saveMobile')}
         </button>
         <WhatsAppButton phone={mobile} who={user.email ?? user.id} />
@@ -231,7 +248,7 @@ export function UserEditor({ user, roles, self, admin, onClose, onChanged }: { u
           <AssignRole user={user} roles={roles} busy={action.busy} onAssign={(roleId) => void action.run(() => admin.assignRole(user.id, roleId))} />
         </div>
       )}
-      <button className="rounded border px-2 py-1" onClick={onClose}>
+      <button className="tool-button" onClick={onClose}>
         {t('web.customers.closeHours')}
       </button>
     </div>
@@ -252,7 +269,7 @@ function AssignRole({ user, roles, busy, onAssign }: { user: UserSummary; roles:
           </option>
         ))}
       </select>
-      <button className="rounded border px-2 py-1" disabled={busy || !roleId} onClick={() => onAssign(roleId)}>
+      <button className="tool-button" disabled={busy || !roleId} onClick={() => onAssign(roleId)}>
         {t('web.action.assign')}
       </button>
     </>
@@ -289,7 +306,7 @@ function UserCities({ admin, userId }: { admin: AdminApi; userId: string }) {
           {c.name}
         </label>
       ))}
-      <button className="rounded border px-2 py-1" disabled={action.busy || same} aria-label={t('web.users.saveOrderCities')}
+      <button className="tool-button" disabled={action.busy || same} aria-label={t('web.users.saveOrderCities')}
         onClick={() => void action.run(async () => { await admin.setUserCities(userId, chosen); setSaved(chosen) })}>
         {t('web.places.save')}
       </button>

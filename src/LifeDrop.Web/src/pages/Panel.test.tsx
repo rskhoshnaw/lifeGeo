@@ -168,7 +168,7 @@ describe('panel management screens', () => {
     render(<App api={api} />)
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Users' }))
     await screen.findByText('rep@t1')
-    expect(screen.queryAllByRole('combobox').map((c) => c.getAttribute('aria-label'))).toEqual(['Language', 'Theme'])
+    expect(screen.queryAllByRole('combobox').map((c) => c.getAttribute('aria-label'))).toEqual(['Language', 'Theme', 'Filter by role'])
     expect(calls.some((c) => c.path === '/roles')).toBe(false)
   })
 

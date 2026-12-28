@@ -87,6 +87,8 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
   const admin = useMemo(() => new AdminApi(api), [api])
   const [me, setMe] = useState<Me | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Quick create and the search of the top bar open a page together with its form or one record. The number makes the page start afresh each time, also when it is open already.
+  const [task, setTask] = useState<{ tab: Tab; openId?: string } | null>(null)
   // The address says which page is open (#/orders, #/customer/<id>), so a reload stays on it, the browser's Back works and a link can be sent to a colleague.
   const [address, setAddress] = useState(() => window.location.hash)
   useEffect(() => {
@@ -109,8 +111,6 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
     setAddress(to)
     setTask(null)
   }
-  // Quick create and the search of the top bar open a page together with its form or one record. The number makes the page start afresh each time, also when it is open already.
-  const [task, setTask] = useState<{ tab: Tab; openId?: string } | null>(null)
   const [run, setRun] = useState(0)
   const start = (tab: Tab, openId?: string) => {
     setTab(tab)

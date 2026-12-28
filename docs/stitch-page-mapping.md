@@ -19,21 +19,21 @@
 | 7 | `create_edit_transaction_forms_lifedrop_erp` | Create & Edit Forms Hub | `FormsPage` | بالا | |
 | 8 | `customers_lifedrop_erp` | Customers | `CustomersPage` | بالا | |
 | 9 | `document_templates_management_lifedrop_erp` | Document Templates | `FormsPage` | پایین | شاید `WordingPage` هم مرتبط باشد |
-| 10 | `enterprise_readiness_system_wide_audit_lifedrop_erp` | Enterprise Readiness & Audit | `AuditPage` + `ClientErrorsPage` | متوسط | |
+| 10 | `enterprise_readiness_system_wide_audit_lifedrop_erp` | Enterprise Readiness & Audit | `SystemOverviewPage` | بالا | ساخته شد: صفحه‌ها، گردش‌های کار و سندها با وضعیت واقعی |
 | 11 | `executive_dashboard_lifedrop_erp` | Executive Dashboard | `HomePage` | متوسط | |
 | 12 | `financial_statements_lifedrop_erp` | Financial Statements | `ReportsPage` | پایین | صورت‌های مالی در پنل فعلی صفحهٔ مستقل ندارد |
 | 13 | `global_command_palette_k_lifedrop_erp` | Global Command Palette (⌘K) | `PageSearch.tsx`، `recordSearch.ts` | — | ساخته شد: صفحه، کار سریع، مشتری، محصول و ۱۰۰ سفارش آخر؛ فاکتور و جستجوی کامل سفارش API ندارند |
-| 14 | `historical_route_30_days_lifedrop_erp` | Historical Route (30 Days) | `RouteHistoryPage` | بالا | |
+| 14 | `historical_route_30_days_lifedrop_erp` | Historical Route (30 Days) | `RouteHistoryPage` | بالا | ساخته شد؛ خروجی PDF نیست |
 | 15 | `integration_management_lifedrop_erp` | Integration Management | `PlatformPage` | پایین | |
-| 16 | `live_map_online_fleet_lifedrop_erp` | Live Map & Online Fleet | `LiveMapPage` | بالا | |
+| 16 | `live_map_online_fleet_lifedrop_erp` | Live Map & Online Fleet | `LiveMapPage` | بالا | ساخته شد؛ تصویر ماهواره‌ای نیست |
 | 17 | `locations_geography_lifedrop_erp` | Locations & Geography | `RegionsPage` + `PlacesPage` | متوسط | |
 | 18 | `mobile_field_role_workspace_lifedrop_erp` | Mobile Field & Role Workspace | `VisitsPage` (موبایل) | پایین | اپ موبایل جداست؛ تصمیم: در این پنل وب بماند یا نه |
-| 19 | `notification_center_lifedrop_erp` | Notification Center | `NotificationsPage` | بالا | |
-| 20 | `orders_lifedrop_erp` | Orders | `OrdersPage` | بالا | |
+| 19 | `notification_center_lifedrop_erp` | Notification Center | `NotificationsPage` | بالا | ساخته شد؛ تنظیم نوع اعلان API ندارد |
+| 20 | `orders_lifedrop_erp` | Orders | `OrdersPage` | بالا | ساخته شد؛ تعداد کنار تب‌ها API ندارد |
 | 21 | `procurement_suppliers_lifedrop_erp` | Procurement & Suppliers | **جدید** (`WholesalerPage` نزدیک است) | پایین | تأمین‌کنندگان در پنل فعلی نیست |
-| 22 | `products_lifedrop_erp` | Products | `CatalogPage` | بالا | |
+| 22 | `products_lifedrop_erp` | Products | `CatalogPage` | بالا | ساخته شد؛ بهای خرید، حجم و بارکد API ندارد |
 | 23 | `record_detail_ord_2026_8842_lifedrop_erp` | Record Detail (order) | `OrdersPage` (جزئیات سفارش) | متوسط | |
-| 24 | `returns_credit_notes_lifedrop_erp` | Returns & Credit Notes | `ReturnsPage` | بالا | |
+| 24 | `returns_credit_notes_lifedrop_erp` | Returns & Credit Notes | `ReturnsPage` | بالا | ساخته شد؛ مرجوعی تأمین‌کننده API ندارد |
 | 25 | `sales_reports_lifedrop_erp` | Sales Reports | `ReportsPage` | متوسط | |
 | 26 | `sales_reps_performance_lifedrop_erp` | Visitors & Sales Reps Performance | `TargetsPage` + `TeamScoreboard` | متوسط | |
 | 27 | `system_settings_lifedrop_erp` | System Settings | `AccountPage` | پایین | تنظیمات سیستم جدا از حساب کاربری است؛ بررسی شود |
