@@ -5,7 +5,8 @@ import { ThemePicker } from './ThemePicker.tsx'
 import { Credit } from './Credit.tsx'
 import { PageSearch } from './PageSearch.tsx'
 import { t } from '../i18n.ts'
-import { iconFor, menuFor, type NavItem } from './nav.ts'
+import { iconFor, menuFor, planned, type NavItem } from './nav.ts'
+import { PlannedTag } from './Planned.tsx'
 
 // The drop with a position dot: the one mark of the product (a delivery and a place).
 export function Logo({ className = 'size-7' }: { className?: string }) {
@@ -163,6 +164,7 @@ export function Shell({ items, current, onSelect, notifications, email, company,
                       <button className="nav-group max-lg:w-full" data-active={active} aria-current={active ? 'page' : undefined} onClick={() => choose(page.id)}>
                         <Icon className="size-[1.05rem] lg:max-xl:hidden" strokeWidth={1.75} aria-hidden="true" />
                         {page.label}
+                        {planned.has(page.id) && <PlannedTag />}
                       </button>
                     </li>
                   )
@@ -183,6 +185,7 @@ export function Shell({ items, current, onSelect, notifications, email, company,
                             <button className="nav-item" aria-current={i.id === current ? 'page' : undefined} onClick={() => choose(i.id)}>
                               <PageIcon className="size-[1.1rem] shrink-0" strokeWidth={1.75} aria-hidden="true" />
                               <span className="min-w-0 truncate">{i.label}</span>
+                              {planned.has(i.id) && <PlannedTag />}
                             </button>
                           </li>
                         )
@@ -211,6 +214,7 @@ export function Shell({ items, current, onSelect, notifications, email, company,
                   }}
                 >
                   {i.label}
+                  {planned.has(i.id) && <PlannedTag />}
                 </a>
               </li>
             ))}
