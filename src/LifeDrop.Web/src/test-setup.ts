@@ -10,3 +10,6 @@ beforeEach(() => {
 
 // A question a test left open stands outside the rendered tree, so it is closed here.
 afterEach(() => dismissAsk())
+
+// The address holds the open page, and all tests of a file share one window.
+afterEach(() => window.history.replaceState(null, '', window.location.pathname))

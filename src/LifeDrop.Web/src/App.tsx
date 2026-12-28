@@ -40,6 +40,8 @@ import { ApprovalsPage } from './pages/ApprovalsPage.tsx'
 import { PurchasingPage } from './pages/PurchasingPage.tsx'
 import { AccountingPage } from './pages/AccountingPage.tsx'
 import { StatementsPage } from './pages/StatementsPage.tsx'
+import { SystemOverviewPage } from './pages/SystemOverviewPage.tsx'
+import { pageFromHash, pageHash } from './components/pageAddress.ts'
 import { DocumentsPage } from './pages/DocumentsPage.tsx'
 import { AdvancedReportsPage } from './pages/AdvancedReportsPage.tsx'
 import { BiPage } from './pages/BiPage.tsx'
@@ -54,7 +56,7 @@ import { LoadFailed, NoAccess, Skeleton } from './components/states.tsx'
 import { createRecordSearch, searchKinds, type RecordHit } from './components/recordSearch.ts'
 import { setCurrentProfile, setTextOverrides, t, useLang } from './i18n.ts'
 
-type Tab = 'home' | 'map' | 'visits' | 'users' | 'devices' | 'customers' | 'places' | 'catalog' | 'orders' | 'warehouses' | 'payments' | 'cash' | 'returns' | 'transfers' | 'samples' | 'followups' | 'alerts' | 'route' | 'reports' | 'targets' | 'warehouse' | 'wholesaler' | 'marketing' | 'regions' | 'audit' | 'clientErrors' | 'forms' | 'wording' | 'platform' | 'tv' | 'notifications' | 'feedback' | 'approvals' | 'purchasing' | 'accounting' | 'statements' | 'documents' | 'advancedReports' | 'bi' | 'mobileField' | 'systemSettings' | 'integrations' | 'account'
+type Tab = 'home' | 'map' | 'visits' | 'users' | 'devices' | 'customers' | 'places' | 'catalog' | 'orders' | 'warehouses' | 'payments' | 'cash' | 'returns' | 'transfers' | 'samples' | 'followups' | 'alerts' | 'route' | 'reports' | 'targets' | 'warehouse' | 'wholesaler' | 'marketing' | 'regions' | 'audit' | 'clientErrors' | 'forms' | 'wording' | 'platform' | 'tv' | 'notifications' | 'feedback' | 'approvals' | 'purchasing' | 'accounting' | 'statements' | 'documents' | 'advancedReports' | 'bi' | 'mobileField' | 'systemSettings' | 'integrations' | 'systemOverview' | 'account'
 
 export default function App({ api }: { api: ApiClient }) {
   return (
@@ -85,18 +87,26 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
   const admin = useMemo(() => new AdminApi(api), [api])
   const [me, setMe] = useState<Me | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [tab, setTabState] = useState<Tab>('home')
-  // A customer's file lives in the address (#/customer/<id>) so it can open in its own tab; choosing a menu item leaves it.
-  const [fileOf, setFileOf] = useState<string | null>(() => customerIdFromHash(window.location.hash))
+  // The address says which page is open (#/orders, #/customer/<id>), so a reload stays on it, the browser's Back works and a link can be sent to a colleague.
+  const [address, setAddress] = useState(() => window.location.hash)
   useEffect(() => {
-    const onHash = () => setFileOf(customerIdFromHash(window.location.hash))
-    window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
+    const onMove = () => {
+      setAddress(window.location.hash)
+      setTask(null)
+    }
+    window.addEventListener('popstate', onMove)
+    window.addEventListener('hashchange', onMove)
+    return () => {
+      window.removeEventListener('popstate', onMove)
+      window.removeEventListener('hashchange', onMove)
+    }
   }, [])
+  const fileOf = customerIdFromHash(address)
+  const tab = (pageFromHash(address) ?? 'home') as Tab
   const setTab = (next: Tab) => {
-    if (fileOf) window.history.replaceState(null, '', window.location.pathname + window.location.search)
-    setFileOf(null)
-    setTabState(next)
+    const to = pageHash(next)
+    if (window.location.hash !== to) window.history.pushState(null, '', to)
+    setAddress(to)
     setTask(null)
   }
   // Quick create and the search of the top bar open a page together with its form or one record. The number makes the page start afresh each time, also when it is open already.
@@ -206,11 +216,18 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
     { id: 'mobileField', label: t('web.tab.mobileField'), visible: roles.length > 0 },
     { id: 'systemSettings', label: t('web.tab.systemSettings'), visible: can(me, ...Permissions.assignRoles) },
     { id: 'integrations', label: t('web.tab.integrations'), visible: can(me, ...Permissions.assignRoles) },
+    { id: 'systemOverview', label: t('web.tab.systemOverview'), visible: can(me, ...Permissions.assignRoles) },
   ]
   const open = (id: string) => setTab(id as Tab)
   const notificationsLabel = unread > 0 ? `${t('web.tab.notifications')} (${unread})` : t('web.tab.notifications')
 
   const visible = tabs.filter((x) => x.visible).map((x) => x.id)
+  // A page typed into the address is refused like a menu item that is not there; the server checks every request anyway.
+  const refused = me !== null && !fileOf && tab !== 'notifications' && !visible.includes(tab)
+  const pageName = fileOf ? t('web.tab.customers') : tab === 'notifications' ? t('web.tab.notifications') : refused ? '' : tabs.find((x) => x.id === tab)?.label
+  useEffect(() => {
+    document.title = pageName ? `${pageName} · LifeDrop` : 'LifeDrop'
+  }, [pageName])
   const quick = ([
     ['orders', t('web.orders.new'), Permissions.createOrders],
     ['payments', t('web.c360.newPayment'), Permissions.recordPayments],
@@ -249,52 +266,54 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       onRetry={refreshUnread}
     >
       {error && <div className="p-6"><LoadFailed message={error} onRetry={() => setAttempt((n) => n + 1)} /></div>}
-      {fileOf && !me && !error && <div className="p-6"><Skeleton /></div>}
+      {(fileOf || tab !== 'home') && !me && !error && <div className="p-6"><Skeleton /></div>}
       {me && fileOf && !mayReadFile && <div className="p-6"><NoAccess /></div>}
       {me && fileOf && mayReadFile && <CustomerFilePage key={fileOf} admin={admin} customerId={fileOf} me={me} onBack={() => setTab('customers')} />}
+      {refused && <div className="p-6"><NoAccess /></div>}
       {!fileOf && tab === 'home' && <HomePage account={account} admin={admin} me={me} shortcuts={tabs.filter((x) => x.visible && x.id !== 'home')} onOpen={(id) => setTab(id as Tab)} />}
-      {me && !fileOf && tab === 'account' && <AccountPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'users' && <UsersPage key={run} admin={admin} me={me} startNew={isNew('users')} />}
-      {me && !fileOf && tab === 'devices' && <DevicesPage admin={admin} />}
-      {me && !fileOf && tab === 'customers' && <CustomersPage key={run} admin={admin} me={me} startNew={isNew('customers')} pages={tabs.filter((x) => x.visible).map((x) => x.id)} onOpen={(id) => setTab(id as Tab)} />}
-      {me && !fileOf && tab === 'map' && <LiveMapPage admin={admin} me={me} onRoute={(userId) => start('route', userId)} />}
-      {me && !fileOf && tab === 'visits' && <VisitsPage key={run} admin={admin} me={me} startNew={isNew('visits')} />}
-      {me && !fileOf && tab === 'places' && <PlacesPage admin={admin} />}
-      {me && !fileOf && tab === 'catalog' && <CatalogPage key={run} admin={admin} me={me} startNew={isNew('catalog')} openId={opened('catalog')} />}
-      {me && !fileOf && tab === 'orders' && <OrdersPage key={run} admin={admin} me={me} company={account.tenantCode} startNew={isNew('orders')} openId={opened('orders')} />}
-      {me && !fileOf && tab === 'warehouses' && <WarehousesPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'payments' && <PaymentsPage key={run} admin={admin} me={me} startNew={isNew('payments')} />}
-      {me && !fileOf && tab === 'cash' && <section className="p-6"><DailyCash admin={admin} /></section>}
-      {me && !fileOf && tab === 'returns' && <ReturnsPage key={run} admin={admin} me={me} company={account.tenantCode} startNew={isNew('returns')} />}
-      {me && !fileOf && tab === 'transfers' && <TransfersPage key={run} admin={admin} startNew={isNew('transfers')} />}
-      {me && !fileOf && tab === 'samples' && <SamplesPage key={run} admin={admin} me={me} startNew={isNew('samples')} />}
-      {me && !fileOf && tab === 'followups' && <FollowUpsPage key={run} admin={admin} me={me} startNew={isNew('followups')} />}
-      {me && !fileOf && tab === 'alerts' && <AlertsPage admin={admin} me={me} onChanged={refreshAlerts} />}
-      {me && !fileOf && tab === 'route' && <RouteHistoryPage key={run} admin={admin} initialUser={opened('route')} />}
-      {me && !fileOf && tab === 'reports' && <ReportsPage admin={admin} />}
-      {me && !fileOf && tab === 'feedback' && <FeedbackPage admin={admin} />}
-      {me && !fileOf && tab === 'targets' && <TargetsPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'warehouse' && <WarehousePage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'wholesaler' && <WholesalerPage admin={admin} />}
-      {me && !fileOf && tab === 'marketing' && <MarketingPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'regions' && <RegionsPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'audit' && <AuditPage admin={admin} />}
-      {me && !fileOf && tab === 'clientErrors' && <ClientErrorsPage admin={admin} />}
-      {me && !fileOf && tab === 'tv' && <TvPage admin={admin} me={me} />}
-      {me && !fileOf && tab === 'forms' && <FormsPage admin={admin} />}
-      {me && !fileOf && tab === 'wording' && <WordingPage admin={admin} onSaved={(texts) => { setTextOverrides(texts); setWording(JSON.stringify(texts)) }} />}
-      {me && !fileOf && tab === 'platform' && <PlatformPage admin={admin} />}
-      {me && !fileOf && tab === 'approvals' && <ApprovalsPage admin={admin} me={me} pages={pages} onOpen={open} />}
-      {me && !fileOf && tab === 'purchasing' && <PurchasingPage />}
-      {me && !fileOf && tab === 'accounting' && <AccountingPage admin={admin} me={me} pages={pages} onOpen={open} />}
-      {me && !fileOf && tab === 'statements' && <StatementsPage />}
-      {me && !fileOf && tab === 'documents' && <DocumentsPage admin={admin} me={me} company={account.tenantCode} />}
-      {me && !fileOf && tab === 'advancedReports' && <AdvancedReportsPage admin={admin} me={me} pages={pages} />}
-      {me && !fileOf && tab === 'bi' && <BiPage admin={admin} />}
-      {me && !fileOf && tab === 'mobileField' && <MobileFieldPage admin={admin} me={me} pages={pages} onOpen={open} />}
-      {me && !fileOf && tab === 'systemSettings' && <SystemSettingsPage admin={admin} me={me} company={account.tenantCode} />}
-      {me && !fileOf && tab === 'integrations' && <IntegrationsPage admin={admin} me={me} pages={pages} onOpen={open} />}
-      {me && !fileOf && tab === 'notifications' && <NotificationsPage admin={admin} me={me} onChanged={refreshUnread} pages={visible} onOpen={open} />}
+      {me && !fileOf && !refused && tab === 'account' && <AccountPage admin={admin} me={me} />}
+      {me && !fileOf && !refused && tab === 'users' && <UsersPage key={run} admin={admin} me={me} startNew={isNew('users')} />}
+      {me && !fileOf && !refused && tab === 'devices' && <DevicesPage admin={admin} />}
+      {me && !fileOf && !refused && tab === 'customers' && <CustomersPage key={run} admin={admin} me={me} startNew={isNew('customers')} pages={tabs.filter((x) => x.visible).map((x) => x.id)} onOpen={(id) => setTab(id as Tab)} />}
+      {me && !fileOf && !refused && tab === 'map' && <LiveMapPage admin={admin} me={me} onRoute={(userId) => start('route', userId)} />}
+      {me && !fileOf && !refused && tab === 'visits' && <VisitsPage key={run} admin={admin} me={me} startNew={isNew('visits')} />}
+      {me && !fileOf && !refused && tab === 'places' && <PlacesPage admin={admin} />}
+      {me && !fileOf && !refused && tab === 'catalog' && <CatalogPage key={run} admin={admin} me={me} startNew={isNew('catalog')} openId={opened('catalog')} />}
+      {me && !fileOf && !refused && tab === 'orders' && <OrdersPage key={run} admin={admin} me={me} company={account.tenantCode} startNew={isNew('orders')} openId={opened('orders')} />}
+      {me && !fileOf && !refused && tab === 'warehouses' && <WarehousesPage admin={admin} me={me} />}
+      {me && !fileOf && !refused && tab === 'payments' && <PaymentsPage key={run} admin={admin} me={me} startNew={isNew('payments')} />}
+      {me && !fileOf && !refused && tab === 'cash' && <section className="p-6"><DailyCash admin={admin} /></section>}
+      {me && !fileOf && !refused && tab === 'returns' && <ReturnsPage key={run} admin={admin} me={me} company={account.tenantCode} startNew={isNew('returns')} />}
+      {me && !fileOf && !refused && tab === 'transfers' && <TransfersPage key={run} admin={admin} startNew={isNew('transfers')} />}
+      {me && !fileOf && !refused && tab === 'samples' && <SamplesPage key={run} admin={admin} me={me} startNew={isNew('samples')} />}
+      {me && !fileOf && !refused && tab === 'followups' && <FollowUpsPage key={run} admin={admin} me={me} startNew={isNew('followups')} />}
+      {me && !fileOf && !refused && tab === 'alerts' && <AlertsPage admin={admin} me={me} onChanged={refreshAlerts} />}
+      {me && !fileOf && !refused && tab === 'route' && <RouteHistoryPage key={run} admin={admin} initialUser={opened('route')} />}
+      {me && !fileOf && !refused && tab === 'reports' && <ReportsPage admin={admin} />}
+      {me && !fileOf && !refused && tab === 'feedback' && <FeedbackPage admin={admin} />}
+      {me && !fileOf && !refused && tab === 'targets' && <TargetsPage admin={admin} me={me} />}
+      {me && !fileOf && !refused && tab === 'warehouse' && <WarehousePage admin={admin} me={me} />}
+      {me && !fileOf && !refused && tab === 'wholesaler' && <WholesalerPage admin={admin} />}
+      {me && !fileOf && !refused && tab === 'marketing' && <MarketingPage admin={admin} me={me} />}
+      {me && !fileOf && !refused && tab === 'regions' && <RegionsPage admin={admin} me={me} />}
+      {me && !fileOf && !refused && tab === 'audit' && <AuditPage admin={admin} />}
+      {me && !fileOf && !refused && tab === 'clientErrors' && <ClientErrorsPage admin={admin} />}
+      {me && !fileOf && !refused && tab === 'tv' && <TvPage admin={admin} me={me} />}
+      {me && !fileOf && !refused && tab === 'forms' && <FormsPage admin={admin} />}
+      {me && !fileOf && !refused && tab === 'wording' && <WordingPage admin={admin} onSaved={(texts) => { setTextOverrides(texts); setWording(JSON.stringify(texts)) }} />}
+      {me && !fileOf && !refused && tab === 'platform' && <PlatformPage admin={admin} />}
+      {me && !fileOf && !refused && tab === 'approvals' && <ApprovalsPage admin={admin} me={me} pages={pages} onOpen={open} />}
+      {me && !fileOf && !refused && tab === 'purchasing' && <PurchasingPage />}
+      {me && !fileOf && !refused && tab === 'accounting' && <AccountingPage admin={admin} me={me} pages={pages} onOpen={open} />}
+      {me && !fileOf && !refused && tab === 'statements' && <StatementsPage />}
+      {me && !fileOf && !refused && tab === 'documents' && <DocumentsPage admin={admin} me={me} company={account.tenantCode} />}
+      {me && !fileOf && !refused && tab === 'advancedReports' && <AdvancedReportsPage admin={admin} me={me} pages={pages} />}
+      {me && !fileOf && !refused && tab === 'bi' && <BiPage admin={admin} />}
+      {me && !fileOf && !refused && tab === 'mobileField' && <MobileFieldPage admin={admin} me={me} pages={pages} onOpen={open} />}
+      {me && !fileOf && !refused && tab === 'systemSettings' && <SystemSettingsPage admin={admin} me={me} company={account.tenantCode} />}
+      {me && !fileOf && !refused && tab === 'integrations' && <IntegrationsPage admin={admin} me={me} pages={pages} onOpen={open} />}
+      {me && !fileOf && !refused && tab === 'systemOverview' && <SystemOverviewPage pages={visible} onOpen={open} />}
+      {me && !fileOf && !refused && tab === 'notifications' && <NotificationsPage admin={admin} me={me} onChanged={refreshUnread} pages={visible} onOpen={open} />}
     </Shell>
   )
 }

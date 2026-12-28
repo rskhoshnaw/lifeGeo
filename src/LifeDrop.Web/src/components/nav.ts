@@ -1,5 +1,5 @@
 import {
-  BadgeCheck, Brain, ChartPie, FileText, Landmark, Plug, Scale, ShoppingBag, SlidersHorizontal, TabletSmartphone, ArrowLeftRight, Banknote, Boxes, Calculator, Coins, Building2, CalendarCheck, ChartColumn, ClipboardList, FlaskConical, House, Layers, ListChecks, Megaphone, Map, MapPinned, MessageSquareText, Package, Route, ScrollText, Settings, Undo2, WifiOff,
+  BadgeCheck, Brain, ChartPie, FileText, Landmark, Plug, Scale, ShoppingBag, SlidersHorizontal, TabletSmartphone, ArrowLeftRight, Banknote, Boxes, Calculator, Coins, Building2, CalendarCheck, ChartColumn, ClipboardList, FlaskConical, House, Layers, ListChecks, Megaphone, Map, Network, MapPinned, MessageSquareText, Package, Route, ScrollText, Settings, Undo2, WifiOff,
   ShoppingCart, Smartphone, SpellCheck, Store, Target, TriangleAlert, Truck, Tv, User, Users, Warehouse, type LucideIcon,
 } from 'lucide-react'
 import type { TextKey } from '../i18n.ts'
@@ -51,6 +51,7 @@ export const placement: Record<string, { group: NavGroup | null; icon: LucideIco
   platform: { group: 'organisation', icon: Building2 },
   systemSettings: { group: 'settings', icon: SlidersHorizontal },
   integrations: { group: 'settings', icon: Plug },
+  systemOverview: { group: 'settings', icon: Network },
   forms: { group: 'settings', icon: ClipboardList },
   wording: { group: 'settings', icon: SpellCheck },
   audit: { group: 'settings', icon: ScrollText },
