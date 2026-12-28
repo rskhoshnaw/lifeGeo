@@ -4,6 +4,7 @@ import { answerAsk } from '../test-ask.ts'
 import App from '../App.tsx'
 import { ApiClient } from '../api/client.ts'
 // WebGL is not available in jsdom: the map of the customer card is replaced by an empty box.
+vi.mock('../components/LiveMapView.tsx', () => ({ LiveMapView: () => <div aria-label="Map" /> }))   // jsdom has no WebGL, so a real map fails as soon as it opens
 vi.mock('../components/CustomerLocationMap.tsx', () => ({ CustomerLocationMap: () => <div aria-label="Customer map" /> }))
 import { iraqToday, type Customer, type Place, type Device, type Me, type PlannedVisit, type UserSummary } from '../api/admin.ts'
 
