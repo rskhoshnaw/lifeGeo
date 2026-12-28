@@ -555,7 +555,7 @@
   /* Printing one document sheet alone (docs/PLANNED-FEATURES.md, documents): everything around it is marked no-print. */
   @page document { size: A4; margin: 12mm; }
   body.print-document :is(.no-print, footer:not(.a4-sheet footer)) { display: none !important; }
-  html:has(body.print-document), body.print-document { background: #fff !important; }
+  html:has(body.print-document), body.print-document { background: #fff !important; color-scheme: light !important; }
   body.print-document main section { padding: 0; }
   .a4-sheet { page: document; width: auto; min-height: 0; padding: 0; border: 0; box-shadow: none; print-color-adjust: exact; }
 }
