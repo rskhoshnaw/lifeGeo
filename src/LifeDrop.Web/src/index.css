@@ -517,6 +517,113 @@
     border-radius: var(--radius-md);
     color-scheme: light;
   }
+  /* The round pins of the maps (mapPins.ts). The map itself is light in every theme, so the pins are too. */
+  .map-pin {
+    --pin: #64748b;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+    font: 600 11px/1 var(--font-sans);
+  }
+  .map-pin[data-tone="live"], .map-pin[data-tone="good"] { --pin: #047857; }
+  .map-pin[data-tone="stale"], .map-pin[data-tone="stop"] { --pin: #b45309; }
+  .map-pin[data-tone="start"] { --pin: #1d4ed8; }
+  .map-pin[data-tone="end"] { --pin: #111827; }
+  .map-pin[data-tone="bad"] { --pin: #b91c1c; }
+  .map-pin-dot {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--pin);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--pin);
+    box-shadow: 0 0 0 2px #fff, 0 3px 10px rgb(15 23 42 / 0.35);
+  }
+  .map-pin:is([data-tone="start"], [data-tone="end"], [data-tone="stop"], [data-tone="good"], [data-tone="bad"]) .map-pin-dot {
+    width: 28px;
+    height: 28px;
+    border-width: 2px;
+    background: var(--pin);
+    border-color: #fff;
+    color: #fff;
+  }
+  .map-pin-name {
+    display: none;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #fff;
+    color: #0f172a;
+    white-space: nowrap;
+    box-shadow: 0 1px 4px rgb(15 23 42 / 0.25);
+  }
+  .map-names .map-pin-name, .map-pin:hover .map-pin-name { display: block; }
+  .maplibregl-popup { color: #0f172a; }
+  /* A person's card (live map). On a phone the cards stand in one row that is swiped; on a wide screen they fill a grid. */
+  .person-cards {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr));
+  }
+  @media (max-width: 767px) {
+    .person-cards {
+      grid-auto-flow: column;
+      grid-template-columns: none;
+      grid-auto-columns: min(17rem, 82%);
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      padding-bottom: 0.5rem;
+    }
+    .person-cards > * { scroll-snap-align: start; }
+  }
+  .avatar {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 999px;
+    background: var(--color-brand-50);
+    color: var(--color-brand-800);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .card-action {
+    display: grid;
+    place-items: center;
+    flex: 1 1 0;
+    min-height: 2.25rem;
+    border-radius: var(--radius-md);
+    background: var(--color-slate-100);
+    color: var(--color-slate-700);
+  }
+  .card-action:hover:not(:disabled) { background: var(--color-slate-200); }
+  .card-action.is-main { background: var(--color-brand-50); color: var(--color-brand-800); }
+  .card-action.is-main:hover { background: var(--color-brand-100); }
+  main input.map-search { min-height: 2.5rem; padding-inline-start: 2.3rem; border-radius: 999px; }
+  /* A row of small choices of which one is on (role, speed, view). */
+  .segments {
+    display: inline-flex;
+    max-width: 100%;
+    gap: 0.15rem;
+    overflow-x: auto;
+    padding: 0.2rem;
+    border: 1px solid var(--color-slate-200);
+    border-radius: 999px;
+    background: var(--color-white);
+  }
+  .segments > button {
+    padding: 0.25rem 0.8rem;
+    border-radius: 999px;
+    color: var(--color-slate-600);
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+  .segments > button:hover { color: var(--color-slate-900); background: var(--color-slate-100); }
+  .segments > button[aria-pressed="true"] { background: var(--color-brand-50); color: var(--color-brand-800); font-weight: 600; }
   .icon-button {
     position: relative;
     display: grid;

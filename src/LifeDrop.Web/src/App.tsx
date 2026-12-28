@@ -92,6 +92,8 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
     setFileOf(null)
     setTabState(next)
   }
+  // The person whose route was asked for on the live map; opening the page from the menu starts empty.
+  const [routeUser, setRouteUser] = useState('')
   const [unread, setUnread] = useState(0)
   const [alertCount, setAlertCount] = useState(0)
   const [, setWording] = useState('')
@@ -195,7 +197,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
     <Shell
       items={tabs}
       current={fileOf ? 'customers' : tab}
-      onSelect={(id) => setTab(id as Tab)}
+      onSelect={(id) => { setRouteUser(''); setTab(id as Tab) }}
       notifications={{ id: 'notifications', label: notificationsLabel, count: unread }}
       email={account.email}
       company={account.tenantCode}
@@ -209,7 +211,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       {me && !fileOf && tab === 'users' && <UsersPage admin={admin} me={me} />}
       {me && !fileOf && tab === 'devices' && <DevicesPage admin={admin} />}
       {me && !fileOf && tab === 'customers' && <CustomersPage admin={admin} me={me} pages={tabs.filter((x) => x.visible).map((x) => x.id)} onOpen={(id) => setTab(id as Tab)} />}
-      {me && !fileOf && tab === 'map' && <LiveMapPage admin={admin} />}
+      {me && !fileOf && tab === 'map' && <LiveMapPage admin={admin} me={me} onRoute={(userId) => { setRouteUser(userId); setTab('route') }} />}
       {me && !fileOf && tab === 'visits' && <VisitsPage admin={admin} me={me} />}
       {me && !fileOf && tab === 'places' && <PlacesPage admin={admin} />}
       {me && !fileOf && tab === 'catalog' && <CatalogPage admin={admin} me={me} />}
@@ -222,7 +224,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       {me && !fileOf && tab === 'samples' && <SamplesPage admin={admin} me={me} />}
       {me && !fileOf && tab === 'followups' && <FollowUpsPage admin={admin} me={me} />}
       {me && !fileOf && tab === 'alerts' && <AlertsPage admin={admin} me={me} onChanged={refreshAlerts} />}
-      {me && !fileOf && tab === 'route' && <RouteHistoryPage admin={admin} />}
+      {me && !fileOf && tab === 'route' && <RouteHistoryPage admin={admin} initialUser={routeUser} />}
       {me && !fileOf && tab === 'reports' && <ReportsPage admin={admin} />}
       {me && !fileOf && tab === 'feedback' && <FeedbackPage admin={admin} />}
       {me && !fileOf && tab === 'targets' && <TargetsPage admin={admin} me={me} />}

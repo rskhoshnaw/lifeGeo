@@ -17532,5 +17532,19 @@
   "web.soon.endpoint": {"en": "Address", "ckb": "ناونیشان", "ar": "العنوان", "fa": "نشانی", "tr": "Adres"},
   "web.soon.scopes": {"en": "May do", "ckb": "دەسەڵاتەکان", "ar": "الصلاحيات", "fa": "دسترسی‌ها", "tr": "Yetkiler"},
   "web.soon.validUntil": {"en": "Valid until", "ckb": "کارایە تا", "ar": "صالح حتى", "fa": "معتبر تا", "tr": "Geçerlilik sonu"},
-  "web.soon.events": {"en": "Events", "ckb": "ڕووداوەکان", "ar": "الأحداث", "fa": "رویدادها", "tr": "Olaylar"}
+  "web.soon.events": {"en": "Events", "ckb": "ڕووداوەکان", "ar": "الأحداث", "fa": "رویدادها", "tr": "Olaylar"},
+  "web.map.search": {"en": "Search a person or team", "ckb": "گەڕان بۆ کەس یان تیم", "ar": "ابحث عن شخص أو فريق", "fa": "جستجوی نفر یا تیم", "tr": "Kişi veya ekip ara"},
+  "web.map.role": {"en": "Role", "ckb": "ڕۆڵ", "ar": "الدور", "fa": "نقش", "tr": "Rol"},
+  "web.map.allRoles": {"en": "All roles", "ckb": "هەموو ڕۆڵەکان", "ar": "كل الأدوار", "fa": "همهٔ نقش‌ها", "tr": "Tüm roller"},
+  "web.map.refresh": {"en": "Refresh now", "ckb": "ئێستا نوێی بکەرەوە", "ar": "حدّث الآن", "fa": "تازه کردن", "tr": "Şimdi yenile"},
+  "web.map.fullscreen": {"en": "Full screen", "ckb": "پڕ بە شاشە", "ar": "ملء الشاشة", "fa": "تمام‌صفحه", "tr": "Tam ekran"},
+  "web.map.exitFullscreen": {"en": "Leave full screen", "ckb": "دەرچوون لە پڕی شاشە", "ar": "إنهاء ملء الشاشة", "fa": "خروج از تمام‌صفحه", "tr": "Tam ekrandan çık"},
+  "web.map.people": {"en": "People on shift", "ckb": "کەسانی ناو شیفت", "ar": "الأشخاص في المناوبة", "fa": "افراد در شیفت", "tr": "Vardiyadaki kişiler"},
+  "web.map.tabAll": {"en": "All", "ckb": "هەموو", "ar": "الكل", "fa": "همه", "tr": "Tümü"},
+  "web.map.tabStale": {"en": "Not live", "ckb": "زیندوو نییە", "ar": "غير مباشر", "fa": "زنده نیست", "tr": "Canlı değil"},
+  "web.map.tabNone": {"en": "No position", "ckb": "بێ شوێن", "ar": "بلا موقع", "fa": "بدون موقعیت", "tr": "Konum yok"},
+  "web.map.noMatch": {"en": "Nobody matches this filter.", "ckb": "هیچ کەس لەگەڵ ئەم پاڵێوەرە ناگونجێت.", "ar": "لا أحد يطابق هذا الفلتر.", "fa": "کسی با این فیلتر پیدا نشد.", "tr": "Bu filtreye uyan kimse yok."},
+  "web.map.callUser": {"en": "Call {user}", "ckb": "پەیوەندی بە {user}", "ar": "اتصل بـ {user}", "fa": "تماس با {user}", "tr": "{user} kişisini ara"},
+  "web.map.routeOf": {"en": "Route history of {user}", "ckb": "مێژووی ڕێگای {user}", "ar": "سجل مسار {user}", "fa": "مسیر گذشتهٔ {user}", "tr": "{user} geçmiş rotası"},
+  "web.map.actions": {"en": "Actions for {user}", "ckb": "کردارەکان بۆ {user}", "ar": "إجراءات {user}", "fa": "کارهای {user}", "tr": "{user} için işlemler"}
 }

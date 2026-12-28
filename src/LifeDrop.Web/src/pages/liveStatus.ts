@@ -37,3 +37,7 @@ export function problems(entry: LiveMapEntry): TextKey[] {
 export function leftOpen(entry: LiveMapEntry, now: number = Date.now()): boolean {
   return now - Date.parse(entry.shiftStartedAt) > 14 * 3_600_000
 }
+
+// The three states the server's answer allows. "Idle" of the design is not one of them: nothing says whether a person moves.
+export type Presence = 'live' | 'stale' | 'none'
+export const presence = (entry: LiveMapEntry): Presence => (!contactAt(entry) ? 'none' : entry.isLive ? 'live' : 'stale')
