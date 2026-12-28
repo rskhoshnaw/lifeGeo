@@ -1,3 +1,4 @@
+import { Field } from './Field.tsx'
 import { useState } from 'react'
 import { AdminApi, type UserSummary } from '../api/admin.ts'
 import { t } from '../i18n.ts'
@@ -32,21 +33,21 @@ export function CustomerOwnerBar({ admin, users, ticked, onDone }: { admin: Admi
       {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
       {message && <p role="status" className="text-green-700">{message}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label={t('web.ownerBar.newOwner')} className="rounded border px-2 py-1" value={owner} onChange={(e) => setOwner(e.target.value)}>
+        <Field><select aria-label={t('web.ownerBar.newOwner')} className="rounded border px-2 py-1" value={owner} onChange={(e) => setOwner(e.target.value)}>
           <option value="">{t('web.ownerBar.chooseOwner')}</option>
           {users.map((u) => (
             <option key={u.id} value={u.id}>{u.email ?? u.id}</option>
           ))}
-        </select>
+        </select></Field>
         <button className="rounded border px-2 py-1" disabled={action.busy || !owner || ticked.length === 0} onClick={() => void give({ customerIds: ticked })}>
           {t('web.ownerBar.giveTicked', { count: ticked.length })}
         </button>
-        <select aria-label={t('web.ownerBar.fromUser')} className="rounded border px-2 py-1" value={from} onChange={(e) => setFrom(e.target.value)}>
+        <Field><select aria-label={t('web.ownerBar.fromUser')} className="rounded border px-2 py-1" value={from} onChange={(e) => setFrom(e.target.value)}>
           <option value="">{t('web.ownerBar.fromUser')}</option>
           {users.filter((u) => u.id !== owner).map((u) => (
             <option key={u.id} value={u.id}>{u.email ?? u.id}</option>
           ))}
-        </select>
+        </select></Field>
         <button className="rounded border px-2 py-1" disabled={action.busy || !owner || !from || from === owner} onClick={giveAll}>
           {t('web.ownerBar.giveAll')}
         </button>

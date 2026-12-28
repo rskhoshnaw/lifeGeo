@@ -1,3 +1,6 @@
+import { AddButton, Facts, PageHead, Status } from '../components/PageHead.tsx'
+import { FormModal } from '../components/Modal.tsx'
+import { Field } from '../components/Field.tsx'
 import { DeliveryIssues } from '../components/DeliveryIssues.tsx'
 import { OrdersExport } from '../components/OrdersExport.tsx'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
@@ -24,6 +27,7 @@ export function OrdersPage({ admin, me }: { admin: AdminApi; me: Me }) {
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const [placed, setPlaced] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
   const items = [...(first.data ?? []), ...more]
 
   async function loadMore() {
@@ -44,12 +48,14 @@ export function OrdersPage({ admin, me }: { admin: AdminApi; me: Me }) {
 
   return (
     <section className="space-y-6 p-6">
-      <h2 className="text-xl font-semibold">{t('web.orders.title')}</h2>
-      {placed && <p role="status" className="text-sm text-green-700">{placed}</p>}
+      <PageHead title={t('web.orders.title')}>
+        {can(me, ...Permissions.createOrders) && <AddButton label={t('web.orders.new')} onClick={() => { setPlaced(null); setCreating(true) }} />}
+      </PageHead>
+      {placed && <p role="status" className="tile text-sm text-green-800">{placed}</p>}
       {(error ?? first.error) && <p role="alert" className="text-sm text-red-700">{error ?? first.error}</p>}
       {first.data?.length === 0 && <p className="text-slate-600">{t('web.orders.none')}</p>}
       {first.data && first.data.length > 0 && (
-        <table className="w-full text-start text-sm">
+        <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
               <th className="py-2">{t('web.orders.number')}</th>
@@ -72,7 +78,7 @@ export function OrdersPage({ admin, me }: { admin: AdminApi; me: Me }) {
                 <td>
                   {money(o.total)} {o.currency}
                 </td>
-                <td>{t(`web.orders.status.${o.status}` as TextKey)}</td>
+                <td><Status value={o.status}>{t(`web.orders.status.${o.status}` as TextKey)}</Status></td>
                 <td>{o.createdAt.slice(0, 10)}</td>
                 <td className="text-end">
                   <button className="rounded border px-2 py-1" aria-label={t('web.orders.details', { number: o.number })} onClick={() => setOpen(open === o.id ? null : o.id)}>
@@ -82,24 +88,24 @@ export function OrdersPage({ admin, me }: { admin: AdminApi; me: Me }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       {first.data && first.data.length === 50 && !done && (
         <button className="rounded border px-3 py-1 text-sm" onClick={() => void loadMore()}>
           {t('web.action.loadMore')}
         </button>
       )}
-      {open && <OrderDetails key={open} admin={admin} me={me} orderId={open} onChanged={refresh} />}
+      {open && (
+        <FormModal title={t('web.orders.details', { number: items.find((o) => o.id === open)?.number ?? '' })} wide onClose={() => setOpen(null)}>
+          <OrderDetails key={open} admin={admin} me={me} orderId={open} onChanged={refresh} />
+        </FormModal>
+      )}
       <OrdersExport admin={admin} />
       <DeliveryIssues admin={admin} />
-      {can(me, ...Permissions.createOrders) && (
-        <NewOrderForm
-          admin={admin}
-          onPlaced={(message) => {
-            setPlaced(message)
-            refresh()
-          }}
-        />
+      {creating && (
+        <FormModal title={t('web.orders.new')} wide onClose={() => setCreating(false)}>
+          <NewOrderForm admin={admin} onPlaced={(message) => { setCreating(false); setPlaced(message); refresh() }} />
+        </FormModal>
       )}
     </section>
   )
@@ -143,9 +149,17 @@ function OrderDetails({ admin, me, orderId, onChanged }: { admin: AdminApi; me: 
       {o && (
         <>
           <h3 className="font-semibold">{t('web.orders.details', { number: o.number })}</h3>
-          {o.note && <p>{t('web.orders.note')}: {o.note}</p>}
+          <Facts items={[
+            [t('web.orders.customer'), `${o.customerCode} · ${o.customerName}`],
+            [t('web.orders.warehouse'), o.warehouseName],
+            [t('web.orders.status'), <Status value={o.status}>{t(`web.orders.status.${o.status}` as TextKey)}</Status>],
+            [t('web.orders.date'), o.createdAt.slice(0, 10)],
+            [t('web.orders.driver'), o.driverEmail],
+            [t('web.orders.receiver'), o.delivery?.receiverName && `${o.delivery.receiverName}${o.delivery.deliveryNote ? ` · ${o.delivery.deliveryNote}` : ''}`],
+            [t('web.orders.note'), o.note],
+          ]} />
           {o.status === 'cancelled' && <p className="text-red-700">{t('web.orders.cancelled', { reason: o.cancelReason ?? '' })}</p>}
-          <table className="w-full text-start">
+          <div className="table-scroll"><table className="w-full text-start">
             <thead>
               <tr className="border-b">
                 <th className="py-1">{t('web.orders.product')}</th>
@@ -176,7 +190,7 @@ function OrderDetails({ admin, me, orderId, onChanged }: { admin: AdminApi; me: 
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
           <p className="font-semibold">
             {t('web.orders.total')}: {money(o.total)} {o.currency}
             {(o.discountPercent ?? 0) > 0 && <span className="font-normal text-slate-600"> ({t('web.finalize.discountShown', { percent: o.discountPercent ?? 0, gross: money(o.grossTotal ?? o.total) })})</span>}
@@ -187,8 +201,6 @@ function OrderDetails({ admin, me, orderId, onChanged }: { admin: AdminApi; me: 
             </p>
           )}
           {can(me, ...Permissions.finalizeOrders) && (o.status === 'placed' || o.status === 'preparing') && <FinalizeOrder key={`${o.id}-${o.finalizedAt ?? ''}`} admin={admin} order={o} onDone={() => { order.reload(); onChanged() }} />}
-          {o.driverEmail && <p>{t('web.orders.driver')}: {o.driverEmail}</p>}
-          {o.delivery?.receiverName && <p>{t('web.orders.receiver')}: {o.delivery.receiverName}{o.delivery.deliveryNote ? ` · ${o.delivery.deliveryNote}` : ''}</p>}
           {o.delivery?.failureReason && <p className="text-red-700">{t('web.orders.failure', { reason: o.delivery.failureReason })}</p>}
           {o.history && o.history.length > 0 && (
             <div>
@@ -284,41 +296,41 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
       <h3 className="font-semibold">{t('web.orders.new')}</h3>
       {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label={t('web.orders.customer')} className="rounded border px-2 py-1" disabled={!!fixedCustomer} value={customer} onChange={(e) => { setCustomer(e.target.value); setLines([]) }}>
+        <Field><select aria-label={t('web.orders.customer')} className="rounded border px-2 py-1" disabled={!!fixedCustomer} value={customer} onChange={(e) => { setCustomer(e.target.value); setLines([]) }}>
           {!fixedCustomer && <option value="">{t('web.orders.chooseCustomer')}</option>}
           {(fixedCustomer ? [fixedCustomer] : approved).map((c) => (
             <option key={c.id} value={c.id}>
               {c.code} · {c.name}
             </option>
           ))}
-        </select>
+        </select></Field>
         {allTargets.length > 0 && (
-          <select aria-label={t('web.orders.sendTo')} className="rounded border px-2 py-1" value={kind} onChange={(e) => { setKindChoice(e.target.value as 'company' | 'wholesaler'); setWarehouse('') }}>
+          <Field><select aria-label={t('web.orders.sendTo')} className="rounded border px-2 py-1" value={kind} onChange={(e) => { setKindChoice(e.target.value as 'company' | 'wholesaler'); setWarehouse('') }}>
             <option value="company">{t('web.orders.toWarehouse')}</option>
             <option value="wholesaler">{t('web.orders.toWholesaler')}</option>
-          </select>
+          </select></Field>
         )}
-        <select aria-label={t(kind === 'wholesaler' ? 'web.orders.wholesaler' : 'web.orders.warehouse')} className="rounded border px-2 py-1" value={warehouse} onChange={(e) => setWarehouse(e.target.value)}>
+        <Field><select aria-label={t(kind === 'wholesaler' ? 'web.orders.wholesaler' : 'web.orders.warehouse')} className="rounded border px-2 py-1" value={warehouse} onChange={(e) => setWarehouse(e.target.value)}>
           <option value="">{t(kind === 'wholesaler' ? 'web.orders.chooseWholesaler' : 'web.orders.chooseWarehouse')}</option>
           {offered.map((w) => (
             <option key={w.id} value={w.id}>
               {w.code} · {w.name}
             </option>
           ))}
-        </select>
+        </select></Field>
         {customer && allTargets.length > 0 && offered.length === 0 && <span role="status" className="text-sm text-amber-700">{t('web.orders.noOfKind')}</span>}
       </div>
       {customer && (
         <form onSubmit={addLine} className="flex flex-wrap items-center gap-2">
-          <select aria-label={t('web.orders.product')} className="rounded border px-2 py-1" value={productId} onChange={(e) => setProductId(e.target.value)}>
+          <Field><select aria-label={t('web.orders.product')} className="rounded border px-2 py-1" value={productId} onChange={(e) => setProductId(e.target.value)}>
             <option value="">{t('web.orders.chooseProduct')}</option>
             {(prices.data ?? []).filter((p) => p.available !== false).map((p) => (
               <option key={p.productId} value={p.productId}>
                 {p.code} · {p.name} ({money(p.price)} {p.currency})
               </option>
             ))}
-          </select>
-          <input aria-label={t('web.orders.quantity')} placeholder={t('web.orders.quantity')} type="number" min={1} step="any" className="w-28 rounded border px-2 py-1" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+          </select></Field>
+          <Field><input aria-label={t('web.orders.quantity')} type="number" min={1} step="any" className="w-28 rounded border px-2 py-1" value={quantity} onChange={(e) => setQuantity(e.target.value)} /></Field>
           <button type="submit" className="rounded border px-3 py-1" disabled={!productId || !(Number(quantity) > 0)}>
             {t('web.orders.addLine')}
           </button>
@@ -342,7 +354,7 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
       {rows.length > 0 && (
         <>
           <p className="text-slate-600">{t('web.orders.estimate')}</p>
-          <table className="w-full text-start">
+          <div className="table-scroll"><table className="w-full text-start">
             <tbody>
               {rows.map((r) => (
                 <tr key={r.line.productId} className="border-b">
@@ -361,12 +373,12 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
           <p className="font-semibold">
             {t('web.orders.total')}: {money(total)} {currency}
           </p>
           {mixed && <p role="alert" className="text-red-700">{t('web.orders.mixedCurrency')}</p>}
-          <input aria-label={t('web.orders.note')} placeholder={t('web.orders.note')} maxLength={500} className="w-full rounded border px-2 py-1" value={note} onChange={(e) => setNote(e.target.value)} />
+          <Field wide><input aria-label={t('web.orders.note')} maxLength={500} className="w-full rounded border px-2 py-1" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
           <button className="bg-brand-700 px-4 py-2 text-white" disabled={!ready || action.busy} onClick={() => void place()}>
             {t('web.orders.place')}
           </button>
@@ -459,14 +471,14 @@ export function Warehouses({ admin }: { admin: AdminApi }) {
       {citiesFor && <WarehouseCities key={citiesFor.id} admin={admin} warehouse={citiesFor} onSaved={() => served.reload()} />}
       {staffFor && <WarehouseStaff key={staffFor.id} admin={admin} warehouse={staffFor} />}
       <form onSubmit={add} className="flex flex-wrap items-center gap-2">
-        <input aria-label={t('web.orders.warehouseCode')} placeholder={t('web.orders.warehouseCode')} maxLength={40} className="rounded border px-2 py-1" value={code} onChange={(e) => setCode(e.target.value)} />
-        <input aria-label={t('web.orders.warehouseName')} placeholder={t('web.orders.warehouseName')} maxLength={160} className="rounded border px-2 py-1" value={name} onChange={(e) => setName(e.target.value)} />
-        <select aria-label={t('web.orders.kind')} className="rounded border px-2 py-1" value={kind} onChange={(e) => setKind(e.target.value as 'company' | 'wholesaler')}>
+        <Field><input aria-label={t('web.orders.warehouseCode')} maxLength={40} className="rounded border px-2 py-1" value={code} onChange={(e) => setCode(e.target.value)} /></Field>
+        <Field><input aria-label={t('web.orders.warehouseName')} maxLength={160} className="rounded border px-2 py-1" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field><select aria-label={t('web.orders.kind')} className="rounded border px-2 py-1" value={kind} onChange={(e) => setKind(e.target.value as 'company' | 'wholesaler')}>
           <option value="company">{t('web.orders.kind.company')}</option>
           <option value="wholesaler">{t('web.orders.kind.wholesaler')}</option>
-        </select>
+        </select></Field>
         {kind === 'wholesaler' && (
-          <select aria-label={t('web.orders.wholesalerCustomer')} className="rounded border px-2 py-1" value={customerId} onChange={(e) => {
+          <Field><select aria-label={t('web.orders.wholesalerCustomer')} className="rounded border px-2 py-1" value={customerId} onChange={(e) => {
             const picked = wholesalers.find((c) => c.id === e.target.value)
             setCustomerId(e.target.value)
             if (picked && !name.trim()) setName(picked.name)
@@ -475,16 +487,16 @@ export function Warehouses({ admin }: { admin: AdminApi }) {
             {wholesalers.map((c) => (
               <option key={c.id} value={c.id}>{c.code} · {c.name}</option>
             ))}
-          </select>
+          </select></Field>
         )}
-        <select aria-label={t('web.orders.warehouseCity')} className="rounded border px-2 py-1" value={cityId} onChange={(e) => setCityId(e.target.value)}>
+        <Field><select aria-label={t('web.orders.warehouseCity')} className="rounded border px-2 py-1" value={cityId} onChange={(e) => setCityId(e.target.value)}>
           <option value="">{t('web.orders.warehouseCity')}</option>
           {cities.map((c) => (
             <option key={c.id} value={c.id}>{c.name}</option>
           ))}
-        </select>
-        <input aria-label={t('web.orders.warehouseAddress')} placeholder={t('web.orders.warehouseAddress')} maxLength={300} className="rounded border px-2 py-1" value={address} onChange={(e) => setAddress(e.target.value)} />
-        <input aria-label={t('web.orders.warehousePhone')} placeholder={t('web.orders.warehousePhone')} maxLength={40} className="rounded border px-2 py-1" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        </select></Field>
+        <Field><input aria-label={t('web.orders.warehouseAddress')} maxLength={300} className="rounded border px-2 py-1" value={address} onChange={(e) => setAddress(e.target.value)} /></Field>
+        <Field><input aria-label={t('web.orders.warehousePhone')} maxLength={40} className="rounded border px-2 py-1" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
         <button type="submit" className="rounded border px-3 py-1" disabled={action.busy || !code.trim() || !name.trim()}>
           {t('web.orders.addWarehouse')}
         </button>
@@ -572,14 +584,14 @@ function WarehouseStaff({ admin, warehouse }: { admin: AdminApi; warehouse: Ware
         </div>
       ))}
       <div className="flex items-center gap-2">
-        <select aria-label={t('web.orders.chooseStaff')} className="rounded border px-2 py-1" value={user} onChange={(e) => setUser(e.target.value)}>
+        <Field><select aria-label={t('web.orders.chooseStaff')} className="rounded border px-2 py-1" value={user} onChange={(e) => setUser(e.target.value)}>
           <option value="">{t('web.orders.chooseStaff')}</option>
           {candidates.map((u) => (
             <option key={u.id} value={u.id}>
               {u.email ?? u.id}{u.roles.includes('Driver') && !u.roles.includes('WarehouseManager') ? ` (${t('web.orders.driverRole')})` : ''}
             </option>
           ))}
-        </select>
+        </select></Field>
         <button className="rounded border px-3 py-1" disabled={action.busy || !user} onClick={() => void action.run(async () => { await admin.addWarehouseStaff(warehouse.id, user); setUser('') })}>
           {t('web.orders.addStaff')}
         </button>

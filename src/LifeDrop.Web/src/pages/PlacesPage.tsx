@@ -1,3 +1,4 @@
+import { Field } from '../components/Field.tsx'
 import { useCallback, useState, type ChangeEvent, type FormEvent } from 'react'
 import { AdminApi, errorMessage, type ImportSummary, type Place, type PlaceKind, type PlaceNames } from '../api/admin.ts'
 import { placesFromCsv } from '../components/csv.ts'
@@ -137,7 +138,7 @@ export function PlacesPage({ admin }: { admin: AdminApi }) {
       </nav>
 
       <div className="flex flex-wrap items-center gap-3">
-        <input type="search" aria-label={t('web.places.search')} placeholder={t('web.places.search')} className="rounded border px-2 py-1" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Field><input type="search" aria-label={t('web.places.search')} className="rounded border px-2 py-1" value={search} onChange={(e) => setSearch(e.target.value)} /></Field>
         <label className="flex items-center gap-1">
           <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
           {t('web.places.showInactive')}
@@ -146,7 +147,7 @@ export function PlacesPage({ admin }: { admin: AdminApi }) {
 
       {places.data && items.length === 0 && <p className="text-slate-600">{t('web.places.none')}</p>}
       {items.length > 0 && (
-        <table className="w-full text-start">
+        <div className="table-scroll"><table className="w-full text-start">
           <thead>
             <tr className="border-b">
               <th className="py-2">{t('web.places.name')}</th>
@@ -282,7 +283,7 @@ export function PlacesPage({ admin }: { admin: AdminApi }) {
               )
             })}
           </tbody>
-        </table>
+        </table></div>
       )}
       <NewPlaceForm admin={admin} parent={current} onCreated={places.reload} />
     </section>
@@ -291,7 +292,7 @@ export function PlacesPage({ admin }: { admin: AdminApi }) {
 
 function EditCells({ fields, onChange }: { fields: NameFields; onChange: (fields: NameFields) => void }) {
   const input = (aria: TextKey, key: keyof NameFields) => (
-    <input aria-label={t(aria)} className="w-full rounded border px-1 py-1" value={fields[key]} onChange={(e) => onChange({ ...fields, [key]: e.target.value })} />
+    <Field wide><input aria-label={t(aria)} className="w-full rounded border px-1 py-1" value={fields[key]} onChange={(e) => onChange({ ...fields, [key]: e.target.value })} /></Field>
   )
   return (
     <>
@@ -325,34 +326,34 @@ function NewPlaceForm({ admin, parent, onCreated }: { admin: AdminApi; parent: P
   }
 
   const input = (aria: TextKey, key: keyof NameFields) => (
-    <input aria-label={t(aria)} placeholder={t(aria)} className="rounded border px-2 py-1" value={fields[key]} onChange={(e) => setFields({ ...fields, [key]: e.target.value })} />
+    <Field><input aria-label={t(aria)} className="rounded border px-2 py-1" value={fields[key]} onChange={(e) => setFields({ ...fields, [key]: e.target.value })} /></Field>
   )
   return (
     <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
       <h3 className="w-full text-lg font-semibold">{parent ? t('web.places.addUnder', { name: parent.name }) : t('web.places.addCity')}</h3>
       {action.error && <p role="alert" className="w-full text-red-700">{action.error}</p>}
       {kinds.length > 1 && (
-        <select aria-label={t('web.places.kind')} className="rounded border px-2 py-1" value={chosen} onChange={(e) => setKind(e.target.value as PlaceKind)}>
+        <Field><select aria-label={t('web.places.kind')} className="rounded border px-2 py-1" value={chosen} onChange={(e) => setKind(e.target.value as PlaceKind)}>
           {kinds.map((k) => (
             <option key={k} value={k}>
               {kindText(k)}
             </option>
           ))}
-        </select>
+        </select></Field>
       )}
       {input('web.places.name', 'name')}
       {input('web.places.nameCkb', 'nameCkb')}
       {input('web.places.nameAr', 'nameAr')}
       {input('web.places.nameEn', 'nameEn')}
       {!parent && (provinces.data ?? []).length > 0 && (
-        <select aria-label={t('web.places.newCityProvince')} required className="rounded border px-2 py-1" value={provinceId} onChange={(e) => setProvinceId(e.target.value)}>
+        <Field><select aria-label={t('web.places.newCityProvince')} required className="rounded border px-2 py-1" value={provinceId} onChange={(e) => setProvinceId(e.target.value)}>
           <option value="">{t('web.places.chooseProvince')}</option>
           {(provinces.data ?? []).map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
             </option>
           ))}
-        </select>
+        </select></Field>
       )}
       <button type="submit" className="rounded border px-3 py-1" disabled={action.busy || !fields.name.trim() || (!parent && (provinces.data ?? []).length > 0 && !provinceId)}>
         {t('web.places.add')}

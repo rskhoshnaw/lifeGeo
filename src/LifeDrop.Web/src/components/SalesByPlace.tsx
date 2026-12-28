@@ -1,3 +1,4 @@
+import { Field } from './Field.tsx'
 import { useEffect, useState } from 'react'
 import { AdminApi, errorMessage, type SalesReport, type SalesRow } from '../api/admin.ts'
 import { t } from '../i18n.ts'
@@ -47,11 +48,11 @@ export function SalesByPlace({ admin, filter }: { admin: AdminApi; filter: { fro
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-3">
         <h3 className="font-medium">{t('web.reports.salesBy')}</h3>
-        <select aria-label={t('web.reports.salesBy')} className="rounded border px-2 py-1 text-sm" value={by} onChange={(e) => setBy(e.target.value as 'warehouse' | 'city' | 'province')}>
+        <Field><select aria-label={t('web.reports.salesBy')} className="rounded border px-2 py-1 text-sm" value={by} onChange={(e) => setBy(e.target.value as 'warehouse' | 'city' | 'province')}>
           <option value="warehouse">{t('web.reports.byWarehouse')}</option>
           <option value="city">{t('web.reports.byCity')}</option>
           <option value="province">{t('web.reports.byProvince')}</option>
-        </select>
+        </select></Field>
         {report && report.rows.length > 0 && (
           <button className="rounded border px-3 py-1 text-sm" onClick={download}>
             {t('web.reports.download')}
@@ -61,7 +62,7 @@ export function SalesByPlace({ admin, filter }: { admin: AdminApi; filter: { fro
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {report && report.rows.length === 0 && <p className="text-slate-600">{t('web.reports.none')}</p>}
       {report && report.rows.length > 0 && (
-        <table className="w-full text-start text-sm">
+        <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
               <th className="py-2">{t(by === 'warehouse' ? 'web.reports.byWarehouse' : by === 'city' ? 'web.reports.byCity' : 'web.reports.byProvince')}</th>
@@ -91,7 +92,7 @@ export function SalesByPlace({ admin, filter }: { admin: AdminApi; filter: { fro
               )
             })}
           </tbody>
-        </table>
+        </table></div>
       )}
     </div>
   )

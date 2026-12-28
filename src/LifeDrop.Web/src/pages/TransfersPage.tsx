@@ -1,3 +1,7 @@
+import { iraqTime } from '../components/when.ts'
+import { AddButton, PageHead } from '../components/PageHead.tsx'
+import { FormModal } from '../components/Modal.tsx'
+import { Field } from '../components/Field.tsx'
 import { useCallback, useState, type FormEvent } from 'react'
 import { AdminApi, type Transfer, type WarehouseStockRow } from '../api/admin.ts'
 import { Badge, type Tone } from '../components/Badge.tsx'
@@ -5,7 +9,7 @@ import { useAction, useLoad } from '../components/useLoad.ts'
 import { t, type TextKey } from '../i18n.ts'
 import { unitLabel } from './productView.ts'
 
-const when = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Baghdad', dateStyle: 'short', timeStyle: 'short' })
+const when = iraqTime()
 const qty = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 3 })
 const tones: Record<Transfer['status'], Tone> = { sent: 'warn', received: 'good', cancelled: 'neutral' }
 const statuses = ['', 'sent', 'received', 'cancelled']
@@ -26,21 +30,28 @@ export function TransfersPage({ admin }: { admin: AdminApi }) {
 
   return (
     <section className="space-y-4 p-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-xl font-semibold">{t('web.transfers.title')}</h2>
-        <select aria-label={t('web.transfers.status')} className="rounded border px-2 py-1 text-sm" value={status} onChange={(e) => setStatus(e.target.value)}>
+      <PageHead title={t('web.transfers.title')}>
+        <AddButton label={t('web.transfers.new')} onClick={() => setCreating(true)} />
+      </PageHead>
+      <div className="toolbar">
+        <Field><select aria-label={t('web.transfers.status')} className="rounded border px-2 py-1 text-sm" value={status} onChange={(e) => setStatus(e.target.value)}>
           {statuses.map((s) => (
             <option key={s} value={s}>{s ? t(`web.transfers.status.${s}` as TextKey) : t('web.transfers.all')}</option>
           ))}
-        </select>
-        <button className="rounded border px-3 py-1 text-sm" onClick={() => setCreating(!creating)}>{t('web.transfers.new')}</button>
+        </select></Field>
       </div>
       {(list.error ?? action.error) && <p role="alert" className="text-sm text-red-700">{list.error ?? action.error}</p>}
-      {creating && <NewTransfer admin={admin} onDone={() => { setCreating(false); list.reload() }} />}
+      {creating && (
+        <FormModal title={t('web.transfers.new')} wide onClose={() => setCreating(false)}>
+          <NewTransfer admin={admin} onDone={() => { setCreating(false); list.reload() }} />
+        </FormModal>
+      )}
       {receiving && (
-        <ReceiveForm key={receiving.id} transfer={receiving} busy={action.busy}
-          onCancel={() => setReceiving(null)}
-          onSave={(lines, note) => void action.run(async () => { await admin.receiveTransfer(receiving.id, lines, note); setReceiving(null) })} />
+        <FormModal title={t('web.transfers.receiveTitle', { number: receiving.number })} wide onClose={() => setReceiving(null)}>
+          <ReceiveForm key={receiving.id} transfer={receiving} busy={action.busy} error={action.error}
+            onCancel={() => setReceiving(null)}
+            onSave={(lines, note) => void action.run(async () => { await admin.receiveTransfer(receiving.id, lines, note); setReceiving(null) })} />
+        </FormModal>
       )}
       {list.data?.length === 0 && <p className="text-sm text-slate-500">{t('web.transfers.none')}</p>}
       <div className="space-y-3">
@@ -76,20 +87,20 @@ export function TransfersPage({ admin }: { admin: AdminApi }) {
   )
 }
 
-function ReceiveForm({ transfer, busy, onSave, onCancel }: { transfer: Transfer; busy: boolean; onSave: (lines: { lineNo: number; receivedQuantity: number }[], note: string | null) => void; onCancel: () => void }) {
+function ReceiveForm({ transfer, busy, error, onSave, onCancel }: { transfer: Transfer; busy: boolean; error: string | null; onSave: (lines: { lineNo: number; receivedQuantity: number }[], note: string | null) => void; onCancel: () => void }) {
   const [arrived, setArrived] = useState<Record<number, string>>(() => Object.fromEntries(transfer.items.map((i) => [i.lineNo, String(i.quantity)])))
   const [note, setNote] = useState('')
   const valid = transfer.items.every((i) => { const v = Number(arrived[i.lineNo]); return arrived[i.lineNo] !== '' && v >= 0 && v <= i.quantity })
   return (
     <form className="space-y-2 rounded border p-3 text-sm" onSubmit={(e) => { e.preventDefault(); onSave(transfer.items.map((i) => ({ lineNo: i.lineNo, receivedQuantity: Number(arrived[i.lineNo]) })), note.trim() || null) }}>
-      <h3 className="font-semibold">{t('web.transfers.receiveTitle', { number: transfer.number })}</h3>
+      {error && <p role="alert" className="text-red-700">{error}</p>}
       {transfer.items.map((i) => (
         <label key={i.lineNo} className="flex flex-wrap items-center gap-2">
           <span className="min-w-60">{i.productCode} · {i.productName} {i.bucket === 'damaged' && `(${t('web.transfers.damaged')})`} — {t('web.transfers.sentQty', { quantity: qty(i.quantity) })}</span>
           <input type="number" min={0} max={i.quantity} step="any" dir="ltr" aria-label={t('web.transfers.arrivedOf', { name: i.productName })} className="w-28 rounded border px-2 py-1" value={arrived[i.lineNo]} onChange={(e) => setArrived({ ...arrived, [i.lineNo]: e.target.value })} />
         </label>
       ))}
-      <input aria-label={t('web.transfers.note')} placeholder={t('web.transfers.note')} maxLength={500} className="w-full rounded border px-2 py-1" value={note} onChange={(e) => setNote(e.target.value)} />
+      <Field wide><input aria-label={t('web.transfers.note')} maxLength={500} className="w-full rounded border px-2 py-1" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
       <div className="flex gap-2">
         <button type="submit" className="rounded border px-3 py-1" disabled={busy || !valid}>{t('web.transfers.confirmReceive')}</button>
         <button type="button" className="rounded border px-3 py-1" onClick={onCancel}>{t('web.transfers.close')}</button>
@@ -129,16 +140,16 @@ function NewTransfer({ admin, onDone }: { admin: AdminApi; onDone: () => void })
     <form onSubmit={submit} className="space-y-3 rounded border p-3 text-sm">
       {(warehouses.error ?? stock.error ?? action.error) && <p role="alert" className="text-red-700">{warehouses.error ?? stock.error ?? action.error}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label={t('web.transfers.from')} className="rounded border px-2 py-1" value={from} onChange={(e) => { setFrom(e.target.value); setSellable({}); setDamaged({}) }}>
+        <Field><select aria-label={t('web.transfers.from')} className="rounded border px-2 py-1" value={from} onChange={(e) => { setFrom(e.target.value); setSellable({}); setDamaged({}) }}>
           <option value="">{t('web.transfers.from')}</option>
           {company.filter((w) => mine.has(w.id)).map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}
-        </select>
+        </select></Field>
         <span aria-hidden>→</span>
-        <select aria-label={t('web.transfers.to')} className="rounded border px-2 py-1" value={to} onChange={(e) => setTo(e.target.value)}>
+        <Field><select aria-label={t('web.transfers.to')} className="rounded border px-2 py-1" value={to} onChange={(e) => setTo(e.target.value)}>
           <option value="">{t('web.transfers.to')}</option>
           {company.filter((w) => w.id !== from).map((w) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}
-        </select>
-        <input aria-label={t('web.transfers.note')} placeholder={t('web.transfers.note')} maxLength={500} className="min-w-60 flex-1 rounded border px-2 py-1" value={note} onChange={(e) => setNote(e.target.value)} />
+        </select></Field>
+        <Field wide><input aria-label={t('web.transfers.note')} maxLength={500} className="min-w-60 flex-1 rounded border px-2 py-1" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
       </div>
       {from && rows.length === 0 && <p className="text-slate-500">{t('web.transfers.nothingToSend')}</p>}
       {rows.map((r) => (

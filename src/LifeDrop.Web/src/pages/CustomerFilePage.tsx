@@ -1,3 +1,4 @@
+import { Status } from '../components/PageHead.tsx'
 import { useCallback, useState, type ReactNode } from 'react'
 import { Banknote, CalendarClock, ChevronLeft, Gift, ListChecks, MapPin, Pencil, Phone, ShoppingCart, Undo2, type LucideIcon } from 'lucide-react'
 import { AdminApi, can, Permissions, type Customer, type Me } from '../api/admin.ts'
@@ -245,7 +246,7 @@ export function CustomerFilePage({ admin, customerId, me, onBack }: { admin: Adm
                     <tr key={o.id} className="border-b align-top">
                       <td className="py-1">{o.number}</td>
                       <td>{when(o.createdAt)}</td>
-                      <td>{t(`web.orders.status.${o.status}` as TextKey)}</td>
+                      <td><Status value={o.status}>{t(`web.orders.status.${o.status}` as TextKey)}</Status></td>
                       <td>{o.lines.map((l) => times(l.productName, l.quantity)).join('، ')}</td>
                       <td className={short.length ? 'text-red-700' : ''}>{short.length ? short.map((l) => times(l.name, l.missing)).join('، ') : '—'}</td>
                       <td>{o.pricesHidden ? '—' : `${money(o.total)} ${o.currency}`}</td>
@@ -293,7 +294,7 @@ export function CustomerFilePage({ admin, customerId, me, onBack }: { admin: Adm
                     <td>{when(p.createdAt)}</td>
                     <td>{t(`web.payments.method.${p.method}` as TextKey)}</td>
                     <td>{money(p.amount)} {p.currency}</td>
-                    <td>{t(`web.payments.status.${p.status}` as TextKey)}</td>
+                    <td><Status value={p.status}>{t(`web.payments.status.${p.status}` as TextKey)}</Status></td>
                     <td>{p.receivedByEmail ?? '—'}</td>
                   </tr>
                 ))}
@@ -346,7 +347,7 @@ export function CustomerFilePage({ admin, customerId, me, onBack }: { admin: Adm
                     <td>{money(s.quantity)} {unitLabel(s.unit)}</td>
                     <td>{s.recipientName ?? '—'}</td>
                     <td>{s.distributedByEmail ?? '—'}</td>
-                    <td>{t(`web.samples.status.${s.status}` as TextKey)}</td>
+                    <td><Status value={s.status}>{t(`web.samples.status.${s.status}` as TextKey)}</Status></td>
                   </tr>
                 ))}
               </tbody>

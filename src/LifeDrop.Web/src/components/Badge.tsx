@@ -13,7 +13,7 @@ const tones: Record<Tone, string> = {
 /** A quiet status label: soft tint, a small dot, no outline. The text always carries the meaning; colour only helps scanning. */
 export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>
+    <span className={`inline-flex shrink-0 items-center whitespace-nowrap gap-1.5 rounded px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>
       <span aria-hidden className="size-1.5 rounded-full bg-current opacity-70" />
       {children}
     </span>

@@ -1,3 +1,6 @@
+import { AddButton, PageHead, Status } from '../components/PageHead.tsx'
+import { FormModal } from '../components/Modal.tsx'
+import { Field } from '../components/Field.tsx'
 import { useCallback, useState, type FormEvent } from 'react'
 import { AdminApi, can, iraqToday, Permissions, type FollowUp, type Me } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
@@ -13,8 +16,8 @@ export function FollowUpsPage({ admin, me }: { admin: AdminApi; me: Me }) {
   const list = useLoad(useCallback(() => admin.followUps(status, overdueOnly), [admin, status, overdueOnly]))
   const manage = can(me, ...Permissions.manageFollowUps)
   const users = useLoad(useCallback(() => (manage ? admin.users().catch(() => []) : Promise.resolve([])), [admin, manage]))
-  const [picked, setPicked] = useState<Record<string, string>>({})
-  const [edit, setEdit] = useState<{ id: string; subject: string; due: string } | null>(null)
+  const [edit, setEdit] = useState<{ of: FollowUp; subject: string; due: string; assignee: string } | null>(null)
+  const [creating, setCreating] = useState(false)
   const action = useAction(() => {
     setEdit(null)
     list.reload()
@@ -27,25 +30,54 @@ export function FollowUpsPage({ admin, me }: { admin: AdminApi; me: Me }) {
 
   return (
     <section className="space-y-6 p-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-xl font-semibold">{t('web.followups.title')}</h2>
-        <select aria-label={t('web.followups.filter')} className="rounded border px-2 py-1 text-sm" value={status} onChange={(e) => setStatus(e.target.value)}>
+      <PageHead title={t('web.followups.title')}>
+        {can(me, ...Permissions.createFollowUps) && <AddButton label={t('web.c360.newFollowUp')} onClick={() => setCreating(true)} />}
+      </PageHead>
+      <div className="toolbar">
+        <Field><select aria-label={t('web.followups.filter')} className="rounded border px-2 py-1 text-sm" value={status} onChange={(e) => setStatus(e.target.value)}>
           {filters.map((f) => (
             <option key={f} value={f}>
               {f === '' ? t('web.followups.all') : t(`web.followups.status.${f}` as TextKey)}
             </option>
           ))}
-        </select>
+        </select></Field>
         <label className="flex items-center gap-1 text-sm">
           <input type="checkbox" checked={overdueOnly} onChange={(e) => setOverdueOnly(e.target.checked)} />
           {t('web.followups.overdueOnly')}
         </label>
       </div>
       {(list.error || action.error) && <p role="alert" className="text-sm text-red-700">{list.error ?? action.error}</p>}
-      {can(me, ...Permissions.createFollowUps) && <NewFollowUp admin={admin} manage={manage} users={users.data ?? []} onCreated={list.reload} />}
+      {creating && (
+        <FormModal title={t('web.c360.newFollowUp')} wide onClose={() => setCreating(false)}>
+          <NewFollowUp admin={admin} manage={manage} users={users.data ?? []} onCreated={() => { setCreating(false); list.reload() }} />
+        </FormModal>
+      )}
+      {edit && (
+        <FormModal title={t('web.followups.editAction', { subject: edit.of.subject })} onClose={() => setEdit(null)}>
+          <div className="space-y-4 text-sm">
+            {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
+            <div className="flex flex-wrap items-center gap-2">
+              <Field wide><input aria-label={t('web.followups.subject')} maxLength={200} value={edit.subject} onChange={(e) => setEdit({ ...edit, subject: e.target.value })} /></Field>
+              <Field><input type="date" aria-label={t('web.followups.due')} min={edit.of.dueDate < iraqToday() ? edit.of.dueDate : iraqToday()} value={edit.due} onChange={(e) => e.target.value && setEdit({ ...edit, due: e.target.value })} /></Field>
+              <button className="bg-brand-700 px-4 py-2 text-white" disabled={action.busy || edit.subject.trim() === ''} onClick={() => void action.run(() => admin.editFollowUp(edit.of.id, edit.subject.trim(), edit.due))}>{t('web.followups.saveEdit')}</button>
+            </div>
+            {manage && (
+              <div className="flex flex-wrap items-center gap-2 border-t pt-4">
+                <Field wide>
+                  <select aria-label={t('web.followups.assignee')} value={edit.assignee} onChange={(e) => setEdit({ ...edit, assignee: e.target.value })}>
+                    <option value="">{t('web.followups.chooseAssignee')}</option>
+                    {(users.data ?? []).filter((u) => u.id !== edit.of.assigneeId).map((u) => <option key={u.id} value={u.id}>{u.email ?? u.id}</option>)}
+                  </select>
+                </Field>
+                <button className="border px-4 py-2" disabled={action.busy || !edit.assignee} onClick={() => void action.run(() => admin.reassignFollowUp(edit.of.id, edit.assignee))}>{t('web.followups.reassign')}</button>
+              </div>
+            )}
+          </div>
+        </FormModal>
+      )}
       {list.data?.length === 0 && <p className="text-slate-600">{t('web.followups.none')}</p>}
       {list.data && list.data.length > 0 && (
-        <table className="w-full text-start text-sm">
+        <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
               <th className="py-2">{t('web.followups.subject')}</th>
@@ -61,70 +93,37 @@ export function FollowUpsPage({ admin, me }: { admin: AdminApi; me: Me }) {
               const open = f.status === 'pending' || f.status === 'in_progress'
               return (
                 <tr key={f.id} className="border-b align-top">
-                  <td className="py-2">
-                    {edit?.id === f.id ? (
-                      <input aria-label={t('web.followups.subject')} className="w-64 rounded border px-2 py-1" maxLength={200} value={edit.subject} onChange={(e) => setEdit({ ...edit, subject: e.target.value })} />
-                    ) : (
-                      f.subject
-                    )}
-                  </td>
+                  <td className="py-2">{f.subject}</td>
                   <td>
                     {f.customerCode} · {f.customerName}
                   </td>
                   <td>
-                    {edit?.id === f.id ? (
-                      <input type="date" aria-label={t('web.followups.due')} className="rounded border px-2 py-1" min={f.dueDate < iraqToday() ? f.dueDate : iraqToday()} value={edit.due} onChange={(e) => e.target.value && setEdit({ ...edit, due: e.target.value })} />
-                    ) : (
-                      f.dueDate
-                    )}
-                    {edit?.id !== f.id && f.isOverdue && <strong className="text-red-700"> · {t('web.followups.overdue')}</strong>}
+                    {f.dueDate}
+                    {f.isOverdue && <strong className="text-red-700"> · {t('web.followups.overdue')}</strong>}
                   </td>
                   <td>{f.assigneeEmail ?? f.assigneeId}</td>
                   <td>
-                    {t(`web.followups.status.${f.status}` as TextKey)}
+                    <Status value={f.status}>{t(`web.followups.status.${f.status}` as TextKey)}</Status>
                     {f.resultNote ? ` · ${f.resultNote}` : ''}
                     {f.cancelReason ? ` · ${f.cancelReason}` : ''}
                   </td>
                   <td className="space-x-2 py-2 text-end">
-                    {open && (manage || f.createdBy === me.id) &&
-                      (edit?.id === f.id ? (
-                        <>
-                          <button className="rounded border px-2 py-1" disabled={action.busy || edit.subject.trim() === ''} onClick={() => void action.run(() => admin.editFollowUp(f.id, edit.subject.trim(), edit.due))}>
-                            {t('web.followups.saveEdit')}
-                          </button>
-                          <button className="rounded border px-2 py-1" onClick={() => setEdit(null)}>
-                            {t('web.followups.cancelEdit')}
-                          </button>
-                        </>
-                      ) : (
-                        <button className="rounded border px-2 py-1" aria-label={t('web.followups.editAction', { subject: f.subject })} onClick={() => setEdit({ id: f.id, subject: f.subject, due: f.dueDate })}>
-                          {t('web.followups.edit')}
-                        </button>
-                      ))}
+                    {open && (manage || f.createdBy === me.id) && (
+                      <button className="rounded border px-2 py-1" aria-label={t('web.followups.editAction', { subject: f.subject })} onClick={() => setEdit({ of: f, subject: f.subject, due: f.dueDate, assignee: '' })}>
+                        {t('web.followups.edit')}
+                      </button>
+                    )}
                     {manage && open && (
-                        <>
-                          <select aria-label={t('web.followups.reassignAction', { subject: f.subject })} className="rounded border px-1 py-1" value={picked[f.id] ?? ''} onChange={(e) => setPicked({ ...picked, [f.id]: e.target.value })}>
-                            <option value="">{t('web.followups.chooseAssignee')}</option>
-                            {(users.data ?? []).filter((u) => u.id !== f.assigneeId).map((u) => (
-                              <option key={u.id} value={u.id}>
-                                {u.email ?? u.id}
-                              </option>
-                            ))}
-                          </select>
-                          <button className="rounded border px-2 py-1" disabled={action.busy || !picked[f.id]} onClick={() => void action.run(() => admin.reassignFollowUp(f.id, picked[f.id]!))}>
-                            {t('web.followups.reassign')}
-                          </button>
-                          <button className="rounded border px-2 py-1 text-red-700" aria-label={t('web.followups.cancelAction', { subject: f.subject })} disabled={action.busy} onClick={() => cancel(f)}>
-                            {t('web.followups.cancel')}
-                          </button>
-                        </>
+                      <button className="rounded border px-2 py-1 text-red-700" aria-label={t('web.followups.cancelAction', { subject: f.subject })} disabled={action.busy} onClick={() => cancel(f)}>
+                        {t('web.followups.cancel')}
+                      </button>
                     )}
                   </td>
                 </tr>
               )
             })}
           </tbody>
-        </table>
+        </table></div>
       )}
     </section>
   )
@@ -159,25 +158,25 @@ export function NewFollowUp({ admin, manage, users, onCreated, fixedCustomer }: 
       <h3 className="font-semibold">{t('web.followups.new')}</h3>
       {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label={t('web.followups.customer')} className="rounded border px-2 py-1" disabled={!!fixedCustomer} value={customer} onChange={(e) => setCustomer(e.target.value)}>
+        <Field><select aria-label={t('web.followups.customer')} className="rounded border px-2 py-1" disabled={!!fixedCustomer} value={customer} onChange={(e) => setCustomer(e.target.value)}>
           {!fixedCustomer && <option value="">{t('web.followups.chooseCustomer')}</option>}
           {(fixedCustomer ? [fixedCustomer] : (customers.data ?? [])).map((c) => (
             <option key={c.id} value={c.id}>
               {c.code} · {c.name}
             </option>
           ))}
-        </select>
-        <input aria-label={t('web.followups.subject')} placeholder={t('web.followups.subject')} className="w-64 rounded border px-2 py-1" maxLength={200} value={subject} onChange={(e) => setSubject(e.target.value)} />
-        <input type="date" aria-label={t('web.followups.due')} className="rounded border px-2 py-1" min={iraqToday()} value={due} onChange={(e) => e.target.value && setDue(e.target.value)} />
+        </select></Field>
+        <Field wide><input aria-label={t('web.followups.subject')} className="w-64 rounded border px-2 py-1" maxLength={200} value={subject} onChange={(e) => setSubject(e.target.value)} /></Field>
+        <Field><input type="date" aria-label={t('web.followups.due')} className="rounded border px-2 py-1" min={iraqToday()} value={due} onChange={(e) => e.target.value && setDue(e.target.value)} /></Field>
         {manage && (
-          <select aria-label={t('web.followups.chooseAssignee')} className="rounded border px-2 py-1" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+          <Field><select aria-label={t('web.followups.chooseAssignee')} className="rounded border px-2 py-1" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
             <option value="">{t('web.followups.chooseAssignee')}</option>
             {users.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.email ?? u.id}
               </option>
             ))}
-          </select>
+          </select></Field>
         )}
         <button type="submit" className="bg-brand-700 px-4 py-2 text-white" disabled={!ready || action.busy}>
           {t('web.followups.save')}

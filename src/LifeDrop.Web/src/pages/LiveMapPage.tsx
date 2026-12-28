@@ -37,7 +37,7 @@ export function LiveMapPage({ admin }: { admin: AdminApi }) {
       {live.data && !anyPrecise && entries.length > 0 && <p className="text-sm text-slate-600">{t('web.map.statusOnly')}</p>}
       {live.data?.length === 0 && <p className="text-slate-600">{t('web.map.nobody')}</p>}
       {entries.length > 0 && (
-        <table className="w-full text-start text-sm">
+        <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
               <th className="py-2">{t('web.map.user')}</th>
@@ -88,7 +88,7 @@ export function LiveMapPage({ admin }: { admin: AdminApi }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </section>
   )

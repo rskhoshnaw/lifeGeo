@@ -93,7 +93,7 @@ export function FormsPage({ admin }: { admin: AdminApi }) {
 
       {list.data?.length === 0 && <p className="text-slate-600">{t('web.forms.none')}</p>}
       {list.data && list.data.length > 0 && (
-        <table className="w-full text-start text-sm">
+        <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
               <th className="py-2">{t('web.forms.label')}</th>
@@ -128,7 +128,7 @@ export function FormsPage({ admin }: { admin: AdminApi }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </section>
   )

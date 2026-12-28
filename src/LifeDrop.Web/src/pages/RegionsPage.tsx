@@ -1,3 +1,4 @@
+import { Field } from '../components/Field.tsx'
 import { useCallback, useState, type FormEvent } from 'react'
 import { AdminApi, can, Permissions, type Me, type Region, type Team, type UserSummary } from '../api/admin.ts'
 import { t } from '../i18n.ts'
@@ -59,7 +60,7 @@ export function RegionsPage({ admin, me }: { admin: AdminApi; me: Me }) {
         </ul>
         {can(me, ...Permissions.manageRegions) && (
           <form onSubmit={addRegion} className="flex gap-2 text-sm">
-            <input aria-label={t('web.regions.newName')} className="rounded border px-2 py-1" placeholder={t('web.regions.namePlaceholder')} value={regionName} onChange={(e) => setRegionName(e.target.value)} />
+            <Field><input aria-label={t('web.regions.newName')} className="rounded border px-2 py-1" placeholder={t('web.regions.namePlaceholder')} value={regionName} onChange={(e) => setRegionName(e.target.value)} /></Field>
             <button type="submit" className="rounded border px-3 py-1" disabled={action.busy || !regionName.trim()}>
               {t('web.regions.add')}
             </button>
@@ -128,15 +129,15 @@ export function RegionsPage({ admin, me }: { admin: AdminApi; me: Me }) {
           })}
           {canManageTeams && regions.data && (
             <form onSubmit={addTeam} className="flex gap-2 text-sm">
-              <input aria-label={t('web.teams.newName')} className="rounded border px-2 py-1" placeholder={t('web.teams.namePlaceholder')} value={teamName} onChange={(e) => setTeamName(e.target.value)} />
-              <select aria-label={t('web.teams.regionOfNew')} className="rounded border px-1 py-1" value={teamRegion} onChange={(e) => setTeamRegion(e.target.value)}>
+              <Field><input aria-label={t('web.teams.newName')} className="rounded border px-2 py-1" placeholder={t('web.teams.namePlaceholder')} value={teamName} onChange={(e) => setTeamName(e.target.value)} /></Field>
+              <Field><select aria-label={t('web.teams.regionOfNew')} className="rounded border px-1 py-1" value={teamRegion} onChange={(e) => setTeamRegion(e.target.value)}>
                 <option value="">{t('web.teams.chooseRegion')}</option>
                 {regions.data.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.name}
                   </option>
                 ))}
-              </select>
+              </select></Field>
               <button type="submit" className="rounded border px-3 py-1" disabled={action.busy || !teamName.trim() || !teamRegion}>
                 {t('web.teams.add')}
               </button>

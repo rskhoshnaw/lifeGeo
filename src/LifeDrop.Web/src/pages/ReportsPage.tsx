@@ -1,3 +1,4 @@
+import { Field } from '../components/Field.tsx'
 import { useCallback, useEffect, useState } from 'react'
 import { AdminApi, errorMessage, iraqToday, type KpiReport, type KpiRow, type Region, type Team } from '../api/admin.ts'
 import { downloadText } from '../components/download.ts'
@@ -76,30 +77,30 @@ export function ReportsPage({ admin }: { admin: AdminApi }) {
         <label className="text-sm">
           {t('web.reports.to')} <input type="date" className="rounded border px-2 py-1" min={from} max={iraqToday()} value={to} onChange={(e) => e.target.value && setTo(e.target.value)} />
         </label>
-        <select aria-label={t('web.reports.region')} className="rounded border px-2 py-1 text-sm" value={region} onChange={(e) => setRegion(e.target.value)}>
+        <Field><select aria-label={t('web.reports.region')} className="rounded border px-2 py-1 text-sm" value={region} onChange={(e) => setRegion(e.target.value)}>
           <option value="">{t('web.reports.region')}: {t('web.reports.all')}</option>
           {regions.map((r) => (
             <option key={r.id} value={r.id}>
               {r.name}
             </option>
           ))}
-        </select>
-        <select aria-label={t('web.reports.team')} className="rounded border px-2 py-1 text-sm" value={team} onChange={(e) => setTeam(e.target.value)}>
+        </select></Field>
+        <Field><select aria-label={t('web.reports.team')} className="rounded border px-2 py-1 text-sm" value={team} onChange={(e) => setTeam(e.target.value)}>
           <option value="">{t('web.reports.team')}: {t('web.reports.all')}</option>
           {teams.filter((x) => !region || x.regionId === region).map((x) => (
             <option key={x.id} value={x.id}>
               {x.name}
             </option>
           ))}
-        </select>
-        <select aria-label={t('web.reports.customerType')} className="rounded border px-2 py-1 text-sm" value={type} onChange={(e) => setType(e.target.value)}>
+        </select></Field>
+        <Field><select aria-label={t('web.reports.customerType')} className="rounded border px-2 py-1 text-sm" value={type} onChange={(e) => setType(e.target.value)}>
           <option value="">{t('web.reports.customerType')}: {t('web.reports.all')}</option>
           {customerTypes.map((c) => (
             <option key={c} value={c}>
               {c}
             </option>
           ))}
-        </select>
+        </select></Field>
         {report && report.users.length > 0 && (
           <button className="rounded border px-3 py-1 text-sm" onClick={() => downloadText(`kpis-${report.from}-${report.to}.csv`, kpiCsv(report.users, report.total), 'text/csv;charset=utf-8')}>
             {t('web.reports.download')}
@@ -122,7 +123,7 @@ export function ReportsPage({ admin }: { admin: AdminApi }) {
             ))}
           </ul>
           <h3 className="font-medium">{t('web.reports.byUser')}</h3>
-          <table className="w-full text-start text-sm">
+          <div className="table-scroll"><table className="w-full text-start text-sm">
             <thead>
               <tr className="border-b">
                 <th className="py-2">{t('web.reports.user')}</th>
@@ -180,7 +181,7 @@ export function ReportsPage({ admin }: { admin: AdminApi }) {
                 )
               })}
             </tbody>
-          </table>
+          </table></div>
           <SalesByPlace admin={admin} filter={{ from, to, regionId: region, teamId: team, customerType: type }} />
           <TeamScoreboard users={report.users} />
           <VisitListReport admin={admin} users={report.users.map((r) => ({ id: r.userId, email: r.email }))} filter={{ from, to, regionId: region, teamId: team, customerType: type }} />
@@ -190,7 +191,7 @@ export function ReportsPage({ admin }: { admin: AdminApi }) {
           {report.alerts.length > 0 && (
             <>
               <h3 className="font-medium">{t('web.reports.alerts')}</h3>
-              <table className="w-full text-start text-sm">
+              <div className="table-scroll"><table className="w-full text-start text-sm">
                 <thead>
                   <tr className="border-b">
                     <th className="py-2">{t('web.alerts.kind')}</th>
@@ -213,7 +214,7 @@ export function ReportsPage({ admin }: { admin: AdminApi }) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             </>
           )}
         </>

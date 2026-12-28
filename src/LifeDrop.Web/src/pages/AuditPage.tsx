@@ -1,3 +1,5 @@
+import { iraqTime } from '../components/when.ts'
+import { Field } from '../components/Field.tsx'
 import { useEffect, useState, type FormEvent } from 'react'
 import { t } from '../i18n.ts'
 import { auditPageSize, errorMessage, type AdminApi, type AuditEntry, type AuditFilter } from '../api/admin.ts'
@@ -16,7 +18,7 @@ const knownActions = [
 const trim = (filter: AuditFilter) =>
   Object.fromEntries(Object.entries(filter).map(([k, v]) => [k, v?.trim() || undefined])) as AuditFilter
 
-const when = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Baghdad', dateStyle: 'short', timeStyle: 'medium' })
+const when = iraqTime('medium')
 
 // Audit viewer (plan step 1.20, PRD §12): search and filter only. The server limits rows to the audit.read scope
 // and has no route to change or delete them, so this page offers none.
@@ -75,16 +77,16 @@ export function AuditPage({ admin }: { admin: AdminApi }) {
     <section className="space-y-4 p-6">
       <h2 className="text-xl font-semibold">{t('web.audit.title')}</h2>
       <form onSubmit={search} className="flex flex-wrap items-end gap-2 text-sm">
-        <input aria-label={t('web.audit.action')} list="audit-actions" placeholder={t('web.audit.action')} className="rounded border px-2 py-1" {...field('action')} />
+        <Field><input aria-label={t('web.audit.action')} list="audit-actions" className="rounded border px-2 py-1" {...field('action')} /></Field>
         <datalist id="audit-actions">
           {knownActions.map((a) => (
             <option key={a} value={a} />
           ))}
         </datalist>
-        <input aria-label={t('web.audit.actorId')} placeholder={t('web.audit.actorId')} className="w-80 rounded border px-2 py-1" {...field('actorId')} />
-        <input aria-label={t('web.audit.entityId')} placeholder={t('web.audit.entityId')} className="rounded border px-2 py-1" {...field('entityId')} />
-        <input type="date" aria-label={t('web.audit.fromDate')} className="rounded border px-2 py-1" {...field('fromDate')} />
-        <input type="date" aria-label={t('web.audit.toDate')} className="rounded border px-2 py-1" {...field('toDate')} />
+        <Field wide><input aria-label={t('web.audit.actorId')} className="w-80 rounded border px-2 py-1" {...field('actorId')} /></Field>
+        <Field><input aria-label={t('web.audit.entityId')} className="rounded border px-2 py-1" {...field('entityId')} /></Field>
+        <Field><input type="date" aria-label={t('web.audit.fromDate')} className="rounded border px-2 py-1" {...field('fromDate')} /></Field>
+        <Field><input type="date" aria-label={t('web.audit.toDate')} className="rounded border px-2 py-1" {...field('toDate')} /></Field>
         <button type="submit" className="rounded border px-3 py-1" disabled={busy}>
           {t('web.action.search')}
         </button>
@@ -95,7 +97,7 @@ export function AuditPage({ admin }: { admin: AdminApi }) {
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {rows?.length === 0 && <p className="text-slate-600">{t('web.audit.none')}</p>}
       {rows && rows.length > 0 && (
-        <table className="w-full text-start text-sm">
+        <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
               <th className="py-2">{t('web.audit.time')}</th>
@@ -118,7 +120,7 @@ export function AuditPage({ admin }: { admin: AdminApi }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       {rows && hasMore && (
         <button className="rounded border px-3 py-1 text-sm" disabled={busy} onClick={() => void load(filter, rows[rows.length - 1])}>

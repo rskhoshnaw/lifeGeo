@@ -1,8 +1,9 @@
+import { iraqTime } from '../components/when.ts'
 import { useEffect, useState } from 'react'
 import { t } from '../i18n.ts'
 import { clientErrorPageSize, clientErrorStages, errorMessage, type AdminApi, type ClientError } from '../api/admin.ts'
 
-const when = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Baghdad', dateStyle: 'short', timeStyle: 'medium' })
+const when = iraqTime('medium')
 
 // Connection errors of the mobile app (plan step 5.10): DNS, timeout and similar failures that never reached the server. The app keeps them on the phone and sends them when the connection
 // works again, so a manager can see why someone could not sign in (for example a wrongly typed company code). Read-only; the server deletes them after 40 days.
@@ -58,7 +59,7 @@ export function ClientErrorsPage({ admin }: { admin: AdminApi }) {
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {rows?.length === 0 && <p className="text-slate-600">{t('web.clientErrors.none')}</p>}
       {rows && rows.length > 0 && (
-        <table className="w-full text-start text-sm">
+        <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
               <th className="py-2">{t('web.clientErrors.occurred')}</th>
@@ -85,7 +86,7 @@ export function ClientErrorsPage({ admin }: { admin: AdminApi }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       {rows && hasMore && (
         <button className="rounded border px-3 py-1 text-sm" disabled={busy} onClick={() => void load(stage, rows[rows.length - 1], rows)}>

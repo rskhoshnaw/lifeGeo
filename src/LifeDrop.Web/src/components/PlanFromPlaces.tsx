@@ -1,3 +1,4 @@
+import { Field } from './Field.tsx'
 import { useCallback, useState } from 'react'
 import { AdminApi, can, Permissions, type Me, type PlanCandidate, type PlanOrder, type PlanPreview, type PlanRequest, type UserSummary, type VisitPriority, type VisitType } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
@@ -70,50 +71,50 @@ export function PlanFromPlaces({ admin, me, date, users, onCreated }: { admin: A
       {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
       {message && <p role="status" className="text-green-700">{message}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label={t('web.planGen.assignee')} className="rounded border px-2 py-1" value={assignee} onChange={(e) => change(setAssignee)(e.target.value)}>
+        <Field><select aria-label={t('web.planGen.assignee')} className="rounded border px-2 py-1" value={assignee} onChange={(e) => change(setAssignee)(e.target.value)}>
           <option value="">{t('web.visits.chooseAssignee')}</option>
           {users.map((u) => (
             <option key={u.id} value={u.id}>
               {u.email ?? u.id}
             </option>
           ))}
-        </select>
+        </select></Field>
         <PlaceCascade admin={admin} path={path} onChange={change(setPath)} />
         {(regions.data?.length ?? 0) > 0 && (
-          <select aria-label={t('web.planGen.region')} className="rounded border px-2 py-1" value={regionId} onChange={(e) => change(setRegionId)(e.target.value)}>
+          <Field><select aria-label={t('web.planGen.region')} className="rounded border px-2 py-1" value={regionId} onChange={(e) => change(setRegionId)(e.target.value)}>
             <option value="">{t('web.planGen.anyRegion')}</option>
             {regions.data!.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.name}
               </option>
             ))}
-          </select>
+          </select></Field>
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <input type="number" min={1} max={200} aria-label={t('web.planGen.count')} placeholder={t('web.planGen.count')} className="w-44 rounded border px-2 py-1" value={count} onChange={(e) => change(setCount)(e.target.value)} />
-        <select aria-label={t('web.planGen.order')} className="rounded border px-2 py-1" value={order} onChange={(e) => change(setOrder)(e.target.value as PlanOrder)}>
+        <Field><input type="number" min={1} max={200} aria-label={t('web.planGen.count')} className="w-44 rounded border px-2 py-1" value={count} onChange={(e) => change(setCount)(e.target.value)} /></Field>
+        <Field><select aria-label={t('web.planGen.order')} className="rounded border px-2 py-1" value={order} onChange={(e) => change(setOrder)(e.target.value as PlanOrder)}>
           {orders.map((o) => (
             <option key={o} value={o}>
               {t(`web.planGen.order.${o}` as TextKey)}
             </option>
           ))}
-        </select>
-        <select aria-label={t('web.planGen.visitType')} className="rounded border px-2 py-1" value={visitType} onChange={(e) => change(setVisitType)(e.target.value as VisitType | '')}>
+        </select></Field>
+        <Field><select aria-label={t('web.planGen.visitType')} className="rounded border px-2 py-1" value={visitType} onChange={(e) => change(setVisitType)(e.target.value as VisitType | '')}>
           <option value="">{t('web.visits.visitType')}</option>
           {visitTypes.map((v) => (
             <option key={v} value={v}>
               {t(`web.visitType.${v}`)}
             </option>
           ))}
-        </select>
-        <select aria-label={t('web.planGen.priority')} className="rounded border px-2 py-1" value={priority} onChange={(e) => change(setPriority)(e.target.value as VisitPriority)}>
+        </select></Field>
+        <Field><select aria-label={t('web.planGen.priority')} className="rounded border px-2 py-1" value={priority} onChange={(e) => change(setPriority)(e.target.value as VisitPriority)}>
           {priorities.map((p) => (
             <option key={p} value={p}>
               {t(`web.priority.${p}`)}
             </option>
           ))}
-        </select>
+        </select></Field>
         <label className="flex items-center gap-1">
           <input type="checkbox" checked={respect} onChange={(e) => change(setRespect)(e.target.checked)} />
           {t('web.planGen.respectHours')}
@@ -130,7 +131,7 @@ export function PlanFromPlaces({ admin, me, date, users, onCreated }: { admin: A
           ) : (
             <>
               <p>{t('web.planGen.summary', { included: preview.included, matching: preview.matching })}</p>
-              <table className="w-full text-start">
+              <div className="table-scroll"><table className="w-full text-start">
                 <thead>
                   <tr>
                     <th />
@@ -157,7 +158,7 @@ export function PlanFromPlaces({ admin, me, date, users, onCreated }: { admin: A
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
               <button className="rounded border px-3 py-1" disabled={action.busy || chosen.length === 0} onClick={() => void create()}>
                 {t('web.planGen.create', { count: chosen.length })}
               </button>
