@@ -1,3 +1,4 @@
+import { iraqTime } from '../components/when.ts'
 import { LoadState } from '../components/states.tsx'
 import { Facts, PageHead, Status } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
@@ -195,7 +196,7 @@ function WorkOrder({ admin, me, orderId, onChanged }: { admin: AdminApi; me?: Me
               <p className="font-semibold">{t('web.orders.history')}</p>
               {o.history.map((h, i) => (
                 <p key={i} className="text-slate-600">
-                  {h.at.slice(0, 16).replace('T', ' ')} · {t(`web.orders.status.${h.status}` as TextKey)} · {h.actorEmail ?? ''}{h.note ? ` · ${h.note}` : ''}
+                  {iraqTime().format(new Date(h.at))} · {t(`web.orders.status.${h.status}` as TextKey)} · {h.actorEmail ?? ''}{h.note ? ` · ${h.note}` : ''}
                 </p>
               ))}
             </div>

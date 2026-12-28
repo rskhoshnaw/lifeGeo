@@ -353,7 +353,7 @@ function OrderDetails({ admin, me, orderId, onChanged, onPrint }: { admin: Admin
               <p className="font-semibold">{t('web.orders.history')}</p>
               {o.history.map((h, i) => (
                 <p key={i} className="text-slate-600">
-                  {h.at.slice(0, 16).replace('T', ' ')} · {t(`web.orders.status.${h.status}` as TextKey)} · {h.actorEmail ?? ''}{h.note ? ` · ${h.note}` : ''}{h.distanceMeters != null ? ` · ${t('web.orders.distance', { meters: h.distanceMeters })}` : ''}
+                  {iraqTime().format(new Date(h.at))} · {t(`web.orders.status.${h.status}` as TextKey)} · {h.actorEmail ?? ''}{h.note ? ` · ${h.note}` : ''}{h.distanceMeters != null ? ` · ${t('web.orders.distance', { meters: h.distanceMeters })}` : ''}
                 </p>
               ))}
             </div>

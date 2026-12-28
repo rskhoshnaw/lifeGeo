@@ -12,6 +12,7 @@ describe('stock movements (step 5.134)', () => {
     const admin = { warehouseMovements } as unknown as AdminApi
     render(<StockMovements admin={admin} />)
     expect(await screen.findByText('9')).toBeTruthy()
+    expect(screen.getByText('P Product (Box)')).toBeTruthy()   // the unit in the user's language, not the code of the API
     expect(screen.getByText('-3')).toBeTruthy()
     expect(screen.getByText('6')).toBeTruthy()
     expect(warehouseMovements).toHaveBeenLastCalledWith('', '')

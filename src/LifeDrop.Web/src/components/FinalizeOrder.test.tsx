@@ -41,7 +41,7 @@ describe('checking and finalizing an order (step 5.103)', () => {
   it('does not send a negative bonus or a percentage over 100, and says who finalized it', async () => {
     const finalizeOrder = vi.fn()
     render(<FinalizeOrder admin={{ finalizeOrder } as unknown as AdminApi} order={order({ finalizedByEmail: 'manager@t1', finalizedAt: '2026-12-01T09:30:00Z', discountPercent: 5 })} onDone={() => {}} />)
-    expect(screen.getByText('Finalized by manager@t1 at 2026-12-01 09:30')).toBeInTheDocument()
+    expect(screen.getByText('Finalized by manager@t1 at \u206601/12/2026, 12:30\u2069')).toBeInTheDocument()
     const save = screen.getByRole('button', { name: 'Finalize' })
     expect(save).toBeEnabled()
     await userEvent.clear(screen.getByRole('spinbutton', { name: 'Discount on the whole order (%)' }))

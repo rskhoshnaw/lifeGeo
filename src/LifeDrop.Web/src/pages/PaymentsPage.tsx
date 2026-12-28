@@ -1,3 +1,4 @@
+import { iraqTime } from '../components/when.ts'
 import { AddButton, Facts, PageHead, Status } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { Field } from '../components/Field.tsx'
@@ -216,7 +217,7 @@ function PaymentDetails({ admin, me, paymentId, onChanged }: { admin: AdminApi; 
           <ul>
             {(p.history ?? []).map((h, i) => (
               <li key={i}>
-                {h.at.slice(0, 16).replace('T', ' ')} · {t(`web.payments.status.${h.status}` as TextKey)}
+                {iraqTime().format(new Date(h.at))} · {t(`web.payments.status.${h.status}` as TextKey)}
                 {h.actorEmail ? ` · ${h.actorEmail}` : ''}
                 {h.note ? ` · ${h.note}` : ''}
               </li>

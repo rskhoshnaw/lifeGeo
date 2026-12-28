@@ -950,6 +950,7 @@ describe('panel management screens', () => {
     // Details: history and the customer's balance; confirm, then correct with a reason and the right amount
     await user.click(screen.getByRole('button', { name: 'Details of P-000001' }))
     expect(await screen.findByText(/Still owed 14,000/)).toBeInTheDocument()
+    expect(screen.getByText(/07\/10\/2026, 11:00\u2069 · Collected, waiting for finance/)).toBeInTheDocument()   // Iraq time; the server sends 08:00 UTC
     await user.click(screen.getByRole('button', { name: 'Confirm received' }))
     await waitFor(() => expect(posts(calls)).toHaveLength(1))
     expect(posts(calls)[0]).toEqual({ method: 'POST', path: '/payments/p1/confirm', body: undefined })
@@ -1020,7 +1021,7 @@ describe('panel management screens', () => {
   it('warehouse work: start preparing, report less with a reason, hand over to a driver', async () => {
     const worker: Me = { id: 'w1', email: 'wh@t1', roles: ['WarehouseManager'], permissions: ['warehouse.work'] }
     const line = (lineNo: number, code: string, quantity: number): Record<string, unknown> => ({ lineNo, productId: `p${lineNo}`, productCode: code, productName: `Name ${code}`, unit: 'box', quantity, listPrice: 1000, unitPrice: 1000, lineTotal: 1000 * quantity, discounts: [] })
-    const base = { id: 'o1', number: 'O-000001', customerId: 'c1', customerCode: 'P-1', customerName: 'Shifa', visitId: null, warehouseId: 'w1', warehouseName: 'Erbil warehouse', createdBy: 'u1', createdByEmail: 'rep@t1', currency: 'IQD', total: 14000, note: null, cancelReason: null, createdAt: '2026-10-06T08:00:00Z', items: [line(1, 'PAR-500', 10), line(2, 'AMX-250', 4)], history: [] }
+    const base = { id: 'o1', number: 'O-000001', customerId: 'c1', customerCode: 'P-1', customerName: 'Shifa', visitId: null, warehouseId: 'w1', warehouseName: 'Erbil warehouse', createdBy: 'u1', createdByEmail: 'rep@t1', currency: 'IQD', total: 14000, note: null, cancelReason: null, createdAt: '2026-10-06T08:00:00Z', items: [line(1, 'PAR-500', 10), line(2, 'AMX-250', 4)], history: [{ status: 'placed', actorEmail: 'rep@t1', note: null, at: '2026-10-06T21:30:00Z' }] }
     let current: Record<string, unknown> = { ...base, status: 'placed' }
     const { api, calls } = server(worker, { '/warehouse/orders?limit=50': [{ ...base, status: 'placed', items: [] }], '/warehouse/drivers': [{ id: 'd1', email: 'driver@t1' }] })
     // The detail follows the status the fake server is in
@@ -1030,6 +1031,7 @@ describe('panel management screens', () => {
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Warehouse' }))
     await user.click(await screen.findByRole('button', { name: 'Details of O-000001' }))
+    expect(await screen.findByText(/07\/10\/2026, 00:30\u2069 · placed · rep@t1/)).toBeInTheDocument()   // after midnight in Iraq, still 6 October in UTC
     await user.click(await screen.findByRole('button', { name: 'Start preparing' }))
     await waitFor(() => expect(posts(calls)).toHaveLength(1))
     expect(posts(calls)[0]).toEqual({ method: 'POST', path: '/warehouse/orders/o1/start', body: undefined })
@@ -1149,7 +1151,7 @@ describe('panel management screens', () => {
     expect(await screen.findByText('2 (refused one)')).toBeInTheDocument()       // delivered
     expect(screen.getByText('3 (stock)')).toBeInTheDocument()                    // prepared
     expect(screen.getByText('Ali Hassan · at the door')).toBeInTheDocument()
-    expect(screen.getByText(/delivered · driver@t1 · 15 m from the customer/)).toBeInTheDocument()
+    expect(screen.getByText(/06\/10\/2026, 15:00\u2069 · delivered · driver@t1 · 15 m from the customer/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cancel order' })).not.toBeInTheDocument()   // delivered: nothing to cancel
   })
 
