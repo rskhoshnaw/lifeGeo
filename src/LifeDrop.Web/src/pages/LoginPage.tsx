@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Credit } from '../components/Credit.tsx'
 import { t, type TextKey } from '../i18n.ts'
 import { LanguagePicker } from '../components/I18n.tsx'
+import { ThemePicker } from '../components/ThemePicker.tsx'
 import { Logo } from '../components/Shell.tsx'
 import { contours } from '../components/contours.ts'
 import { companyFromSearch } from '../components/inviteLinks.ts'
@@ -51,7 +52,7 @@ export function LoginPage({ api, onSignedIn }: { api: ApiClient; onSignedIn: (ac
   return (
     <main className="grid min-h-screen lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
       {/* The brand side: contour lines of a hill, the mark and one sentence about what the product is for. */}
-      <section className="relative hidden overflow-hidden bg-brand-800 text-brand-50 lg:block" aria-hidden="true">
+      <section className="relative hidden overflow-hidden bg-hero text-hero-ink lg:block" aria-hidden="true">
         <svg viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full text-brand-300 opacity-[0.28]" fill="none" stroke="currentColor" strokeWidth="1">
           {contours.map((d, i) => (
             <path key={i} d={d} />
@@ -62,7 +63,7 @@ export function LoginPage({ api, onSignedIn }: { api: ApiClient; onSignedIn: (ac
             <Logo className="size-9 text-brand-200" />
             <span className="text-2xl font-bold tracking-tight">LifeDrop</span>
           </div>
-          <p className="max-w-md text-[1.7rem] font-semibold leading-snug text-white">{t('web.login.tagline')}</p>
+          <p className="max-w-md text-[1.7rem] font-semibold leading-snug">{t('web.login.tagline')}</p>
         </div>
       </section>
 
@@ -72,7 +73,10 @@ export function LoginPage({ api, onSignedIn }: { api: ApiClient; onSignedIn: (ac
             <Logo />
             <span className="text-lg font-bold tracking-tight text-slate-900">LifeDrop</span>
           </div>
-          <LanguagePicker />
+          <div className="flex items-center gap-2">
+            <ThemePicker />
+            <LanguagePicker />
+          </div>
         </div>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center pb-12">
           <h1 className="mb-6 text-2xl font-bold tracking-tight">{t('web.login.title')}</h1>
