@@ -1,3 +1,4 @@
+import { Field } from './Field.tsx'
 import { useCallback, useState, type FormEvent } from 'react'
 import { AdminApi, type Place, type Province } from '../api/admin.ts'
 import { t } from '../i18n.ts'
@@ -43,7 +44,7 @@ export function ProvincesPanel({ admin }: { admin: AdminApi }) {
       {error && <p role="alert" className="text-red-700">{error}</p>}
       {(provinces.error ?? cities.error) && <p className="text-slate-500">{t('web.provinces.unavailable')}</p>}
       <form onSubmit={add} className="flex flex-wrap items-center gap-2">
-        <input aria-label={t('web.provinces.name')} placeholder={t('web.provinces.name')} maxLength={160} className="rounded border px-2 py-1" value={name} onChange={(e) => setName(e.target.value)} />
+        <Field><input aria-label={t('web.provinces.name')} maxLength={160} className="rounded border px-2 py-1" value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <button type="submit" className="rounded border px-3 py-1" disabled={action.busy || !name.trim()}>
           {t('web.provinces.add')}
         </button>
@@ -66,7 +67,7 @@ export function ProvincesPanel({ admin }: { admin: AdminApi }) {
         </ul>
       )}
       {(cities.data ?? []).length > 0 && (
-        <table className="w-full text-start">
+        <div className="table-scroll"><table className="w-full text-start">
           <thead>
             <tr className="border-b">
               <th className="py-2">{t('web.provinces.city')}</th>
@@ -89,7 +90,7 @@ export function ProvincesPanel({ admin }: { admin: AdminApi }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </details>
   )

@@ -1,3 +1,4 @@
+import { Field } from './Field.tsx'
 import { useCallback, useState } from 'react'
 import { AdminApi, type PermissionInfo, type Role, type RoleInput } from '../api/admin.ts'
 import { t } from '../i18n.ts'
@@ -29,7 +30,7 @@ export function RolesPanel({ admin }: { admin: AdminApi }) {
       </div>
       {(roles.error ?? action.error) && <p role="alert" className="text-sm text-red-700">{action.error ?? roles.error}</p>}
       {roles.data && (
-        <table className="w-full text-start text-sm">
+        <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
               <th className="py-2">{t('web.roles.name')}</th>
@@ -61,7 +62,7 @@ export function RolesPanel({ admin }: { admin: AdminApi }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       {editing && permissions.data && (
         <RoleForm
@@ -100,14 +101,14 @@ export function RoleForm({ role, permissions, busy, onSave, onClose }: { role: R
     >
       <h4 className="font-semibold">{role ? t('web.roles.edit', { role: role.name }) : t('web.roles.new')}</h4>
       <div className="flex flex-wrap items-center gap-3">
-        <input aria-label={t('web.roles.name')} placeholder={t('web.roles.name')} className="rounded border px-2 py-1" maxLength={60} disabled={!!role?.isDefault} value={name} onChange={(e) => setName(e.target.value)} />
-        <select aria-label={t('web.roles.scope')} className="rounded border px-2 py-1" value={scope} onChange={(e) => setScope(e.target.value as RoleInput['dataScope'])}>
+        <Field><input aria-label={t('web.roles.name')} className="rounded border px-2 py-1" maxLength={60} disabled={!!role?.isDefault} value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field><select aria-label={t('web.roles.scope')} className="rounded border px-2 py-1" value={scope} onChange={(e) => setScope(e.target.value as RoleInput['dataScope'])}>
           {scopes.map((s) => (
             <option key={s} value={s}>
               {t(`web.roles.scope.${s}` as never)}
             </option>
           ))}
-        </select>
+        </select></Field>
         <label className="flex items-center gap-1">
           <input type="checkbox" checked={binding} onChange={(e) => setBinding(e.target.checked)} />
           {t('web.roles.binding')}

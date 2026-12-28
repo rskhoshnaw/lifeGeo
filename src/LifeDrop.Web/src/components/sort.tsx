@@ -26,7 +26,8 @@ export function useSort<T>(rows: T[] | null | undefined, getters: Record<string,
   return { rows: sorted, sort, toggle }
 }
 
-export function SortTh({ id, sort, onSort, className, children }: { id: string; sort: { key: string; dir: Dir } | null; onSort: (key: string) => void; className?: string; children: ReactNode }) {
+// also: a second key in the same heading, for a column that shows two values.
+export function SortTh({ id, sort, onSort, className, also, children }: { also?: { id: string; label: string }; id: string; sort: { key: string; dir: Dir } | null; onSort: (key: string) => void; className?: string; children: ReactNode }) {
   const active = sort?.key === id
   return (
     <th className={className} aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
@@ -34,6 +35,12 @@ export function SortTh({ id, sort, onSort, className, children }: { id: string; 
         {children}
         <span aria-hidden="true" className="ms-1 text-xs">{active ? (sort.dir === 'asc' ? '▲' : '▼') : '↕'}</span>
       </button>
+      {also && (
+        <button type="button" className="ms-2 font-semibold hover:underline" onClick={() => onSort(also.id)}>
+          {also.label}
+          <span aria-hidden="true" className="ms-1 text-xs">{sort?.key === also.id ? (sort.dir === 'asc' ? '▲' : '▼') : '↕'}</span>
+        </button>
+      )}
     </th>
   )
 }

@@ -1,3 +1,5 @@
+import { AddButton, PageHead } from '../components/PageHead.tsx'
+import { FormModal } from '../components/Modal.tsx'
 import { useCallback, useState, type FormEvent } from 'react'
 import { AdminApi, companyModules, type Tenant, type TenantAuditEntry } from '../api/admin.ts'
 import { formatWording, parseWording } from '../components/companyProfile.ts'
@@ -26,10 +28,14 @@ export function PlatformPage({ admin }: { admin: AdminApi }) {
   const [inviting, setInviting] = useState<string | null>(null)
   const [profileFor, setProfileFor] = useState<string | null>(null)
 
+  const [creating, setCreating] = useState(false)
   async function add(event: FormEvent) {
     event.preventDefault()
     const done = await action.run(async () => (await admin.createTenant({ ...form, code: form.code.trim(), name: form.name.trim(), managerEmail: form.managerEmail.trim() }), true))
-    if (done) setForm(emptyTenant)
+    if (done) {
+      setForm(emptyTenant)
+      setCreating(false)
+    }
   }
 
   function rename(tenant: Tenant) {
@@ -51,11 +57,13 @@ export function PlatformPage({ admin }: { admin: AdminApi }) {
 
   return (
     <section className="space-y-8 p-6">
-      <h2 className="text-xl font-semibold">{t('web.platform.title')}</h2>
-      {(tenants.error || log.error || action.error) && <p role="alert" className="text-sm text-red-700">{tenants.error ?? log.error ?? action.error}</p>}
+      <PageHead title={t('web.platform.title')}><AddButton label={t('web.platform.create')} onClick={() => setCreating(true)} /></PageHead>
+      {!creating && (tenants.error || log.error || action.error) && <p role="alert" className="text-sm text-red-700">{tenants.error ?? log.error ?? action.error}</p>}
 
-      <form className="grid max-w-3xl grid-cols-2 gap-3 rounded border p-4" onSubmit={(e) => void add(e)}>
-        <h3 className="col-span-2 font-medium">{t('web.platform.create')}</h3>
+      {creating && (
+      <FormModal title={t('web.platform.create')} wide onClose={() => setCreating(false)}>
+      <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => void add(e)}>
+        {action.error && <p role="alert" className="text-sm text-red-700 sm:col-span-2">{action.error}</p>}
         <label className="text-sm">
           {t('web.platform.code')}
           <input className="mt-1 block w-full rounded border px-2 py-1" value={form.code} required pattern="[a-z0-9][a-z0-9\-]{1,31}" maxLength={32} onChange={(e) => setForm({ ...form, code: e.target.value })} />
@@ -78,9 +86,11 @@ export function PlatformPage({ admin }: { admin: AdminApi }) {
           </button>
         </div>
       </form>
+      </FormModal>
+      )}
 
       {tenants.data && (
-        <table className="w-full text-start text-sm">
+        <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
               <th className="py-2">{t('web.platform.code')}</th>
@@ -120,7 +130,7 @@ export function PlatformPage({ admin }: { admin: AdminApi }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       {tenants.data?.filter((x) => x.id === profileFor).map((x) => <ProfileEditor key={x.id} admin={admin} tenant={x} onSaved={() => { setProfileFor(null); reloadAll() }} />)}
       {tenants.data?.filter((x) => x.id === inviting).map((x) => <InviteCard key={x.id} code={x.code} />)}
@@ -156,7 +166,7 @@ export function PlatformPage({ admin }: { admin: AdminApi }) {
         <div>
           {entries.length === 0 && <p className="text-slate-600">{t('web.platform.audit.empty')}</p>}
           {entries.length > 0 && (
-            <table className="w-full text-start text-sm">
+            <div className="table-scroll"><table className="w-full text-start text-sm">
               <thead>
                 <tr className="border-b">
                   <th className="py-2">{t('web.platform.audit.time')}</th>
@@ -175,7 +185,7 @@ export function PlatformPage({ admin }: { admin: AdminApi }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
       )}
@@ -184,7 +194,7 @@ export function PlatformPage({ admin }: { admin: AdminApi }) {
         <h3 className="mb-2 font-medium">{t('web.platform.log.title')}</h3>
         {log.data?.length === 0 && <p className="text-slate-600">{t('web.platform.audit.empty')}</p>}
         {log.data && log.data.length > 0 && (
-          <table className="w-full text-start text-sm">
+          <div className="table-scroll"><table className="w-full text-start text-sm">
             <thead>
               <tr className="border-b">
                 <th className="py-2">{t('web.platform.audit.time')}</th>
@@ -205,7 +215,7 @@ export function PlatformPage({ admin }: { admin: AdminApi }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
     </section>

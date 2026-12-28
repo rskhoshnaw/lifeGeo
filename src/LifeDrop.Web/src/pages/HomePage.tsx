@@ -1,15 +1,21 @@
+import { can, Permissions, type AdminApi, type Me } from '../api/admin.ts'
 import type { Account } from '../api/client.ts'
+import { ApprovalQueue } from '../components/ApprovalQueue.tsx'
 import { iconFor } from '../components/nav.ts'
 import { t } from '../i18n.ts'
+import { DashboardPage } from './DashboardPage.tsx'
 
-// Landing page after sign-in: who you are signed in as and a door to every screen your role may use (the menu has the same, this is the quick start).
-export function HomePage({ account, shortcuts, onOpen }: { account: Account; shortcuts: { id: string; label: string }[]; onOpen: (id: string) => void }) {
+// Landing page after sign-in. A reader of the reports gets the dashboard; everybody else what waits for them and a door to every screen of their role.
+export function HomePage({ account, admin, me, shortcuts, onOpen }: { account: Account; admin: AdminApi; me: Me | null; shortcuts: { id: string; label: string }[]; onOpen: (id: string) => void }) {
+  const pages = shortcuts.map((s) => s.id)
+  if (me && can(me, ...Permissions.reports)) return <DashboardPage admin={admin} me={me} pages={pages} onOpen={onOpen} />
   return (
     <section className="mx-auto max-w-5xl space-y-8 p-6 lg:p-10">
       <div>
         <h2 className="text-2xl font-bold tracking-tight">{t('web.home.welcome')}</h2>
         <p className="mt-1 text-slate-600">{t('web.home.signedInAs', { email: account.email, tenant: account.tenantCode })}</p>
       </div>
+      {me && <ApprovalQueue admin={admin} me={me} pages={pages} version={0} onOpen={onOpen} />}
       {shortcuts.length > 0 && (
         <div>
           <h3 className="eyebrow mb-3">{t('web.home.shortcuts')}</h3>

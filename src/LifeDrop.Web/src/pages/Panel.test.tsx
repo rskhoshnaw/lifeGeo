@@ -74,10 +74,12 @@ describe('panel management screens', () => {
     await user.click(within(row).getByRole('button', { name: 'End sessions' }))
     expect(confirm).toHaveBeenCalledTimes(2)
     // The rep already has SalesRep, so only Supervisor is offered
-    const select = within(row).getByRole('combobox', { name: 'Role for rep@t1' })
+    await user.click(within(row).getByRole('button', { name: 'Edit rep@t1' }))
+    const editor = within(screen.getByRole('dialog', { name: 'rep@t1' }))
+    const select = editor.getByRole('combobox', { name: 'Role for rep@t1' })
     expect(within(select).queryByRole('option', { name: 'SalesRep' })).not.toBeInTheDocument()
     await user.selectOptions(select, 'r2')
-    await user.click(within(row).getByRole('button', { name: 'Assign' }))
+    await user.click(editor.getByRole('button', { name: 'Assign' }))
     expect(posts(calls).map((c) => c.path)).toEqual(['/users/u1/sessions/revoke', '/users/u1/roles/r2'])
   })
 
@@ -86,6 +88,7 @@ describe('panel management screens', () => {
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Users' }))
+    await user.click(await screen.findByRole('button', { name: 'Add an account' }))
     await user.type(await screen.findByLabelText('Email'), ' new.rep@t1 ')
     await user.type(screen.getByLabelText('Password (at least 12 characters)'), 'a-long-password-1')
     await user.selectOptions(screen.getByLabelText('Role'), 'r1')
@@ -99,6 +102,7 @@ describe('panel management screens', () => {
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Users' }))
+    await user.click(await screen.findByRole('button', { name: 'Add an account' }))
     await user.type(await screen.findByLabelText('Email'), 'new.rep@t1')
     await user.type(screen.getByLabelText('Password (at least 12 characters)'), 'a-long-password-1')
     await user.selectOptions(screen.getByLabelText('Role'), 'r1')
@@ -110,14 +114,20 @@ describe('panel management screens', () => {
 
   it('changes e-mail and password, deactivates after confirmation and never offers it for oneself', async () => {
     vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
-    vi.spyOn(window, 'prompt').mockReturnValueOnce(' new@t1 ').mockReturnValueOnce('a-long-password-2')
     const { api, calls } = server(manager, { '/users': [rep, { ...rep, id: manager.id, email: manager.email }], '/roles': [] })
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Users' }))
     const row = (await screen.findByText('rep@t1')).closest('tr') as HTMLElement
-    await user.click(within(row).getByRole('button', { name: 'Change e-mail' }))
-    await user.click(within(row).getByRole('button', { name: 'Set password' }))
+    await user.click(within(row).getByRole('button', { name: 'Edit rep@t1' }))
+    const editor = within(screen.getByRole('dialog', { name: 'rep@t1' }))
+    await user.clear(editor.getByLabelText('Email'))
+    await user.type(editor.getByLabelText('Email'), 'new@t1')
+    await user.click(editor.getByRole('button', { name: 'Change e-mail' }))
+    expect(editor.getByRole('button', { name: 'Set password' })).toBeDisabled()   // at least 12 characters
+    await user.type(editor.getByLabelText('Password (at least 12 characters)'), 'a-long-password-2')
+    await user.click(editor.getByRole('button', { name: 'Set password' }))
+    await user.click(editor.getByRole('button', { name: 'Close window' }))
     await user.click(within(row).getByRole('button', { name: 'Deactivate' }))
     await user.click(within(row).getByRole('button', { name: 'Deactivate' }))
     expect(await screen.findAllByRole('button', { name: 'Deactivate' })).toHaveLength(1)
@@ -142,7 +152,7 @@ describe('panel management screens', () => {
     render(<App api={api} />)
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Users' }))
     await screen.findByText('rep@t1')
-    expect(screen.queryAllByRole('combobox').map((c) => c.getAttribute('aria-label'))).toEqual(['Language'])
+    expect(screen.queryAllByRole('combobox').map((c) => c.getAttribute('aria-label'))).toEqual(['Language', 'Theme'])
     expect(calls.some((c) => c.path === '/roles')).toBe(false)
   })
 
@@ -152,6 +162,7 @@ describe('panel management screens', () => {
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Customers' }))
     expect(await screen.findByText('P-2')).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: /Waiting for approval/ }))
     await user.click(await screen.findByRole('button', { name: 'Reject' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Write a reason before rejecting.')
     expect(posts(calls)).toEqual([])
@@ -198,12 +209,15 @@ describe('panel management screens', () => {
     await user.click(await screen.findByRole('button', { name: 'Visits' }))
     const row = (await screen.findByRole('cell', { name: 'rep@t1' })).closest('tr')!
     // The current assignee is not offered again
-    const select = within(row).getByRole('combobox', { name: 'New assignee for P-1' })
+    await user.click(within(row).getByRole('button', { name: 'Edit visit: P-1' }))
+    const select = within(screen.getByRole('dialog')).getByRole('combobox', { name: 'Assignee' })
     expect(within(select).queryByRole('option', { name: 'rep@t1' })).not.toBeInTheDocument()
     await user.selectOptions(select, 'u2')
-    await user.click(within(row).getByRole('button', { name: 'Reassign' }))
+    await user.click(screen.getByRole('button', { name: 'Reassign' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     await user.click(within(row).getByRole('button', { name: 'Cancel' }))
     // Only approved customers can be planned
+    await user.click(screen.getByRole('button', { name: /^New visit on/ }))
     const customerSelect = screen.getByRole('combobox', { name: 'Customer' })
     expect(within(customerSelect).queryByRole('option', { name: /P-2/ })).not.toBeInTheDocument()
     await user.selectOptions(screen.getByRole('combobox', { name: 'Assignee' }), 'u2')
@@ -228,9 +242,9 @@ describe('panel management screens', () => {
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Visits' }))
     await screen.findByText('Completed')
     expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: 'Reassign' })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: /^Edit visit/ })).toHaveLength(1)
     // No customers.read: no create form
-    expect(screen.queryByRole('button', { name: 'Create visit' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^New visit on/ })).not.toBeInTheDocument()
   })
 
   it('reorders one assignee\'s day, moves a visit to another day and flags visits outside the customer hours', async () => {
@@ -264,14 +278,15 @@ describe('panel management screens', () => {
     await user.click(screen.getByRole('button', { name: 'Move P-1 down' }))
 
     // Moving to another day: only open visits; the reason prompt can be cancelled
-    expect(screen.queryByLabelText('New day for P-4')).not.toBeInTheDocument()
-    const dayInput = screen.getByLabelText('New day for P-2')
-    expect(screen.getAllByRole('button', { name: 'Move to day' })[1]).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Edit visit: P-4' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Edit visit: P-2' }))
+    const dayInput = screen.getByLabelText('New day')
+    expect(screen.getByRole('button', { name: 'Move to day' })).toBeDisabled()
     fireEvent.change(dayInput, { target: { value: '2099-10-20' } })
-    await user.click(screen.getAllByRole('button', { name: 'Move to day' })[1]!)
+    await user.click(screen.getByRole('button', { name: 'Move to day' }))
     expect(prompt).toHaveBeenCalledTimes(1)
     expect(posts(calls).map((c) => c.path)).toEqual(['/visit-plan/order'])   // cancelled: nothing sent
-    await user.click(screen.getAllByRole('button', { name: 'Move to day' })[1]!)
+    await user.click(screen.getByRole('button', { name: 'Move to day' }))
     expect(posts(calls)).toEqual([
       { method: 'PUT', path: '/visit-plan/order', body: { scheduleDate: today, visitIds: ['v2', 'v1'], assignedUserId: 'u1' } },
       { method: 'POST', path: '/visits/v2/postpone', body: { scheduleDate: '2099-10-20', reason: 'Customer closed' } },
@@ -289,6 +304,7 @@ describe('panel management screens', () => {
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Customers' }))
+    await user.click(await screen.findByRole('button', { name: 'Import doctors' }))
     const file = new File(['name,city\nDr. Ali,Erbil\n'], 'doctors.csv', { type: 'text/csv' })
     await user.upload(await screen.findByLabelText('Doctor list file (CSV)'), file)
     expect(await screen.findByText('The file is fine: 1 doctors will be added, 0 already exist.')).toBeInTheDocument()
@@ -308,6 +324,7 @@ describe('panel management screens', () => {
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Customers' }))
+    await user.click(await screen.findByRole('button', { name: 'Import doctors' }))
     await user.upload(await screen.findByLabelText('Doctor list file (CSV)'), new File(['name,city\n,Erbil\n'], 'x.csv', { type: 'text/csv' }))
     expect(await screen.findByText('Row 2: name (required)')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Import' })).not.toBeInTheDocument()
@@ -331,6 +348,8 @@ describe('panel management screens', () => {
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Marketing messages' }))
     expect(await screen.findByText('[spring_offer / ckb]')).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'New campaign' }))
+    await screen.findByRole('option', { name: /^(Offer|Spring)/ })
     await user.type(await screen.findByLabelText('Campaign name'), 'Spring by API')
     await user.selectOptions(screen.getByLabelText('Choose a template…'), 't1')
     await user.selectOptions(await screen.findByLabelText('How to send'), 'api')
@@ -348,7 +367,8 @@ describe('panel management screens', () => {
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Customers' }))
-    await user.click(await screen.findByRole('button', { name: 'Profile P-1' }))
+    await user.click(await screen.findByRole('button', { name: /^Quick view/ }))
+    await user.click(await screen.findByRole('button', { name: 'Profile' }))
     expect(await screen.findByText('No agreement to WhatsApp messages yet.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'The customer agreed' }))
     await waitFor(() => expect(posts(calls)).toHaveLength(1))
@@ -366,6 +386,7 @@ describe('panel management screens', () => {
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Visits' }))
+    await user.click(await screen.findByRole('button', { name: 'Plan templates' }))
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Choose a field user…' }), 'u1')
     expect(await screen.findByText('Erbil week · 5 customers on 3 days')).toBeInTheDocument()
 
@@ -395,6 +416,7 @@ describe('panel management screens', () => {
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Visits' }))
+    await user.click(await screen.findByRole('button', { name: 'Plan from places' }))
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Plan for' }), 'u1')
 
     // Nothing to preview before a place or region is chosen
@@ -428,9 +450,12 @@ describe('panel management screens', () => {
     expect(await screen.findByRole('cell', { name: 'low' })).toBeInTheDocument()   // the customer's priority is listed
 
     // Nothing to apply before something is ticked or a place chosen
+    await user.click(screen.getByRole('button', { name: 'Owner and priority' }))
     expect(screen.getByRole('button', { name: 'Apply to 0 ticked' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Apply to all customers of the place' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Close window' }))
     await user.click(screen.getByRole('checkbox', { name: 'Select P-1' }))
+    await user.click(screen.getByRole('button', { name: 'Owner and priority (1)' }))
     await user.click(screen.getByRole('button', { name: 'Apply to 1 ticked' }))
     expect(await screen.findByText('2 customers changed')).toBeInTheDocument()
 
@@ -608,6 +633,9 @@ describe('panel management screens', () => {
     expect(posts(calls)[0]).toEqual({ method: 'POST', path: '/orders/o1/cancel', body: { reason: 'Customer changed his mind' } })
 
     // A new order: prices are the server's, a second currency blocks the order, the order carries no price at all
+    await user.click(screen.getByRole('button', { name: 'Close window' }))
+    await user.click(screen.getByRole('button', { name: 'New order' }))
+    await screen.findByRole('option', { name: 'P-1 · Shifa' })
     await user.selectOptions(screen.getByLabelText('Customer', { selector: 'select' }), 'c1')
     await user.selectOptions(screen.getByLabelText('Warehouse', { selector: 'select' }), 'w1')
     const productBox = await screen.findByLabelText('Product', { selector: 'select' })
@@ -754,11 +782,14 @@ describe('panel management screens', () => {
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Samples' }))
+    await user.click(await screen.findByRole('button', { name: 'Record sample' }))
+    const form = screen.getByRole('dialog', { name: 'Record sample' })
+    await screen.findByRole('option', { name: 'P-1 · Shifa' })
     await user.selectOptions(await screen.findByLabelText('Customer', { selector: 'select' }), 'c1')
     await user.selectOptions(await screen.findByLabelText('Product', { selector: 'select' }), 'p1')
     await user.type(screen.getByLabelText('Quantity'), '2')
     await user.type(screen.getByLabelText('Recipient'), ' Dr. Ali ')
-    await user.click(screen.getByRole('button', { name: 'Record sample' }))
+    await user.click(within(form).getByRole('button', { name: 'Record sample' }))
     expect(await screen.findByRole('status')).toHaveTextContent('Sample recorded.')
     const sent = posts(calls)
     expect(sent).toHaveLength(1)
@@ -819,13 +850,17 @@ describe('panel management screens', () => {
     await waitFor(() => expect(posts(calls)).toHaveLength(1))
     expect(prompt).toHaveBeenCalledTimes(1)
     expect(posts(calls)[0]).toEqual({ method: 'POST', path: '/followups/f1/cancel', body: { reason: 'customer closed' } })
-    await user.selectOptions(screen.getByLabelText('Reassign Old promise'), 'u2')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()   // the forms open in a pop-up, only when asked for
+    await user.click(screen.getByRole('button', { name: 'Edit Old promise' }))
+    await user.selectOptions(screen.getByLabelText('Responsible', { selector: 'select' }), 'u2')
     await user.click(screen.getByRole('button', { name: 'Reassign' }))
     await waitFor(() => expect(posts(calls)).toHaveLength(2))
     expect(posts(calls)[1]).toEqual({ method: 'POST', path: '/followups/f1/reassign', body: { assigneeId: 'u2' } })
 
     // A new one for a rep: the due day is not before today, the reference is stable per form
-    await user.selectOptions(screen.getByLabelText('Customer', { selector: 'select' }), 'c1')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await user.click(screen.getByRole('button', { name: 'New follow-up' }))
+    await user.selectOptions(await screen.findByLabelText('Customer', { selector: 'select' }), 'c1')
     await user.type(screen.getByLabelText('Subject', { selector: 'input' }), ' Call back ')
     await user.selectOptions(screen.getByLabelText('Responsible user', { selector: 'select' }), 'u2')
     await user.click(screen.getByRole('button', { name: 'Save follow-up' }))
@@ -899,6 +934,9 @@ describe('panel management screens', () => {
     expect(posts(calls)[2]).toEqual({ method: 'POST', path: '/payments/p1/void', body: { reason: 'typed twice' } })
 
     // A new payment: FIB needs the transaction number
+    await user.click(screen.getByRole('button', { name: 'Close window' }))
+    await user.click(screen.getByRole('button', { name: 'Record payment' }))
+    await screen.findByRole('option', { name: 'P-1 · Shifa' })
     await user.selectOptions(screen.getByLabelText('Customer', { selector: 'select' }), 'c1')
     await user.selectOptions(screen.getByLabelText('Method'), 'fib')
     await user.type(screen.getByLabelText('Amount'), '2500')
@@ -921,10 +959,13 @@ describe('panel management screens', () => {
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Payments' }))
     await user.click(await screen.findByRole('button', { name: 'Details of P-000001' }))
-    expect(await screen.findByText(/P-000001 · Collected, waiting for finance/, { selector: 'h3' })).toBeInTheDocument()
+    const details = await screen.findByRole('dialog', { name: 'Details of P-000001' })
+    expect(await within(details).findByText('Collected, waiting for finance')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Confirm received' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Void' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Correct' })).not.toBeInTheDocument()
+    await user.click(within(details).getByRole('button', { name: 'Close window' }))
+    await user.click(screen.getByRole('button', { name: 'Record payment' }))
     expect(screen.getByRole('button', { name: 'Save payment' })).toBeDisabled()
   })
 
@@ -965,7 +1006,7 @@ describe('panel management screens', () => {
 
     // Preparing: less than ordered needs a reason before "ready" works
     current = { ...base, status: 'preparing' }
-    await user.click(screen.getByRole('button', { name: 'Details of O-000001' }))
+    await user.click(screen.getByRole('button', { name: 'Close window' }))
     await user.click(screen.getByRole('button', { name: 'Details of O-000001' }))
     await user.type(await screen.findByLabelText('Prepared quantity of AMX-250'), '3')
     expect(screen.getByRole('button', { name: 'Mark ready' })).toBeDisabled()
@@ -977,7 +1018,7 @@ describe('panel management screens', () => {
 
     // Ready: choose the driver and hand over
     current = { ...base, status: 'ready', items: [{ ...line(1, 'PAR-500', 10), preparedQuantity: 10 }, { ...line(2, 'AMX-250', 4), preparedQuantity: 3, shortageReason: 'only 3 in stock' }] }
-    await user.click(screen.getByRole('button', { name: 'Details of O-000001' }))
+    await user.click(screen.getByRole('button', { name: 'Close window' }))
     await user.click(screen.getByRole('button', { name: 'Details of O-000001' }))
     expect(await screen.findByText('3 (only 3 in stock)')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Hand over to driver' })).toBeDisabled()
@@ -1019,6 +1060,8 @@ describe('panel management screens', () => {
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Marketing messages' }))
+    await user.click(await screen.findByRole('button', { name: 'New campaign' }))
+    await screen.findByRole('option', { name: /^(Offer|Spring)/ })
     await user.type(await screen.findByLabelText('Campaign name'), ' Spring ')
     await user.selectOptions(screen.getByLabelText('Choose a template…'), 't1')
     await user.click(screen.getByLabelText('Pharmacy'))
@@ -1075,7 +1118,7 @@ describe('panel management screens', () => {
     await user.click(await screen.findByRole('button', { name: 'Details of O-000001' }))
     expect(await screen.findByText('2 (refused one)')).toBeInTheDocument()       // delivered
     expect(screen.getByText('3 (stock)')).toBeInTheDocument()                    // prepared
-    expect(screen.getByText('Received by: Ali Hassan · at the door')).toBeInTheDocument()
+    expect(screen.getByText('Ali Hassan · at the door')).toBeInTheDocument()
     expect(screen.getByText(/delivered · driver@t1 · 15 m from the customer/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cancel order' })).not.toBeInTheDocument()   // delivered: nothing to cancel
   })
@@ -1087,6 +1130,7 @@ describe('panel management screens', () => {
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Customers' }))
+    await user.click(await screen.findByRole('button', { name: /^Quick view/ }))
     await user.click(await screen.findByRole('button', { name: 'Visit hours' }))
     expect(await screen.findByLabelText('From')).toHaveValue('09:00')
 
@@ -1115,6 +1159,7 @@ describe('panel management screens', () => {
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Customers' }))
+    await user.click(await screen.findByRole('button', { name: /^Quick view/ }))
     await user.click(await screen.findByRole('button', { name: 'Visit hours' }))
     expect(await screen.findByLabelText('From')).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Add hours' })).not.toBeInTheDocument()
@@ -1263,7 +1308,8 @@ describe('panel management screens', () => {
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Customers' }))
-    await user.click(await screen.findByRole('button', { name: 'Profile P-1' }))
+    await user.click(await screen.findByRole('button', { name: /^Quick view/ }))
+    await user.click(await screen.findByRole('button', { name: 'Profile' }))
     expect(await screen.findByRole('textbox', { name: 'Mobile / WhatsApp' })).toHaveValue('0750')
     // The saved place and every level above it are chosen; one more list offers what is below the street
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Alley' })).toHaveValue(''))
@@ -1290,7 +1336,8 @@ describe('panel management screens', () => {
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Customers' }))
-    await user.click(await screen.findByRole('button', { name: 'Profile P-1' }))
+    await user.click(await screen.findByRole('button', { name: /^Quick view/ }))
+    await user.click(await screen.findByRole('button', { name: 'Profile' }))
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Street' })).toHaveValue('ms'))
 
     // Another city: the neighbourhood and street lists of the old one are gone and Duhok has nothing below it yet
@@ -1308,7 +1355,8 @@ describe('panel management screens', () => {
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Customers' }))
-    await user.click(await screen.findByRole('button', { name: 'Profile P-1' }))
+    await user.click(await screen.findByRole('button', { name: /^Quick view/ }))
+    await user.click(await screen.findByRole('button', { name: 'Profile' }))
     await user.type(await screen.findByRole('textbox', { name: 'Contact person' }), ' Dr. Ali ')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(posts(calls)).toHaveLength(2))
@@ -1326,7 +1374,7 @@ describe('panel management screens', () => {
     expect(await screen.findByText('S-7')).toBeInTheDocument()
   })
 
-  it('opens the details of a customer right under its row and shows the city, phone and specialty columns', async () => {
+  it('opens the details of a customer beside the list and shows the city, phone and specialty columns', async () => {
     const full = { ...customer, id: 'c9', approvalStatus: 'approved', phone: '0750 111 2233', specialty: 'ent', placePath: [{ id: 'p1', kind: 'city', name: 'Erbil' }] }
     const { api } = server(manager, { '/customer-approvals': [], '/customers?limit=100': [full] })
     const user = userEvent.setup()
@@ -1335,11 +1383,12 @@ describe('panel management screens', () => {
     expect(await screen.findByText('0750 111 2233')).toBeInTheDocument()
     expect(screen.getByText('Erbil')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: new RegExp(`Open ${customer.name}`) })).toHaveAttribute('target', '_blank')   // the name opens the customer file in a new tab
-    await user.click(await screen.findByRole('button', { name: 'Show details' }))
-    const card = await screen.findByRole('region', { name: new RegExp(customer.name) })
-    expect(card.closest('tr')?.previousElementSibling).toHaveTextContent(customer.name)   // the card sits in the row right below the clicked customer
-    await user.click(screen.getByRole('button', { name: 'Show details' }))
-    expect(screen.queryByRole('region', { name: new RegExp(customer.name) })).toBeNull()
+    await user.click(await screen.findByRole('button', { name: `Quick view of ${customer.name}` }))
+    const sheet = await screen.findByRole('dialog', { name: new RegExp(customer.name) })   // a sheet beside the list, which stays behind it
+    expect(within(sheet).getByRole('link', { name: 'Open the whole file' })).toHaveAttribute('href', '#/customer/c9')
+    await user.click(within(sheet).getByRole('button', { name: 'Close window' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByText('0750 111 2233')).toBeInTheDocument()
   })
 
   it('sends a manager message to a group or to chosen people and shows how many people it reached; others see no form', async () => {
@@ -1393,7 +1442,8 @@ describe('panel management screens', () => {
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Customers' }))
-    await user.click(await screen.findByRole('button', { name: 'Profile P-1' }))
+    await user.click(await screen.findByRole('button', { name: /^Quick view/ }))
+    await user.click(await screen.findByRole('button', { name: 'Profile' }))
     expect(await screen.findByRole('textbox', { name: 'Mobile / WhatsApp' })).toBeDisabled()
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'City' })).toBeDisabled())
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
@@ -1478,7 +1528,7 @@ describe('panel management screens', () => {
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Regions & teams' }))
     expect(await screen.findByText('Team A')).toBeInTheDocument()
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
-    expect(screen.queryAllByRole('combobox').map((c) => c.getAttribute('aria-label'))).toEqual(['Language'])
+    expect(screen.queryAllByRole('combobox').map((c) => c.getAttribute('aria-label'))).toEqual(['Language', 'Theme'])
     expect(calls.some((c) => c.path === '/users')).toBe(false)
   })
 

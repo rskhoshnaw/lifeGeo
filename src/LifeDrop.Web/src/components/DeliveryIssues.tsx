@@ -43,7 +43,7 @@ function IssueCard({ order }: { order: Order }) {
         <p className="text-red-700">{t('web.issues.failed', { reason: order.delivery?.failureReason ?? '' })}</p>
       )}
       {short.length > 0 && (
-        <table className="mt-2 w-full text-start">
+        <div className="table-scroll"><table className="mt-2 w-full text-start">
           <thead>
             <tr className="border-b">
               <th>{t('web.orders.product')}</th>
@@ -62,7 +62,7 @@ function IssueCard({ order }: { order: Order }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       {order.delivery?.deliveryNote && <p className="text-slate-600">{order.delivery.deliveryNote}</p>}
     </article>

@@ -41,7 +41,7 @@ export function TvPage({ admin, me }: { admin: AdminApi; me: Me }) {
   useStayAwake()
   // The map view fills the screen under the title, so a TV (whose browser often shows no scroll bar) needs no scrolling; the totals view scrolls with a visible bar (index.css).
   return (
-    <section className={view === 'map' ? 'flex h-[calc(100vh-3.5rem)] flex-col gap-3 p-4' : view === 'route' ? 'space-y-4 p-4' : 'space-y-6 p-8'}>
+    <section className={view === 'map' ? 'flex h-[calc(100vh-var(--shell-h,4rem))] flex-col gap-3 p-4' : view === 'route' ? 'space-y-4 p-4' : 'space-y-6 p-8'}>
       <div className="flex flex-wrap items-center gap-4">
         <h2 className="text-3xl font-semibold">{t(viewTitle[view])}</h2>
         {views.length > 1 && (

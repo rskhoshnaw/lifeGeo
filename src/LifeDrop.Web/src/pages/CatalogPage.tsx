@@ -1,3 +1,6 @@
+import { AddButton, PageHead, Status } from '../components/PageHead.tsx'
+import { FormModal } from '../components/Modal.tsx'
+import { Field } from '../components/Field.tsx'
 import { compressImage } from '../lib/compressImage.ts'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { moneyProblemKey, parseMoney } from './moneyInput.ts'
@@ -43,26 +46,28 @@ export function CatalogPage({ admin, me }: { admin: AdminApi; me: Me }) {
 
   return (
     <section className="space-y-6 p-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-xl font-semibold">{t('web.catalog.title')}</h2>
-        <input aria-label={t('web.catalog.search')} placeholder={t('web.catalog.search')} className="rounded border px-2 py-1 text-sm" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <select aria-label={t('web.catalog.specialty')} className="rounded border px-2 py-1 text-sm" value={filters.specialty} onChange={(e) => setFilters({ ...filters, specialty: e.target.value })}>
+      <PageHead title={t('web.catalog.title')}>
+        {canManage && <AddButton label={t('web.catalog.newProduct')} onClick={() => setEditing('new')} />}
+      </PageHead>
+      <div className="toolbar">
+        <Field><input aria-label={t('web.catalog.search')} className="rounded border px-2 py-1 text-sm" value={search} onChange={(e) => setSearch(e.target.value)} /></Field>
+        <Field><select aria-label={t('web.catalog.specialty')} className="rounded border px-2 py-1 text-sm" value={filters.specialty} onChange={(e) => setFilters({ ...filters, specialty: e.target.value })}>
           <option value="">{t('web.catalog.allSpecialties')}</option>
           {doctorSpecialties.map((x) => (
             <option key={x} value={x}>{t(`specialty.${x}` as TextKey)}</option>
           ))}
-        </select>
-        <select aria-label={t('web.catalog.manufacturer')} className="rounded border px-2 py-1 text-sm" value={filters.manufacturer} onChange={(e) => setFilters({ ...filters, manufacturer: e.target.value })}>
+        </select></Field>
+        <Field><select aria-label={t('web.catalog.manufacturer')} className="rounded border px-2 py-1 text-sm" value={filters.manufacturer} onChange={(e) => setFilters({ ...filters, manufacturer: e.target.value })}>
           <option value="">{t('web.catalog.allManufacturers')}</option>
           {makers.map((m) => (
             <option key={m} value={m}>{m}</option>
           ))}
-        </select>
-        <select aria-label={t('web.catalog.stock')} className="rounded border px-2 py-1 text-sm" value={filters.stock} onChange={(e) => setFilters({ ...filters, stock: e.target.value as ProductFilters['stock'] })}>
+        </select></Field>
+        <Field><select aria-label={t('web.catalog.stock')} className="rounded border px-2 py-1 text-sm" value={filters.stock} onChange={(e) => setFilters({ ...filters, stock: e.target.value as ProductFilters['stock'] })}>
           <option value="">{t('web.catalog.allStock')}</option>
           <option value="in">{t('web.catalog.inStock')}</option>
           <option value="out">{t('web.catalog.outOfStock')}</option>
-        </select>
+        </select></Field>
         <div className="inline-flex overflow-hidden rounded border text-sm" role="group">
           {(['gallery', 'table'] as const).map((v) => (
             <button key={v} type="button" aria-pressed={view === v} className={`px-3 py-1 ${view === v ? 'bg-slate-800 text-white' : ''}`} onClick={() => setView(v)}>
@@ -76,14 +81,12 @@ export function CatalogPage({ admin, me }: { admin: AdminApi; me: Me }) {
               <input type="checkbox" checked={inactive} onChange={(e) => setInactive(e.target.checked)} />
               {t('web.catalog.showInactive')}
             </label>
-            <button className="rounded border px-3 py-1 text-sm" onClick={() => setEditing('new')}>
-              {t('web.catalog.newProduct')}
-            </button>
           </>
         )}
       </div>
-      {/* The form of a new or edited product is right under the toolbar (owner request 2026-11-27), not below the list */}
+      {/* The form of a new or edited product opens over the list (owner decision, step 5.144) */}
       {editing && (
+        <FormModal title={editing === 'new' ? t('web.catalog.newProduct') : t('web.catalog.editProduct', { code: editing.code })} wide onClose={() => setEditing(null)}>
         <ProductForm
           key={editing === 'new' ? `new-${newCount}` : editing.id}
           admin={admin}
@@ -94,6 +97,7 @@ export function CatalogPage({ admin, me }: { admin: AdminApi; me: Me }) {
             products.reload()
           }}
         />
+        </FormModal>
       )}
       {(products.error ?? quick.error) && <p role="alert" className="text-sm text-red-700">{products.error ?? quick.error}</p>}
       {products.data && view === 'gallery' && (
@@ -128,7 +132,7 @@ export function CatalogPage({ admin, me }: { admin: AdminApi; me: Me }) {
         </>
       )}
       {products.data && view === 'table' && (
-        <table className="w-full text-start text-sm">
+        <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
               <th className="py-2">{t('web.catalog.code')}</th>
@@ -155,7 +159,7 @@ export function CatalogPage({ admin, me }: { admin: AdminApi; me: Me }) {
                 </td>
                 <td>{p.specialty ? t(`specialty.${p.specialty}` as TextKey) : ''}</td>
                 <td>{p.stockQty == null ? '' : p.inStock ? `${t('web.catalog.inStock')} (${money(p.stockQty)})` : t('web.catalog.outOfStock')}</td>
-                <td>{t(`web.catalog.${p.status}`)}{p.available === false && <em> · {t('web.catalog.unavailable')}</em>}</td>
+                <td><Status value={p.status}>{t(`web.catalog.${p.status}`)}</Status>{p.available === false && <em> · {t('web.catalog.unavailable')}</em>}</td>
                 <td className="space-x-2 text-end">
                   {canManage && (
                     <>
@@ -182,7 +186,7 @@ export function CatalogPage({ admin, me }: { admin: AdminApi; me: Me }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       {detailsIndex >= 0 && (
         <ProductDetails
@@ -198,7 +202,11 @@ export function CatalogPage({ admin, me }: { admin: AdminApi; me: Me }) {
           }}
         />
       )}
-      {rulesFor && <CityPrices key={rulesFor.id} admin={admin} product={rulesFor} canManage={canManage} />}
+      {rulesFor && (
+        <FormModal title={t('web.catalog.cityPricesFor', { code: rulesFor.code })} wide onClose={() => setRulesFor(null)}>
+          <CityPrices key={rulesFor.id} admin={admin} product={rulesFor} canManage={canManage} />
+        </FormModal>
+      )}
       {can(me, ...Permissions.customers) && <CustomerPrices admin={admin} canManage={canManage} />}
     </section>
   )
@@ -346,24 +354,24 @@ function ProductForm({ admin, product, onDone }: { admin: AdminApi; product: Pro
       <h3 className="font-semibold">{product ? t('web.catalog.editProduct', { code: product.code }) : t('web.catalog.newProduct')}</h3>
       {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
       <div className="flex flex-wrap gap-2">
-        <input aria-label={t('web.catalog.code')} placeholder={t('web.catalog.code')} className={field} maxLength={40} title={product ? t('web.catalog.codeFixed') : undefined} value={code} onChange={(e) => setCode(e.target.value)} />
-        <input aria-label={t('web.catalog.name')} placeholder={t('web.catalog.name')} className={`${field} min-w-56`} maxLength={160} value={name} onChange={(e) => setName(e.target.value)} />
+        <Field><input aria-label={t('web.catalog.code')} className={field} maxLength={40} title={product ? t('web.catalog.codeFixed') : undefined} value={code} onChange={(e) => setCode(e.target.value)} /></Field>
+        <Field><input aria-label={t('web.catalog.name')} className={`${field} min-w-56`} maxLength={160} value={name} onChange={(e) => setName(e.target.value)} /></Field>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label={t('web.catalog.specialty')} className={field} value={specialty} onChange={(e) => setSpecialty(e.target.value)}>
+        <Field><select aria-label={t('web.catalog.specialty')} className={field} value={specialty} onChange={(e) => setSpecialty(e.target.value)}>
           <option value="">{t('web.catalog.specialty')}</option>
           {doctorSpecialties.map((x) => (
             <option key={x} value={x}>{t(`specialty.${x}` as TextKey)}</option>
           ))}
-        </select>
+        </select></Field>
         <label className="flex items-center gap-1" title={t('web.catalog.availableHint')}>
           <input type="checkbox" checked={available} onChange={(e) => setAvailable(e.target.checked)} />
           {t('web.catalog.available')}
         </label>
-        <input aria-label={t('web.catalog.minStock')} placeholder={t('web.catalog.minStock')} type="number" min={0} step="any" className={field} value={minStock} onChange={(e) => setMinStock(e.target.value)} />
-        <input aria-label={t('web.catalog.bonusPercent')} placeholder={t('web.catalog.bonusPercent')} title={t('web.catalog.bonusPercent')} type="number" min={0} max={100} step="0.01" className={field} value={bonusPercent} onChange={(e) => setBonusPercent(e.target.value)} />
-        <input aria-label={t('web.catalog.scientificName')} placeholder={t('web.catalog.scientificName')} className={`${field} min-w-56`} maxLength={150} value={scientific} onChange={(e) => setScientific(e.target.value)} />
-        <input aria-label={t('web.catalog.manufacturer')} placeholder={t('web.catalog.manufacturer')} className={field} maxLength={100} value={maker} onChange={(e) => setMaker(e.target.value)} />
+        <Field><input aria-label={t('web.catalog.minStock')} type="number" min={0} step="any" className={field} value={minStock} onChange={(e) => setMinStock(e.target.value)} /></Field>
+        <Field><input aria-label={t('web.catalog.bonusPercent')} title={t('web.catalog.bonusPercent')} type="number" min={0} max={100} step="0.01" className={field} value={bonusPercent} onChange={(e) => setBonusPercent(e.target.value)} /></Field>
+        <Field><input aria-label={t('web.catalog.scientificName')} className={`${field} min-w-56`} maxLength={150} value={scientific} onChange={(e) => setScientific(e.target.value)} /></Field>
+        <Field><input aria-label={t('web.catalog.manufacturer')} className={field} maxLength={100} value={maker} onChange={(e) => setMaker(e.target.value)} /></Field>
         <label className="flex items-center gap-1">
           {t('web.catalog.expiry')}
           <input type="date" className={field} value={expiry} onChange={(e) => setExpiry(e.target.value)} />
@@ -382,25 +390,25 @@ function ProductForm({ admin, product, onDone }: { admin: AdminApi; product: Pro
             </label>
           </>
         )}
-        <input aria-label={t('web.catalog.notes')} placeholder={t('web.catalog.notes')} className={`${field} min-w-56 flex-1`} maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <Field wide><input aria-label={t('web.catalog.notes')} className={`${field} min-w-56 flex-1`} maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label={t('web.catalog.unit')} className={field} value={unit} onChange={(e) => setUnit(e.target.value)}>
+        <Field><select aria-label={t('web.catalog.unit')} className={field} value={unit} onChange={(e) => setUnit(e.target.value)}>
           <option value="">{t('web.catalog.unit')}</option>
           {[...productUnits, ...(unit && !productUnits.includes(unit as ProductUnit) ? [unit] : [])].map((u) => (
             <option key={u} value={u}>{productUnits.includes(u as ProductUnit) ? t(`web.unit.${u}` as TextKey) : u}</option>
           ))}
-        </select>
-        <select aria-label={t('web.catalog.currency')} className={field} value={currency} onChange={(e) => setCurrency(e.target.value as 'IQD' | 'USD')}>
+        </select></Field>
+        <Field><select aria-label={t('web.catalog.currency')} className={field} value={currency} onChange={(e) => setCurrency(e.target.value as 'IQD' | 'USD')}>
           <option value="IQD">IQD</option>
           <option value="USD">USD</option>
-        </select>
-        <input aria-label={t('web.catalog.basePrice')} placeholder={t('web.catalog.basePrice')} inputMode="decimal" className={field} value={price} onChange={(e) => setPrice(e.target.value)} />
+        </select></Field>
+        <Field><input aria-label={t('web.catalog.basePrice')} inputMode="decimal" className={field} value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
         {priceProblem && <span role="alert" className="text-red-700">{priceProblem}</span>}
-        <select aria-label={t('web.catalog.status')} className={field} value={status} onChange={(e) => setStatus(e.target.value as 'active' | 'inactive')}>
+        <Field><select aria-label={t('web.catalog.status')} className={field} value={status} onChange={(e) => setStatus(e.target.value as 'active' | 'inactive')}>
           <option value="active">{t('web.catalog.active')}</option>
           <option value="inactive">{t('web.catalog.inactive')}</option>
-        </select>
+        </select></Field>
         <button type="submit" className="rounded border px-3 py-1" disabled={action.busy || !name.trim() || !unit.trim() || parsedPrice.problem !== undefined || !code.trim()} onClick={() => (saveNext.current = false)}>
           {t('web.catalog.save')}
         </button>
@@ -458,7 +466,7 @@ function CityPrices({ admin, product, canManage }: { admin: AdminApi; product: P
       {error && <p role="alert" className="text-red-700">{error}</p>}
       {prices.data?.length === 0 && <p className="text-slate-600">{t('web.catalog.noCityPrices')}</p>}
       {prices.data && prices.data.length > 0 && (
-        <table className="w-full text-start">
+        <div className="table-scroll"><table className="w-full text-start">
           <thead>
             <tr className="border-b">
               <th className="py-1">{t('web.catalog.city')}</th>
@@ -487,22 +495,22 @@ function CityPrices({ admin, product, canManage }: { admin: AdminApi; product: P
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       {canManage && (
         <form onSubmit={add} className="flex flex-wrap items-center gap-2">
-          <select aria-label={t('web.catalog.city')} className="rounded border px-2 py-1" value={city} onChange={(e) => setCity(e.target.value)}>
+          <Field><select aria-label={t('web.catalog.city')} className="rounded border px-2 py-1" value={city} onChange={(e) => setCity(e.target.value)}>
             <option value="">{t('web.catalog.chooseCity')}</option>
             {(cities.data ?? []).map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
-          </select>
-          <input aria-label={t('web.catalog.price')} placeholder={t('web.catalog.price')} inputMode="decimal" className="w-32 rounded border px-2 py-1" value={price} onChange={(e) => setPrice(e.target.value)} />
+          </select></Field>
+          <Field><input aria-label={t('web.catalog.price')} inputMode="decimal" className="w-32 rounded border px-2 py-1" value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
           {priceProblem && <span role="alert" className="text-red-700">{priceProblem}</span>}
-          <input aria-label={t('web.catalog.from')} type="date" className="rounded border px-2 py-1" value={from} onChange={(e) => setFrom(e.target.value)} />
-          <input aria-label={t('web.catalog.to')} type="date" className="rounded border px-2 py-1" value={to} onChange={(e) => setTo(e.target.value)} />
+          <Field><input aria-label={t('web.catalog.from')} type="date" className="rounded border px-2 py-1" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+          <Field><input aria-label={t('web.catalog.to')} type="date" className="rounded border px-2 py-1" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
           <button type="submit" className="rounded border px-3 py-1" disabled={action.busy || !city || parsed.problem !== undefined}>
             {t('web.catalog.addRule')}
           </button>
@@ -526,19 +534,19 @@ function CustomerPrices({ admin, canManage }: { admin: AdminApi; canManage: bool
     <div className="space-y-2 rounded border p-3 text-sm">
       <h3 className="font-semibold">{t('web.catalog.checkTitle')}</h3>
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label={t('web.catalog.customer')} className="rounded border px-2 py-1" value={customer} onChange={(e) => setCustomer(e.target.value)}>
+        <Field><select aria-label={t('web.catalog.customer')} className="rounded border px-2 py-1" value={customer} onChange={(e) => setCustomer(e.target.value)}>
           <option value="">{t('web.catalog.chooseCustomer')}</option>
           {(customers.data ?? []).map((c) => (
             <option key={c.id} value={c.id}>
               {c.code} · {c.name}
             </option>
           ))}
-        </select>
-        <input aria-label={t('web.catalog.checkDate')} type="date" className="rounded border px-2 py-1" value={day} onChange={(e) => setDay(e.target.value)} />
+        </select></Field>
+        <Field><input aria-label={t('web.catalog.checkDate')} type="date" className="rounded border px-2 py-1" value={day} onChange={(e) => setDay(e.target.value)} /></Field>
       </div>
       {prices.error && <p role="alert" className="text-red-700">{prices.error}</p>}
       {prices.data && (
-        <table className="w-full text-start">
+        <div className="table-scroll"><table className="w-full text-start">
           <thead>
             <tr className="border-b">
               <th className="py-1">{t('web.catalog.code')}</th>
@@ -563,7 +571,7 @@ function CustomerPrices({ admin, canManage }: { admin: AdminApi; canManage: bool
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       {customer && <CustomerDiscounts key={customer} admin={admin} customerId={customer} canManage={canManage} onChanged={prices.reload} />}
     </div>
@@ -627,22 +635,22 @@ export function CustomerDiscounts({ admin, customerId, canManage, onChanged }: {
       ))}
       {canManage && (
         <form onSubmit={add} className="flex flex-wrap items-center gap-2">
-          <select aria-label={t('web.catalog.product')} className="rounded border px-2 py-1" value={product} onChange={(e) => setProduct(e.target.value)}>
+          <Field><select aria-label={t('web.catalog.product')} className="rounded border px-2 py-1" value={product} onChange={(e) => setProduct(e.target.value)}>
             <option value="">{t('web.catalog.allProducts')}</option>
             {(products.data ?? []).map((p) => (
               <option key={p.id} value={p.id}>
                 {p.code} · {p.name}
               </option>
             ))}
-          </select>
-          <select aria-label={t('web.catalog.discountKind')} className="rounded border px-2 py-1" value={effectiveKind} disabled={!product} onChange={(e) => setKind(e.target.value as 'percent' | 'amount')}>
+          </select></Field>
+          <Field><select aria-label={t('web.catalog.discountKind')} className="rounded border px-2 py-1" value={effectiveKind} disabled={!product} onChange={(e) => setKind(e.target.value as 'percent' | 'amount')}>
             <option value="percent">{t('web.catalog.percent')}</option>
             <option value="amount">{t('web.catalog.amount')}</option>
-          </select>
-          <input aria-label={t('web.catalog.value')} placeholder={t('web.catalog.value')} inputMode="decimal" className="w-28 rounded border px-2 py-1" value={value} onChange={(e) => setValue(e.target.value)} />
+          </select></Field>
+          <Field><input aria-label={t('web.catalog.value')} inputMode="decimal" className="w-28 rounded border px-2 py-1" value={value} onChange={(e) => setValue(e.target.value)} /></Field>
           {valueProblem && <span role="alert" className="text-red-700">{valueProblem}</span>}
-          <input aria-label={t('web.catalog.from')} type="date" className="rounded border px-2 py-1" value={from} onChange={(e) => setFrom(e.target.value)} />
-          <input aria-label={t('web.catalog.to')} type="date" className="rounded border px-2 py-1" value={to} onChange={(e) => setTo(e.target.value)} />
+          <Field><input aria-label={t('web.catalog.from')} type="date" className="rounded border px-2 py-1" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+          <Field><input aria-label={t('web.catalog.to')} type="date" className="rounded border px-2 py-1" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
           <button type="submit" className="rounded border px-3 py-1" disabled={action.busy || !valid}>
             {t('web.catalog.addDiscount')}
           </button>

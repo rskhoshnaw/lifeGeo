@@ -1,3 +1,4 @@
+import { Field } from './Field.tsx'
 import { useState } from 'react'
 import { AdminApi, type VisitPriority } from '../api/admin.ts'
 import { t } from '../i18n.ts'
@@ -30,13 +31,13 @@ export function CustomerPriorityBar({ admin, ticked, onDone }: { admin: AdminApi
       {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
       {message && <p role="status" className="text-green-700">{message}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label={t('web.priorityBar.value')} className="rounded border px-2 py-1" value={priority} onChange={(e) => setPriority(e.target.value as VisitPriority)}>
+        <Field><select aria-label={t('web.priorityBar.value')} className="rounded border px-2 py-1" value={priority} onChange={(e) => setPriority(e.target.value as VisitPriority)}>
           {priorities.map((p) => (
             <option key={p} value={p}>
               {t(`web.priority.${p}`)}
             </option>
           ))}
-        </select>
+        </select></Field>
         <button className="rounded border px-2 py-1" disabled={action.busy || ticked.length === 0} onClick={() => void apply({ customerIds: ticked })}>
           {t('web.priorityBar.applyTicked', { count: ticked.length })}
         </button>

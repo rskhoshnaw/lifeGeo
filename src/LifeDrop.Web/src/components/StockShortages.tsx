@@ -30,7 +30,7 @@ export function StockShortages({ admin }: { admin: AdminApi }) {
       {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
       {summary && summary.open.length === 0 && <p className="text-slate-600">{t('web.shortages.none')}</p>}
       {summary && summary.products.length > 0 && (
-        <table className="w-full text-start">
+        <div className="table-scroll"><table className="w-full text-start">
           <thead>
             <tr className="border-b">
               <th className="py-1">{t('web.orders.product')}</th>
@@ -51,10 +51,10 @@ export function StockShortages({ admin }: { admin: AdminApi }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       {summary && summary.open.length > 0 && (
-        <table className="w-full text-start">
+        <div className="table-scroll"><table className="w-full text-start">
           <thead>
             <tr className="border-b">
               <th className="py-1">{t('web.shortages.customer')}</th>
@@ -81,7 +81,7 @@ export function StockShortages({ admin }: { admin: AdminApi }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </section>
   )

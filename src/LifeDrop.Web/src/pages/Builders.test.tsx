@@ -139,6 +139,7 @@ describe('companies screen (step 3.1)', () => {
     expect(await screen.findByText('Acme')).toBeInTheDocument()
     expect(screen.getByText('root@platform')).toBeInTheDocument()
 
+    await user.click(screen.getByRole('button', { name: 'New company' }))
     await user.type(screen.getByLabelText('Company code'), 'newco')
     await user.type(screen.getByLabelText('Name'), 'New Co')
     await user.type(screen.getByLabelText('Manager email'), 'boss@newco.test')

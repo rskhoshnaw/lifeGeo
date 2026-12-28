@@ -1,3 +1,4 @@
+import { Field } from './Field.tsx'
 import { useCallback, useMemo, useState } from 'react'
 import { AdminApi, type WarehouseStockRow } from '../api/admin.ts'
 import { expiryStatus } from '../pages/productView.ts'
@@ -150,7 +151,7 @@ export function WarehouseStock({ admin, canEdit }: { admin: AdminApi; canEdit: b
         </div>
       )}
       {warehouses.length > 0 && (
-        <table className="w-full text-start">
+        <div className="table-scroll"><table className="w-full text-start">
           <thead>
             <tr className="border-b">
               <th className="py-1">{t('web.stock.warehouse')}</th>
@@ -177,13 +178,13 @@ export function WarehouseStock({ admin, canEdit }: { admin: AdminApi; canEdit: b
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       {current && (
         <div className="space-y-3 rounded border bg-slate-50 p-3">
           <div className="flex flex-wrap items-center gap-3">
             <h4 className="font-semibold">{current.code} · {current.name}{current.city ? ` · ${current.city}` : ''}</h4>
-            <input aria-label={t('web.catalog.search')} placeholder={t('web.catalog.search')} className="rounded border px-2 py-1" value={find} onChange={(e) => setFind(e.target.value)} />
+            <Field><input aria-label={t('web.catalog.search')} className="rounded border px-2 py-1" value={find} onChange={(e) => setFind(e.target.value)} /></Field>
             <label className="flex items-center gap-1">
               <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} />
               {t('web.stock.onlyNotCounted')}
@@ -252,7 +253,7 @@ export function WarehouseStock({ admin, canEdit }: { admin: AdminApi; canEdit: b
         </div>
       )}
       {products.length > 0 && warehouses.length > 0 && (
-        <table className="w-full text-start">
+        <div className="table-scroll"><table className="w-full text-start">
           <thead>
             <tr className="border-b">
               <th className="py-1">{t('web.stock.product')}</th>
@@ -269,7 +270,7 @@ export function WarehouseStock({ admin, canEdit }: { admin: AdminApi; canEdit: b
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </div>
   )

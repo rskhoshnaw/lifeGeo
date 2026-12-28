@@ -1,3 +1,4 @@
+import { iraqTime } from '../components/when.ts'
 import { useCallback } from 'react'
 import { AdminApi, can, Permissions, type Me, type Notification } from '../api/admin.ts'
 import { useAction, useLoad } from '../components/useLoad.ts'
@@ -5,7 +6,7 @@ import { TelegramCard } from '../components/TelegramCard.tsx'
 import { BroadcastForm } from '../components/BroadcastForm.tsx'
 import { t } from '../i18n.ts'
 
-const when = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Baghdad', dateStyle: 'short', timeStyle: 'short' })
+const when = iraqTime()
 
 // The signed-in user's messages (plan step 1.23-c): who changed which customer of the user's area. Everybody sees only
 // their own. Reading a message does not change the customer; it only clears the unread count.

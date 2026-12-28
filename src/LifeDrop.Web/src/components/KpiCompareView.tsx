@@ -1,3 +1,4 @@
+import { Field } from './Field.tsx'
 import { useEffect, useState } from 'react'
 import { AdminApi, errorMessage, iraqToday, type KpiCompare, type UserSummary } from '../api/admin.ts'
 import { t } from '../i18n.ts'
@@ -35,12 +36,12 @@ export function KpiCompareView({ admin }: { admin: AdminApi }) {
       <div className="flex flex-wrap items-center gap-3">
         <h3 className="font-medium">{t('web.kpiCompare.title')}</h3>
         {users.length > 0 && (
-          <select aria-label={t('web.kpiCompare.user')} className="rounded border px-2 py-1 text-sm" value={userId} onChange={(e) => setUserId(e.target.value)}>
+          <Field><select aria-label={t('web.kpiCompare.user')} className="rounded border px-2 py-1 text-sm" value={userId} onChange={(e) => setUserId(e.target.value)}>
             <option value="">{t('web.kpiCompare.me')}</option>
             {users.map((u) => (
               <option key={u.id} value={u.id}>{u.email ?? u.id}</option>
             ))}
-          </select>
+          </select></Field>
         )}
         <label className="text-sm">
           {t('web.kpiCompare.month')}{' '}
@@ -51,7 +52,7 @@ export function KpiCompareView({ admin }: { admin: AdminApi }) {
       {data && (
         <>
           <p className="text-sm text-slate-600">{data.email ?? data.userId}</p>
-          <table className="w-full text-start text-sm">
+          <div className="table-scroll"><table className="w-full text-start text-sm">
             <thead>
               <tr className="border-b">
                 <th className="py-2">{t('web.kpiCompare.metric')}</th>
@@ -79,9 +80,9 @@ export function KpiCompareView({ admin }: { admin: AdminApi }) {
                 )
               })}
             </tbody>
-          </table>
+          </table></div>
           <h4 className="font-medium">{t('web.kpiCompare.trend')}</h4>
-          <table className="w-full text-start text-sm">
+          <div className="table-scroll"><table className="w-full text-start text-sm">
             <thead>
               <tr className="border-b">
                 <th className="py-2">{t('web.kpiCompare.month')}</th>
@@ -100,7 +101,7 @@ export function KpiCompareView({ admin }: { admin: AdminApi }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </>
       )}
     </div>

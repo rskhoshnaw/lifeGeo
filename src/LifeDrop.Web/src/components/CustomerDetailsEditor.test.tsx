@@ -17,7 +17,7 @@ const pharmacy = {
 function fake(over: Record<string, unknown> = {}, map: MapCustomer[] = []) {
   return {
     editCustomer: vi.fn().mockResolvedValue(undefined), setCustomerDoctor: vi.fn().mockResolvedValue(undefined), setCustomerProfile: vi.fn().mockResolvedValue(undefined),
-    setCustomerContact: vi.fn().mockResolvedValue(undefined), setCustomerLocation: vi.fn().mockResolvedValue(undefined),
+    whatsAppConsent: vi.fn(async () => ({ optIn: false, at: null })), setCustomerContact: vi.fn().mockResolvedValue(undefined), setCustomerLocation: vi.fn().mockResolvedValue(undefined),
     places: async () => [], mapCustomers: async () => map, ...over,
   }
 }
@@ -57,12 +57,14 @@ describe('customer details editor (plan steps 4.27 and 5.106)', () => {
     const admin = fake()
     render(<CustomerDetailsEditor admin={admin as unknown as AdminApi} customer={pharmacy} onClose={() => {}} onSaved={() => {}} />)
     expect(screen.getByLabelText('Second phone / WhatsApp')).toHaveValue('0751')                       // it is shown (it could not be edited anywhere before)
+    await userEvent.click(screen.getByRole('tab', { name: 'Contact and address' }))
     await userEvent.clear(screen.getByLabelText('Mobile / WhatsApp'))
     await userEvent.type(screen.getByLabelText('Mobile / WhatsApp'), '0770 111')
     await userEvent.clear(screen.getByLabelText('Second phone / WhatsApp'))
     await userEvent.type(screen.getByLabelText('Second phone / WhatsApp'), '0780 222')
     await userEvent.clear(screen.getByLabelText('Address note'))
     await userEvent.type(screen.getByLabelText('Address note'), 'Main road')
+    await userEvent.click(screen.getByRole('tab', { name: 'Main details' }))
     await userEvent.selectOptions(screen.getByLabelText('Cooperates'), 'yes')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(admin.setCustomerDoctor).toHaveBeenCalled())
@@ -74,6 +76,7 @@ describe('customer details editor (plan steps 4.27 and 5.106)', () => {
   it('shows the position the customer has and saves a typed or clicked one only when it changed', async () => {
     const admin = fake({}, [here('c2', 36.19, 44.01)])
     const { unmount } = render(<CustomerDetailsEditor admin={admin as unknown as AdminApi} customer={pharmacy} onClose={() => {}} onSaved={() => {}} />)
+    await userEvent.click(screen.getByRole('tab', { name: 'Place and position' }))
     await waitFor(() => expect(screen.getByLabelText('Latitude')).toHaveValue('36.19'))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(admin.editCustomer).toHaveBeenCalled())
@@ -82,6 +85,7 @@ describe('customer details editor (plan steps 4.27 and 5.106)', () => {
 
     const second = fake({}, [here('c2', 36.19, 44.01)])
     render(<CustomerDetailsEditor admin={second as unknown as AdminApi} customer={pharmacy} onClose={() => {}} onSaved={() => {}} />)
+    await userEvent.click(screen.getByRole('tab', { name: 'Place and position' }))
     await waitFor(() => expect(screen.getByLabelText('Latitude')).toHaveValue('36.19'))
     await userEvent.clear(screen.getByLabelText('Latitude'))
     await userEvent.type(screen.getByLabelText('Latitude'), '36.3')
@@ -92,6 +96,7 @@ describe('customer details editor (plan steps 4.27 and 5.106)', () => {
   it('puts a click on the map into the boxes, gives a customer without position one, and refuses a wrong pair', async () => {
     const admin = fake()
     render(<CustomerDetailsEditor admin={admin as unknown as AdminApi} customer={pharmacy} onClose={() => {}} onSaved={() => {}} />)
+    await userEvent.click(screen.getByRole('tab', { name: 'Place and position' }))
     await waitFor(() => expect(screen.getByLabelText('Latitude')).toHaveValue(''))
     await userEvent.type(screen.getByLabelText('Latitude'), '95')
     expect(screen.getByRole('alert')).toBeInTheDocument()                                      // one box, and out of range
@@ -107,5 +112,27 @@ describe('customer details editor (plan steps 4.27 and 5.106)', () => {
     render(<CustomerDetailsEditor admin={fake() as unknown as AdminApi} customer={pharmacy} canMove={false} onClose={() => {}} onSaved={() => {}} />)
     expect(screen.queryByLabelText('Latitude')).toBeNull()
     expect(screen.queryByRole('button', { name: 'click map' })).toBeNull()
+  })
+
+  it('keeps what was typed when the tab changes, and asks before it is thrown away', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    const onClose = vi.fn()
+    const { unmount } = render(<CustomerDetailsEditor admin={fake() as unknown as AdminApi} customer={pharmacy} onClose={onClose} onSaved={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(confirm).not.toHaveBeenCalled()                                                     // nothing changed: no question
+    expect(onClose).toHaveBeenCalledTimes(1)
+    unmount()
+
+    render(<CustomerDetailsEditor admin={fake() as unknown as AdminApi} customer={pharmacy} onClose={onClose} onSaved={() => {}} />)
+    await userEvent.type(screen.getByLabelText('Name'), ' 2')
+    await userEvent.click(screen.getByRole('tab', { name: 'Contact and address' }))
+    await userEvent.keyboard('{ArrowLeft}')                                                    // the arrow keys move between the tabs
+    expect(screen.getByRole('tab', { name: 'Main details' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByLabelText('Name')).toHaveValue(`${pharmacy.name} 2`)
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onClose).toHaveBeenCalledTimes(1)                                                   // "no": still here
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onClose).toHaveBeenCalledTimes(2)
+    confirm.mockRestore()
   })
 })

@@ -13,7 +13,7 @@ export function TeamScoreboard({ users }: { users: KpiRow[] }) {
     <div className="space-y-2">
       <h3 className="font-medium">{t('web.score.title')}</h3>
       <p className="text-xs text-slate-600">{t('web.score.note', { min: MIN_PLANNED })}</p>
-      <table className="w-full text-start text-sm">
+      <div className="table-scroll"><table className="w-full text-start text-sm">
         <thead>
           <tr className="border-b">
             <th className="py-2">#</th>
@@ -42,7 +42,7 @@ export function TeamScoreboard({ users }: { users: KpiRow[] }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
     </div>
   )
 }

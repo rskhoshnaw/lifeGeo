@@ -1,3 +1,6 @@
+import { AddButton, PageHead, Status } from '../components/PageHead.tsx'
+import { FormModal } from '../components/Modal.tsx'
+import { Field } from '../components/Field.tsx'
 import { useCallback, useState, type FormEvent } from 'react'
 import { AdminApi, can, errorMessage, iraqToday, Permissions, type Me, type Sample } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
@@ -10,6 +13,8 @@ export function SamplesPage({ admin, me }: { admin: AdminApi; me: Me }) {
   const [more, setMore] = useState<Sample[]>([])
   const [done, setDone] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [saved, setSaved] = useState(false)
   const reload = () => {
     setMore([])
     setDone(false)
@@ -36,12 +41,19 @@ export function SamplesPage({ admin, me }: { admin: AdminApi; me: Me }) {
 
   return (
     <section className="space-y-6 p-6">
-      <h2 className="text-xl font-semibold">{t('web.samples.title')}</h2>
+      <PageHead title={t('web.samples.title')}>
+        {can(me, ...Permissions.recordSamples) && <AddButton label={t('web.c360.newSample')} onClick={() => { setSaved(false); setCreating(true) }} />}
+      </PageHead>
+      {saved && <p role="status" className="tile text-sm text-green-800">{t('web.samples.recorded')}</p>}
       {(first.error || error || action.error) && <p role="alert" className="text-sm text-red-700">{first.error ?? error ?? action.error}</p>}
-      {can(me, ...Permissions.recordSamples) && <NewSample admin={admin} onRecorded={reload} />}
+      {creating && (
+        <FormModal title={t('web.c360.newSample')} wide onClose={() => setCreating(false)}>
+          <NewSample admin={admin} onRecorded={() => { setCreating(false); setSaved(true); reload() }} />
+        </FormModal>
+      )}
       {first.data?.length === 0 && <p className="text-slate-600">{t('web.samples.none')}</p>}
       {items.length > 0 && (
-        <table className="w-full text-start text-sm">
+        <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
               <th className="py-2">{t('web.samples.number')}</th>
@@ -76,7 +88,7 @@ export function SamplesPage({ admin, me }: { admin: AdminApi; me: Me }) {
                 <td>{s.distributedByEmail ?? ''}</td>
                 <td>{s.createdAt.slice(0, 10)}</td>
                 <td>
-                  {t(`web.samples.status.${s.status}` as TextKey)}
+                  <Status value={s.status}>{t(`web.samples.status.${s.status}` as TextKey)}</Status>
                   {s.voidReason ? ` · ${s.voidReason}` : ''}
                 </td>
                 {manage && (
@@ -91,11 +103,11 @@ export function SamplesPage({ admin, me }: { admin: AdminApi; me: Me }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       {items.length >= 50 && !done && (
         <button className="rounded border px-3 py-1 text-sm" onClick={() => void loadMore()}>
-          …
+          {t('web.action.loadMore')}
         </button>
       )}
     </section>
@@ -146,28 +158,28 @@ export function NewSample({ admin, onRecorded, fixedCustomer }: { admin: AdminAp
       {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
       {recorded && <p role="status" className="text-green-700">{t('web.samples.recorded')}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <select aria-label={t('web.samples.customer')} className="rounded border px-2 py-1" disabled={!!fixedCustomer} value={form.customerId} onChange={(e) => setForm({ ...form, customerId: e.target.value })}>
+        <Field><select aria-label={t('web.samples.customer')} className="rounded border px-2 py-1" disabled={!!fixedCustomer} value={form.customerId} onChange={(e) => setForm({ ...form, customerId: e.target.value })}>
           {!fixedCustomer && <option value="">{t('web.samples.chooseCustomer')}</option>}
           {(fixedCustomer ? [fixedCustomer] : (customers.data ?? [])).map((c) => (
             <option key={c.id} value={c.id}>
               {c.code} · {c.name}
             </option>
           ))}
-        </select>
-        <select aria-label={t('web.samples.product')} className="rounded border px-2 py-1" value={form.productId} onChange={(e) => setForm({ ...form, productId: e.target.value })}>
+        </select></Field>
+        <Field><select aria-label={t('web.samples.product')} className="rounded border px-2 py-1" value={form.productId} onChange={(e) => setForm({ ...form, productId: e.target.value })}>
           <option value="">{t('web.samples.chooseProduct')}</option>
           {(products.data ?? []).map((p) => (
             <option key={p.id} value={p.id}>
               {p.code} · {p.name}
             </option>
           ))}
-        </select>
-        <input type="number" min="0" step="0.001" aria-label={t('web.samples.quantity')} placeholder={t('web.samples.quantity')} className="w-28 rounded border px-2 py-1" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} />
-        <input aria-label={t('web.samples.recipient')} placeholder={t('web.samples.recipient')} className="rounded border px-2 py-1" maxLength={100} value={form.recipientName} onChange={(e) => setForm({ ...form, recipientName: e.target.value })} />
-        <input aria-label={t('web.samples.batch')} placeholder={t('web.samples.batch')} className="w-32 rounded border px-2 py-1" maxLength={50} value={form.batchNumber} onChange={(e) => setForm({ ...form, batchNumber: e.target.value })} />
-        <input type="date" aria-label={t('web.samples.expiry')} className="rounded border px-2 py-1" min={iraqToday()} value={form.expiryDate} onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} />
-        <input aria-label={t('web.samples.note')} placeholder={t('web.samples.note')} className="min-w-48 flex-1 rounded border px-2 py-1" maxLength={500} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
-        <button type="submit" className="rounded border px-3 py-1" disabled={!ready || action.busy}>
+        </select></Field>
+        <Field><input type="number" min="0" step="0.001" aria-label={t('web.samples.quantity')} className="w-28 rounded border px-2 py-1" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} /></Field>
+        <Field><input aria-label={t('web.samples.recipient')} className="rounded border px-2 py-1" maxLength={100} value={form.recipientName} onChange={(e) => setForm({ ...form, recipientName: e.target.value })} /></Field>
+        <Field><input aria-label={t('web.samples.batch')} className="w-32 rounded border px-2 py-1" maxLength={50} value={form.batchNumber} onChange={(e) => setForm({ ...form, batchNumber: e.target.value })} /></Field>
+        <Field><input type="date" aria-label={t('web.samples.expiry')} className="rounded border px-2 py-1" min={iraqToday()} value={form.expiryDate} onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} /></Field>
+        <Field wide><input aria-label={t('web.samples.note')} className="min-w-48 flex-1 rounded border px-2 py-1" maxLength={500} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></Field>
+        <button type="submit" className="bg-brand-700 px-4 py-2 text-white" disabled={!ready || action.busy}>
           {t('web.samples.record')}
         </button>
       </div>

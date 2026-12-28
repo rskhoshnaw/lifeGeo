@@ -1,3 +1,4 @@
+import { Field } from './Field.tsx'
 import { useState } from 'react'
 import { AdminApi, type Customer } from '../api/admin.ts'
 import { t } from '../i18n.ts'
@@ -34,20 +35,20 @@ export function CustomerProfileEditor({ admin, customer, canEdit, onClose }: { a
       {action.error && <p role="alert" className="mb-2 text-red-700">{action.error}</p>}
       {canEdit && <WhatsAppConsent admin={admin} customerId={customer.id} />}
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <input aria-label={t('web.customers.phone')} placeholder={t('web.customers.phone')} className="rounded border px-2 py-1" disabled={!canEdit} maxLength={40} value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <Field><input aria-label={t('web.customers.phone')} className="rounded border px-2 py-1" disabled={!canEdit} maxLength={40} value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
         <WhatsAppLink phone={phone} />
-        <input aria-label={t('web.customers.address')} placeholder={t('web.customers.address')} className="min-w-64 flex-1 rounded border px-2 py-1" disabled={!canEdit} maxLength={300} value={address} onChange={(e) => setAddress(e.target.value)} />
+        <Field wide><input aria-label={t('web.customers.address')} className="min-w-64 flex-1 rounded border px-2 py-1" disabled={!canEdit} maxLength={300} value={address} onChange={(e) => setAddress(e.target.value)} /></Field>
       </div>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <input aria-label={t('web.customers.contactName')} placeholder={t('web.customers.contactName')} className="rounded border px-2 py-1" disabled={!canEdit} maxLength={100} value={contactName} onChange={(e) => setContactName(e.target.value)} />
-        <input aria-label={t('web.customers.notes')} placeholder={t('web.customers.notes')} className="min-w-64 flex-1 rounded border px-2 py-1" disabled={!canEdit} maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <Field><input aria-label={t('web.customers.contactName')} className="rounded border px-2 py-1" disabled={!canEdit} maxLength={100} value={contactName} onChange={(e) => setContactName(e.target.value)} /></Field>
+        <Field wide><input aria-label={t('web.customers.notes')} className="min-w-64 flex-1 rounded border px-2 py-1" disabled={!canEdit} maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
       </div>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <PlaceCascade admin={admin} path={path} disabled={!canEdit} onChange={setPath} />
       </div>
       <div className="space-x-2">
         {canEdit && (
-          <button className="rounded border px-2 py-1" disabled={action.busy} onClick={() => void action.run(() => save())}>
+          <button className="bg-brand-700 px-4 py-2 text-white" disabled={action.busy} onClick={() => void action.run(() => save())}>
             {t('web.places.save')}
           </button>
         )}

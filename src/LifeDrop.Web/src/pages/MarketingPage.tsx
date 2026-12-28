@@ -1,3 +1,6 @@
+import { AddButton, PageHead } from '../components/PageHead.tsx'
+import { FormModal } from '../components/Modal.tsx'
+import { Field } from '../components/Field.tsx'
 import { useCallback, useState, type FormEvent } from 'react'
 import { AdminApi, can, customerTypes, Permissions, type Me, type MarketingMessage } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
@@ -6,21 +9,32 @@ import { whatsappUrl } from '../components/whatsapp.ts'
 
 // Marketing messages (plan step 5.7). Nothing is sent by the server: a campaign is a queue; the user opens each WhatsApp chat (wa.me) and presses "sent" himself.
 // Sending many messages in a row from a personal number can get it banned, so the page asks to wait between messages (see docs/MARKETING.md).
+type Created = { id: string; queued: number; skippedNoPhone: number; skippedNoConsent: number }
+
 export function MarketingPage({ admin, me }: { admin: AdminApi; me: Me }) {
   const canUse = can(me, ...Permissions.useMarketing)
   const canManage = can(me, ...Permissions.manageMarketing)
   const [open, setOpen] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [result, setResult] = useState<Created | null>(null)
   const campaigns = useLoad(useCallback(() => (canUse ? admin.marketingCampaigns() : Promise.resolve([])), [admin, canUse]))
 
   return (
     <section className="space-y-6 p-6">
-      <h2 className="text-xl font-semibold">{t('web.marketing.title')}</h2>
+      <PageHead title={t('web.marketing.title')}>
+        {canUse && <AddButton label={t('web.marketing.newCampaign')} onClick={() => setCreating(true)} />}
+      </PageHead>
+      {result && <p role="status" className="tile text-sm text-green-800">{t('web.marketing.created', { queued: String(result.queued), skipped: String(result.skippedNoPhone) })}{result.skippedNoConsent > 0 && ` ${t('web.marketing.noConsent', { count: String(result.skippedNoConsent) })}`}</p>}
       {canManage && <Templates admin={admin} />}
-      {canUse && <NewCampaign admin={admin} onCreated={(id) => { campaigns.reload(); setOpen(id) }} />}
+      {creating && (
+        <FormModal title={t('web.marketing.newCampaign')} wide onClose={() => setCreating(false)}>
+          <NewCampaign admin={admin} onCreated={(created) => { setCreating(false); setResult(created); campaigns.reload(); setOpen(created.id) }} />
+        </FormModal>
+      )}
       {campaigns.error && <p role="alert" className="text-sm text-red-700">{campaigns.error}</p>}
       {canUse && campaigns.data?.length === 0 && <p className="text-slate-600">{t('web.marketing.noCampaigns')}</p>}
       {campaigns.data && campaigns.data.length > 0 && (
-        <table className="w-full text-start text-sm">
+        <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
               <th className="py-2">{t('web.marketing.campaign')}</th>
@@ -53,7 +67,7 @@ export function MarketingPage({ admin, me }: { admin: AdminApi; me: Me }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       {open && <Queue key={open} admin={admin} campaignId={open} api={campaigns.data?.find((c) => c.id === open)?.delivery === 'api'} onChanged={campaigns.reload} />}
     </section>
@@ -94,10 +108,10 @@ function Templates({ admin }: { admin: AdminApi }) {
         </div>
       ))}
       <form onSubmit={add} className="flex flex-wrap items-start gap-2">
-        <input aria-label={t('web.marketing.templateName')} placeholder={t('web.marketing.templateName')} maxLength={100} className="rounded border px-2 py-1" value={name} onChange={(e) => setName(e.target.value)} />
-        <textarea aria-label={t('web.marketing.templateBody')} placeholder={t('web.marketing.templateBody')} maxLength={1000} rows={3} className="min-w-64 flex-1 rounded border px-2 py-1" value={body} onChange={(e) => setBody(e.target.value)} />
-        <input aria-label={t('web.marketing.waName')} placeholder={t('web.marketing.waName')} maxLength={100} className="rounded border px-2 py-1" value={waName} onChange={(e) => setWaName(e.target.value)} />
-        <input aria-label={t('web.marketing.waLanguage')} placeholder={t('web.marketing.waLanguage')} maxLength={10} className="w-24 rounded border px-2 py-1" value={waLanguage} onChange={(e) => setWaLanguage(e.target.value)} />
+        <Field><input aria-label={t('web.marketing.templateName')} maxLength={100} className="rounded border px-2 py-1" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field wide><textarea aria-label={t('web.marketing.templateBody')} maxLength={1000} rows={3} className="min-w-64 flex-1 rounded border px-2 py-1" value={body} onChange={(e) => setBody(e.target.value)} /></Field>
+        <Field><input aria-label={t('web.marketing.waName')} maxLength={100} className="rounded border px-2 py-1" value={waName} onChange={(e) => setWaName(e.target.value)} /></Field>
+        <Field><input aria-label={t('web.marketing.waLanguage')} maxLength={10} className="w-24 rounded border px-2 py-1" value={waLanguage} onChange={(e) => setWaLanguage(e.target.value)} /></Field>
         <button type="submit" className="rounded border px-3 py-1" disabled={action.busy || !name.trim() || !body.trim() || Boolean(waName.trim()) !== Boolean(waLanguage.trim())}>
           {t('web.marketing.addTemplate')}
         </button>
@@ -106,14 +120,13 @@ function Templates({ admin }: { admin: AdminApi }) {
   )
 }
 
-function NewCampaign({ admin, onCreated }: { admin: AdminApi; onCreated: (id: string) => void }) {
+function NewCampaign({ admin, onCreated }: { admin: AdminApi; onCreated: (created: Created) => void }) {
   const templates = useLoad(useCallback(() => admin.marketingTemplates(), [admin]))
   const status = useLoad(useCallback(() => admin.marketingStatus(), [admin]))
   const [delivery, setDelivery] = useState<'manual' | 'api'>('manual')
   const [name, setName] = useState('')
   const [template, setTemplate] = useState('')
   const [types, setTypes] = useState<string[]>([])
-  const [result, setResult] = useState<{ queued: number; skippedNoPhone: number; skippedNoConsent: number } | null>(null)
   const action = useAction()
 
   const toggle = (type: string) => setTypes(types.includes(type) ? types.filter((x) => x !== type) : [...types, type])
@@ -122,9 +135,8 @@ function NewCampaign({ admin, onCreated }: { admin: AdminApi; onCreated: (id: st
     e.preventDefault()
     void action.run(async () => {
       const created = await admin.createMarketingCampaign(name.trim(), template, types, delivery)
-      setResult(created)
       setName('')
-      onCreated(created.id)
+      onCreated(created)
     })
   }
 
@@ -133,15 +145,15 @@ function NewCampaign({ admin, onCreated }: { admin: AdminApi; onCreated: (id: st
       <h3 className="font-semibold">{t('web.marketing.newCampaign')}</h3>
       {(action.error ?? templates.error) && <p role="alert" className="text-red-700">{action.error ?? templates.error}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <input aria-label={t('web.marketing.campaignName')} placeholder={t('web.marketing.campaignName')} maxLength={100} className="rounded border px-2 py-1" value={name} onChange={(e) => setName(e.target.value)} />
-        <select aria-label={t('web.marketing.chooseTemplate')} className="rounded border px-2 py-1" value={template} onChange={(e) => setTemplate(e.target.value)}>
+        <Field><input aria-label={t('web.marketing.campaignName')} maxLength={100} className="rounded border px-2 py-1" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field><select aria-label={t('web.marketing.chooseTemplate')} className="rounded border px-2 py-1" value={template} onChange={(e) => setTemplate(e.target.value)}>
           <option value="">{t('web.marketing.chooseTemplate')}</option>
           {(templates.data ?? []).map((m) => (
             <option key={m.id} value={m.id}>
               {m.name}
             </option>
           ))}
-        </select>
+        </select></Field>
         {customerTypes.map((type) => (
           <label key={type} className="flex items-center gap-1">
             <input type="checkbox" checked={types.includes(type)} onChange={() => toggle(type)} />
@@ -149,17 +161,16 @@ function NewCampaign({ admin, onCreated }: { admin: AdminApi; onCreated: (id: st
           </label>
         ))}
         {status.data?.whatsAppApi && (
-          <select aria-label={t('web.marketing.delivery')} className="rounded border px-2 py-1" value={delivery} onChange={(e) => setDelivery(e.target.value as 'manual' | 'api')}>
+          <Field><select aria-label={t('web.marketing.delivery')} className="rounded border px-2 py-1" value={delivery} onChange={(e) => setDelivery(e.target.value as 'manual' | 'api')}>
             <option value="manual">{t('web.marketing.deliveryManual')}</option>
             <option value="api">{t('web.marketing.deliveryApi')}</option>
-          </select>
+          </select></Field>
         )}
         <button type="submit" className="rounded border px-3 py-1" disabled={action.busy || !name.trim() || !template}>
           {t('web.marketing.create')}
         </button>
       </div>
       <p className="text-slate-600">{t('web.marketing.allTypes')}</p>
-      {result && <p>{t('web.marketing.created', { queued: String(result.queued), skipped: String(result.skippedNoPhone) })}{result.skippedNoConsent > 0 && ` ${t('web.marketing.noConsent', { count: String(result.skippedNoConsent) })}`}</p>}
     </form>
   )
 }

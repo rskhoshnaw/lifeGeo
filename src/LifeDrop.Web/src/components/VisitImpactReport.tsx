@@ -41,7 +41,7 @@ export function VisitImpactReport({ admin, filter }: { admin: AdminApi; filter: 
       {failed && <p className="text-sm text-slate-600">{t('web.impact.failed')}</p>}
       {report && report.rows.length === 0 && <p className="text-sm text-slate-600">{t('web.impact.none')}</p>}
       {report && report.rows.length > 0 && (
-        <table className="w-full text-start text-sm">
+        <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
               <th className="py-2">{t('web.newCustomers.visitor')}</th>
@@ -62,7 +62,7 @@ export function VisitImpactReport({ admin, filter }: { admin: AdminApi; filter: 
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </div>
   )

@@ -49,9 +49,17 @@
   --color-green-100: #ecfdf5;
   --color-green-800: #065f46;
 
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  /* The deep brand surface (sign-in picture); stays deep in dark mode, unlike the brand scale. */
+  --color-hero: #9c0030;
+  --color-hero-ink: #fff0f3;
+
+  /* The two chart lines (sales, money received); checked for colour-blind readers in all four themes. */
+  --color-chart-1: #e52b50;
+  --color-chart-2: #2a52be;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
 }
 
 /* ── تاریک (Dark) ─────────────────────────────────── */
@@ -102,6 +110,111 @@
   --color-clay-600:  #0e7490;
 }
 
+/* ── دو محور تم (plan 5.144) ───────────────────────────
+   data-palette: "current" (پیش‌فرض، پالت فعلی پنل) | "pine" (سبز کاجی، از b84ce1f)
+   data-mode:    "light" (پیش‌فرض) | "dark"
+   بدون هیچ attribute همان ظاهر فعلی است. ۴ ترکیب:
+   current+light، current+dark، pine+light، pine+dark. */
+
+/* سبز کاجی — روشن: کاغذی گرم و یک برند سبز کاجی */
+:root[data-palette="pine"] {
+  --color-slate-50: #f7f6f1;
+  --color-slate-100: #efede5;
+  --color-slate-200: #e3e0d4;
+  --color-slate-300: #cfcbbb;
+  --color-slate-400: #a39e8b;
+  --color-slate-500: #7a7563;
+  --color-slate-600: #5c5848;
+  --color-slate-700: #46433a;
+  --color-slate-800: #2f2d27;
+  --color-slate-900: #1f1e1a;
+  --color-brand-50: #edf6f2;
+  --color-brand-100: #d5eae1;
+  --color-brand-200: #afd4c4;
+  --color-brand-300: #82b8a3;
+  --color-brand-400: #4f9780;
+  --color-brand-500: #327c66;
+  --color-brand-600: #266452;
+  --color-brand-700: #1f5143;
+  --color-brand-800: #1b4136;
+  --color-brand-900: #17352c;
+  --color-chart-1: #0f8a58;
+  --color-hero: #1b4136;
+  --color-hero-ink: #edf6f2;
+  --color-clay-500: #b9602b;
+  --color-clay-600: #9d4f22;
+}
+
+/* تاریک — نوترال‌ها وارونه می‌شوند؛ برندها روشن‌تر */
+:root[data-mode="dark"] {
+  --color-slate-50: #0f1420;
+  --color-slate-100: #161c2a;
+  --color-slate-200: #263044;
+  --color-slate-300: #323d55;
+  --color-slate-400: #5d6b86;
+  --color-slate-500: #8593ad;
+  --color-slate-600: #a7b2c6;
+  --color-slate-700: #c3ccdb;
+  --color-slate-800: #dde3ee;
+  --color-slate-900: #f1f4f9;
+  --color-brand-500: #ff6b87;
+  --color-brand-600: #ff8fa3;
+  --color-brand-50: #33202b;
+  --color-brand-100: #47283a;
+  --color-brand-700: #ffb2c1;
+  --color-brand-800: #ffd0d9;
+  --color-red-50: #2c1618;
+  --color-red-100: #3d1c1f;
+  --color-red-400: #f87171;
+  --color-red-600: #fb8f8f;
+  --color-red-700: #fca5a5;
+  --color-rose-600: #fda4af;
+  --color-amber-50: #2a2010;
+  --color-amber-100: #3a2c12;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde08a;
+  --color-orange-600: #fdba74;
+  --color-green-100: #14352a;
+  --color-green-700: #6ee7b7;
+  --color-green-800: #86efc4;
+  --color-emerald-700: #6ee7b7;
+  --color-gray-500: #97a3b8;
+  --color-gray-600: #aeb8c9;
+  --color-blue-100: #1c2b4d;
+  --color-blue-700: #93c5fd;
+  --color-clay-500: #ff6b87;
+  --color-clay-600: #ff8fa3;
+  --color-white: #151c2a; /* bg-white کارت‌ها؛ text-white روی دکمه‌ها هم تیره می‌شود (کنتراست روی برند روشن) */
+  --color-chart-1: #e5486a;
+  --color-chart-2: #5b8def;
+  color-scheme: dark;
+}
+
+/* سبز کاجی + تاریک: نوترال گرم تیره و برند سبز کاجی روشن */
+:root[data-mode="dark"][data-palette="pine"] {
+  --color-slate-50: #14130f;
+  --color-slate-100: #1c1b16;
+  --color-slate-200: #2c2a22;
+  --color-slate-300: #3a382e;
+  --color-slate-400: #6b6758;
+  --color-slate-500: #8e8a77;
+  --color-slate-600: #aaa593;
+  --color-slate-700: #c9c5b4;
+  --color-slate-800: #e3e0d4;
+  --color-slate-900: #f2f0e8;
+  --color-brand-500: #6fb59c;
+  --color-brand-600: #8ccbb3;
+  --color-brand-50: #1d2b25;
+  --color-brand-100: #264036;
+  --color-brand-700: #afd4c4;
+  --color-brand-800: #cfe8dd;
+  --color-clay-500: #d8875a;
+  --color-clay-600: #e6a07a;
+  --color-white: #1c1b16;
+  --color-chart-1: #1f9d6b;
+  --color-chart-2: #6f8df5;
+}
+
 @layer base {
   html {
     font-size: 15px;
@@ -140,7 +253,7 @@
 
   /* Forms */
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea {
-    background: #fff;
+    background: var(--color-white);
     border: 1px solid var(--color-slate-300);
     border-radius: var(--radius-md);
     padding: 0.4rem 0.65rem;
@@ -177,7 +290,7 @@
     transition: background-color 120ms, border-color 120ms, color 120ms;
   }
   button.border {
-    background: #fff;
+    background: var(--color-white);
     border-color: var(--color-slate-300);
     color: var(--color-slate-800);
   }
@@ -237,9 +350,32 @@
 @layer components {
   /* Content blocks used by the shell and the new screens. */
   .panel {
-    background: #fff;
+    background: var(--color-white);
     border: 1px solid var(--color-slate-200);
     border-radius: var(--radius-lg);
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 20px -8px rgb(15 23 42 / 0.08);
+  }
+  .tile {
+    background: var(--color-slate-50);
+    border: 1px solid var(--color-slate-200);
+    border-radius: var(--radius-md);
+    padding: 0.7rem 0.85rem;
+  }
+  .kpi-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    min-width: 0;
+    padding: 1rem;
+    text-align: start;
+    transition: border-color 120ms, box-shadow 120ms;
+  }
+  button.kpi-card {
+    border-radius: var(--radius-lg);
+  }
+  button.kpi-card:hover {
+    border-color: var(--color-brand-300);
+    box-shadow: 0 2px 4px rgb(15 23 42 / 0.05), 0 14px 28px -10px rgb(15 23 42 / 0.16);
   }
   .eyebrow {
     font-size: 0.7rem;
@@ -248,35 +384,117 @@
     text-transform: uppercase;
     color: var(--color-slate-500);
   }
-  .nav-item {
+  /* Top menu: a page inside a group's list, a group (or a group of one page) in the bar, and the pages of the open group above the content. */
+  .nav-item, .nav-group, .page-tab {
     display: flex;
-    width: 100%;
     align-items: center;
-    gap: 0.65rem;
-    padding: 0.42rem 0.7rem;
-    border-radius: var(--radius-md);
     color: var(--color-slate-600);
     font-weight: 500;
-    text-align: start;
-    position: relative;
+    white-space: nowrap;
   }
-  .nav-item:hover {
+  .nav-item {
+    width: 100%;
+    gap: 0.65rem;
+    padding: 0.55rem 0.7rem;
+    text-align: start;
+  }
+  .nav-group {
+    gap: 0.45rem;
+    padding: 0.4rem 0.7rem;
+    font-size: 0.93rem;
+  }
+  .page-tab {
+    gap: 0.45rem;
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    font-size: 0.93rem;
+    text-decoration: none;
+    transition: background-color 120ms, color 120ms;
+  }
+  .nav-item:hover, .nav-group:hover, .nav-group[aria-expanded="true"], .page-tab:hover {
     background: var(--color-slate-100);
     color: var(--color-slate-900);
   }
-  .nav-item[aria-current="page"] {
+  .nav-item[aria-current="page"], .nav-group[data-active="true"] {
     background: var(--color-brand-50);
     color: var(--color-brand-800);
     font-weight: 600;
   }
-  .nav-item[aria-current="page"]::before {
-    content: "";
-    position: absolute;
-    inset-block: 0.4rem;
-    inset-inline-start: -0.7rem;
-    width: 3px;
-    border-radius: 3px;
-    background: var(--color-brand-600);
+  .page-tab[aria-current="page"] {
+    background: var(--color-brand-700);
+    color: var(--color-white);
+    font-weight: 600;
+  }
+  .popover {
+    background: var(--color-white);
+    border: 1px solid var(--color-slate-200);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 16px 40px -12px rgb(15 23 42 / 0.28);
+  }
+  .tool-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.85rem;
+    border: 1px solid var(--color-slate-300);
+    background: var(--color-white);
+    color: var(--color-slate-800);
+  }
+  .tool-button:hover:not(:disabled) {
+    background: var(--color-slate-100);
+  }
+  .tool-button.bg-brand-700 {
+    border-color: transparent;
+    background: var(--color-brand-700);
+    color: var(--color-white);
+  }
+  .data-table th, .data-table td {
+    padding: 0.65rem 0.75rem;
+  }
+  .data-table thead {
+    background: var(--color-slate-50);
+  }
+  .view-tab {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.6rem 0.9rem;
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+    color: var(--color-slate-600);
+    white-space: nowrap;
+  }
+  .view-tab:hover {
+    color: var(--color-slate-900);
+  }
+  .view-tab[aria-selected="true"] {
+    border-bottom-color: var(--color-brand-700);
+    color: var(--color-brand-800);
+    font-weight: 600;
+  }
+  /* A sheet at the end edge of the screen (the quick view of a customer). */
+  .sheet {
+    margin: 0;
+    margin-inline-start: auto;
+    width: min(34rem, 100vw);
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    background: var(--color-slate-50);
+  }
+  .icon-button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius-md);
+    color: var(--color-slate-600);
+  }
+  .icon-button:hover, .icon-button[aria-expanded="true"] {
+    background: var(--color-slate-100);
+    color: var(--color-slate-900);
   }
 }
 
@@ -289,12 +507,6 @@
 
 /* Phones/tablets: wide tables scroll inside themselves instead of widening the page. */
 @media (max-width: 1023px) {
-  main table {
-    display: block;
-    max-width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
   main { overflow-wrap: anywhere; }
   main :where(select, input[type="text"], input[type="search"], input[type="email"]) { max-width: 100%; }
 }
@@ -304,7 +516,8 @@
   /* Printing (or saving as PDF) the visit report alone (plan step 5.119). */
   body.print-visits main section > :not(.print-area) { display: none !important; }
   body.print-visits .no-print { display: none !important; }
-  body.print-visits main table { display: table; overflow: visible; font-size: 10px; }
+  body.print-visits main table { font-size: 10px; }
+  .table-scroll { overflow: visible; }
 }
 
 /* Zoom buttons of the TV map: large enough for a remote or a touch screen. */
@@ -319,24 +532,139 @@
 /* Visible scroll bars: a TV or kiosk browser hides the thin overlay bars, and the page looked as if it could not scroll. */
 html {
   scrollbar-width: auto;
-  scrollbar-color: #94a3b8 #e2e8f0;
+  scrollbar-color: var(--color-slate-400) var(--color-slate-200);
 }
 ::-webkit-scrollbar {
   width: 14px;
   height: 14px;
 }
 ::-webkit-scrollbar-track {
-  background: #e2e8f0;
+  background: var(--color-slate-200);
 }
 ::-webkit-scrollbar-thumb {
-  background: #94a3b8;
-  border: 3px solid #e2e8f0;
+  background: var(--color-slate-400);
+  border: 3px solid var(--color-slate-200);
   border-radius: 8px;
 }
 
-/* Owner request 2026-11-27: the information on every page is centred (tables, headings, details, messages). Forms keep their natural alignment; !important wins over the
-   per-table `text-start` utilities so no page needs editing one by one. */
-main table th,
-main table td { text-align: center !important; }
-main h2, main h3, main h4, main dt, main dd, main li, main p { text-align: center; }
-main dl > div { justify-content: center; }
+/* Fields and tables of every page (step 5.144, owner request 2026-12-28: professional and easy to read). They replace the centred look of 2026-11-27: a column is read
+   from its reading edge, under its own heading. The rules sit on the plain elements so all pages look the same and a new page gets the look for free. */
+main > *, main section { min-width: 0; }
+main table { border-collapse: separate; border-spacing: 0; background: var(--color-white); }
+/* The frame of a table scrolls sideways by itself, so a wide table never widens the page (phones and tablets). */
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  background: var(--color-white);
+  border: 1px solid var(--color-slate-200);
+  border-radius: var(--radius-lg);
+}
+main table :is(th, td) { text-align: start; vertical-align: middle; }
+main table th {
+  padding: 0.7rem 1rem;
+  background: var(--color-slate-100);
+  border-bottom: 1px solid var(--color-slate-200);
+  color: var(--color-slate-600);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+main table td {
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--color-slate-200);
+}
+main table { overflow-wrap: normal; }
+main table td:has(> button, > input, > select) { white-space: nowrap; }
+main table td:first-child { min-width: 6rem; }
+.form-body .rounded.border:is(.p-2, .p-3, .p-4) { border-color: var(--color-slate-200); border-radius: var(--radius-lg); }
+main table tr { border: 0; }
+main table tbody:last-child > tr:last-child > td { border-bottom: 0; }
+main table tbody tr:nth-child(even):not([class*="bg-"]) { background: color-mix(in srgb, var(--color-slate-50) 60%, transparent); }
+main table tbody tr:hover:not([class*="bg-"]) { background: color-mix(in srgb, var(--color-brand-50) 70%, transparent); }
+main table tbody td:first-child { font-weight: 600; color: var(--color-slate-900); }
+main table td > button.border { padding: 0.3rem 0.75rem; font-size: 0.85rem; }
+/* A table inside a card or another table has no second frame. */
+main :is(.panel, table, .rounded.border) .table-scroll { border-radius: var(--radius-md); }
+
+/* Boxes with a form or the details of a record are cards. */
+main :is(form, div, section, article, fieldset, details).rounded.border:is(.p-2, .p-3, .p-4):not(.form-body *) {
+  background: var(--color-white);
+  border-color: var(--color-slate-200);
+  border-radius: var(--radius-lg);
+  padding: 1.15rem 1.25rem;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 20px -10px rgb(15 23 42 / 0.1);
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+  padding: 0.9rem 1.1rem;
+  background: var(--color-white);
+  border: 1px solid var(--color-slate-200);
+  border-radius: var(--radius-lg);
+  font-size: 0.93rem;
+}
+
+/* A field: its name above it, fields of one row in one line, the button beside them on the same foot. */
+.field, main label:has(> :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea)):not(:has(> span)) {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.3rem;
+  min-width: min(10rem, 100%);
+  max-width: 20rem;
+  color: var(--color-slate-600);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.field-wide { flex: 2 1 20rem; max-width: 34rem; }
+.field > :is(input, select, textarea), main label:not(:has(> span)) > :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.6rem;
+  color: var(--color-slate-900);
+  font-size: 0.93rem;
+  font-weight: 400;
+}
+main :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) { border-radius: var(--radius-md); }
+.flex.flex-wrap:has(> .field, > label > select, > label > input:not([type="checkbox"], [type="radio"])) { align-items: flex-end; gap: 0.85rem 1rem; }
+.flex.flex-wrap:has(> .field, > label > select) > button { min-height: 2.6rem; }
+.flex.flex-wrap:has(> .field) > label:has(> input[type="checkbox"]) { min-height: 2.6rem; }
+/* The name of a section stands on its own line above the fields, not beside them. */
+.flex:has(> .field) { flex-wrap: wrap; }
+.flex:has(> .field) > :is(h2, h3) { flex-basis: 100%; }
+/* In a grid a field fills its cell; the button beside a field stands on the field's foot. */
+.grid > :is(.field, label) { max-width: none; }
+:is(.flex, .grid):has(> .field, > label > input:not([type="checkbox"], [type="radio"]), > label > select) > button { align-self: end; min-height: 2.6rem; }
+/* A form that stands free on a page is a card too. */
+main form:not(.rounded, .toolbar):not(:is(td, .form-body, .panel, .rounded.border, .toolbar, dialog) form) {
+  padding: 1.15rem 1.25rem;
+  background: var(--color-white);
+  border: 1px solid var(--color-slate-200);
+  border-radius: var(--radius-lg);
+}
+/* The button that saves is the filled one. */
+main form button[type="submit"]:not([class*="bg-"]) {
+  background: var(--color-brand-700);
+  border-color: var(--color-brand-700);
+  color: var(--color-white);
+}
+main :is(button.border, .border > button) { border-radius: var(--radius-md); }
+/* One arrow for all lists to choose from, on the closing side in both directions. */
+main select:not([multiple], [size]) {
+  appearance: none;
+  padding-inline-end: 2.1rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2378716c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+}
+[dir="rtl"] main select:not([multiple], [size]) { background-position: left 0.65rem center; }
+.facts-item { min-width: 0; }
+main dl > .facts-item { display: block; }
+.map-link canvas { cursor: pointer; }
+/* A form inside a pop-up: the window has the frame and the heading. */
+.form-body > :is(div, form) { border: 0; margin: 0; padding: 0; }
+.form-body > :is(div, form) > h3:first-child { display: none; }

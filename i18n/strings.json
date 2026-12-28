@@ -804,6 +804,20 @@
   "fa": "دلیل لغو ویزیت {customer}؟",
   "tr": "{customer} ziyaretini iptal etme nedeni?"
  },
+ "web.visits.editOf": {
+  "en": "Edit visit: {customer}",
+  "ckb": "دەستکاری سەردان: {customer}",
+  "ar": "تعديل الزيارة: {customer}",
+  "fa": "ویرایش ویزیت: {customer}",
+  "tr": "Ziyareti düzenle: {customer}"
+ },
+ "web.visits.newDay": {
+  "en": "New day",
+  "ckb": "ڕۆژی نوێ",
+  "ar": "اليوم الجديد",
+  "fa": "روز تازه",
+  "tr": "Yeni gün"
+ },
  "web.visits.newVisit": {
   "en": "New visit on {date}",
   "ckb": "سەردانی نوێ لە {date}",
@@ -7902,34 +7916,10 @@
   "fa": "موقعیت یکی از مشتریان منطقهٔ شما تغییر کرد.",
   "tr": "Bölgenizdeki bir müşterinin konumu değiştirildi."
  },
- "web.nav.overview": {
-  "en": "Overview",
-  "ckb": "تێڕوانین",
-  "ar": "نظرة عامة",
-  "fa": "نمای کلی",
-  "tr": "Genel bakış"
- },
- "web.nav.field": {
-  "en": "Field work",
-  "ckb": "کاری مەیدانی",
-  "ar": "العمل الميداني",
-  "fa": "کار میدانی",
-  "tr": "Saha çalışması"
- },
- "web.nav.sales": {
-  "en": "Sales and stock",
-  "ckb": "فرۆشتن و کۆگا",
-  "ar": "المبيعات والمخزون",
-  "fa": "فروش و انبار",
-  "tr": "Satış ve stok"
- },
- "web.nav.insight": {
-  "en": "Insight and safety",
-  "ckb": "ڕاپۆرت و پاراستن",
-  "ar": "التقارير والأمان",
-  "fa": "گزارش و ایمنی",
-  "tr": "Analiz ve güvenlik"
- },
+  "web.nav.overview": {"en": "Dashboard", "ckb": "داشبۆرد", "ar": "لوحة التحكم", "fa": "داشبورد", "tr": "Gösterge paneli"},
+  "web.nav.field": {"en": "Field work", "ckb": "کاری مەیدانی", "ar": "العمل الميداني", "fa": "میدان", "tr": "Saha"},
+  "web.nav.sales": {"en": "Sales", "ckb": "فرۆشتن", "ar": "المبيعات", "fa": "فروش", "tr": "Satış"},
+  "web.nav.insight": {"en": "Reports", "ckb": "ڕاپۆرتەکان", "ar": "التقارير", "fa": "گزارش‌ها", "tr": "Raporlar"},
  "web.nav.organisation": {
   "en": "Organisation",
   "ckb": "ڕێکخستن",
@@ -7957,6 +7947,643 @@
   "ar": "إلى أين تريد أن تذهب؟",
   "fa": "به کجا می‌روید؟",
   "tr": "Nereye gitmek istersiniz?"
+ },
+ "web.dash.title": {
+  "en": "Dashboard",
+  "ckb": "داشبۆرد",
+  "ar": "لوحة المعلومات",
+  "fa": "داشبورد مدیریت",
+  "tr": "Yönetim paneli"
+ },
+ "web.dash.subtitle": {
+  "en": "Sales, field work, stock and money on one page.",
+  "ckb": "فرۆشتن، کاری مەیدان، کۆگا و پارە لە یەک لاپەڕەدا.",
+  "ar": "المبيعات والعمل الميداني والمخزون والأموال في صفحة واحدة.",
+  "fa": "فروش، کار میدانی، انبار و پول در یک صفحه.",
+  "tr": "Satış, saha, stok ve para tek sayfada."
+ },
+ "web.dash.refresh": {
+  "en": "Refresh now",
+  "ckb": "ئێستا نوێی بکەرەوە",
+  "ar": "تحديث الآن",
+  "fa": "همین حالا به‌روز کن",
+  "tr": "Şimdi yenile"
+ },
+ "web.dash.period": {
+  "en": "Period",
+  "ckb": "ماوە",
+  "ar": "الفترة",
+  "fa": "بازهٔ زمانی",
+  "tr": "Dönem"
+ },
+ "web.dash.period.today": {
+  "en": "Today",
+  "ckb": "ئەمڕۆ",
+  "ar": "اليوم",
+  "fa": "امروز",
+  "tr": "Bugün"
+ },
+ "web.dash.period.week": {
+  "en": "Last 7 days",
+  "ckb": "٧ ڕۆژی ڕابردوو",
+  "ar": "آخر 7 أيام",
+  "fa": "۷ روز گذشته",
+  "tr": "Son 7 gün"
+ },
+ "web.dash.period.month": {
+  "en": "This month",
+  "ckb": "ئەم مانگە",
+  "ar": "هذا الشهر",
+  "fa": "این ماه",
+  "tr": "Bu ay"
+ },
+ "web.dash.period.quarter": {
+  "en": "This quarter",
+  "ckb": "ئەم چارەکە",
+  "ar": "هذا الربع",
+  "fa": "این فصل",
+  "tr": "Bu çeyrek"
+ },
+ "web.dash.kpiSales": {
+  "en": "Sales (orders)",
+  "ckb": "فرۆشتن (داواکاری)",
+  "ar": "المبيعات (الطلبات)",
+  "fa": "فروش (سفارش‌ها)",
+  "tr": "Satış (siparişler)"
+ },
+ "web.dash.kpiField": {
+  "en": "Field team live",
+  "ckb": "تیمی مەیدان، ڕاستەوخۆ",
+  "ar": "الفريق الميداني المباشر",
+  "fa": "تیم میدانی زنده",
+  "tr": "Canlı saha ekibi"
+ },
+ "web.dash.kpiReceived": {
+  "en": "Money received",
+  "ckb": "پارەی وەرگیراو",
+  "ar": "الأموال المستلمة",
+  "fa": "پول دریافت‌شده",
+  "tr": "Tahsil edilen"
+ },
+ "web.dash.kpiStock": {
+  "en": "Stock alerts",
+  "ckb": "ئاگاداری کۆگا",
+  "ar": "تنبيهات المخزون",
+  "fa": "هشدارهای انبار",
+  "tr": "Stok uyarıları"
+ },
+ "web.dash.vsBefore": {
+  "en": "vs the period before",
+  "ckb": "بەراورد بە ماوەی پێشوو",
+  "ar": "مقارنة بالفترة السابقة",
+  "fa": "نسبت به دورهٔ قبل",
+  "tr": "önceki döneme göre"
+ },
+ "web.dash.yesterday": {
+  "en": "Yesterday: {value}",
+  "ckb": "دوێنێ: {value}",
+  "ar": "أمس: {value}",
+  "fa": "دیروز: {value}",
+  "tr": "Dün: {value}"
+ },
+ "web.dash.net": {
+  "en": "After returns: {value}",
+  "ckb": "دوای گەڕاوەکان: {value}",
+  "ar": "بعد المرتجعات: {value}",
+  "fa": "پس از مرجوعی: {value}",
+  "tr": "İadelerden sonra: {value}"
+ },
+ "web.dash.openOrders": {
+  "en": "{count} still open",
+  "ckb": "{count} هێشتا کراوەیە",
+  "ar": "{count} ما زالت مفتوحة",
+  "fa": "{count} هنوز باز",
+  "tr": "{count} hâlâ açık"
+ },
+ "web.dash.delivered": {
+  "en": "{count} delivered",
+  "ckb": "{count} گەیەنراو",
+  "ar": "{count} تم تسليمها",
+  "fa": "{count} تحویل‌شده",
+  "tr": "{count} teslim edildi"
+ },
+ "web.dash.visits": {
+  "en": "{done} of {planned} visits done",
+  "ckb": "{done} لە {planned} سەردان تەواو بووە",
+  "ar": "أُنجزت {done} من {planned} زيارة",
+  "fa": "{done} از {planned} ویزیت انجام شد",
+  "tr": "{planned} ziyaretten {done} tamam"
+ },
+ "web.dash.waiting": {
+  "en": "Not confirmed yet: {value}",
+  "ckb": "هێشتا پشتڕاست نەکراوەتەوە: {value}",
+  "ar": "لم تؤكَّد بعد: {value}",
+  "fa": "هنوز تأییدنشده: {value}",
+  "tr": "Henüz onaylanmadı: {value}"
+ },
+ "web.dash.low": {
+  "en": "{count} low stock",
+  "ckb": "{count} کەم لە کۆگا",
+  "ar": "{count} مخزون منخفض",
+  "fa": "{count} موجودی کم",
+  "tr": "{count} düşük stok"
+ },
+ "web.dash.expired": {
+  "en": "{count} expired batches",
+  "ckb": "{count} وەجبەی بەسەرچوو",
+  "ar": "{count} دفعات منتهية",
+  "fa": "{count} بچ منقضی",
+  "tr": "{count} süresi geçmiş parti"
+ },
+ "web.dash.trend": {
+  "en": "Sales and money received, last 7 days",
+  "ckb": "فرۆشتن و پارەی وەرگیراو، ٧ ڕۆژی ڕابردوو",
+  "ar": "المبيعات والأموال المستلمة، آخر 7 أيام",
+  "fa": "فروش و دریافتی، ۷ روز گذشته",
+  "tr": "Satış ve tahsilat, son 7 gün"
+ },
+ "web.dash.trendHint": {
+  "en": "Finalized invoices before the order discount, for the whole company.",
+  "ckb": "پسووڵە کۆتاییکراوەکان پێش داشکاندنی داواکاری، بۆ هەموو کۆمپانیا.",
+  "ar": "الفواتير النهائية قبل خصم الطلب، للشركة كلها.",
+  "fa": "فاکتورهای تثبیت‌شده پیش از تخفیف سفارش، برای کل شرکت.",
+  "tr": "Sipariş indiriminden önceki kesinleşmiş faturalar, tüm şirket."
+ },
+ "web.dash.sales": {
+  "en": "Sales",
+  "ckb": "فرۆشتن",
+  "ar": "المبيعات",
+  "fa": "فروش",
+  "tr": "Satış"
+ },
+ "web.dash.received": {
+  "en": "Received",
+  "ckb": "وەرگیراو",
+  "ar": "المستلم",
+  "fa": "دریافتی",
+  "tr": "Tahsilat"
+ },
+ "web.dash.chartLabel": {
+  "en": "Sales and money received per day, {currency}. Use the left and right arrow keys to read the days.",
+  "ckb": "فرۆشتن و پارەی وەرگیراو بۆ هەر ڕۆژێک، {currency}. بە کلیلی چەپ و ڕاست ڕۆژەکان بخوێنەوە.",
+  "ar": "المبيعات والأموال المستلمة لكل يوم، {currency}. استخدم السهمين الأيمن والأيسر لقراءة الأيام.",
+  "fa": "فروش و دریافتی هر روز، {currency}. با کلیدهای چپ و راست روزها را بخوانید.",
+  "tr": "Günlük satış ve tahsilat, {currency}. Günleri okumak için sol ve sağ ok tuşlarını kullanın."
+ },
+ "web.dash.asTable": {
+  "en": "Show as a table",
+  "ckb": "وەک خشتە پیشانی بدە",
+  "ar": "عرض كجدول",
+  "fa": "نمایش به شکل جدول",
+  "tr": "Tablo olarak göster"
+ },
+ "web.dash.approvals": {
+  "en": "Waiting for approval",
+  "ckb": "چاوەڕوانی پەسەندکردن",
+  "ar": "بانتظار الموافقة",
+  "fa": "در انتظار تأیید",
+  "tr": "Onay bekleyenler"
+ },
+ "web.dash.approvalsHint": {
+  "en": "Payments, returns and new customers that need you.",
+  "ckb": "پارەدان، گەڕاوە و کڕیاری نوێ کە پێویستیان بە تۆیە.",
+  "ar": "مدفوعات ومرتجعات وعملاء جدد بحاجة إليك.",
+  "fa": "پرداخت‌ها، مرجوعی‌ها و مشتریان جدیدی که منتظر شما هستند.",
+  "tr": "Sizi bekleyen ödemeler, iadeler ve yeni müşteriler."
+ },
+ "web.dash.nothingWaits": {
+  "en": "Nothing is waiting for you.",
+  "ckb": "هیچ شتێک چاوەڕێی تۆ نییە.",
+  "ar": "لا شيء بانتظارك.",
+  "fa": "چیزی منتظر تأیید شما نیست.",
+  "tr": "Sizi bekleyen bir şey yok."
+ },
+ "web.dash.waitingPayment": {
+  "en": "Payment",
+  "ckb": "پارەدان",
+  "ar": "دفعة",
+  "fa": "پرداخت",
+  "tr": "Ödeme"
+ },
+ "web.dash.waitingReturn": {
+  "en": "Return",
+  "ckb": "گەڕاوە",
+  "ar": "مرتجع",
+  "fa": "مرجوعی",
+  "tr": "İade"
+ },
+ "web.dash.waitingCustomer": {
+  "en": "New customer",
+  "ckb": "کڕیاری نوێ",
+  "ar": "عميل جديد",
+  "fa": "مشتری جدید",
+  "tr": "Yeni müşteri"
+ },
+ "web.dash.review": {
+  "en": "Review",
+  "ckb": "پێداچوونەوە",
+  "ar": "مراجعة",
+  "fa": "بررسی",
+  "tr": "İncele"
+ },
+ "web.dash.confirmApprove": {
+  "en": "Approve this?",
+  "ckb": "ئەمە پەسەند دەکەیت؟",
+  "ar": "هل توافق على هذا؟",
+  "fa": "این را تأیید می‌کنید؟",
+  "tr": "Bunu onaylıyor musunuz?"
+ },
+ "web.dash.cancel": {
+  "en": "Cancel",
+  "ckb": "پاشگەزبوونەوە",
+  "ar": "إلغاء",
+  "fa": "انصراف",
+  "tr": "Vazgeç"
+ },
+ "web.dash.top": {
+  "en": "Best-selling products",
+  "ckb": "پڕفرۆشترین بەرهەمەکان",
+  "ar": "المنتجات الأكثر مبيعًا",
+  "fa": "پرفروش‌ترین محصولات",
+  "tr": "En çok satan ürünler"
+ },
+ "web.dash.byRevenue": {
+  "en": "by sales amount",
+  "ckb": "بەپێی بڕی فرۆشتن",
+  "ar": "حسب قيمة المبيعات",
+  "fa": "بر اساس مبلغ فروش",
+  "tr": "satış tutarına göre"
+ },
+ "web.dash.noSales": {
+  "en": "No sales in {currency} in this period.",
+  "ckb": "لەم ماوەیەدا فرۆشتن بە {currency} نییە.",
+  "ar": "لا مبيعات بعملة {currency} في هذه الفترة.",
+  "fa": "در این بازه فروشی به {currency} نیست.",
+  "tr": "Bu dönemde {currency} satış yok."
+ },
+ "web.dash.sold": {
+  "en": "{quantity} {unit} sold",
+  "ckb": "{quantity} {unit} فرۆشراوە",
+  "ar": "بيع {quantity} {unit}",
+  "fa": "{quantity} {unit} فروخته شد",
+  "tr": "{quantity} {unit} satıldı"
+ },
+ "web.dash.inStock": {
+  "en": "{quantity} in stock",
+  "ckb": "{quantity} لە کۆگادا",
+  "ar": "{quantity} في المخزون",
+  "fa": "{quantity} در انبار",
+  "tr": "{quantity} stokta"
+ },
+ "web.dash.fieldTitle": {
+  "en": "Field and delivery",
+  "ckb": "مەیدان و گەیاندن",
+  "ar": "الميدان والتسليم",
+  "fa": "میدان و تحویل",
+  "tr": "Saha ve teslimat"
+ },
+ "web.dash.liveNow": {
+  "en": "Live now",
+  "ckb": "ئێستا ڕاستەوخۆ",
+  "ar": "مباشر الآن",
+  "fa": "اکنون زنده",
+  "tr": "Şu an canlı"
+ },
+ "web.dash.returns": {
+  "en": "Approved returns",
+  "ckb": "گەڕاوەی پەسەندکراو",
+  "ar": "المرتجعات الموافق عليها",
+  "fa": "مرجوعی تأییدشده",
+  "tr": "Onaylanan iadeler"
+ },
+ "web.dash.routeDone": {
+  "en": "Planned visits done",
+  "ckb": "سەردانی پلاندانراوی تەواوکراو",
+  "ar": "الزيارات المخططة المنجزة",
+  "fa": "ویزیت‌های برنامه‌ریزی‌شدهٔ انجام‌شده",
+  "tr": "Tamamlanan planlı ziyaretler"
+ },
+ "web.dash.openMap": {
+  "en": "Open the live map",
+  "ckb": "نەخشەی ڕاستەوخۆ بکەرەوە",
+  "ar": "فتح الخريطة المباشرة",
+  "fa": "باز کردن نقشهٔ زنده",
+  "tr": "Canlı haritayı aç"
+ },
+ "web.dash.failed": {
+  "en": "Not delivered",
+  "ckb": "نەگەیەنراو",
+  "ar": "لم يُسلَّم",
+  "fa": "تحویل‌نشده",
+  "tr": "Teslim edilemedi"
+ },
+ "web.dash.overdue": {
+  "en": "Overdue follow-ups",
+  "ckb": "بەدواداچوونی دواکەوتوو",
+  "ar": "متابعات متأخرة",
+  "fa": "پیگیری‌های عقب‌افتاده",
+  "tr": "Geciken takipler"
+ },
+ "web.dash.newCustomers": {
+  "en": "New customers",
+  "ckb": "کڕیاری نوێ",
+  "ar": "عملاء جدد",
+  "fa": "مشتریان جدید",
+  "tr": "Yeni müşteriler"
+ },
+ "web.dialog.close": {
+  "en": "Close window",
+  "ckb": "داخستنی پەنجەرە",
+  "ar": "إغلاق النافذة",
+  "fa": "بستن پنجره",
+  "tr": "Pencereyi kapat"
+ },
+ "web.c360.owes": {
+  "en": "owes",
+  "ckb": "قەرزدارە",
+  "ar": "عليه",
+  "fa": "بدهکار",
+  "tr": "borçlu"
+ },
+ "web.c360.inCredit": {
+  "en": "in credit",
+  "ckb": "قەرزدەرە",
+  "ar": "له رصيد",
+  "fa": "بستانکار",
+  "tr": "alacaklı"
+ },
+ "web.c360.balanceClear": {
+  "en": "Settled",
+  "ckb": "بێ قەرز",
+  "ar": "لا رصيد مستحق",
+  "fa": "تسویه",
+  "tr": "Borç yok"
+ },
+ "web.c360.back": {
+  "en": "Back",
+  "ckb": "گەڕانەوە",
+  "ar": "رجوع",
+  "fa": "بازگشت",
+  "tr": "Geri"
+ },
+ "web.c360.wholeFile": {
+  "en": "Open the whole file",
+  "ckb": "کردنەوەی هەموو پەڕگەکە",
+  "ar": "فتح الملف الكامل",
+  "fa": "باز کردن پروندهٔ کامل",
+  "tr": "Tüm dosyayı aç"
+ },
+ "web.c360.recentOrders": {
+  "en": "Last orders",
+  "ckb": "دوایین داواکارییەکان",
+  "ar": "آخر الطلبات",
+  "fa": "آخرین سفارش‌ها",
+  "tr": "Son siparişler"
+ },
+ "web.c360.recentPayments": {
+  "en": "Last payments",
+  "ckb": "دوایین پارەدانەکان",
+  "ar": "آخر المدفوعات",
+  "fa": "آخرین پرداخت‌ها",
+  "tr": "Son ödemeler"
+ },
+ "web.c360.directions": {
+  "en": "Open in Google Maps",
+  "ckb": "کردنەوە لە Google Maps",
+  "ar": "فتح في خرائط Google",
+  "fa": "باز کردن در Google Maps",
+  "tr": "Google Haritalar'da aç"
+ },
+ "web.c360.savedCustomer": {
+  "en": "{customer} saved.",
+  "ckb": "{customer} پاشەکەوت کرا.",
+  "ar": "تم حفظ {customer}.",
+  "fa": "{customer} ذخیره شد.",
+  "tr": "{customer} kaydedildi."
+ },
+ "web.c360.lastOrder": {
+  "en": "Last order",
+  "ckb": "دوایین داواکاری",
+  "ar": "آخر طلب",
+  "fa": "آخرین سفارش",
+  "tr": "Son sipariş"
+ },
+ "web.c360.lastVisit": {
+  "en": "Last completed visit",
+  "ckb": "دوایین سەردانی تەواوکراو",
+  "ar": "آخر زيارة منجزة",
+  "fa": "آخرین ویزیت انجام‌شده",
+  "tr": "Son tamamlanan ziyaret"
+ },
+ "web.c360.openFollowUps": {
+  "en": "Open follow-ups",
+  "ckb": "بەدواداچوونی کراوە",
+  "ar": "متابعات مفتوحة",
+  "fa": "پیگیری‌های باز",
+  "tr": "Açık takipler"
+ },
+ "web.c360.overdueCount": {
+  "en": "{count} overdue",
+  "ckb": "{count} دواکەوتوو",
+  "ar": "{count} متأخرة",
+  "fa": "{count} عقب‌افتاده",
+  "tr": "{count} gecikmiş"
+ },
+ "web.c360.overview": {
+  "en": "Overview",
+  "ckb": "پوختە",
+  "ar": "نظرة عامة",
+  "fa": "خلاصه",
+  "tr": "Özet"
+ },
+ "web.c360.account": {
+  "en": "Payments and account",
+  "ckb": "پارەدان و حساب",
+  "ar": "المدفوعات والحساب",
+  "fa": "پرداخت‌ها و حساب",
+  "tr": "Ödemeler ve hesap"
+ },
+ "web.customers.discard": {
+  "en": "Leave without saving the changes?",
+  "ckb": "بەبێ پاشەکەوتکردنی گۆڕانکارییەکان بڕۆیتە دەرەوە؟",
+  "ar": "المغادرة دون حفظ التغييرات؟",
+  "fa": "بدون ذخیرهٔ تغییرات خارج می‌شوید؟",
+  "tr": "Değişiklikleri kaydetmeden çıkılsın mı?"
+ },
+ "web.customers.tabBasics": {
+  "en": "Main details",
+  "ckb": "زانیاری سەرەکی",
+  "ar": "البيانات الأساسية",
+  "fa": "مشخصات اصلی",
+  "tr": "Temel bilgiler"
+ },
+ "web.customers.tabContact": {
+  "en": "Contact and address",
+  "ckb": "پەیوەندی و ناونیشان",
+  "ar": "الاتصال والعنوان",
+  "fa": "تماس و نشانی",
+  "tr": "İletişim ve adres"
+ },
+ "web.customers.tabPlace": {
+  "en": "Place and position",
+  "ckb": "شوێن و پێگە",
+  "ar": "المكان والموقع",
+  "fa": "مکان و موقعیت",
+  "tr": "Yer ve konum"
+ },
+ "web.customers.pickThenSave": {
+  "en": "Click the map to choose the position, then press Save.",
+  "ckb": "بۆ هەڵبژاردنی پێگەکە کرتە لە نەخشەکە بکە، پاشان پاشەکەوتکردن دابگرە.",
+  "ar": "انقر على الخريطة لاختيار الموقع ثم اضغط حفظ.",
+  "fa": "برای انتخاب موقعیت روی نقشه کلیک کنید و بعد ذخیره را بزنید.",
+  "tr": "Konumu seçmek için haritaya tıklayın, sonra Kaydet'e basın."
+ },
+ "web.customers.addHint": {
+  "en": "Next you can fill in the phone, the place and the position.",
+  "ckb": "دواتر دەتوانیت ژمارەی مۆبایل، شوێن و پێگە پڕ بکەیتەوە.",
+  "ar": "بعدها يمكنك إدخال الهاتف والمكان والموقع.",
+  "fa": "در مرحلهٔ بعد می‌توانید تلفن، مکان و موقعیت را وارد کنید.",
+  "tr": "Sonraki adımda telefon, yer ve konumu girebilirsiniz."
+ },
+ "web.customers.addSave": {
+  "en": "Create customer",
+  "ckb": "دروستکردنی کڕیار",
+  "ar": "إنشاء العميل",
+  "fa": "ساخت مشتری",
+  "tr": "Müşteri oluştur"
+ },
+ "web.customers.add": {
+  "en": "Add customer",
+  "ckb": "زیادکردنی کڕیار",
+  "ar": "إضافة عميل",
+  "fa": "افزودن مشتری",
+  "tr": "Müşteri ekle"
+ },
+ "web.customers.added": {
+  "en": "The customer was created.",
+  "ckb": "کڕیارەکە دروست کرا.",
+  "ar": "تم إنشاء العميل.",
+  "fa": "مشتری ساخته شد.",
+  "tr": "Müşteri oluşturuldu."
+ },
+ "web.customers.importDoctors": {
+  "en": "Import doctors",
+  "ckb": "هاوردەکردنی پزیشکان",
+  "ar": "استيراد الأطباء",
+  "fa": "وارد کردن پزشکان",
+  "tr": "Doktorları içe aktar"
+ },
+ "web.customers.subtitle": {
+  "en": "Every customer you are responsible for: contact, owner, orders and account.",
+  "ckb": "هەموو کڕیارەکانی ژێر بەرپرسیارێتیت: پەیوەندی، بەرپرس، داواکاری و حساب.",
+  "ar": "جميع العملاء ضمن مسؤوليتك: الاتصال والمسؤول والطلبات والحساب.",
+  "fa": "همهٔ مشتریان حوزهٔ شما: تماس، مسئول، سفارش‌ها و حساب.",
+  "tr": "Sorumlu olduğunuz tüm müşteriler: iletişim, sorumlu, siparişler ve hesap."
+ },
+ "web.customers.views": {
+  "en": "Views of the customers",
+  "ckb": "دیمەنەکانی کڕیاران",
+  "ar": "طرق عرض العملاء",
+  "fa": "نماهای مشتریان",
+  "tr": "Müşteri görünümleri"
+ },
+ "web.customers.viewAll": {
+  "en": "All customers",
+  "ckb": "هەموو کڕیارەکان",
+  "ar": "كل العملاء",
+  "fa": "همهٔ مشتریان",
+  "tr": "Tüm müşteriler"
+ },
+ "web.customers.viewPending": {
+  "en": "Waiting for approval",
+  "ckb": "چاوەڕوانی پەسەندکردن",
+  "ar": "بانتظار الموافقة",
+  "fa": "در انتظار تأیید",
+  "tr": "Onay bekleyenler"
+ },
+ "web.customers.viewLapsed": {
+  "en": "Not ordering lately",
+  "ckb": "بەم دواییانە داوایان نەکردووە",
+  "ar": "لم يطلبوا مؤخرًا",
+  "fa": "بدون سفارش اخیر",
+  "tr": "Son dönemde sipariş vermeyenler"
+ },
+ "web.customers.viewClasses": {
+  "en": "Classes A / B / C",
+  "ckb": "پۆلەکانی A / B / C",
+  "ar": "الفئات A / B / C",
+  "fa": "دسته‌های A / B / C",
+  "tr": "A / B / C sınıfları"
+ },
+ "web.customers.kpiTotal": {
+  "en": "Approved customers",
+  "ckb": "کڕیارە پەسەندکراوەکان",
+  "ar": "العملاء المعتمدون",
+  "fa": "مشتریان تأییدشده",
+  "tr": "Onaylı müşteriler"
+ },
+ "web.customers.kpiTotalNote": {
+  "en": "in your area, without doctors",
+  "ckb": "لە ناوچەکەت، بێ پزیشکان",
+  "ar": "في منطقتك، دون الأطباء",
+  "fa": "در حوزهٔ شما، بدون پزشکان",
+  "tr": "bölgenizde, doktorlar hariç"
+ },
+ "web.customers.kpiActive": {
+  "en": "Ordered in 180 days",
+  "ckb": "لە ١٨٠ ڕۆژدا داوایان کردووە",
+  "ar": "طلبوا خلال 180 يومًا",
+  "fa": "سفارش در ۱۸۰ روز",
+  "tr": "180 günde sipariş veren"
+ },
+ "web.customers.kpiLapsed": {
+  "en": "No order for 30 days",
+  "ckb": "٣٠ ڕۆژە داوایان نەکردووە",
+  "ar": "دون طلب منذ 30 يومًا",
+  "fa": "۳۰ روز بدون سفارش",
+  "tr": "30 gündür siparişsiz"
+ },
+ "web.customers.kpiLapsedNote": {
+  "en": "worth a visit or a call",
+  "ckb": "شایەنی سەردان یان پەیوەندی",
+  "ar": "يستحقون زيارة أو اتصالًا",
+  "fa": "نیازمند ویزیت یا تماس",
+  "tr": "ziyaret veya arama gerekli"
+ },
+ "web.customers.kpiPendingNote": {
+  "en": "new registrations to check",
+  "ckb": "تۆماری نوێ بۆ پشکنین",
+  "ar": "تسجيلات جديدة للمراجعة",
+  "fa": "ثبت‌های تازه برای بررسی",
+  "tr": "incelenecek yeni kayıtlar"
+ },
+ "web.customers.quickView": {
+  "en": "Quick view of {customer}",
+  "ckb": "بینینی خێرای {customer}",
+  "ar": "عرض سريع لـ {customer}",
+  "fa": "نمای سریع {customer}",
+  "tr": "{customer} hızlı görünüm"
+ },
+ "web.customers.bulk": {
+  "en": "Owner and priority",
+  "ckb": "بەرپرس و گرنگی",
+  "ar": "المسؤول والأولوية",
+  "fa": "مسئول و اولویت",
+  "tr": "Sorumlu ve öncelik"
+ },
+ "web.customers.bulkHint": {
+  "en": "{count} customers are ticked in the list.",
+  "ckb": "{count} کڕیار لە لیستەکەدا نیشان کراون.",
+  "ar": "تم تحديد {count} عميل في القائمة.",
+  "fa": "{count} مشتری در فهرست علامت خورده است.",
+  "tr": "Listede {count} müşteri işaretli."
+ },
+ "web.customers.noneFound": {
+  "en": "No customer fits this search.",
+  "ckb": "هیچ کڕیارێک لەگەڵ ئەم گەڕانە ناگونجێت.",
+  "ar": "لا يوجد عميل يطابق هذا البحث.",
+  "fa": "هیچ مشتری‌ای با این جستجو پیدا نشد.",
+  "tr": "Bu aramaya uyan müşteri yok."
  },
  "web.login.tagline": {
   "en": "Plan visits, follow the field, close the loop from order to payment.",
@@ -16557,5 +17184,19 @@
   "web.daily.creditSales": {"en": "Credit sales", "ckb": "فرۆشتنی قەرز", "ar": "مبيعات آجلة", "fa": "فروش نسیه", "tr": "Veresiye satış"},
   "web.daily.received": {"en": "Received", "ckb": "وەرگیراو", "ar": "المقبوض", "fa": "دریافتی", "tr": "Tahsilat"},
   "web.daily.paidOut": {"en": "Paid back", "ckb": "گەڕاوە", "ar": "المدفوع", "fa": "بازپرداخت", "tr": "İade"},
-  "web.daily.none": {"en": "No sales or payments in this period", "ckb": "لەم ماوەیەدا هیچ فرۆشتن یان پارەدانێک نییە", "ar": "لا مبيعات أو دفعات في هذه الفترة", "fa": "در این بازه فروش یا پرداختی نیست", "tr": "Bu dönemde satış veya ödeme yok"}
+  "web.daily.none": {"en": "No sales or payments in this period", "ckb": "لەم ماوەیەدا هیچ فرۆشتن یان پارەدانێک نییە", "ar": "لا مبيعات أو دفعات في هذه الفترة", "fa": "در این بازه فروش یا پرداختی نیست", "tr": "Bu dönemde satış veya ödeme yok"},
+  "web.theme": {"en": "Theme", "ckb": "ڕووکار", "ar": "المظهر", "fa": "تم", "tr": "Tema"},
+  "web.theme.currentLight": {"en": "Current · Light", "ckb": "ڕووکاری ئێستا · ڕوون", "ar": "الحالي · فاتح", "fa": "فعلی · روشن", "tr": "Mevcut · Açık"},
+  "web.theme.currentDark": {"en": "Current · Dark", "ckb": "ڕووکاری ئێستا · تاریک", "ar": "الحالي · داكن", "fa": "فعلی · تاریک", "tr": "Mevcut · Koyu"},
+  "web.theme.pineLight": {"en": "Pine green · Light", "ckb": "سەوزی کاژ · ڕوون", "ar": "أخضر صنوبري · فاتح", "fa": "سبز کاجی · روشن", "tr": "Çam yeşili · Açık"},
+  "web.theme.pineDark": {"en": "Pine green · Dark", "ckb": "سەوزی کاژ · تاریک", "ar": "أخضر صنوبري · داكن", "fa": "سبز کاجی · تاریک", "tr": "Çam yeşili · Koyu"},
+  "web.nav.customers": {"en": "Customers", "ckb": "کڕیاران", "ar": "العملاء", "fa": "مشتریان", "tr": "Müşteriler"},
+  "web.nav.stock": {"en": "Stock", "ckb": "کۆگا", "ar": "المخزون", "fa": "انبار", "tr": "Stok"},
+  "web.nav.accounting": {"en": "Accounting", "ckb": "ژمێریاری", "ar": "المحاسبة", "fa": "حسابداری", "tr": "Muhasebe"},
+  "web.nav.settings": {"en": "Settings", "ckb": "ڕێکخستنەکان", "ar": "الإعدادات", "fa": "تنظیمات", "tr": "Ayarlar"},
+  "web.nav.menuOf": {"en": "{name} menu", "ckb": "لیستی {name}", "ar": "قائمة {name}", "fa": "منوی {name}", "tr": "{name} menüsü"},
+  "web.nav.user": {"en": "Account and appearance", "ckb": "هەژمار و ڕووکار", "ar": "الحساب والمظهر", "fa": "حساب و ظاهر", "tr": "Hesap ve görünüm"},
+  "web.nav.search": {"en": "Go to a page…", "ckb": "بڕۆ بۆ پەڕەیەک…", "ar": "انتقل إلى صفحة…", "fa": "رفتن به صفحه…", "tr": "Sayfaya git…"},
+  "web.nav.searchNone": {"en": "No page has this name.", "ckb": "هیچ پەڕەیەک بەم ناوە نییە.", "ar": "لا توجد صفحة بهذا الاسم.", "fa": "صفحه‌ای با این نام نیست.", "tr": "Bu adda bir sayfa yok."},
+  "web.tab.cash": {"en": "Daily cash", "ckb": "پارەی ڕۆژانە", "ar": "النقد اليومي", "fa": "نقد و نسیهٔ روزانه", "tr": "Günlük nakit"}
 }
