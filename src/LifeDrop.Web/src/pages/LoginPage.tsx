@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Credit } from '../components/Credit.tsx'
 import { t, type TextKey } from '../i18n.ts'
 import { LanguagePicker } from '../components/I18n.tsx'
+import { ThemePicker } from '../components/ThemePicker.tsx'
 import { Logo } from '../components/Shell.tsx'
 import { contours } from '../components/contours.ts'
 import { companyFromSearch } from '../components/inviteLinks.ts'
@@ -72,7 +73,10 @@ export function LoginPage({ api, onSignedIn }: { api: ApiClient; onSignedIn: (ac
             <Logo />
             <span className="text-lg font-bold tracking-tight text-slate-900">LifeDrop</span>
           </div>
-          <LanguagePicker />
+          <div className="flex items-center gap-2">
+            <ThemePicker />
+            <LanguagePicker />
+          </div>
         </div>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center pb-12">
           <h1 className="mb-6 text-2xl font-bold tracking-tight">{t('web.login.title')}</h1>

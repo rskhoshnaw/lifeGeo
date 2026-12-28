@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Bell, LogOut, Menu, X } from 'lucide-react'
 import { LanguagePicker } from './I18n.tsx'
+import { ThemePicker } from './ThemePicker.tsx'
 import { Credit } from './Credit.tsx'
 import { t } from '../i18n.ts'
 
@@ -111,6 +112,7 @@ export function Shell({ items, current, onSelect, notifications, email, company,
               )}
             </button>
             <LanguagePicker />
+            <ThemePicker />
             <button className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-slate-700 hover:bg-slate-100" aria-label={t('web.signOut')} onClick={onSignOut}>
               <LogOut className="size-[1.05rem]" strokeWidth={1.75} aria-hidden="true" />
               <span className="hidden sm:inline">{t('web.signOut')}</span>

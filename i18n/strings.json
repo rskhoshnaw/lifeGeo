@@ -16557,5 +16557,10 @@
   "web.daily.creditSales": {"en": "Credit sales", "ckb": "فرۆشتنی قەرز", "ar": "مبيعات آجلة", "fa": "فروش نسیه", "tr": "Veresiye satış"},
   "web.daily.received": {"en": "Received", "ckb": "وەرگیراو", "ar": "المقبوض", "fa": "دریافتی", "tr": "Tahsilat"},
   "web.daily.paidOut": {"en": "Paid back", "ckb": "گەڕاوە", "ar": "المدفوع", "fa": "بازپرداخت", "tr": "İade"},
-  "web.daily.none": {"en": "No sales or payments in this period", "ckb": "لەم ماوەیەدا هیچ فرۆشتن یان پارەدانێک نییە", "ar": "لا مبيعات أو دفعات في هذه الفترة", "fa": "در این بازه فروش یا پرداختی نیست", "tr": "Bu dönemde satış veya ödeme yok"}
+  "web.daily.none": {"en": "No sales or payments in this period", "ckb": "لەم ماوەیەدا هیچ فرۆشتن یان پارەدانێک نییە", "ar": "لا مبيعات أو دفعات في هذه الفترة", "fa": "در این بازه فروش یا پرداختی نیست", "tr": "Bu dönemde satış veya ödeme yok"},
+  "web.theme": {"en": "Theme", "ckb": "ڕووکار", "ar": "المظهر", "fa": "تم", "tr": "Tema"},
+  "web.theme.currentLight": {"en": "Current · Light", "ckb": "ڕووکاری ئێستا · ڕوون", "ar": "الحالي · فاتح", "fa": "فعلی · روشن", "tr": "Mevcut · Açık"},
+  "web.theme.currentDark": {"en": "Current · Dark", "ckb": "ڕووکاری ئێستا · تاریک", "ar": "الحالي · داكن", "fa": "فعلی · تاریک", "tr": "Mevcut · Koyu"},
+  "web.theme.pineLight": {"en": "Pine green · Light", "ckb": "سەوزی کاژ · ڕوون", "ar": "أخضر صنوبري · فاتح", "fa": "سبز کاجی · روشن", "tr": "Çam yeşili · Açık"},
+  "web.theme.pineDark": {"en": "Pine green · Dark", "ckb": "سەوزی کاژ · تاریک", "ar": "أخضر صنوبري · داكن", "fa": "سبز کاجی · تاریک", "tr": "Çam yeşili · Koyu"}
 }
