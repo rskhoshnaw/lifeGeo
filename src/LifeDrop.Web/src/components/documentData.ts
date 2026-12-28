@@ -18,6 +18,7 @@ export interface DocSheet {
   refs: [string, string][]
   columns: string[]
   rows: string[][]
+  strong?: number[]           // rows that are headings or sums
   totals: [string, string][]
   note: string | null
   signatures: string[]

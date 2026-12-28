@@ -308,6 +308,24 @@ export interface SupplierReturnItem { productCode: string; productName: string; 
 export interface SupplierReturnInput { id: string; receiptId: string; date: string; reason: string; note: string | null; items: { receiptItemId: string; quantity: number; damaged: number; unitPrice: number }[] }
 export interface ReverseInput { id: string; date: string; reason: string }
 export interface ProductCost { productId: string; code: string; name: string; unit: string; quantity: number; average: number | null; value: number | null; lastPurchase: number | null; lastPurchaseDate: string | null }
+// Step 5.165. Income is above zero and costs are below, so every total is a plain sum.
+export interface ProfitTotals { netSales: number; costOfSales: number; grossProfit: number; expenses: number; other: number; netProfit: number }
+export interface ProfitLoss {
+  from: string; to: string; beforeFrom: string; beforeTo: string; totals: ProfitTotals; beforeTotals: ProfitTotals; productsWithoutCost: number
+  rows: { accountId: string; code: string; name: string | null; systemKey: string | null; section: 'income' | 'cost' | 'expense' | 'other'; amount: number; before: number }[]
+}
+export interface BalanceSheet {
+  day: string; assets: number; liabilities: number; equity: number; profit: number
+  rows: { accountId: string; code: string; name: string | null; systemKey: string | null; type: 'asset' | 'liability' | 'equity'; balance: number }[]
+}
+export interface CashFlowStatement {
+  from: string; to: string; beforeFrom: string; beforeTo: string; opening: number; closing: number; beforeOpening: number; beforeClosing: number
+  rows: { part: string; amount: number; before: number }[]
+}
+export interface PeriodClosing {
+  writes: boolean; day: string; rate: number | null; yearProfit: number | null
+  rows: { accountId: string; code: string; name: string | null; systemKey: string | null; currency: string; balance: number; base: number; newBase: number | null; difference: number | null }[]
+}
 // Step 5.164: it only warns. A limit of null = no limit; overdue only when days were agreed.
 export interface CustomerCredit {
   limitIqd: number | null; limitUsd: number | null; paymentDays: number | null; updatedBy: string | null; updatedAt: string | null
@@ -2001,6 +2019,10 @@ export class AdminApi {
   periodEvents = (year: number) => this.get<PeriodEvent[]>(`/accounting/period-events?year=${year}`)
   accountLedger = (accountId: string, from: string, to: string, after?: number) =>
     this.get<AccountLedger>(`/accounting/ledger?accountId=${accountId}&from=${from}&to=${to}&limit=${ledgerPageSize}${after ? `&after=${after}` : ''}`)
+  profitLoss = (from: string, to: string) => this.get<ProfitLoss>(`/reports/profit-loss?from=${from}&to=${to}`)
+  balanceSheet = (day: string) => this.get<BalanceSheet>(`/reports/balance-sheet?day=${day}`)
+  cashFlow = (from: string, to: string) => this.get<CashFlowStatement>(`/reports/cash-flow?from=${from}&to=${to}`)
+  periodClosing = (id: string) => this.get<PeriodClosing>(`/accounting/periods/${id}/closing`)
   trialBalance = (from: string, to: string) => this.get<TrialBalanceReport>(`/reports/trial-balance?from=${from}&to=${to}`)
   openingPreview = (money: MoneyBalance[]) => this.postJson<OpeningReport>('/accounting/opening/preview', { money })
   startAccounting = (money: MoneyBalance[]) => this.post('/accounting/opening/start', { money })

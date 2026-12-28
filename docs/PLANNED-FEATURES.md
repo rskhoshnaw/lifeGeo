@@ -12,7 +12,7 @@
 | `approvals` | داشبورد | صف تأییدها | همه، سفارش خرید، پرداخت تأمین‌کننده، سند حسابداری، تخفیف سفارش، اصلاح موجودی؛ کارت با زنجیرهٔ دو سطحی | `approval_workflows_audit_trail_lifedrop_erp` | ۴.۲۳ | `ApprovalsPage`، `ApprovalList`، `ApprovalRulesForm` (ردیف ۵.۱۶۳) | تأیید سند حسابداری، تخفیف و اصلاح موجودی (خواسته نشد) | ✅ |
 | `purchasing` | انبار | خرید و تأمین‌کنندگان | سفارش خرید، تأمین‌کننده، رسید کالا، فاکتور، مرجوعی، بهای کالا | `procurement_suppliers_lifedrop_erp` | ۴.۸ | همه (۵.۱۵۱ تا ۵.۱۵۷) | — | ✅ |
 | `accounting` | حسابداری | نمای حسابداری | نما، دریافتنی، پرداختنی، صندوق و بانک، چک، سند حسابداری، هزینه‌ها | `accounting_overview_lifedrop_erp` | ۴.۹ | پرداخت‌ها، نقد و نسیه، صورتحساب مشتری (جمع کل طلب‌ها API ندارد)، سند حسابداری (۵.۱۴۸؛ صفحه‌های `journals` و `accounts`)، صندوق و بانک (۵.۱۵۰) | پرداختنی، تطبیق بانک، چک، هزینه، سن بدهی، سود | 🎨 |
-| `statements` | حسابداری | صورت‌های مالی | سود و زیان، ترازنامه، جریان نقد، تراز آزمایشی | `financial_statements_lifedrop_erp` | ۴.۱۰ | تراز آزمایشی (۵.۱۴۹) | سود و زیان، ترازنامه، جریان نقد (۵.۱۶۵) | 🎨 |
+| `statements` | حسابداری | صورت‌های مالی | سود و زیان، ترازنامه، جریان نقد، تراز آزمایشی | `financial_statements_lifedrop_erp` | ۴.۱۰ | همه (۵.۱۴۹ و ۵.۱۶۵) | — | ✅ |
 | `documents` | حسابداری | قالب سندها | فاکتور، رسید تحویل، خرید و GRN، سند پرداخت، صورتحساب، برگ بستانکار/بدهکار؛ A4 و چاپ | `document_templates_management_lifedrop_erp` | ۴.۲۶، ۱۰ | سفارش، پرداخت، مرجوعی، صورتحساب | ذخیرهٔ قالب، شماره‌گذاری، ارسال، سندهای خرید و حسابداری | 🎨 |
 | `advancedReports` | گزارش‌ها | گزارش‌های پیشرفته | فروش و وصول، سن بدهی، ارزش انبار، انقضا و بچ، عملکرد فروشنده، تحویل، سودآوری | `advanced_business_reports_lifedrop_erp` | ۴.۲۷ | فروش، تعداد موجودی، انقضا، شاخص‌های فروشنده، تحویل (تب‌های `ReportsPage` از 5.144 «ج»: همان‌ها را دوباره نساز) | سن بدهی، ارزش انبار، سود، وصول و مانده به تفکیک محل، تحویل به‌موقع، Excel/PDF | 🎨 |
 | `bi` | گزارش‌ها | هوش تجاری | مقایسهٔ دوره‌ها، سازندهٔ گزارش | `business_intelligence_custom_report_builder_lifedrop_erp` | ۴.۲۹ | `SavedReports`، `KpiCompareView`، `SalesByPlace` (حالا هر کدام یک تب در `ReportsPage`) | حاشیهٔ سود، DSO، گروه محصول، گروه‌بندی دلخواه | 🎨 |
@@ -72,7 +72,7 @@
 | `approvals` | `pages/ApprovalsPage.tsx` | همان مدیر صف تأیید داشبورد: `customers.approve`، `returns.approve` یا `payments.manage` (با دیدن صفحهٔ همان بخش)؛ رویدادها با `audit.read` | ۲۰۲۶-۱۲-۲۸ / PR 322 |
 | `purchasing` | `pages/PurchasingPage.tsx` | مجوزهای `purchasing.*` یا `finance.approve` (و روشن بودن بخش سفارش) | ساخته شد: ۵.۱۵۱ تا ۵.۱۵۷ |
 | `accounting` | `pages/AccountingPage.tsx` | `payments.manage` یا `reports.read` (و روشن بودن بخش پرداخت) | ۲۰۲۶-۱۲-۲۸ / PR 322 |
-| `statements` | `pages/StatementsPage.tsx` | مثل `accounting` | ۲۰۲۶-۱۲-۲۸ / PR 322 |
+| `statements` | `pages/StatementsPage.tsx` | `finance.read` | ساخته شد: ۵.۱۴۹ و ۵.۱۶۵ |
 | `documents` | `pages/DocumentsPage.tsx` | مثل `accounting`؛ هر سند فقط با دسترسی خواندن همان رکورد | ۲۰۲۶-۱۲-۲۸ / PR 322 |
 | `advancedReports` | `pages/AdvancedReportsPage.tsx` | `reports.read` | ۲۰۲۶-۱۲-۲۸ / PR 322 |
 | `bi` | `pages/BiPage.tsx` | `reports.read` | ۲۰۲۶-۱۲-۲۸ / PR 322 |

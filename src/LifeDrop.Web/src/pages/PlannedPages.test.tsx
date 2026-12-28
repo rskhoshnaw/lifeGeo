@@ -47,7 +47,6 @@ const disabled = (name: string) => {
 const everything = ['customers.read', 'customers.approve', 'payments.read', 'payments.record', 'payments.manage', 'returns.read', 'returns.approve', 'orders.read', 'reports.read', 'warehouses.manage', 'visits.write', 'delivery.work', 'user.manageroles', 'audit.read']
 const pages: [id: string, title: string, dead: string, needs: string[], tooLittle: string[]][] = [
   ['accounting', 'Accounting overview', '', ['payments.manage'], ['payments.read']],
-  ['statements', 'Financial statements', 'PDF', ['payments.manage'], ['payments.read']],
   ['documents', 'Documents', 'Send by email', ['payments.manage', 'orders.read'], ['orders.read']],
   ['advancedReports', 'Advanced reports', 'Excel', ['reports.read'], ['payments.manage']],
   ['bi', 'Business intelligence', '', ['reports.read'], ['payments.manage']],
@@ -185,17 +184,28 @@ describe('accounting and statements', () => {
     expect(calls.filter((c) => c.path.startsWith('/accounting/'))).toEqual([])
   })
 
-  it('has every line of a statement empty and sends no request', async () => {
-    const { user, calls } = show(['payments.manage'])
+  it('shows the statements with the sums of the server, a warning, and nothing to a person without the books', async () => {
+    const totals = { netSales: 1500, costOfSales: -1000, grossProfit: 500, expenses: -200, other: 0, netProfit: 300 }
+    const none = { netSales: 0, costOfSales: 0, grossProfit: 0, expenses: 0, other: 0, netProfit: 0 }
+    const row = (systemKey: string, more: object) => ({ accountId: systemKey, code: '1', name: null, systemKey, ...more })
+    const { user } = show(['finance.read'], {
+      '/reports/profit-loss*': { from: '2026-01-01', to: '2026-12-28', beforeFrom: '2025-01-01', beforeTo: '2025-12-28', totals, beforeTotals: none, productsWithoutCost: 2,
+        rows: [row('sales', { section: 'income', amount: 1500, before: 0 }), row('cost_of_goods', { section: 'cost', amount: -1000, before: 0 }), row('rent', { section: 'expense', amount: -200, before: 0 })] },
+      '/reports/balance-sheet*': { day: '2026-12-28', assets: 1000, liabilities: 400, equity: 300, profit: 300, rows: [row('inventory', { type: 'asset', balance: 1000 }), row('payable', { type: 'liability', balance: 400 }), row('capital', { type: 'equity', balance: 300 })] },
+      '/reports/cash-flow*': { from: '2026-01-01', to: '2026-12-28', beforeFrom: '2025-01-01', beforeTo: '2025-12-28', opening: 100, closing: 500, beforeOpening: 0, beforeClosing: 100, rows: [{ part: 'expenses', amount: -200, before: 0 }, { part: 'customers', amount: 600, before: 100 }] },
+    })
     await openPage(user, 'statements')
-    const before = calls.length
-    const table = main().getByRole('table', { name: 'Profit and loss' })
-    const cells = [...table.querySelectorAll('td:not(:first-child)')]
-    expect(cells.length).toBeGreaterThan(10)
-    expect(cells.every((c) => c.textContent === '—')).toBe(true)
+    const lines = (table: HTMLElement) => [...table.querySelectorAll('tbody tr')].map((r) => [...r.children].map((c) => c.textContent!.replace(/[\u2066-\u2069]/g, '')).join(' | '))
+    expect(lines(await main().findByRole('table', { name: 'Profit and loss' }))).toEqual(['Income', 'Sales | 1,500 | 0', 'Net sales | 1,500 | 0', 'Cost of goods sold', 'Cost of goods sold | -1,000 | 0', 'Gross profit | 500 | 0',
+      'Expenses', 'Rent | -200 | 0', 'Total expenses | -200 | 0', 'Net profit | 300 | 0'])
+    expect(main().getByRole('note')).toHaveTextContent('2 products were sold without a known purchase price')
+    expect(main().getByText(/33\.3% of net sales/)).toBeInTheDocument()
     await user.click(tab('Balance sheet'))
-    expect(main().getByRole('table', { name: 'Balance sheet' })).toBeInTheDocument()
-    expect(calls.length).toBe(before)
+    const sheet = lines(await main().findByRole('table', { name: 'Balance sheet' }))
+    expect(sheet).toContain('Total assets | 1,000')
+    expect(sheet.at(-1)).toBe('Total debts and capital | 1,000')
+    await user.click(tab('Cash flow'))
+    expect(lines(await main().findByRole('table', { name: 'Cash flow' }))).toEqual(['Money at the start | 100 | 0', 'From customers | 600 | 100', 'For expenses | -200 | 0', 'Money at the end | 500 | 100'])
   })
 })
 

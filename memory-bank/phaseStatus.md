@@ -361,3 +361,4 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 - 2026-12-28 5.161 (DB, API, web): expenses with their entries, matching a box or bank with its statement. Mock data only in the panel; not run on the real server.
 - 2026-12-28 5.163 (DB, API, web): queue of approvals for purchase orders and supplier payments, optional second person above a limit (off). Mock data only in the panel; not run on the real server.
 - 2026-12-28 5.164 (DB, API, web): credit limit per currency and payment days of a customer, warnings only. Mock data only in the panel; not run on the real server.
+- 2026-12-28 5.165 (DB, API, web): profit and loss, balance sheet, cash flow, month-end revaluation, year closing. Mock data only in the panel; not run on the real server.

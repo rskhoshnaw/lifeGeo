@@ -1055,3 +1055,14 @@ Read = `finance.approve` or `costs.read`. The decision routes of purchase orders
 | `PUT /customers/{id}/credit` | `finance.manage` | `{limitIqd, limitUsd, paymentDays}`; null = no limit, 0 = cash only, days 0 to 365. | `customer.credit_changed` |
 
 `POST /orders` answers `creditWarnings` (`over_limit`, `overdue`) next to `stockWarnings`; the order is placed anyway.
+
+## Financial statements (step 5.165)
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `GET /reports/profit-loss?from=&to=` | `finance.read` | Income above zero, costs below; the time before of the same length; `productsWithoutCost` = sold without a known purchase price. The closing of a year is left out. | — |
+| `GET /reports/balance-sheet?day=` | `finance.read` | assets = liabilities + equity + `profit` (not in the retained earnings yet). | — |
+| `GET /reports/cash-flow?from=&to=` | `finance.read` | opening + parts = closing. Money = cash, bank, money with the sales people. | — |
+| `GET /accounting/periods/{id}/closing` | `finance.read` | What closing this month will write; `writes` false while the accounting is not started. | — |
+
+`POST /accounting/periods/{id}/close` now also answers 409 `NO_EXCHANGE_RATE` when there are dollars in the books and no rate.

@@ -215,7 +215,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
     ...ready,
     { id: 'approvals', label: t('web.tab.approvals'), visible: roles.includes('manager') || Boolean(me && can(me, ...Permissions.readApprovals)) },
     { id: 'accounting', label: t('web.tab.accounting'), visible: shows('payments') && money },
-    { id: 'statements', label: t('web.tab.statements'), visible: (shows('payments') && money) || can(me, ...Permissions.finance) },
+    { id: 'statements', label: t('web.tab.statements'), visible: can(me, ...Permissions.finance) },
     { id: 'documents', label: t('web.tab.documents'), visible: shows('payments') && money },
     { id: 'advancedReports', label: t('web.tab.advancedReports'), visible: pages.includes('reports') },
     { id: 'bi', label: t('web.tab.bi'), visible: pages.includes('reports') },
@@ -316,7 +316,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       {me && !fileOf && !refused && tab === 'journals' && <JournalsPage key={run} admin={admin} me={me} startNew={isNew('journals')} />}
       {me && !fileOf && !refused && tab === 'accounts' && <AccountsPage admin={admin} me={me} onLedger={(id) => start('ledger', id)} />}
       {me && !fileOf && !refused && tab === 'ledger' && <LedgerPage key={run} admin={admin} me={me} initialAccount={opened('ledger')} />}
-      {me && !fileOf && !refused && tab === 'statements' && <StatementsPage admin={admin} me={me} onLedger={(id) => start('ledger', id)} />}
+      {me && !fileOf && !refused && tab === 'statements' && <StatementsPage admin={admin} me={me} company={account.tenantCode} onLedger={(id) => start('ledger', id)} />}
       {me && !fileOf && !refused && tab === 'documents' && <DocumentsPage admin={admin} me={me} company={account.tenantCode} />}
       {me && !fileOf && !refused && tab === 'advancedReports' && <AdvancedReportsPage admin={admin} me={me} pages={pages} />}
       {me && !fileOf && !refused && tab === 'bi' && <BiPage admin={admin} />}
