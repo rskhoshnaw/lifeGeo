@@ -86,11 +86,11 @@ export interface Figure { label: string; value?: ReactNode; note?: ReactNode }
 /** The numbers at the top; one without a value is not known yet and shows "—" with the reason. */
 export function Figures({ items }: { items: Figure[] }) {
   return (
-    <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
+    <dl className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
       {items.map((x) => (
         <div key={x.label} className="panel kpi-card">
           <dt className="text-sm text-slate-600">{x.label}</dt>
-          <dd className="text-2xl font-bold leading-tight">{x.value ?? '—'}</dd>
+          <dd className="text-xl font-bold leading-tight sm:text-2xl">{x.value ?? '—'}</dd>
           <dd className="mt-auto text-xs text-slate-600">{x.value === undefined ? t('web.soon.noNumber') : x.note}</dd>
         </div>
       ))}

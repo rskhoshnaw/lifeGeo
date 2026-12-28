@@ -5,6 +5,7 @@
 const { chromium } = require('playwright')
 const { readFileSync } = require('node:fs')
 const { join } = require('node:path')
+const { planned, reports } = require('./mock-planned.cjs')
 // Every permission the panel knows (read from admin.ts), so all pages show; give PERMS=a,b to look as somebody with less.
 const source = readFileSync(join(__dirname, '../src/api/admin.ts'), 'utf8')
 const from = source.indexOf('export const Permissions')
@@ -36,7 +37,8 @@ const custData = (p) => {
   return undefined
 }
 const A = (n, f) => Array.from({ length: n }, (_, i) => f(i)), rep = (i) => 'rep' + (i % 5) + '@example.com', cu = (i) => ({ customerId: 'c' + (i % 5), customerCode: 'C-' + (i % 5), customerName: names[i % 5] })
-const rest = (p) => /^\/followups\?limit/.test(p) ? A(7, (i) => ({ id: 'f' + i, ...cu(i), subject: ['پیگیری سفارش ماه', 'دریافت مانده حساب', 'Call back about offer'][i % 3], dueDate: '2026-12-2' + (3 + i), assigneeId: 'u' + i, assigneeEmail: rep(i), createdBy: 'm', status: ['pending', 'in_progress', 'completed', 'cancelled'][i % 4], isOverdue: i === 0, resultNote: i === 2 ? 'انجام شد' : null, cancelReason: null, createdAt: '2026-12-01T08:00:00Z' }))
+const rest = (p) => planned(p) ?? others(p)
+const others = (p) => /^\/followups\?limit/.test(p) ? A(7, (i) => ({ id: 'f' + i, ...cu(i), subject: ['پیگیری سفارش ماه', 'دریافت مانده حساب', 'Call back about offer'][i % 3], dueDate: '2026-12-2' + (3 + i), assigneeId: 'u' + i, assigneeEmail: rep(i), createdBy: 'm', status: ['pending', 'in_progress', 'completed', 'cancelled'][i % 4], isOverdue: i === 0, resultNote: i === 2 ? 'انجام شد' : null, cancelReason: null, createdAt: '2026-12-01T08:00:00Z' }))
   : /^\/samples\?limit/.test(p) ? A(6, (i) => ({ id: 's' + i, number: 'S-00' + i, ...cu(i), productCode: 'P-' + i, productName: 'کالای نمونه ' + i, unit: 'box', quantity: i + 1, recipientName: 'دکتر نمونه', batchNumber: 'B' + i, expiryDate: '2027-08-01', distributedByEmail: rep(i), status: i === 3 ? 'voided' : 'given', voidReason: i === 3 ? 'اشتباه' : null, createdAt: '2026-12-20T08:00:00Z' }))
   : /^\/transfers(\?|$)/.test(p) ? A(3, (i) => ({ id: 't' + i, number: 'T-00' + i, fromWarehouseCode: 'W1', fromWarehouseName: 'انبار مرکزی', toWarehouseCode: 'W2', toWarehouseName: 'انبار شهر', status: ['sent', 'received', 'cancelled'][i], note: null, createdByEmail: rep(i), createdAt: '2026-12-24T08:00:00Z', closeNote: null, items: A(2, (j) => ({ lineNo: j, productId: 'x' + j, productCode: 'P-' + j, productName: 'کالای نمونه ' + j, unit: 'box', bucket: 'sellable', quantity: 40 * (j + 1), receivedQuantity: null })) }))
   : /^\/users(\?|$)/.test(p) ? A(7, (i) => ({ id: 'u' + i, email: rep(i), roles: [i ? 'SalesRep' : 'SalesManager'], teamId: 't', teamName: 'تیم نمونه', regionId: 'r', activeSessions: i % 3, isActive: i !== 4, city: null, phoneType: null, phone: '07500000000' }))
@@ -59,6 +61,7 @@ const data0 = (p) => p === '/me' ? { id: 'm', email: 'manager@example.com', role
   : p.startsWith('/returns?') ? [{ id: 'r1', number: 'RET-301', createdAt: '2026-12-22T08:00:00Z', items: [], customerId: 'c1', customerName: names[1], total: 75000, currency: 'IQD', status: 'requested' }]
   : p.startsWith('/warehouses/stock') ? names.map((n, i) => ({ warehouseId: 'w1', warehouseCode: 'W1', warehouseName: 'انبار نمونه', cityId: null, cityName: null, productId: 'x' + i, productCode: 'P-' + i, productName: 'کالای نمونه ' + (i + 1), unit: 'pcs', quantity: 120 * i, counted: true, minStock: 50, reserved: 0 }))
   : p.includes('suggested-order') ? { lastOrderAt: null, lastOrder: [], frequent: [] }
+  : reports(p) ? reports(p)
   : p.startsWith('/shortages') ? { days: 30, products: [], open: [] }
   : p.includes('unread') ? { count: 4 } : p.includes('count') ? { count: 3 } : []
 async function open(b, { theme = 'current-light', lang = 'fa', w = 1440, h = 900 }) {

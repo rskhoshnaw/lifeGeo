@@ -45,7 +45,7 @@ export function ApprovalsPage({ admin, me, pages, onOpen }: { admin: AdminApi; m
               <ul className="space-y-3 text-sm">
                 {audit.data?.map((e) => (
                   <li key={e.id} className="border-s-2 border-brand-300 ps-3">
-                    <div className="font-medium" dir="ltr"><span className="block truncate text-start">{e.action}</span></div>
+                    <div className="truncate font-medium"><bdi>{e.action}</bdi></div>
                     <div className="truncate text-xs text-slate-600"><bdi>{e.actorEmail ?? e.actorId}</bdi> · {when.format(new Date(e.occurredAt))}</div>
                   </li>
                 ))}

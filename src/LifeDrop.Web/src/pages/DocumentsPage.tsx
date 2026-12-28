@@ -120,10 +120,10 @@ function Sheet({ doc, company }: { doc: DocSheet; company: string }) {
   return (
     <div className="overflow-x-auto">
       <article className="a4-sheet" aria-label={`${doc.title} ${doc.number}`}>
-        <header className="flex flex-wrap items-start justify-between gap-4 border-b pb-5">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b pb-5">
           <div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-md bg-hero text-hero-ink [--logo-dot:var(--color-hero)]"><Logo className="size-7" /></span><strong className="text-lg">{company}</strong></div>
           <div className="text-end"><h3 className="text-xl font-bold">{doc.title}</h3><div className="font-semibold"><bdi>{doc.number}</bdi></div><div className="text-sm"><bdi>{doc.date}</bdi></div></div>
-        </header>
+        </div>
         {doc.warning && <p className="border px-3 py-2 text-sm font-semibold">{doc.warning}</p>}
         <dl className="grid gap-x-8 gap-y-3 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-2">
           {([[t('web.payments.customer'), doc.party], ...doc.refs] as [string, string][]).map(([label, value]) => <div key={label}><dt className="text-xs text-slate-600">{label}</dt><dd className="font-medium"><bdi>{value}</bdi></dd></div>)}

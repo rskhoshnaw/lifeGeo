@@ -21,6 +21,9 @@ export function Logo({ className = 'size-7' }: { className?: string }) {
 // The frame of the signed-in panel (plan step 5.144, no side menu): a top bar with the page search, notifications and the user menu, under it the groups, and above the
 // page the other pages of the same group. On phones the groups open as a sheet under the bar. The menus stay in the document and CSS hides them, so there is one
 // button per page for both sizes. `kiosk` (an account that is only a TV screen): no menu, the page gets the whole width.
+// On a phone the pages of a group are wider than the window; the open one is moved into view.
+const showCurrent = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+
 export function Shell({ items, current, onSelect, notifications, email, company, onSignOut, kiosk = false, children }: {
   items: NavItem[]
   current: string
@@ -205,6 +208,7 @@ export function Shell({ items, current, onSelect, notifications, email, company,
             {group.pages.map((i) => (
               <li key={i.id}>
                 <a
+                  ref={i.id === current ? showCurrent : undefined}
                   href={`#${i.id}`}
                   className="page-tab"
                   aria-current={i.id === current ? 'page' : undefined}

@@ -71,7 +71,7 @@ function SalesFigures({ now, before }: { now: KpiReport; before: KpiReport }) {
   const change = main ? changePercent(main.total, sumMoney(before.total.counts.orderTotals).find((m) => m.currency === main.currency)?.total ?? 0) : null
   return (
     <Figures items={[
-      { label: t('web.dash.kpiSales'), value: moneyList(sales), note: change !== null && <><bdi>{change > 0 ? '+' : ''}{change}%</bdi> {t('web.dash.vsBefore')}</> },
+      { label: t('web.dash.kpiSales'), value: moneyList(sales), note: change !== null && <><bdi dir="ltr">{change > 0 ? '+' : ''}{change}%</bdi> {t('web.dash.vsBefore')}</> },
       { label: t('web.reports.paymentsReceived'), value: moneyList(sumMoney(c.paymentsConfirmed, c.paymentsWaiting)), note: `${t('web.reports.waiting')}: ${moneyList(sumMoney(c.paymentsWaiting))}` },
       { label: t('web.soon.stockValue') },
       { label: t('web.soon.margin') },

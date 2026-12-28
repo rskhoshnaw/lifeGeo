@@ -63,7 +63,7 @@ function Compare({ admin, period, region, type }: { admin: AdminApi; period: Per
       {(kpis.error ?? sales.error) && <p role="alert" className="text-sm text-red-700">{kpis.error ?? sales.error}</p>}
       {c && (
         <Figures items={[
-          { label: t('web.reports.netSales'), value: moneyList(net!), note: change === null ? t('web.soon.noCompare') : <><bdi>{change > 0 ? '+' : ''}{change}%</bdi> {t('web.dash.vsBefore')}</> },
+          { label: t('web.reports.netSales'), value: moneyList(net!), note: change === null ? t('web.soon.noCompare') : <><bdi dir="ltr">{change > 0 ? '+' : ''}{change}%</bdi> {t('web.dash.vsBefore')}</> },
           { label: t('web.soon.averageOrder'), value: average ? money(Math.round(average.total * 100) / 100, average.currency) : '—', note: average ? t('web.soon.averageHint') : t('web.soon.averageMixed') },
           { label: `${t('web.soon.returnRate')} · ${currency}`, value: rate === null ? '—' : <bdi>{rate}%</bdi>, note: rateBefore === null ? t('web.soon.noCompare') : <>{t('web.soon.beforePeriod')}: <bdi>{rateBefore}%</bdi></> },
           { label: t('web.soon.daysToCollect') },
