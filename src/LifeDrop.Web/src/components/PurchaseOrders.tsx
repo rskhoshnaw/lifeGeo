@@ -1,6 +1,8 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { ArrowRight, Plus, X } from 'lucide-react'
 import { can, iraqToday, Permissions, type AdminApi, type Me, type PurchaseOrder, type PurchaseOrderDetail, type PurchaseOrderItem, type PurchaseStatus, type PurchasingOptions, type Supplier } from '../api/admin.ts'
+import { purchaseOrderSheet } from './documentData.ts'
+import { PaperButton } from './PaperButton.tsx'
 import { t, type TextKey } from '../i18n.ts'
 import { ask, confirmAction } from './ask.tsx'
 import { Badge, type Tone } from './Badge.tsx'
@@ -80,7 +82,7 @@ function OrderWindow({ admin, me, id, onEdit, onReceive, onClose, onChanged }: {
             [t('web.buy.lineTotal'), order.total === null ? null : money(order.total, order.currency)], [t('web.payments.note'), order.note],
           ]} />
           <OrderItems detail={load.data} mayChange={order.status === 'approved' && can(me, ...Permissions.approveFinance)} busy={action.busy} onChange={(item, quantity, reason) => void action.run(() => admin.changePurchaseQuantity(order.id, item.id, quantity, reason))} />
-          <OrderActions detail={load.data} me={me} busy={action.busy} mayReceive={options.data?.warehouses.some((w) => w.id === order.warehouseId && w.mayReceive) ?? false} onEdit={onEdit} onReceive={onReceive}
+          <PaperButton admin={admin} sheet={() => purchaseOrderSheet(load.data!)} /><OrderActions detail={load.data} me={me} busy={action.busy} mayReceive={options.data?.warehouses.some((w) => w.id === order.warehouseId && w.mayReceive) ?? false} onEdit={onEdit} onReceive={onReceive}
             onStatus={(status, note) => void action.run(() => admin.setPurchaseStatus(order.id, status, note, order.version))} />
           {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
           <section className="space-y-2" aria-label={t('web.payments.history')}>

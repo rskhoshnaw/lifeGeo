@@ -1,5 +1,7 @@
 import { useCallback, useState, type FormEvent } from 'react'
-import { can, Permissions, type AdminApi, type Me, type Supplier } from '../api/admin.ts'
+import { can, iraqToday, Permissions, type AdminApi, type Me, type Supplier } from '../api/admin.ts'
+import { supplierStatementSheet } from './documentData.ts'
+import { PaperButton } from './PaperButton.tsx'
 import { t } from '../i18n.ts'
 import { Badge } from './Badge.tsx'
 import { Field } from './Field.tsx'
@@ -52,7 +54,7 @@ export function Suppliers({ admin, me, startNew = false, onChanged }: { admin: A
           <SupplierForm admin={admin} supplier={editing === 'new' ? null : editing} onDone={() => { setEditing(null); list.reload(); onChanged() }} />
         </FormModal>
       )}
-      {statement && <FormModal title={t('web.buy.statementOf', { name: statement.name })} wide onClose={() => setStatement(null)}><Statement admin={admin} id={statement.id} /></FormModal>}
+      {statement && <FormModal title={t('web.buy.statementOf', { name: statement.name })} wide onClose={() => setStatement(null)}><Statement admin={admin} id={statement.id} name={statement.name} /></FormModal>}
     </Block>
   )
 }
@@ -124,11 +126,12 @@ function SupplierForm({ admin, supplier, onDone }: { admin: AdminApi; supplier: 
   )
 }
 
-function Statement({ admin, id }: { admin: AdminApi; id: string }) {
+function Statement({ admin, id, name }: { admin: AdminApi; id: string; name: string }) {
   const list = useLoad(useCallback(() => admin.supplierStatement(id), [admin, id]))
   return (
     <>
       <LoadState load={list} empty={t('web.buy.noStatement')} />
+      {list.data && list.data.length > 0 && <div className="flex justify-end"><PaperButton admin={admin} sheet={() => supplierStatementSheet(name, list.data!, iraqToday())} /></div>}
       {list.data && list.data.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm" aria-label={t('web.buy.statement')}>
           <thead><tr><th>{t('web.payments.date')}</th><th>{t('web.gl.kind')}</th><th>{t('web.payments.amount')}</th><th>{t('web.statement.balance')}</th><th>{t('web.payments.note')}</th></tr></thead>

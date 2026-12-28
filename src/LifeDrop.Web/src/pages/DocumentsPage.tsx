@@ -1,24 +1,38 @@
 import { useCallback, useState } from 'react'
 import { Printer } from 'lucide-react'
-import { can, errorMessage, iraqToday, Permissions, type AdminApi, type Customer, type CustomerReturn, type Me, type Order, type Payment } from '../api/admin.ts'
+import { can, errorMessage, iraqToday, Permissions, type AdminApi, type Customer, type CustomerReturn, type GoodsReceipt, type JournalEntry, type Me, type Order, type Payment, type PurchaseOrder, type SupplierPayment, type SupplierReturn } from '../api/admin.ts'
 import { CustomerPicker } from '../components/CustomerPicker.tsx'
 import { DocumentSheet } from '../components/DocumentSheet.tsx'
-import { creditSheet, deliverySheet, invoiceSheet, paymentSheet, statementSheet, type DocSheet } from '../components/documentData.ts'
+import { creditSheet, debitSheet, deliverySheet, invoiceSheet, journalSheet, paymentSheet, purchaseOrderSheet, receiptSheet, statementSheet, supplierPaymentSheet, supplierStatementSheet, type DocSheet } from '../components/documentData.ts'
 import { Field } from '../components/Field.tsx'
 import { Block, EmptyTable, NotYet, OpenForm, PlannedForm, PlannedHead, TabbedView } from '../components/Planned.tsx'
 import { forms, type FormDef } from '../components/plannedForms.ts'
+import { entryKind } from '../components/ledger.ts'
 import { printDocument } from '../components/printDocument.ts'
+import { ltr } from '../components/purchaseParts.tsx'
 import { useLoad } from '../components/useLoad.ts'
 import { t, type TextKey } from '../i18n.ts'
 
-type Kind = 'invoice' | 'delivery' | 'purchase' | 'payment' | 'statement' | 'credit'
-const labels: Record<Kind, TextKey> = { invoice: 'web.statement.kind.invoice', delivery: 'web.soon.docDelivery', purchase: 'web.soon.docPurchase', payment: 'web.soon.docPayment', statement: 'web.statement.title', credit: 'web.soon.docCredit' }
+type Listed = 'invoice' | 'delivery' | 'payment' | 'credit' | 'order' | 'receipt' | 'supplierPayment' | 'debit' | 'journal' | 'supplierStatement'
+type Kind = Listed | 'statement'
+const labels: Record<Kind, TextKey> = {
+  invoice: 'web.statement.kind.invoice', delivery: 'web.soon.docDelivery', payment: 'web.soon.docPayment', statement: 'web.statement.title', credit: 'web.soon.docCredit',
+  order: 'web.soon.po', receipt: 'web.buy.returnFrom', supplierPayment: 'web.doc.supplierPayment', supplierStatement: 'web.doc.supplierStatement', debit: 'web.doc.debitNote', journal: 'web.doc.journal',
+}
+/** Which records a paper is made of, so who may read them may print it. */
+const needs: Record<Kind, (me: Me) => boolean> = {
+  invoice: (me) => can(me, 'orders.read'), delivery: (me) => can(me, 'orders.read'), payment: (me) => can(me, ...Permissions.payments), credit: (me) => can(me, ...Permissions.returns),
+  statement: (me) => can(me, ...Permissions.customers) && can(me, ...Permissions.payments),
+  order: (me) => can(me, ...Permissions.purchasing), receipt: (me) => can(me, ...Permissions.purchasing), supplierPayment: (me) => can(me, ...Permissions.purchasePrices), supplierStatement: (me) => can(me, ...Permissions.purchasePrices), debit: (me) => can(me, ...Permissions.purchasePrices),
+  journal: (me) => can(me, ...Permissions.finance),
+}
+// How the server numbers the documents (decision 17). Only the shape: the next number is known when the document is saved.
+const numbers: [TextKey, string, boolean][] = [['web.doc.order', 'O-000001', false], ['web.soon.docPayment', 'P-000001', false], ['web.soon.docCredit', 'R-000001', false], ['web.soon.po', 'PO-2026-00001', true], ['web.buy.returnFrom', 'GR-2026-00001', true],
+  ['web.soon.bill', 'SB-2026-00001', true], ['web.doc.supplierPayment', 'SP-2026-00001', true], ['web.doc.debitNote', 'PR-2026-00001', true], ['web.doc.journal', 'JV-2026-00001', true]]
 
-// Printed documents (design guide 4.26 and 10): real orders, payments, returns and statements on an A4 sheet. Stored templates, number series, sending and the purchase papers have no server side.
+// Printed documents (design guide 4.26 and 10): real records on an A4 sheet, of sales, purchasing and accounting. Stored templates and sending have no server side.
 export function DocumentsPage({ admin, me, company }: { admin: AdminApi; me: Me; company: string }) {
-  const canOrders = can(me, 'orders.read')
-  const kinds = (Object.keys(labels) as Kind[]).filter((k) =>
-    k === 'purchase' ? true : k === 'payment' ? can(me, ...Permissions.payments) : k === 'credit' ? can(me, ...Permissions.returns) : k === 'statement' ? can(me, ...Permissions.customers) && can(me, ...Permissions.payments) : canOrders)
+  const kinds = (Object.keys(labels) as Kind[]).filter((k) => needs[k](me))
   const [kind, setKind] = useState<Kind>(kinds[0]!)
   const [form, setForm] = useState<FormDef | null>(null)
   const card = useLoad(useCallback(() => admin.companyCard(company), [admin, company]))
@@ -28,12 +42,15 @@ export function DocumentsPage({ admin, me, company }: { admin: AdminApi; me: Me;
       <TabbedView name="documents" label={t('web.tab.documents')} value={kind} onChange={(id) => setKind(id as Kind)} items={kinds.map((k) => ({ id: k, label: t(labels[k]) }))}>
         <div className="grid items-start gap-6 lg:grid-cols-12">
           <div className="min-w-0 lg:col-span-8">
-            {kind === 'purchase'
-              ? <Block title={t('web.soon.docPurchase')} hint={t('web.soon.docPurchaseHint')}><EmptyTable label={t('web.soon.docPurchase')} columns={['web.movements.product', 'web.expiring.batch', 'web.orders.quantity', 'web.orders.unitPrice', 'web.orders.lineTotal']} /></Block>
-              : <RealDocument key={kind} kind={kind} admin={admin} company={card.data?.name ?? company} />}
+            <RealDocument key={kind} kind={kind} admin={admin} company={card.data?.name ?? company} />
           </div>
           <aside className="no-print min-w-0 space-y-5 lg:col-span-4">
-            <Block title={t('web.soon.numbering')} hint={t('web.soon.numberingHint')}><EmptyTable label={t('web.soon.numbering')} columns={['web.soon.document', 'web.soon.pattern', 'web.soon.nextNumber']} /></Block>
+            <Block title={t('web.soon.numbering')} hint={t('web.soon.numberingHint')}>
+              <div className="table-scroll"><table className="w-full text-sm" aria-label={t('web.soon.numbering')}>
+                <thead><tr><th>{t('web.soon.document')}</th><th>{t('web.soon.pattern')}</th><th>{t('web.doc.rule')}</th></tr></thead>
+                <tbody>{numbers.map(([label, shape, yearly]) => <tr key={label}><td>{t(label)}</td><td className="whitespace-nowrap"><bdi dir="ltr">{shape}</bdi></td><td>{t(yearly ? 'web.doc.eachYear' : 'web.doc.running')}</td></tr>)}</tbody>
+              </table></div>
+            </Block>
             <Block title={t('web.soon.sendLog')}><EmptyTable label={t('web.soon.sendLog')} columns={['web.payments.date', 'web.soon.sentTo', 'web.audit.actor']} /></Block>
           </aside>
         </div>
@@ -45,7 +62,7 @@ export function DocumentsPage({ admin, me, company }: { admin: AdminApi; me: Me;
 
 interface Choice { id: string; name: string; build: () => Promise<DocSheet> }
 
-function RealDocument({ kind, admin, company }: { kind: Exclude<Kind, 'purchase'>; admin: AdminApi; company: string }) {
+function RealDocument({ kind, admin, company }: { kind: Kind; admin: AdminApi; company: string }) {
   const [customer, setCustomer] = useState<Customer | null>(null)
   const [chosen, setChosen] = useState<Choice | null>(null)
   const sheet = useLoad(useCallback(async () => (chosen ? { of: chosen, doc: await chosen.build() } : null), [chosen]))
@@ -71,7 +88,7 @@ function RealDocument({ kind, admin, company }: { kind: Exclude<Kind, 'purchase'
 }
 
 const pageSize = 50
-function RecordPicker({ kind, admin, value, onChange }: { kind: 'invoice' | 'delivery' | 'payment' | 'credit'; admin: AdminApi; value: Choice | null; onChange: (choice: Choice | null) => void }) {
+function RecordPicker({ kind, admin, value, onChange }: { kind: Listed; admin: AdminApi; value: Choice | null; onChange: (choice: Choice | null) => void }) {
   const [older, setOlder] = useState<Choice[]>([])
   const [next, setNext] = useState<(() => Promise<Page>) | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -101,16 +118,23 @@ function RecordPicker({ kind, admin, value, onChange }: { kind: 'invoice' | 'del
 }
 
 interface Page { rows: Choice[]; next: (() => Promise<Page>) | null }
-type Listed = { id: string; number: string; customerName: string; createdAt: string }
-async function readPage(kind: 'invoice' | 'delivery' | 'payment' | 'credit', admin: AdminApi): Promise<Page> {
-  const pages = <T extends Listed>(read: (before?: T) => Promise<T[]>, build: (x: T) => Promise<DocSheet>) => {
+async function readPage(kind: Listed, admin: AdminApi): Promise<Page> {
+  const pages = <T extends { id: string; number: string }>(read: (before?: T) => Promise<T[]>, name: (x: T) => string, build: (x: T) => Promise<DocSheet>) => {
     const load = async (before?: T): Promise<Page> => {
       const list = await read(before)
-      return { rows: list.map((x) => ({ id: x.id, name: `${x.number} · ${x.customerName} · ${x.createdAt.slice(0, 10)}`, build: () => build(x) })), next: list.length >= pageSize ? () => load(list[list.length - 1]) : null }
+      return { rows: list.map((x) => ({ id: x.id, name: `${x.number} · ${name(x)}`, build: () => build(x) })), next: list.length >= pageSize ? () => load(list[list.length - 1]) : null }
     }
     return load()
   }
-  if (kind === 'payment') return pages((before?: Payment) => admin.payments('', before), async (x) => paymentSheet(x))
-  if (kind === 'credit') return pages((before?: CustomerReturn) => admin.returns('approved', undefined, before), async (x) => creditSheet(x))
-  return pages((before?: Order) => admin.orders(before), async (x) => (kind === 'invoice' ? invoiceSheet : deliverySheet)(await admin.order(x.id)))   // the list has no lines
+  const sold = (x: { customerName: string; createdAt: string }) => `${x.customerName} · ${ltr(x.createdAt.slice(0, 10))}`
+  const bought = (x: { supplierName: string; date: string }) => `${x.supplierName} · ${ltr(x.date)}`
+  if (kind === 'supplierStatement') return { rows: (await admin.suppliers()).map((x) => ({ id: x.id, name: x.name, build: async () => supplierStatementSheet(x.name, await admin.supplierStatement(x.id), iraqToday()) })), next: null }
+  if (kind === 'order') return pages((before?: PurchaseOrder) => admin.purchaseOrders({}, before?.seq), bought, async (x) => purchaseOrderSheet(await admin.purchaseOrder(x.id)))
+  if (kind === 'receipt') return pages((before?: GoodsReceipt) => admin.goodsReceipts({}, before?.seq), bought, async (x) => receiptSheet(await admin.goodsReceipt(x.id)))
+  if (kind === 'supplierPayment') return pages((before?: SupplierPayment) => admin.supplierPayments({}, before?.seq), bought, async (x) => supplierPaymentSheet(x))
+  if (kind === 'debit') return pages((before?: SupplierReturn) => admin.supplierReturns({}, before?.seq), bought, async (x) => debitSheet(await admin.supplierReturn(x.id)))
+  if (kind === 'journal') return pages((before?: JournalEntry) => admin.journals({ from: '', to: '', q: '' }, before?.seq), (x) => `${x.description ?? entryKind(x)} · ${ltr(x.date)}`, async (x) => journalSheet(await admin.journal(x.id)))
+  if (kind === 'payment') return pages((before?: Payment) => admin.payments('', before), sold, async (x) => paymentSheet(x))
+  if (kind === 'credit') return pages((before?: CustomerReturn) => admin.returns('approved', undefined, before), sold, async (x) => creditSheet(x))
+  return pages((before?: Order) => admin.orders(before), sold, async (x) => (kind === 'invoice' ? invoiceSheet : deliverySheet)(await admin.order(x.id)))   // the list has no lines
 }

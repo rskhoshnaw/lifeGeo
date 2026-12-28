@@ -1066,3 +1066,14 @@ Read = `finance.approve` or `costs.read`. The decision routes of purchase orders
 | `GET /accounting/periods/{id}/closing` | `finance.read` | What closing this month will write; `writes` false while the accounting is not started. | — |
 
 `POST /accounting/periods/{id}/close` now also answers 409 `NO_EXCHANGE_RATE` when there are dollars in the books and no rate.
+
+## Age of debts and profitability (step 5.166)
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `GET /reports/receivables-ageing` | `payments.read` (its area: the customers one may see) | Open invoices by age (0–30, 31–60, over 60 days) and currency, straight from the account of the customers, also before the accounting is started. The 500 biggest debts; the totals are of all. `overdue`: later than the days agreed with the customer. | — |
+| `GET /reports/profitability?from=&to=&by=` | `costs.read`, whole company | Delivered goods minus approved returns, in dinars. `by`: product, customer, seller, city, province, warehouse, manufacturer, specialty, month. `missing`: no known purchase price or rate, so the profit is too high. | — |
+
+## Papers of purchasing and accounting (step 5.167)
+
+No new endpoint: every paper is made from the endpoint of its record, so whoever may not read a record or its prices cannot print them. A goods receipt has no prices on paper.

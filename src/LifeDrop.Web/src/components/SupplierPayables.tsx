@@ -1,6 +1,8 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { can, iraqToday, Permissions, type AdminApi, type Me, type MoneyAccount, type Supplier, type SupplierBill, type SupplierPayment } from '../api/admin.ts'
 import { moneyProblemKey, parseMoney, type MoneyParse } from '../pages/moneyInput.ts'
+import { supplierPaymentSheet } from './documentData.ts'
+import { PaperButton } from './PaperButton.tsx'
 import { t } from '../i18n.ts'
 import { ask } from './ask.tsx'
 import { Badge, type Tone } from './Badge.tsx'
@@ -84,7 +86,7 @@ function Payments({ admin, me, version, onChanged }: { admin: AdminApi; me: Me; 
           <thead><tr><th>{t('web.payments.number')}</th><th>{t('web.payments.amount')}</th><th>{t('web.payments.status')}</th>{(approve || write) && <th />}<th>{t('web.soon.supplier')}</th><th>{t('web.soon.fromAccount')}</th><th>{t('web.soon.bill')}</th><th>{t('web.payments.note')}</th></tr></thead>
           <tbody>{list.rows.map((p) => (
             <tr key={p.id}>
-              <td><DocNumber number={p.number} date={p.date} /></td><td className="whitespace-nowrap">{money(p.amount, p.currency)}{p.currency !== p.settledCurrency && <span className="block text-slate-600">{t('web.buy.settles', { amount: money(p.settledAmount, p.settledCurrency) })}</span>}</td>
+              <td><DocNumber number={p.number} date={p.date} /><PaperButton admin={admin} sheet={() => supplierPaymentSheet(p)} number={p.number} /></td><td className="whitespace-nowrap">{money(p.amount, p.currency)}{p.currency !== p.settledCurrency && <span className="block text-slate-600">{t('web.buy.settles', { amount: money(p.settledAmount, p.settledCurrency) })}</span>}</td>
               <td>{p.reversesId || p.reversedById ? <BackBadge of={p} /> : <><Badge tone={tones[p.status]}>{t(`web.buy.status.${p.status}`)}</Badge>{p.firstApprovedBy && <span className="block text-xs text-slate-600">{t('web.approve.firstBy', { name: ltr(p.firstApprovedBy) })}</span>}</>}</td>
               {(approve || write) && <td><span className="flex flex-wrap gap-1">
                 {p.status === 'submitted' && approve && (['approved', 'rejected'] as const).map((s) => <button key={s} className={`tool-button ${s === 'approved' ? 'bg-brand-700' : 'danger-button'}`} disabled={action.busy} aria-label={t(`web.buy.paymentAction.${s}`, { number: p.number })} onClick={() => void decide(p, s)}>{t(`web.buy.action.${s}`)}</button>)}

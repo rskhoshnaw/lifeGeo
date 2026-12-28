@@ -11,6 +11,8 @@ import { AddButton, Card, Facts, LoadMore, PageHead } from '../components/PageHe
 import { LoadFailed, LoadState, Skeleton } from '../components/states.tsx'
 import { useAction, useLoad } from '../components/useLoad.ts'
 import { iraqTime } from '../components/when.ts'
+import { journalSheet } from '../components/documentData.ts'
+import { PaperButton } from '../components/PaperButton.tsx'
 import { t, type TextKey } from '../i18n.ts'
 import { moneyProblemKey, parseMoney } from './moneyInput.ts'
 
@@ -146,7 +148,7 @@ export function EntryWindow({ admin, id, mayPost, onOpen, onClose, onReversed }:
             </tbody>
           </table></div>
           {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
-          {mayPost && entry.kind === 'manual' && !entry.reversedById && <button className="tool-button danger-button" disabled={action.busy} onClick={() => void reverse(entry)}>{t('web.gl.reverse')}</button>}
+          <PaperButton admin={admin} sheet={() => journalSheet(load.data!)} />{mayPost && entry.kind === 'manual' && !entry.reversedById && <button className="tool-button danger-button" disabled={action.busy} onClick={() => void reverse(entry)}>{t('web.gl.reverse')}</button>}
         </div>
       )}
     </FormModal>

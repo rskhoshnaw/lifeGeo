@@ -308,6 +308,14 @@ export interface SupplierReturnItem { productCode: string; productName: string; 
 export interface SupplierReturnInput { id: string; receiptId: string; date: string; reason: string; note: string | null; items: { receiptItemId: string; quantity: number; damaged: number; unitPrice: number }[] }
 export interface ReverseInput { id: string; date: string; reason: string }
 export interface ProductCost { productId: string; code: string; name: string; unit: string; quantity: number; average: number | null; value: number | null; lastPurchase: number | null; lastPurchaseDate: string | null }
+// Step 5.166. Ageing by the day of the invoice, per currency; profitability in dinars.
+export interface Ageing {
+  day: string; totals: { currency: string; customers: number; upTo30: number; upTo60: number; over60: number; total: number; overdue: number; count30: number; count60: number; countOver: number }[]
+  rows: { customerId: string; code: string; name: string; city: string | null; currency: string; upTo30: number; upTo60: number; over60: number; total: number; overdue: number; oldest: string }[]
+}
+export type ProfitGroup = 'product' | 'customer' | 'seller' | 'city' | 'province' | 'warehouse' | 'manufacturer' | 'specialty' | 'month'
+export interface ProfitRow { key: string | null; code: string | null; name: string | null; orders: number; quantity: number; sales: number; cost: number; profit: number; missing: boolean }
+export interface Profitability { from: string; to: string; by: ProfitGroup; rows: ProfitRow[]; total: ProfitRow }
 // Step 5.165. Income is above zero and costs are below, so every total is a plain sum.
 export interface ProfitTotals { netSales: number; costOfSales: number; grossProfit: number; expenses: number; other: number; netProfit: number }
 export interface ProfitLoss {
@@ -2019,6 +2027,8 @@ export class AdminApi {
   periodEvents = (year: number) => this.get<PeriodEvent[]>(`/accounting/period-events?year=${year}`)
   accountLedger = (accountId: string, from: string, to: string, after?: number) =>
     this.get<AccountLedger>(`/accounting/ledger?accountId=${accountId}&from=${from}&to=${to}&limit=${ledgerPageSize}${after ? `&after=${after}` : ''}`)
+  receivablesAgeing = () => this.get<Ageing>('/reports/receivables-ageing')
+  profitability = (from: string, to: string, by: ProfitGroup) => this.get<Profitability>(`/reports/profitability?from=${from}&to=${to}&by=${by}`)
   profitLoss = (from: string, to: string) => this.get<ProfitLoss>(`/reports/profit-loss?from=${from}&to=${to}`)
   balanceSheet = (day: string) => this.get<BalanceSheet>(`/reports/balance-sheet?day=${day}`)
   cashFlow = (from: string, to: string) => this.get<CashFlowStatement>(`/reports/cash-flow?from=${from}&to=${to}`)

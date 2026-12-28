@@ -2,7 +2,7 @@ import { LoadState, NoAccess } from '../components/states.tsx'
 import { SupplierPayables } from '../components/SupplierPayables.tsx'
 import { useCallback, useState } from 'react'
 import { can, iraqToday, Permissions, type AdminApi, type Customer, type Me } from '../api/admin.ts'
-import { ageing, lastMonths, monthlyFlow } from '../components/accountingData.ts'
+import { lastMonths, monthlyFlow } from '../components/accountingData.ts'
 import { BankMatch } from '../components/BankMatch.tsx'
 import { ExpensesPanel } from '../components/ExpensesPanel.tsx'
 import { CustomerPicker } from '../components/CustomerPicker.tsx'
@@ -11,9 +11,12 @@ import { DailyCash } from '../components/DailyCash.tsx'
 import { FlowChart } from '../components/FlowChart.tsx'
 import { MoneyAccounts } from '../components/MoneyAccounts.tsx'
 import { FormModal } from '../components/Modal.tsx'
-import { money } from '../components/money.ts'
+import { money, moneyList } from '../components/money.ts'
 import { AddButton, Status } from '../components/PageHead.tsx'
-import { Block, DashTable, EmptyTable, Figures, OpenForm, PlannedForm, PlannedHead, TabbedView } from '../components/Planned.tsx'
+import { AgeingList, AgeingSums } from '../components/ReportParts.tsx'
+import { thisYear } from '../components/BookDates.tsx'
+import { customerFileHash } from './CustomerFilePage.tsx'
+import { Block, EmptyTable, Figures, OpenForm, PlannedForm, PlannedHead, TabbedView } from '../components/Planned.tsx'
 import { forms, type FormDef } from '../components/plannedForms.ts'
 import { useLoad } from '../components/useLoad.ts'
 import { t, type TextKey } from '../i18n.ts'
@@ -52,10 +55,10 @@ export function AccountingPage({ admin, me, pages, onOpen, onNewJournal, onLedge
         {tab === 'overview' && (
           <>
             {finance && <AccountingState key={version} admin={admin} me={me} onPrepare={() => { setSaved(null); setStarting(true) }} onCompare={() => setTab('compare')} />}
-            <Figures items={(['web.soon.totalReceivables', 'web.soon.totalPayables', 'web.soon.cashAndBank', 'web.soon.overdueCheques', 'web.soon.netProfit'] as const).map((k) => ({ label: t(k) }))} />
+            <Totals key={`t${version}`} admin={admin} me={me} />
             <div className="grid gap-5 lg:grid-cols-2">
               {cash && <CashFlow admin={admin} version={version} />}
-              <Block title={t('web.soon.ageing')} hint={t('web.soon.ageingHint')}><DashTable label={t('web.soon.ageing')} columns={[t('web.soon.ageColumn'), t('web.soon.invoiceCount'), t('web.payments.amount')]} rows={ageing} /></Block>
+              {can(me, 'payments.read') && <Block title={t('web.soon.ageing')} hint={t('web.soon.ageingHint')}><AllDebts admin={admin} version={version} /></Block>}
             </div>
             {payments && <LatestPayments admin={admin} version={version} onOpen={() => onOpen('payments')} />}
           </>
@@ -89,6 +92,34 @@ export function AccountingPage({ admin, me, pages, onOpen, onNewJournal, onLedge
       )}
     </section>
   )
+}
+
+// The numbers on top; each only for who may see it, and one that has no source is left out.
+function Totals({ admin, me }: { admin: AdminApi; me: Me }) {
+  const [debts, payables, books] = [can(me, 'payments.read'), can(me, ...Permissions.purchasePrices), can(me, ...Permissions.finance)]
+  const load = useLoad(useCallback(async () => {
+    const { from, to } = thisYear()
+    const [ageing, owed, sheet, flow, profit] = await Promise.all([debts ? admin.receivablesAgeing() : null, payables ? admin.payables() : null, books ? admin.balanceSheet(to) : null, books ? admin.cashFlow(to, to) : null, books ? admin.profitLoss(from, to) : null])
+    return { ageing, owed, started: Boolean(sheet && sheet.rows.length > 0), cash: flow?.closing ?? 0, profit: profit?.totals.netProfit ?? 0 }
+  }, [admin, debts, payables, books]))
+  if (load.error) return <p role="alert" className="text-sm text-red-700">{load.error}</p>
+  const d = load.data
+  if (!d) return null
+  const sums = (rows: { currency: string; value: number }[]) => moneyList(rows.filter((r) => r.value !== 0).map((r) => ({ currency: r.currency, total: r.value })))
+  return (
+    <Figures items={[
+      ...(d.ageing ? [{ label: t('web.soon.totalReceivables'), value: sums(d.ageing.totals.map((x) => ({ currency: x.currency, value: x.total }))) }] : []),
+      ...(d.owed ? [{ label: t('web.soon.totalPayables'), value: sums(d.owed.map((x) => ({ currency: x.currency, value: x.owed }))) }] : []),
+      ...(books ? [{ label: t('web.soon.cashAndBank'), value: d.started ? money(d.cash, 'IQD') : undefined }] : []),
+      ...(d.ageing ? [{ label: t('web.biz.overdueInvoices'), value: sums(d.ageing.totals.map((x) => ({ currency: x.currency, value: x.overdue }))) }] : []),
+      ...(books ? [{ label: t('web.soon.netProfit'), value: d.started ? money(d.profit, 'IQD') : undefined, note: t('web.biz.thisYear') }] : []),
+    ]} />
+  )
+}
+
+function AllDebts({ admin, version, list = false }: { admin: AdminApi; version: number; list?: boolean }) {
+  const load = useLoad(useCallback(() => { void version; return admin.receivablesAgeing() }, [admin, version]))
+  return <><LoadState load={{ ...load, data: load.data ? [load.data] : null }} />{load.data && <AgeingSums report={load.data} />}{list && load.data && <AgeingList report={load.data} fileHref={customerFileHash} />}</>
 }
 
 function CashFlow({ admin, version }: { admin: AdminApi; version: number }) {
@@ -149,7 +180,7 @@ function Receivables({ admin }: { admin: AdminApi }) {
         {customer && <CustomerStatement key={customer.id} admin={admin} customerId={customer.id} />}
       </Block>
       <Block title={t('web.soon.allReceivables')} hint={t('web.soon.allReceivablesHint')}>
-        <EmptyTable label={t('web.soon.allReceivables')} columns={['web.payments.customer', 'web.soon.age30', 'web.soon.age60', 'web.soon.ageOver', 'web.payments.owes']} />
+        <AllDebts admin={admin} version={0} list />
       </Block>
     </>
   )

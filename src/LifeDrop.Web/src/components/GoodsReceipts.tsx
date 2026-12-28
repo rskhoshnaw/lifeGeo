@@ -1,6 +1,8 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { ArrowRight, Plus, X } from 'lucide-react'
 import { can, iraqToday, Permissions, type AdminApi, type GoodsReceipt, type Me, type PurchaseOrderDetail, type PurchaseOrderItem } from '../api/admin.ts'
+import { receiptSheet } from './documentData.ts'
+import { PaperButton } from './PaperButton.tsx'
 import { t, type TextKey } from '../i18n.ts'
 import { Field } from './Field.tsx'
 import { FormModal } from './Modal.tsx'
@@ -65,7 +67,7 @@ function ReceiptWindow({ admin, id, mayReverse, mayReturn, onReturn, onClose, on
             ))}</tbody>
           </table></div>
           {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
-          {!receipt.reversesId && !receipt.reversedById && <div className="flex flex-wrap gap-2">
+          <PaperButton admin={admin} sheet={() => receiptSheet(load.data!)} />{!receipt.reversesId && !receipt.reversedById && <div className="flex flex-wrap gap-2">
             {mayReturn && <button className="tool-button" onClick={() => onReturn(receipt.id)}>{t('web.soon.newSupplierReturn')}</button>}
             {mayReverse && <button className="tool-button danger-button" disabled={action.busy} onClick={() => void reverse(receipt)}>{t('web.gl.reverse')}</button>}
           </div>}

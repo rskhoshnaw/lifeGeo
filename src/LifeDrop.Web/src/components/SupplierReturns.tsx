@@ -1,6 +1,8 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { can, iraqToday, Permissions, supplierReturnReasons, type AdminApi, type Me, type ReturnableItem, type SupplierReturn } from '../api/admin.ts'
+import { debitSheet } from './documentData.ts'
+import { PaperButton } from './PaperButton.tsx'
 import { t, type TextKey } from '../i18n.ts'
 import { Field } from './Field.tsx'
 import { FormModal } from './Modal.tsx'
@@ -63,7 +65,7 @@ function ReturnWindow({ admin, id, write, onClose, onChanged }: { admin: AdminAp
             ))}</tbody>
           </table></div>
           {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
-          {write && !found.reversesId && !found.reversedById && <button className="tool-button danger-button" disabled={action.busy} onClick={() => void reverse(found)}>{t('web.gl.reverse')}</button>}
+          <PaperButton admin={admin} sheet={() => debitSheet(load.data!)} />{write && !found.reversesId && !found.reversedById && <button className="tool-button danger-button" disabled={action.busy} onClick={() => void reverse(found)}>{t('web.gl.reverse')}</button>}
         </div>
       )}
     </FormModal>

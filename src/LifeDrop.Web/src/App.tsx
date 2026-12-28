@@ -38,6 +38,7 @@ import { NotificationsPage } from './pages/NotificationsPage.tsx'
 import { FeedbackPage } from './pages/FeedbackPage.tsx'
 import { ApprovalsPage } from './pages/ApprovalsPage.tsx'
 import { PurchasingPage } from './pages/PurchasingPage.tsx'
+import { CompanyCode } from './components/PaperButton.tsx'
 import { AccountingPage } from './pages/AccountingPage.tsx'
 import { JournalsPage } from './pages/JournalsPage.tsx'
 import { AccountsPage } from './pages/AccountsPage.tsx'
@@ -259,7 +260,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
   const mayReadFile = can(me, ...Permissions.customers)
 
   return (
-    <Shell
+    <CompanyCode value={account.tenantCode}><Shell
       items={tabs}
       current={fileOf ? 'customers' : tab}
       onSelect={(id) => setTab(id as Tab)}
@@ -319,12 +320,12 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       {me && !fileOf && !refused && tab === 'statements' && <StatementsPage admin={admin} me={me} company={account.tenantCode} onLedger={(id) => start('ledger', id)} />}
       {me && !fileOf && !refused && tab === 'documents' && <DocumentsPage admin={admin} me={me} company={account.tenantCode} />}
       {me && !fileOf && !refused && tab === 'advancedReports' && <AdvancedReportsPage admin={admin} me={me} pages={pages} />}
-      {me && !fileOf && !refused && tab === 'bi' && <BiPage admin={admin} />}
+      {me && !fileOf && !refused && tab === 'bi' && <BiPage admin={admin} me={me} />}
       {me && !fileOf && !refused && tab === 'mobileField' && <MobileFieldPage admin={admin} me={me} pages={pages} onOpen={open} />}
       {me && !fileOf && !refused && tab === 'systemSettings' && <SystemSettingsPage admin={admin} me={me} company={account.tenantCode} />}
       {me && !fileOf && !refused && tab === 'integrations' && <IntegrationsPage admin={admin} me={me} pages={pages} onOpen={open} />}
       {me && !fileOf && !refused && tab === 'systemOverview' && <SystemOverviewPage pages={visible} onOpen={open} />}
       {me && !fileOf && !refused && tab === 'notifications' && <NotificationsPage admin={admin} me={me} onChanged={refreshUnread} pages={visible} onOpen={open} />}
-    </Shell>
+    </Shell></CompanyCode>
   )
 }
