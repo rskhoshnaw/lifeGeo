@@ -25,9 +25,9 @@ describe('feedback page (plan step 5.30)', () => {
     const admin = setup([item()])
     expect(await screen.findByText('The drivers are late')).toBeInTheDocument()
     expect(screen.getByText('D-1 · Dr. Ali')).toBeInTheDocument()
-    await userEvent.selectOptions(screen.getByLabelText('All statuses'), 'done')
-    await userEvent.selectOptions(screen.getByLabelText('All kinds'), 'note')
-    await userEvent.selectOptions(await screen.findByLabelText('All users'), 'u1')
+    await userEvent.click(screen.getByRole('tab', { name: 'Done' }))
+    await userEvent.selectOptions(screen.getByLabelText('Kind'), 'note')
+    await userEvent.selectOptions(await screen.findByLabelText('From'), 'u1')
     await waitFor(() => expect(admin.feedbackList).toHaveBeenLastCalledWith({ status: 'done', kind: 'note', userId: 'u1' }))
   })
 
@@ -45,5 +45,15 @@ describe('feedback page (plan step 5.30)', () => {
     expect(admin.replyFeedback).toHaveBeenCalledWith('f1', 'Thanks')
     await userEvent.click(screen.getByRole('button', { name: 'Done' }))
     expect(admin.setFeedbackStatus).toHaveBeenCalledWith('f1', 'done')
+  })
+
+  it('says that the change was saved also when the item leaves the chosen tab and the window closes (step 5.144)', async () => {
+    const admin = setup([item()])
+    await userEvent.click(screen.getByRole('tab', { name: 'New' }))
+    await userEvent.click(await screen.findByRole('button', { name: /^Open/ }))
+    admin.feedbackList.mockResolvedValue([])
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByRole('status')).toHaveTextContent('Saved.')
   })
 })

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from '../App.tsx'
 import { ApiClient } from '../api/client.ts'
@@ -49,13 +49,16 @@ describe('form builder screen (step 3.2)', () => {
     expect(await screen.findByText('Label notes')).toBeInTheDocument()
     expect(screen.getByText('good · bad')).toBeInTheDocument()
 
-    await user.type(screen.getByLabelText('Key (a-z, 0-9, _)'), 'rating2')
+    await user.click(screen.getByRole('button', { name: 'Add field' }))
+    const form = within(screen.getByRole('dialog', { name: 'Add field' }))
+    await user.type(form.getByLabelText('Key (a-z, 0-9, _)'), 'rating2')
     await user.selectOptions(screen.getByLabelText('Type'), 'choice')
     await user.selectOptions(screen.getByLabelText('Visit type'), 'doctor')
     await user.type(screen.getByLabelText('Label (English)'), 'Rating')
     await user.type(screen.getByLabelText('Choices (separated by commas)'), 'good, bad , neutral,')
-    await user.click(screen.getByLabelText('Required'))
-    await user.click(screen.getByRole('button', { name: 'Add field' }))
+    await user.click(form.getByLabelText('Required'))
+    await user.click(form.getByRole('button', { name: 'Add field' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())   // saved: the window closes
     expect(sent(calls)).toEqual([
       { method: 'POST', path: '/form-fields', body: { key: 'rating2', type: 'choice', appliesTo: 'doctor', labelEn: 'Rating', labelCkb: '', labelAr: '', labelFa: '', options: ['good', 'bad', 'neutral'], isRequired: true, sortOrder: 0 } },
     ])
@@ -67,6 +70,22 @@ describe('form builder screen (step 3.2)', () => {
       { method: 'PUT', path: '/form-fields/f1', body: { isActive: false } },
       { method: 'PUT', path: '/form-fields/f1', body: { isRequired: true } },
     ])
+  })
+})
+
+describe('the window for a new visit field (step 5.144)', () => {
+  it('stays open with the typed text and the error when the server refuses it', async () => {
+    const { api } = server(me(['forms.manage']), { '/form-fields': [] }, { 'POST /form-fields': json({ code: 'CONFLICT' }, 409) })
+    const user = userEvent.setup()
+    render(<App api={api} />)
+    await user.click(await screen.findByRole('button', { name: 'Visit forms' }))
+    await user.click(await screen.findByRole('button', { name: 'Add field' }))
+    const form = within(screen.getByRole('dialog', { name: 'Add field' }))
+    await user.type(form.getByLabelText('Key (a-z, 0-9, _)'), 'rating')
+    await user.type(form.getByLabelText('Label (English)'), 'Rating')
+    await user.click(form.getByRole('button', { name: 'Add field' }))
+    expect(await form.findByRole('alert')).toBeInTheDocument()
+    expect(form.getByLabelText('Key (a-z, 0-9, _)')).toHaveValue('rating')
   })
 })
 
@@ -82,8 +101,12 @@ describe('saved reports (step 3.2)', () => {
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Reports' }))
+    await user.click(screen.getByRole('tab', { name: 'Saved reports' }))
     expect(await screen.findByText('Weekly KPIs')).toBeInTheDocument()
-    expect(screen.getByText(/Next run: 2026-10-12 05:00/)).toBeInTheDocument()
+    expect(screen.getByText(/Next run: .*12\/10\/2026, 08:00/)).toBeInTheDocument()   // 05:00 UTC is the chosen hour, 8 in Iraq
+
+    await user.click(screen.getByRole('button', { name: 'New saved report' }))
+    expect(screen.getByText('Region: All · Team: All · Customer type: All')).toBeInTheDocument()   // the window says what is saved
 
     await user.type(screen.getByLabelText('Report name'), 'Daily')
     await user.selectOptions(screen.getByLabelText('Period'), 'yesterday')
@@ -94,7 +117,15 @@ describe('saved reports (step 3.2)', () => {
     await user.click(screen.getByRole('button', { name: 'Save this report' }))
     expect(sent(calls)).toEqual([{ method: 'POST', path: '/saved-reports', body: { name: 'Daily', range: 'yesterday', schedule: { frequency: 'weekly', hour: 7, isActive: true, weekday: 3 } } }])
 
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
     await user.click(screen.getByRole('button', { name: 'Run now' }))
+    expect(await screen.findByText('Result of a saved report')).toBeInTheDocument()   // the result opens in the first tab and says what it is
+    expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByText('2026-09-28 – 2026-10-04')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Back to the filters above' }))
+    await waitFor(() => expect(screen.queryByText('Result of a saved report')).not.toBeInTheDocument())
+    await user.click(screen.getByRole('tab', { name: 'Saved reports' }))
     await user.click(screen.getByRole('button', { name: 'Pause' }))
     await user.click(screen.getByRole('button', { name: 'Delete' }))
     expect(sent(calls).slice(1)).toEqual([

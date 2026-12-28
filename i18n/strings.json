@@ -17198,5 +17198,17 @@
   "web.nav.user": {"en": "Account and appearance", "ckb": "هەژمار و ڕووکار", "ar": "الحساب والمظهر", "fa": "حساب و ظاهر", "tr": "Hesap ve görünüm"},
   "web.nav.search": {"en": "Go to a page…", "ckb": "بڕۆ بۆ پەڕەیەک…", "ar": "انتقل إلى صفحة…", "fa": "رفتن به صفحه…", "tr": "Sayfaya git…"},
   "web.nav.searchNone": {"en": "No page has this name.", "ckb": "هیچ پەڕەیەک بەم ناوە نییە.", "ar": "لا توجد صفحة بهذا الاسم.", "fa": "صفحه‌ای با این نام نیست.", "tr": "Bu adda bir sayfa yok."},
-  "web.tab.cash": {"en": "Daily cash", "ckb": "پارەی ڕۆژانە", "ar": "النقد اليومي", "fa": "نقد و نسیهٔ روزانه", "tr": "Günlük nakit"}
+  "web.tab.cash": {"en": "Daily cash", "ckb": "پارەی ڕۆژانە", "ar": "النقد اليومي", "fa": "نقد و نسیهٔ روزانه", "tr": "Günlük nakit"},
+  "web.reports.views": {"en": "Parts of the report", "ckb": "بەشەکانی ڕاپۆرت", "ar": "أقسام التقرير", "fa": "بخش‌های گزارش", "tr": "Raporun bölümleri"},
+  "web.reports.viewCompare": {"en": "Compare months", "ckb": "بەراوردی مانگەکان", "ar": "مقارنة الأشهر", "fa": "مقایسهٔ ماه‌ها", "tr": "Ayları karşılaştır"},
+  "web.reports.netSalesNote": {"en": "Net sales are the orders minus the approved returns. Each currency is counted on its own.", "ckb": "فرۆشی خاڵس داواکارییەکانە لێکەم گەڕاندنەوە پەسەندکراوەکان. هەر دراوێک بە جیا دەژمێردرێت.", "ar": "صافي المبيعات هو الطلبات ناقص المرتجعات المعتمدة. تُحسب كل عملة على حدة.", "fa": "فروش خالص یعنی سفارش‌ها منهای مرجوعی تأییدشده. هر ارز جدا حساب می‌شود.", "tr": "Net satış, siparişlerden onaylı iadelerin çıkarılmasıdır. Her para birimi ayrı hesaplanır."},
+  "web.reports.savedResult": {"en": "Result of a saved report", "ckb": "ئەنجامی ڕاپۆرتێکی پاشەکەوتکراو", "ar": "نتيجة تقرير محفوظ", "fa": "نتیجهٔ یک گزارش ذخیره‌شده", "tr": "Kayıtlı bir raporun sonucu"},
+  "web.reports.backToFilters": {"en": "Back to the filters above", "ckb": "گەڕانەوە بۆ پاڵێوەرەکانی سەرەوە", "ar": "العودة إلى عوامل التصفية أعلاه", "fa": "برگشت به فیلترهای بالا", "tr": "Yukarıdaki filtrelere dön"},
+  "web.saved.new": {"en": "New saved report", "ckb": "ڕاپۆرتی پاشەکەوتکراوی نوێ", "ar": "تقرير محفوظ جديد", "fa": "گزارش ذخیره‌شدهٔ جدید", "tr": "Yeni kayıtlı rapor"},
+  "web.saved.filters": {"en": "Saved with the filters of this page:", "ckb": "لەگەڵ پاڵێوەرەکانی ئەم پەڕەیە پاشەکەوت دەکرێت:", "ar": "يُحفظ مع عوامل التصفية في هذه الصفحة:", "fa": "با فیلترهای همین صفحه ذخیره می‌شود:", "tr": "Bu sayfanın filtreleriyle kaydedilir:"},
+  "web.alerts.severity.info": {"en": "For information", "ckb": "بۆ زانیاری", "ar": "للعلم", "fa": "برای اطلاع", "tr": "Bilgi"},
+  "web.alerts.severity.warning": {"en": "Warning", "ckb": "ئاگاداری", "ar": "تحذير", "fa": "مهم", "tr": "Uyarı"},
+  "web.alerts.severity.critical": {"en": "Critical", "ckb": "زۆر گرنگ", "ar": "حرج", "fa": "خیلی مهم", "tr": "Kritik"},
+  "web.wording.changed": {"en": "Changed", "ckb": "گۆڕاوە", "ar": "مُعدَّل", "fa": "تغییرکرده", "tr": "Değiştirildi"},
+  "web.wording.none": {"en": "No text was found.", "ckb": "هیچ دەقێک نەدۆزرایەوە.", "ar": "لم يُعثر على أي نص.", "fa": "متنی پیدا نشد.", "tr": "Metin bulunamadı."}
 }

@@ -704,7 +704,7 @@ describe('panel management screens', () => {
     expect(screen.getAllByText('50%').length).toBeGreaterThan(0)
     expect(screen.getAllByText(/3,000 IQD · 5 USD/).length).toBeGreaterThan(0)    // money stays per currency
     expect(screen.getAllByText('—').length).toBeGreaterThan(0)                    // overdue follow-ups: nothing to measure
-    expect(screen.getByText('rep@t1 · Team A')).toBeInTheDocument()
+    expect(screen.getByText('rep@t1').closest('td')).toHaveTextContent('Team A')
     expect(screen.getByText('Fake GPS position')).toBeInTheDocument()
 
     await user.selectOptions(screen.getByLabelText('Customer type'), 'Doctor')
@@ -722,13 +722,14 @@ describe('panel management screens', () => {
     const prompt = vi.spyOn(window, 'prompt').mockReturnValue(' phone was in a car ')
     const boss: Me = { id: 'm', email: 'sm@t1', roles: ['SalesManager'], permissions: ['alerts.read', 'alerts.security.read', 'alerts.handle'] }
     const alert = { id: 'a1', kind: 'impossible_speed', category: 'security', severity: 'warning', subjectEmail: 'rep@t1', customerCode: null, customerName: null, detail: '600 km/h', status: 'seen',
-      occurredAt: '2026-10-05T03:20:00Z', handledByEmail: null, handledNote: null, evidence: '{"distanceM":100000,"seconds":600,"speedKmh":600}', handledOutcome: null }
+      occurredAt: '2026-10-05T03:20:00Z', handledByEmail: null, handledNote: null, evidence: '{"distanceM":100000,"seconds":600,"speedKmh":600,"at":"2026-10-05T03:20:00Z"}', handledOutcome: null }
     const { api, calls } = server(boss, { '/alerts/count': { new: 0 }, '/alerts?limit=200': [alert] })
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Alerts' }))
     expect(await screen.findByText(/Impossible speed between two points/)).toBeInTheDocument()
     expect(screen.getByText(/speedKmh: 600/)).toBeInTheDocument()
+    expect(screen.getByText(/at: .*05\/10\/2026, 06:20/)).toBeInTheDocument()   // the time of the evidence, in Iraq time
     const handle = screen.getByRole('button', { name: 'Handle Impossible speed between two points' })
     expect(handle).toBeDisabled()                          // the result of the review is needed first
     await user.selectOptions(screen.getByLabelText('Result of the review of Impossible speed between two points'), 'valid')
@@ -736,6 +737,22 @@ describe('panel management screens', () => {
     await waitFor(() => expect(posts(calls)).toHaveLength(1))
     expect(prompt).toHaveBeenCalledTimes(1)
     expect(posts(calls)[0]).toEqual({ method: 'POST', path: '/alerts/a1/handle', body: { note: 'phone was in a car', outcome: 'valid' } })
+  })
+
+  it('alerts: the shift settings open in a window, and the page says that they were saved when it closes', async () => {
+    const boss: Me = { id: 'm', email: 'sm@t1', roles: ['SalesManager'], permissions: ['alerts.read', 'alerts.handle'] }
+    const { api, calls } = server(boss, { '/alerts/count': { new: 0 }, '/alerts?limit=200': [], '/settings/shift-alerts': { shiftWindowHours: 4, stationaryMinutes: 30 } })
+    const user = userEvent.setup()
+    render(<App api={api} />)
+    await user.click(await screen.findByRole('button', { name: 'Alerts' }))
+    await user.click(await screen.findByRole('button', { name: 'Shift alerts' }))
+    const form = within(screen.getByRole('dialog', { name: 'Shift alerts' }))
+    await user.clear(form.getByLabelText('Alert after minutes in one place'))
+    await user.type(form.getByLabelText('Alert after minutes in one place'), '45')
+    await user.click(form.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Saved.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(calls.find((c) => c.method === 'PUT')).toMatchObject({ path: '/settings/shift-alerts', body: { shiftWindowHours: 4, stationaryMinutes: 45 } })
   })
 
   it('alerts: the tab shows the number of new alerts; a manager marks one seen, handles it with a note and checks now', async () => {

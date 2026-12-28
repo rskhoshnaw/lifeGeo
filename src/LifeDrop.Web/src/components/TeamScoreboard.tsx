@@ -1,5 +1,6 @@
 import type { KpiRow } from '../api/admin.ts'
 import { t } from '../i18n.ts'
+import { Card, Share } from './PageHead.tsx'
 import { MIN_PLANNED, scoreVisitors } from './teamScore.ts'
 
 const pct = (value: number | null) => (value === null ? '—' : `${value}%`)
@@ -10,9 +11,7 @@ export function TeamScoreboard({ users }: { users: KpiRow[] }) {
   const rows = scoreVisitors(users)
   if (rows.length === 0) return null
   return (
-    <div className="space-y-2">
-      <h3 className="font-medium">{t('web.score.title')}</h3>
-      <p className="text-xs text-slate-600">{t('web.score.note', { min: MIN_PLANNED })}</p>
+    <Card title={t('web.score.title')} note={t('web.score.note', { min: MIN_PLANNED })}>
       <div className="table-scroll"><table className="w-full text-start text-sm">
         <thead>
           <tr className="border-b">
@@ -32,7 +31,7 @@ export function TeamScoreboard({ users }: { users: KpiRow[] }) {
             <tr key={r.userId} className="border-b">
               <td className="py-2">{r.rank ?? '—'}</td>
               <td>{r.email ?? r.userId}</td>
-              <td className="font-semibold">{pct(r.score)}</td>
+              <td className="font-semibold">{pct(r.score)}{r.score !== null && <Share value={r.score} of={100} />}</td>
               <td>{pct(r.completion)}</td>
               <td>{pct(r.onTime)}</td>
               <td>{pct(r.followUps)}</td>
@@ -43,6 +42,6 @@ export function TeamScoreboard({ users }: { users: KpiRow[] }) {
           ))}
         </tbody>
       </table></div>
-    </div>
+    </Card>
   )
 }

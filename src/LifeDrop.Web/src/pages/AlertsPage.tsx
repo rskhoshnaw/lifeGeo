@@ -1,15 +1,46 @@
-import { Field } from '../components/Field.tsx'
 import { useCallback, useState } from 'react'
+import { RefreshCw, ShieldAlert, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { AdminApi, can, Permissions, reviewedAlertKinds, type Alert, type Me, type ShiftAlertSettings } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
+import { Badge, type Tone } from '../components/Badge.tsx'
+import { Field } from '../components/Field.tsx'
+import { FormModal } from '../components/Modal.tsx'
+import { PageHead } from '../components/PageHead.tsx'
+import { TabPanel, Tabs } from '../components/Tabs.tsx'
 import { useAction, useLoad } from '../components/useLoad.ts'
+import { iraqTime } from '../components/when.ts'
+
+const time = iraqTime()
+const statuses = ['', 'new', 'seen', 'handled']
+const statusTone: Record<Alert['status'], Tone> = { new: 'warn', seen: 'info', handled: 'good' }
+const outcomeTone: Record<string, Tone> = { valid: 'good', suspicious: 'warn', fraud: 'bad' }
+const severityTone: Record<Alert['severity'], Tone> = { info: 'neutral', warning: 'warn', critical: 'bad' }
+// The colour of the edge and of the icon; the severity is also written as a word.
+const looks: Record<Alert['severity'], { edge: string; well: string }> = {
+  info: { edge: 'border-s-slate-300', well: 'bg-slate-100 text-slate-700' },
+  warning: { edge: 'border-s-amber-800', well: 'bg-amber-100 text-amber-800' },
+  critical: { edge: 'border-s-red-700', well: 'bg-red-100 text-red-700' },
+}
+
+// The evidence the scan kept, as short "name: value" pairs (numbers and times that were computed); a time is shown in Iraq time.
+const shown = (value: unknown) => (typeof value === 'string' && /^\d{4}-\d\d-\d\dT.*(Z|[+-]\d\d:\d\d)$/.test(value) && !Number.isNaN(Date.parse(value)) ? time.format(new Date(value)) : String(value))
+function evidence(a: Alert): string[] {
+  if (!a.evidence) return []
+  try {
+    return Object.entries(JSON.parse(a.evidence) as Record<string, unknown>).map(([k, v]) => `${k}: ${shown(v)}`)
+  } catch {
+    return []
+  }
+}
+const detail = (a: Alert) => (a.detail && a.kind === 'visit_long_stay' ? ` (${t(`web.alerts.detail.${a.detail}` as TextKey)})` : a.detail ? ` (\u2066${a.detail}\u2069)` : '')
 
 // Alerts (plan step 2.9): operational and security alerts for the managers whose area they are about. One event makes one alert; a manager marks it seen and then
 // handled with a note. The server looks for new alerts every few minutes; "Check now" does it at once.
 export function AlertsPage({ admin, me, onChanged }: { admin: AdminApi; me: Me; onChanged: () => void }) {
   const [category, setCategory] = useState('')
   const [status, setStatus] = useState('')
-  const [scanned, setScanned] = useState<string | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
+  const [editing, setEditing] = useState(false)
   const list = useLoad(useCallback(() => admin.alerts(category, status), [admin, category, status]))
   const action = useAction(() => {
     list.reload()
@@ -26,119 +57,87 @@ export function AlertsPage({ admin, me, onChanged }: { admin: AdminApi; me: Me; 
 
   async function scan() {
     const result = await action.run(() => admin.scanAlerts())
-    if (result) setScanned(t('web.alerts.scanned', { count: result.created }))
+    if (result) setMessage(t('web.alerts.scanned', { count: result.created }))
   }
-
-  // The evidence the scan kept, as short "name: value" pairs (numbers and times that were computed).
-  const evidence = (a: Alert) => {
-    if (!a.evidence) return ''
-    try {
-      return Object.entries(JSON.parse(a.evidence) as Record<string, unknown>)
-        .map(([k, v]) => `${k}: ${typeof v === 'string' ? v.replace('T', ' ').slice(0, 19) : String(v)}`)
-        .join(' · ')
-    } catch {
-      return ''
-    }
-  }
-  const detail = (a: Alert) => (a.detail && (a.kind === 'visit_long_stay') ? ` (${t(`web.alerts.detail.${a.detail}` as TextKey)})` : a.detail ? ` (${a.detail})` : '')
 
   return (
-    <section className="space-y-6 p-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-xl font-semibold">{t('web.alerts.title')}</h2>
-        <Field><select aria-label={t('web.alerts.category')} className="rounded border px-2 py-1 text-sm" value={category} onChange={(e) => setCategory(e.target.value)}>
-          <option value="">{t('web.alerts.allCategories')}</option>
-          {['operational', 'security'].map((c) => (
-            <option key={c} value={c}>
-              {t(`web.alerts.category.${c}` as TextKey)}
-            </option>
-          ))}
-        </select></Field>
-        <Field><select aria-label={t('web.alerts.status')} className="rounded border px-2 py-1 text-sm" value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">{t('web.alerts.allStatuses')}</option>
-          {['new', 'seen', 'handled'].map((s) => (
-            <option key={s} value={s}>
-              {t(`web.alerts.status.${s}` as TextKey)}
-            </option>
-          ))}
-        </select></Field>
-        {canHandle && (
-          <button className="rounded border px-3 py-1 text-sm" disabled={action.busy} onClick={() => void scan()}>
-            {t('web.alerts.scan')}
-          </button>
+    <section className="space-y-5 p-4 lg:p-6">
+      <PageHead title={t('web.alerts.title')}>
+        {settings.data && canHandle && (
+          <button className="tool-button" onClick={() => { setMessage(null); setEditing(true) }}><SlidersHorizontal className="size-4" aria-hidden="true" />{t('web.alerts.shiftSettings')}</button>
         )}
-        {scanned && <span role="status" className="text-sm text-slate-600">{scanned}</span>}
+        {canHandle && (
+          <button className="tool-button" disabled={action.busy} onClick={() => void scan()}><RefreshCw className="size-4" aria-hidden="true" />{t('web.alerts.scan')}</button>
+        )}
+      </PageHead>
+      <Tabs name="alerts" label={t('web.alerts.status')} value={status || 'all'} onChange={(id) => setStatus(id === 'all' ? '' : id)} items={statuses.map((s) => ({ id: s || 'all', label: s ? t(`web.alerts.status.${s}` as TextKey) : t('web.alerts.allStatuses') }))} />
+      <div className="toolbar">
+        <Field><select aria-label={t('web.alerts.category')} value={category} onChange={(e) => setCategory(e.target.value)}>
+          <option value="">{t('web.alerts.allCategories')}</option>
+          {['operational', 'security'].map((c) => <option key={c} value={c}>{t(`web.alerts.category.${c}` as TextKey)}</option>)}
+        </select></Field>
       </div>
-      {settings.data && canHandle && <ShiftSettingsForm key={`${settings.data.shiftWindowHours}-${settings.data.stationaryMinutes}`} admin={admin} current={settings.data} onSaved={settings.reload} />}
+      {message && <p role="status" className="tile text-sm text-green-800">{message}</p>}
       {(list.error || action.error) && <p role="alert" className="text-sm text-red-700">{list.error ?? action.error}</p>}
-      {list.data?.length === 0 && <p className="text-slate-600">{t('web.alerts.none')}</p>}
-      {list.data && list.data.length > 0 && (
-        <div className="table-scroll"><table className="w-full text-start text-sm">
-          <thead>
-            <tr className="border-b">
-              <th className="py-2">{t('web.alerts.kind')}</th>
-              <th>{t('web.alerts.category')}</th>
-              <th>{t('web.alerts.about')}</th>
-              <th>{t('web.alerts.time')}</th>
-              <th>{t('web.alerts.status')}</th>
-              {canHandle && <th />}
-            </tr>
-          </thead>
-          <tbody>
-            {list.data.map((a) => {
-              const kind = t(`web.alerts.kind.${a.kind}` as TextKey)
-              return (
-                <tr key={a.id} className={`border-b align-top ${a.status === 'handled' ? 'text-slate-500' : ''}`}>
-                  <td className="py-2">
-                    {kind}
-                    {detail(a)}
-                    {a.evidence && (
-                      <details className="text-xs text-slate-600">
-                        <summary>{t('web.alerts.evidence')}</summary>
-                        {evidence(a)}
-                      </details>
-                    )}
-                  </td>
-                  <td>{t(`web.alerts.category.${a.category}` as TextKey)}</td>
-                  <td>
-                    {a.subjectEmail ?? ''}
-                    {a.customerCode ? ` · ${a.customerCode} ${a.customerName ?? ''}` : ''}
-                  </td>
-                  <td>{a.occurredAt.slice(0, 16).replace('T', ' ')}</td>
-                  <td>
-                    {t(`web.alerts.status.${a.status}` as TextKey)}
-                    {a.handledOutcome ? ` · ${t(`web.alerts.outcome.${a.handledOutcome}` as TextKey)}` : ''}
-                    {a.handledNote ? ` · ${a.handledNote}` : ''}
-                  </td>
-                  {canHandle && (
-                    <td className="space-x-2 py-2 text-end">
-                      {a.status === 'new' && (
-                        <button className="rounded border px-2 py-1" aria-label={t('web.alerts.seeAction', { kind })} disabled={action.busy} onClick={() => void action.run(() => admin.seeAlert(a.id))}>
-                          {t('web.alerts.see')}
-                        </button>
-                      )}
-                      {a.status !== 'handled' && reviewedAlertKinds.includes(a.kind) && (
-                        <select aria-label={t('web.alerts.outcomeFor', { kind })} className="rounded border px-1 py-1" value={outcome[a.id] ?? ''} onChange={(e) => setOutcome({ ...outcome, [a.id]: e.target.value })}>
-                          <option value="">{t('web.alerts.outcome')}</option>
-                          {['valid', 'suspicious', 'fraud'].map((o) => (
-                            <option key={o} value={o}>
-                              {t(`web.alerts.outcome.${o}` as TextKey)}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                      {a.status !== 'handled' && (
-                        <button className="rounded border px-2 py-1" aria-label={t('web.alerts.handleAction', { kind })} disabled={action.busy || (reviewedAlertKinds.includes(a.kind) && !outcome[a.id])} onClick={() => handle(a)}>
-                          {t('web.alerts.handle')}
-                        </button>
-                      )}
-                    </td>
+      <TabPanel name="alerts" id={status || 'all'} active>
+        {list.data?.length === 0 && <p className="panel p-6 text-slate-600">{t('web.alerts.none')}</p>}
+        <ul className="space-y-3">
+          {list.data?.map((a) => {
+            const kind = t(`web.alerts.kind.${a.kind}` as TextKey)
+            const reviewed = reviewedAlertKinds.includes(a.kind)
+            const facts = evidence(a)
+            const look = looks[a.severity] ?? looks.info
+            const Icon = a.category === 'security' ? ShieldAlert : TriangleAlert
+            return (
+              <li key={a.id} className={`panel flex flex-wrap items-start gap-4 border-s-4 p-4 text-sm ${a.status === 'handled' ? '' : look.edge}`}>
+                <span className={`grid size-10 shrink-0 place-items-center rounded-lg ${a.status === 'handled' ? looks.info.well : look.well}`}><Icon className="size-5" strokeWidth={1.75} aria-hidden="true" /></span>
+                <div className="min-w-0 flex-1 basis-60 space-y-1">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <h3 className="text-base">{kind}{detail(a)}</h3>
+                    <Badge tone={statusTone[a.status]}>{t(`web.alerts.status.${a.status}` as TextKey)}</Badge>
+                    {a.status !== 'handled' && <Badge tone={severityTone[a.severity]}>{t(`web.alerts.severity.${a.severity}` as TextKey)}</Badge>}
+                    {a.handledOutcome && <Badge tone={outcomeTone[a.handledOutcome]}>{t(`web.alerts.outcome.${a.handledOutcome}` as TextKey)}</Badge>}
+                  </div>
+                  <p>
+                    <bdi>{a.subjectEmail ?? ''}</bdi>
+                    {a.customerCode ? <> · <bdi>{a.customerCode}</bdi> <bdi>{a.customerName ?? ''}</bdi></> : ''}
+                  </p>
+                  <p className="text-xs text-slate-600">{time.format(new Date(a.occurredAt))} · {t(`web.alerts.category.${a.category}` as TextKey)}</p>
+                  {a.handledNote && <p><bdi>{a.handledNote}</bdi></p>}
+                  {facts.length > 0 && (
+                    <details className="text-xs text-slate-600">
+                      <summary className="w-fit cursor-pointer">{t('web.alerts.evidence')}</summary>
+                      <ul className="mt-2 flex flex-wrap gap-2">{facts.map((x) => <li key={x} dir="ltr" className="rounded bg-slate-100 px-2 py-0.5">{x}</li>)}</ul>
+                    </details>
                   )}
-                </tr>
-              )
-            })}
-          </tbody>
-        </table></div>
+                </div>
+                {canHandle && a.status !== 'handled' && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {a.status === 'new' && (
+                      <button className="rounded border px-3 py-1.5" aria-label={t('web.alerts.seeAction', { kind })} disabled={action.busy} onClick={() => void action.run(() => admin.seeAlert(a.id))}>
+                        {t('web.alerts.see')}
+                      </button>
+                    )}
+                    {reviewed && (
+                      <select aria-label={t('web.alerts.outcomeFor', { kind })} value={outcome[a.id] ?? ''} onChange={(e) => setOutcome({ ...outcome, [a.id]: e.target.value })}>
+                        <option value="">{t('web.alerts.outcome')}</option>
+                        {['valid', 'suspicious', 'fraud'].map((o) => <option key={o} value={o}>{t(`web.alerts.outcome.${o}` as TextKey)}</option>)}
+                      </select>
+                    )}
+                    <button className="bg-brand-700 px-3 py-1.5 text-white" aria-label={t('web.alerts.handleAction', { kind })} disabled={action.busy || (reviewed && !outcome[a.id])} onClick={() => handle(a)}>
+                      {t('web.alerts.handle')}
+                    </button>
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      </TabPanel>
+      {editing && settings.data && (
+        <FormModal title={t('web.alerts.shiftSettings')} onClose={() => setEditing(false)}>
+          <ShiftSettingsForm admin={admin} current={settings.data} onSaved={() => { settings.reload(); setEditing(false); setMessage(t('web.c360.saved')) }} />
+        </FormModal>
       )}
     </section>
   )
@@ -151,25 +150,20 @@ function ShiftSettingsForm({ admin, current, onSaved }: { admin: AdminApi; curre
   const action = useAction(onSaved)
   return (
     <form
-      className="flex flex-wrap items-center gap-3 rounded border p-3 text-sm"
+      className="space-y-4 text-sm"
       onSubmit={(e) => {
         e.preventDefault()
         void action.run(() => admin.setShiftAlertSettings({ shiftWindowHours: Number(hours), stationaryMinutes: Number(minutes) }))
       }}
     >
-      <span className="font-semibold">{t('web.alerts.shiftSettings')}</span>
-      <label className="flex items-center gap-1">
-        {t('web.alerts.shiftHours')}
-        <input type="number" min={1} max={12} className="w-20 rounded border px-2 py-1" value={hours} onChange={(e) => setHours(e.target.value)} />
-      </label>
-      <label className="flex items-center gap-1">
-        {t('web.alerts.stationaryMinutes')}
-        <input type="number" min={5} max={120} className="w-20 rounded border px-2 py-1" value={minutes} onChange={(e) => setMinutes(e.target.value)} />
-      </label>
-      <button type="submit" className="rounded border px-3 py-1" disabled={action.busy}>
-        {t('web.places.save')}
-      </button>
-      {action.error && <span role="alert" className="text-red-700">{action.error}</span>}
+      {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
+      <div className="grid gap-4">
+        <Field><input type="number" aria-label={t('web.alerts.shiftHours')} min={1} max={12} value={hours} onChange={(e) => setHours(e.target.value)} /></Field>
+        <Field><input type="number" aria-label={t('web.alerts.stationaryMinutes')} min={5} max={120} value={minutes} onChange={(e) => setMinutes(e.target.value)} /></Field>
+      </div>
+      <div className="flex justify-end">
+        <button type="submit" className="bg-brand-700 px-4 py-2 text-white" disabled={action.busy}>{t('web.places.save')}</button>
+      </div>
     </form>
   )
 }
