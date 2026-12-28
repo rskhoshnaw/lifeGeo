@@ -228,6 +228,76 @@ export interface MoneyTransfer {
   id: string; seq: number; number: string; date: string; fromName: string; fromCurrency: string; amountOut: number; toName: string; toCurrency: string; amountIn: number; note: string | null
   entryId: string; entryNumber: string; createdBy: string | null; reversesId: string | null; reversedById: string | null
 }
+// Steps 5.151-5.157: purchasing. Prices, totals and balances are null for whoever may not see them. A balance above zero is what we owe.
+export interface Supplier {
+  id: string; name: string; phone: string | null; city: string | null; address: string | null; taxNumber: string | null; paymentDays: number | null; currency: string; note: string | null; isActive: boolean
+  balanceIqd: number | null; balanceUsd: number | null
+}
+export type SupplierInput = Omit<Supplier, 'balanceIqd' | 'balanceUsd'>
+export interface SupplierLine { seq: number; date: string; kind: 'opening' | 'bill' | 'payment' | 'return' | 'adjustment'; currency: string; amount: number; running: number; note: string | null; refId: string }
+export type PurchaseStatus = 'draft' | 'submitted' | 'approved' | 'rejected' | 'closed' | 'cancelled'
+export interface PurchaseOrder {
+  id: string; seq: number; number: string; supplierId: string; supplierName: string; warehouseId: string; warehouseName: string; currency: string; date: string; expectedDate: string | null; status: PurchaseStatus; total: number | null
+  ordered: number; received: number; note: string | null; version: number; createdBy: string | null; approvedBy: string | null; approvedAt: string | null
+}
+export interface PurchaseOrderItem { id: string; productId: string; productCode: string; productName: string; unit: string; tracksExpiry: boolean; quantity: number; received: number; unitPrice: number | null }
+export interface PurchaseOrderDetail { order: PurchaseOrder; items: PurchaseOrderItem[]; events: { action: PurchaseStatus | 'created' | 'quantity_changed'; note: string | null; actor: string | null; at: string }[] }
+export interface PurchaseOrderInput {
+  id: string; version: number | null; supplierId: string; warehouseId: string; currency: string; date: string; expectedDate: string | null; note: string | null; items: { productId: string; quantity: number; unitPrice: number }[]
+}
+export interface GoodsReceipt {
+  id: string; seq: number; number: string; orderId: string; orderNumber: string; supplierName: string; warehouseId: string; warehouseName: string; date: string; deliveryNote: string | null; note: string | null; quantity: number; damaged: number
+  createdBy: string | null; reversesId: string | null; reversedById: string | null
+}
+export interface GoodsReceiptItem { id: string; productId: string; productCode: string; productName: string; unit: string; batch: string | null; expiry: string | null; quantity: number; damaged: number }
+export interface GoodsReceiptInput { id: string; orderId: string; date: string; deliveryNote: string | null; note: string | null; items: { orderItemId: string; batch: string | null; expiry: string | null; quantity: number; damaged: number }[] }
+export interface PurchasingOptions { warehouses: { id: string; name: string; mayReceive: boolean }[]; products: { id: string; code: string; name: string; unit: string; tracksExpiry: boolean }[] }
+export interface PurchasingSummary { activeSuppliers: number; openOrders: number; awaitingApproval: number; awaitingGoods: number }
+export interface Payables { currency: string; owed: number; credit: number; overdue: number; dueThisWeek: number }
+export interface BillableItem {
+  receiptItemId: string; receiptId: string; receiptNumber: string; receiptDate: string; orderNumber: string; currency: string; productId: string; productCode: string; productName: string; unit: string; batch: string | null
+  received: number; billable: number; orderPrice: number
+}
+export interface SupplierBill {
+  id: string; seq: number; number: string; supplierId: string; supplierName: string; supplierNumber: string; date: string; dueDate: string; currency: string; total: number; remaining: number | null; note: string | null; createdBy: string | null
+  reversesId: string | null; reversedById: string | null
+}
+export const costKinds = ['freight', 'customs', 'insurance', 'handling', 'other'] as const
+export type CostKind = (typeof costKinds)[number]
+export interface SupplierBillDetail {
+  bill: SupplierBill
+  items: { productCode: string; productName: string; unit: string; receiptNumber: string; orderNumber: string; quantity: number; unitPrice: number; amount: number; orderPrice: number; orderCurrency: string }[]
+  costs: { kind: CostKind; receiptNumber: string; amount: number; note: string | null }[]
+}
+export interface SupplierBillInput {
+  id: string; supplierId: string; supplierNumber: string; date: string; dueDate: string | null; currency: string; note: string | null
+  items: { receiptItemId: string; quantity: number; unitPrice: number }[]; costs: { kind: CostKind; receiptId: string; amount: number; note: string | null }[]
+}
+export interface SupplierPayment {
+  id: string; seq: number; number: string; supplierId: string; supplierName: string; billNumber: string | null; accountName: string; currency: string; amount: number; settledCurrency: string; settledAmount: number; date: string; reference: string | null; note: string | null
+  status: 'submitted' | 'approved' | 'rejected' | 'cancelled'; decidedBy: string | null; decidedAt: string | null; decisionNote: string | null; createdBy: string | null; reversesId: string | null; reversedById: string | null
+}
+export interface SupplierPaymentInput { id: string; supplierId: string; billId: string | null; accountId: string; amount: number; settledCurrency: string; settledAmount: number; date: string; reference: string | null; note: string | null }
+export interface ReturnableItem { receiptItemId: string; productCode: string; productName: string; unit: string; batch: string | null; expiry: string | null; good: number; damaged: number; unbilled: number; inStock: number; price: number; currency: string }
+export const supplierReturnReasons = ['damaged', 'expired', 'wrong_goods', 'too_many', 'other'] as const
+export interface SupplierReturn {
+  id: string; seq: number; number: string; supplierId: string; supplierName: string; receiptNumber: string; warehouseName: string; date: string; reason: (typeof supplierReturnReasons)[number]; note: string | null; currency: string; quantity: number; total: number
+  createdBy: string | null; reversesId: string | null; reversedById: string | null
+}
+export interface SupplierReturnItem { productCode: string; productName: string; unit: string; batch: string | null; expiry: string | null; quantity: number; damaged: number; billed: number; unitPrice: number; amount: number }
+export interface SupplierReturnInput { id: string; receiptId: string; date: string; reason: string; note: string | null; items: { receiptItemId: string; quantity: number; damaged: number; unitPrice: number }[] }
+export interface ReverseInput { id: string; date: string; reason: string }
+export interface ProductCost { productId: string; code: string; name: string; unit: string; quantity: number; average: number | null; value: number | null; lastPurchase: number | null; lastPurchaseDate: string | null }
+export interface ProductCostEvent { seq: number; kind: 'set' | 'first_purchase' | 'bill' | 'landed'; quantity: number; oldAverage: number | null; newAverage: number | null; valueChange: number; expenseChange: number; note: string | null; actor: string | null; at: string }
+export interface CostRow { line: number; code: string; productId: string | null; name: string | null; state: 'new' | 'changed' | 'same' | 'unknown' | 'repeated'; quantity: number | null; oldAverage: number | null; newAverage: number | null; valueChange: number }
+export interface StockValue {
+  value: number; withoutCost: number; warehouses: { warehouseId: string; warehouseName: string; products: number; quantity: number; value: number; withoutCost: number }[]
+  products: { warehouseId: string; productId: string; code: string; name: string; unit: string; quantity: number; average: number | null; value: number | null }[]
+}
+/** Purchasing lists come 50 rows at a time, the newest first; `before` is the seq of the last row that is here. */
+export const documentPageSize = 50
+const listQuery = (values: Record<string, string | number | boolean | null | undefined>) =>
+  `?limit=${documentPageSize}` + Object.entries(values).filter(([, v]) => v !== undefined && v !== null && v !== '' && v !== false).map(([k, v]) => `&${k}=${encodeURIComponent(String(v))}`).join('')
 export interface PeriodEvent { id: number; year: number; month: number; action: 'closed' | 'reopened'; reason: string; actor: string | null; at: string }
 
 // Accounting (step 5.147): the legal company, dinars for one dollar and the months of a financial year.
@@ -1622,6 +1692,13 @@ export const Permissions = {
   finance: ['finance.read', 'finance.post', 'finance.manage'],
   postJournals: ['finance.post'],
   manageFinance: ['finance.manage'],
+  approveFinance: ['finance.approve'],
+  costs: ['costs.read'],
+  purchasing: ['purchasing.read', 'purchasing.manage', 'purchasing.receive', 'purchasing.bills', 'finance.approve'],
+  managePurchasing: ['purchasing.manage'],
+  receiveGoods: ['purchasing.receive'],
+  supplierBills: ['purchasing.bills'],
+  purchasePrices: ['costs.read', 'purchasing.bills', 'finance.approve'],
 } as const
 
 // Iraq local date (Asia/Baghdad) as YYYY-MM-DD, the server's "today" for visit plans.
@@ -1664,6 +1741,11 @@ export function errorMessage(error: unknown): string {
       if (error.code === 'NO_EXCHANGE_RATE') return t('web.gl.rateMissing')
       if (error.code === 'ACCOUNT_NOT_ALLOWED') return t('web.error.accountNotAllowed')
       if (error.code === 'ALREADY_REVERSED') return t('web.error.alreadyReversed')
+      if (error.code === 'MORE_THAN_ORDERED') return t('web.error.moreThanOrdered')
+      if (error.code === 'BATCH_REQUIRED') return t('web.error.batchRequired')
+      if (error.code === 'STOCK_GONE') return t('web.error.stockGone')
+      if (error.code === 'INVALID_STATE') return t('web.error.wrongState')
+      if (error.code === 'CONCURRENCY_CONFLICT') return t('web.error.changedMeanwhile')
       return t('web.error.conflict')
     case 429:
       return t('web.error.tooMany')
@@ -1893,6 +1975,36 @@ export class AdminApi {
   moneyTransfers = (before?: number) => this.get<MoneyTransfer[]>(`/accounting/money-transfers?limit=50${before ? `&before=${before}` : ''}`)
   moveMoney = (transfer: { id: string; date: string; fromAccountId: string; toAccountId: string; amountOut: number; amountIn: number; note: string | null }) => this.post('/accounting/money-transfers', transfer)
   moveMoneyBack = (transferId: string, back: { id: string; date: string; reason: string }) => this.post(`/accounting/money-transfers/${transferId}/reverse`, back)
+  purchasingSummary = () => this.get<PurchasingSummary>('/purchasing/summary')
+  purchasingOptions = () => this.get<PurchasingOptions>('/purchasing/options')
+  payables = () => this.get<Payables[]>('/purchasing/payables')
+  suppliers = () => this.get<Supplier[]>('/suppliers')
+  saveSupplier = ({ id, ...rest }: SupplierInput, isNew: boolean) => (isNew ? this.post('/suppliers', { id, ...rest }) : this.send('PUT', `/suppliers/${id}`, rest))
+  supplierStatement = (id: string) => this.get<SupplierLine[]>(`/suppliers/${id}/statement`)
+  purchaseOrders = (filter: { status?: string; supplierId?: string; q?: string } = {}, before?: number) => this.get<PurchaseOrder[]>(`/purchase-orders${listQuery({ ...filter, before })}`)
+  purchaseOrder = (id: string) => this.get<PurchaseOrderDetail>(`/purchase-orders/${id}`)
+  savePurchaseOrder = (order: PurchaseOrderInput) => this.send('PUT', '/purchase-orders', order)
+  setPurchaseStatus = (id: string, status: PurchaseStatus, note: string | null, version: number) => this.post(`/purchase-orders/${id}/status`, { status, note, version })
+  changePurchaseQuantity = (id: string, itemId: string, quantity: number, reason: string) => this.post(`/purchase-orders/${id}/items/${itemId}/quantity`, { quantity, reason })
+  goodsReceipts = (filter: { orderId?: string; supplierId?: string } = {}, before?: number) => this.get<GoodsReceipt[]>(`/goods-receipts${listQuery({ ...filter, before })}`)
+  goodsReceipt = (id: string) => this.get<{ receipt: GoodsReceipt; items: GoodsReceiptItem[] }>(`/goods-receipts/${id}`)
+  receiveGoods = (receipt: GoodsReceiptInput) => this.post('/goods-receipts', receipt)
+  billableGoods = (supplierId: string) => this.get<BillableItem[]>(`/supplier-bills/billable?supplierId=${supplierId}`)
+  supplierBills = (filter: { supplierId?: string; open?: boolean } = {}, before?: number) => this.get<SupplierBill[]>(`/supplier-bills${listQuery({ ...filter, before })}`)
+  supplierBill = (id: string) => this.get<SupplierBillDetail>(`/supplier-bills/${id}`)
+  createSupplierBill = (bill: SupplierBillInput) => this.post('/supplier-bills', bill)
+  supplierPayments = (filter: { supplierId?: string; status?: string } = {}, before?: number) => this.get<SupplierPayment[]>(`/supplier-payments${listQuery({ ...filter, before })}`)
+  createSupplierPayment = (payment: SupplierPaymentInput) => this.post('/supplier-payments', payment)
+  decideSupplierPayment = (id: string, status: 'approved' | 'rejected' | 'cancelled', note: string | null) => this.post(`/supplier-payments/${id}/decision`, { status, note })
+  returnableGoods = (receiptId: string) => this.get<ReturnableItem[]>(`/goods-receipts/${receiptId}/returnable`)
+  supplierReturns = (filter: { supplierId?: string } = {}, before?: number) => this.get<SupplierReturn[]>(`/supplier-returns${listQuery({ ...filter, before })}`)
+  supplierReturn = (id: string) => this.get<{ return: SupplierReturn; items: SupplierReturnItem[] }>(`/supplier-returns/${id}`)
+  createSupplierReturn = (goods: SupplierReturnInput) => this.post('/supplier-returns', goods)
+  reversePurchasing = (kind: 'goods-receipts' | 'supplier-bills' | 'supplier-payments' | 'supplier-returns', id: string, back: ReverseInput) => this.post(`/${kind}/${id}/reverse`, back)
+  productCosts = (missing = false) => this.get<ProductCost[]>(`/product-costs${missing ? '?missing=true' : ''}`)
+  productCostEvents = (productId: string) => this.get<ProductCostEvent[]>(`/product-costs/${productId}/events`)
+  setProductCosts = (request: { dryRun: boolean; currency: string; note: string | null; rows: { code: string; cost: number }[] }) => this.postJson<CostRow[]>('/product-costs', request)
+  stockValue = () => this.get<StockValue>('/reports/stock-value')
   glAccounts = () => this.get<GlAccount[]>('/accounting/accounts')
   createGlAccount = (account: { code: string; name: string; parentId: string; isGroup: boolean; currency: string | null }) => this.postJson<{ id: string }>('/accounting/accounts', account)
   updateGlAccount = (id: string, name: string | null, isActive: boolean) => this.send('PUT', `/accounting/accounts/${id}`, { name, isActive })

@@ -204,7 +204,14 @@ public class CustomerApiIntegrationTests
                 var m103 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0103_general_ledger.sql"));
                 var m104 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0104_period_closing.sql"));
                 var m105 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0105_money_accounts.sql"));
-                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92 + m93 + m94 + m95 + m96 + m97 + m98 + m99 + m100 + m102 + m103 + m104 + m105;
+                var m106 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0106_suppliers.sql"));
+                var m107 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0107_purchase_orders.sql"));
+                var m108 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0108_goods_receipts.sql"));
+                var m109 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0109_product_costs.sql"));
+                var m110 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0110_supplier_bills.sql"));
+                var m111 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0111_supplier_payments.sql"));
+                var m112 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0112_supplier_returns.sql"));
+                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92 + m93 + m94 + m95 + m96 + m97 + m98 + m99 + m100 + m102 + m103 + m104 + m105 + m106 + m107 + m108 + m109 + m110 + m111 + m112;
             }
 
             await using (var cmd = new NpgsqlCommand(migrations, migrationConnection))
@@ -2178,7 +2185,7 @@ public class CustomerApiIntegrationTests
         Assert.Equal(new[] { "catalog.prices.restricted", "catalog.read", "customers.location.write", "customers.read", "customers.write", "followups.create", "marketing.use", "orders.create", "orders.read", "payments.record", "returns.create", "samples.record", "visits.create_unplanned", "visits.fail", "visits.plan" }, await RowsAsync(
             "SELECT rp.permission_key FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE r.tenant_id = @t1 AND r.name = 'SalesRep' ORDER BY 1"));
         var grantsBefore = await RowsAsync("SELECT count(*)::text FROM role_permissions WHERE tenant_id = @t1");
-        Assert.Equal(new[] { "151" }, grantsBefore);   // finance.post 1 (5.148) + finance.read 2 and finance.manage 1 (5.147) + returns.create/read/approve: SalesRep 1, SalesManager 3, Supervisor 2, CompanyManager 1, FinanceManager 1 (5.54) + CentralWarehouse 5 (5.102) + orders.finalize 3 (5.103) + feedback.manage for CompanyManager, SalesManager and Supervisor (5.30) + 41 + visits.plan for the two reps (1.23) + places.manage for SalesManager and Supervisor (1.23-b) + catalog.read/manage, 7 grants (2.1) + orders and warehouses, 11 grants (2.2) + warehouse.work (2.3) + delivery.work (2.4) + payments (2.5) + samples (2.6) + followups (2.8) + alerts (2.9) + reports (2.12) + forms.manage for CompanyManager and SalesManager (3.2) + samples.record for SalesManager (4.13) + notifications.send for SalesManager and Supervisor (4.16) + customers.doctors.read for five roles (4.35) + customers.write / location.write / doctors.only for ScientificRep (4.36) + catalog.prices.restricted for the two field roles (4.42) + targets.manage/read for SalesManager and Supervisor, targets.read for CompanyManager and FinanceManager (5.5) + wholesaler.work for the new WholesalerOfficer (5.6) + marketing.use for four roles and marketing.manage for SalesManager (5.7) + client_errors.read for CompanyManager and SalesManager (5.10) + tracking.read for TvDisplay (5.11) + orders.anywarehouse for SalesManager (5.67)
+        Assert.Equal(new[] { "163" }, grantsBefore);   // purchasing.*, costs.read and finance.approve 12 (5.151) + finance.post 1 (5.148) + finance.read 2 and finance.manage 1 (5.147) + returns.create/read/approve: SalesRep 1, SalesManager 3, Supervisor 2, CompanyManager 1, FinanceManager 1 (5.54) + CentralWarehouse 5 (5.102) + orders.finalize 3 (5.103) + feedback.manage for CompanyManager, SalesManager and Supervisor (5.30) + 41 + visits.plan for the two reps (1.23) + places.manage for SalesManager and Supervisor (1.23-b) + catalog.read/manage, 7 grants (2.1) + orders and warehouses, 11 grants (2.2) + warehouse.work (2.3) + delivery.work (2.4) + payments (2.5) + samples (2.6) + followups (2.8) + alerts (2.9) + reports (2.12) + forms.manage for CompanyManager and SalesManager (3.2) + samples.record for SalesManager (4.13) + notifications.send for SalesManager and Supervisor (4.16) + customers.doctors.read for five roles (4.35) + customers.write / location.write / doctors.only for ScientificRep (4.36) + catalog.prices.restricted for the two field roles (4.42) + targets.manage/read for SalesManager and Supervisor, targets.read for CompanyManager and FinanceManager (5.5) + wholesaler.work for the new WholesalerOfficer (5.6) + marketing.use for four roles and marketing.manage for SalesManager (5.7) + client_errors.read for CompanyManager and SalesManager (5.10) + tracking.read for TvDisplay (5.11) + orders.anywarehouse for SalesManager (5.67)
 
         // Re-running adds nothing and keeps a tenant's own change to a default role
         await ExecAsync("UPDATE roles SET data_scope = 'region' WHERE tenant_id = @t1 AND name = 'Supervisor'; SELECT seed_default_roles(@t1); SELECT seed_default_roles(@t1);");
@@ -3224,6 +3231,23 @@ public class CustomerApiIntegrationTests
         Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, "/accounting/money-transfers", finance, new { id = Guid.NewGuid(), date = "2026-01-15", fromAccountId = till, toAccountId = safe, amountOut = 250 })).Status);
         Assert.Contains("TR-2026-00001", (await Send(HttpMethod.Get, "/accounting/money-transfers", manager)).Body);
         foreach (var path in new[] { "/accounting/money-accounts", "/accounting/money-defaults", "/accounting/money-transfers" }) Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Get, path, rep)).Status);
+
+        // Steps 5.151-5.157: suppliers, purchase orders, costs of the goods and what we owe.
+        var supplier = Guid.NewGuid();
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, "/suppliers", finance, new { id = supplier, name = "Medica", currency = "IQD", paymentDays = 30 })).Status);
+        Assert.Contains("DUPLICATE_CODE", (await Send(HttpMethod.Post, "/suppliers", finance, new { id = Guid.NewGuid(), name = "medica", currency = "IQD" })).Body);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Post, "/suppliers", manager, new { id = Guid.NewGuid(), name = "X", currency = "IQD" })).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Put, $"/suppliers/{supplier}", finance, new { name = "Medica Ltd", currency = "IQD", isActive = true })).Status);
+        Assert.Contains("Medica Ltd", (await Send(HttpMethod.Get, "/suppliers", manager)).Body);
+        Assert.Contains("INVALID_DATA", (await Send(HttpMethod.Put, "/purchase-orders", finance, new { id = Guid.NewGuid(), supplierId = supplier, warehouseId = Guid.NewGuid(), currency = "IQD", date = "2026-01-15", items = new[] { new { productId = Guid.NewGuid(), quantity = 1, unitPrice = 5 } } })).Body);
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Post, $"/purchase-orders/{Guid.NewGuid()}/status", finance, new { status = "approved", version = 1 })).Status);
+        Assert.Contains("\"activeSuppliers\":1", (await Send(HttpMethod.Get, "/purchasing/summary", manager)).Body);
+        foreach (var path in new[] { $"/suppliers/{supplier}/statement", "/purchase-orders?status=receivable", "/goods-receipts", "/product-costs?missing=true", "/reports/stock-value", "/purchasing/payables", "/purchasing/options", $"/supplier-bills/billable?supplierId={supplier}", "/supplier-bills?open=true",
+                     "/supplier-payments?status=submitted", "/supplier-returns" })
+        {
+            Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Get, path, manager)).Status);
+            Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Get, path, rep)).Status);
+        }
     }
 
     [SkippableFact]

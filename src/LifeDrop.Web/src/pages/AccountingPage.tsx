@@ -1,4 +1,5 @@
-import { LoadState } from '../components/states.tsx'
+import { LoadState, NoAccess } from '../components/states.tsx'
+import { SupplierPayables } from '../components/SupplierPayables.tsx'
 import { useCallback, useState } from 'react'
 import { can, iraqToday, Permissions, type AdminApi, type Customer, type Me } from '../api/admin.ts'
 import { ageing, lastMonths, monthlyFlow } from '../components/accountingData.ts'
@@ -17,11 +18,12 @@ import { t, type TextKey } from '../i18n.ts'
 import { Journals } from './JournalsPage.tsx'
 import { RecordForm } from './PaymentsPage.tsx'
 
-// The accounting overview (design guide 4.9). Money from customers is real (payments, daily cash, statement of one customer); and so are the journal vouchers, cash boxes and bank accounts; suppliers, cheques and expenses have no server side.
+// The accounting overview (design guide 4.9). Money from customers is real (payments, daily cash, statement of one customer); and so are the journal vouchers, cash boxes, bank accounts and supplier payments; cheques and expenses have no server side.
 export function AccountingPage({ admin, me, pages, onOpen, onNewJournal, onLedger }: { admin: AdminApi; me: Me; pages: string[]; onOpen: (id: string) => void; onNewJournal: () => void; onLedger: (accountId: string) => void }) {
   const [tab, setTab] = useState('overview')
   const [form, setForm] = useState<FormDef | null>(null)
   const [paying, setPaying] = useState(false)
+  const [payingSupplier, setPayingSupplier] = useState(false)
   const [saved, setSaved] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
   const payments = pages.includes('payments')
@@ -34,7 +36,7 @@ export function AccountingPage({ admin, me, pages, onOpen, onNewJournal, onLedge
       <PlannedHead title={t('web.tab.accounting')} missing={t('web.soon.accounting')}>
         {payments && can(me, ...Permissions.recordPayments) && <AddButton label={t('web.c360.newPayment')} onClick={() => { setSaved(null); setPaying(true) }} />}
         {can(me, ...Permissions.postJournals) && <AddButton label={t('web.soon.newJournal')} onClick={onNewJournal} />}
-        <OpenForm form={forms.paySupplier} onOpen={setForm} />
+        {can(me, ...Permissions.supplierBills) && <AddButton label={t('web.soon.paySupplier')} onClick={() => { setTab('payables'); setPayingSupplier(true) }} />}
         <OpenForm form={forms.expense} onOpen={setForm} />
       </PlannedHead>
       {saved && <p role="status" className="tile text-sm text-green-800">{saved}</p>}
@@ -51,9 +53,7 @@ export function AccountingPage({ admin, me, pages, onOpen, onNewJournal, onLedge
         )}
         {tab === 'receivables' && <Receivables admin={admin} key={version} />}
         {tab === 'payables' && (
-          <Block title={t('web.soon.tabPayables')} hint={t('web.soon.payablesHint')} end={<OpenForm form={forms.paySupplier} onOpen={setForm} />}>
-            <EmptyTable label={t('web.soon.tabPayables')} columns={['web.soon.supplier', 'web.soon.billNumber', 'web.soon.dueDate', 'web.payments.amount', 'web.soon.paid', 'web.payments.owes']} />
-          </Block>
+          can(me, ...Permissions.purchasePrices) ? <SupplierPayables admin={admin} me={me} paying={payingSupplier} onPaying={setPayingSupplier} /> : <NoAccess text={t('web.acc.noAccess')} />
         )}
         {tab === 'bank' && (
           <>

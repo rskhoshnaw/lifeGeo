@@ -78,6 +78,10 @@ public static class ApiErrors
     public const string PeriodOrder = "PERIOD_ORDER";
     // Step 5.150: a cash box or bank account that is not empty or that a payment method uses.
     public const string StillInUse = "STILL_IN_USE";
+    // Step 5.153: why goods were not received or taken back.
+    public const string MoreThanOrdered = "MORE_THAN_ORDERED";
+    public const string BatchRequired = "BATCH_REQUIRED";
+    public const string StockGone = "STOCK_GONE";
 
     // Generic codes for responses produced without a specific code
     // (empty-bodied results, authentication challenges, rate limiting, unhandled exceptions).

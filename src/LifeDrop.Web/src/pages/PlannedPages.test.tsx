@@ -47,7 +47,6 @@ const disabled = (name: string) => {
 const everything = ['customers.read', 'customers.approve', 'payments.read', 'payments.record', 'payments.manage', 'returns.read', 'returns.approve', 'orders.read', 'reports.read', 'warehouses.manage', 'visits.write', 'delivery.work', 'user.manageroles', 'audit.read']
 const pages: [id: string, title: string, dead: string, needs: string[], tooLittle: string[]][] = [
   ['approvals', 'Approvals', '', ['customers.read', 'customers.approve'], ['customers.read']],
-  ['purchasing', 'Purchasing & suppliers', 'Print / save as PDF', ['warehouses.manage'], ['orders.read']],
   ['accounting', 'Accounting overview', '', ['payments.manage'], ['payments.read']],
   ['statements', 'Financial statements', 'PDF', ['payments.manage'], ['payments.read']],
   ['documents', 'Documents', 'Send by email', ['payments.manage', 'orders.read'], ['orders.read']],
@@ -113,27 +112,6 @@ describe('approvals', () => {
     expect(main().getByText('Level 2: finance manager')).toBeInTheDocument()
     disabled('Approve'); disabled('Reject')
     expect(within(main().getByRole('table', { name: 'Purchase orders' })).getAllByRole('row')).toHaveLength(2)
-  })
-})
-
-describe('purchasing', () => {
-  it('asks the server for nothing, opens a long form as a page with tabs and a short one as a pop-up, neither of which can be saved', async () => {
-    const { user, calls } = show(['warehouses.manage'])
-    await openPage(user, 'purchasing')
-    const before = calls.length
-    for (const name of ['Suppliers', 'Goods receipts', 'Bills and returns', 'Purchase orders']) await user.click(tab(name))
-    await user.click(main().getByRole('button', { name: 'New purchase order' }))
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(main().getByLabelText('Supplier')).toBeDisabled()
-    await user.click(tab('Goods'))
-    disabled('Add line')
-    expect(disabled('Save')).toHaveAccessibleDescription(/Cannot be saved yet/)
-    await user.click(main().getByRole('button', { name: /Back/ }))
-    await user.click(main().getByRole('button', { name: 'New supplier' }))
-    const dialog = screen.getByRole('dialog', { name: 'New supplier' })
-    expect(within(dialog).getByLabelText('Supplier name')).toBeDisabled()
-    expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
-    expect(calls.length).toBe(before)
   })
 })
 

@@ -261,7 +261,7 @@ public class GeneralLedgerTests
         await db.SqlAsync(a.Id.Value, "DELETE FROM role_permissions WHERE permission_key = 'finance.read'");   // the owner took it away: it stays away
         await db.MigrateAsync("0102");
         Assert.Equal(31L, await db.SqlAsync(a.Id.Value, "SELECT count(*) FROM gl_accounts"));
-        Assert.Equal("FinanceManager:finance.manage,FinanceManager:finance.post", await db.SqlAsync(a.Id.Value,
+        Assert.Equal("FinanceManager:finance.approve,FinanceManager:finance.manage,FinanceManager:finance.post", await db.SqlAsync(a.Id.Value,
             "SELECT string_agg(r.name || ':' || p.permission_key, ',' ORDER BY p.permission_key) FROM role_permissions p JOIN roles r ON r.id = p.role_id WHERE p.permission_key LIKE 'finance.%'"));
     }
 }

@@ -101,3 +101,10 @@ GRANT SELECT, INSERT ON fiscal_period_events TO lifedrop_app;
 GRANT SELECT, INSERT, UPDATE ON money_accounts TO lifedrop_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON money_account_defaults TO lifedrop_app;
 GRANT SELECT, INSERT ON money_transfers TO lifedrop_app;
+-- Steps 5.151-5.153: suppliers, purchase orders and goods receipts. Ledgers, events and receipts are only added.
+GRANT SELECT, INSERT, UPDATE ON suppliers, purchase_orders TO lifedrop_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON purchase_order_items TO lifedrop_app;
+GRANT SELECT, INSERT ON supplier_ledger, purchase_order_events, goods_receipts, goods_receipt_items TO lifedrop_app;
+-- Steps 5.154-5.157: costs of the goods, bills, payments and returns of suppliers. product_costs is a running value; everything else is only added (a payment is decided once).
+GRANT SELECT, INSERT, UPDATE ON product_costs, supplier_payments TO lifedrop_app;
+GRANT SELECT, INSERT ON stock_movement_values, product_cost_events, supplier_bills, supplier_bill_items, landed_costs, supplier_returns, supplier_return_items TO lifedrop_app;

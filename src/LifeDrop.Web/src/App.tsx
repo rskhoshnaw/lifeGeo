@@ -213,7 +213,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
   const tabs: typeof ready = [
     ...ready,
     { id: 'approvals', label: t('web.tab.approvals'), visible: roles.includes('manager') },
-    { id: 'purchasing', label: t('web.tab.purchasing'), visible: shows('orders') && can(me, ...Permissions.manageWarehouses) },
+    { id: 'purchasing', label: t('web.tab.purchasing'), visible: shows('orders') && can(me, ...Permissions.purchasing) },
     { id: 'accounting', label: t('web.tab.accounting'), visible: shows('payments') && money },
     { id: 'statements', label: t('web.tab.statements'), visible: (shows('payments') && money) || can(me, ...Permissions.finance) },
     { id: 'documents', label: t('web.tab.documents'), visible: shows('payments') && money },
@@ -244,6 +244,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
     ['samples', t('web.c360.newSample'), Permissions.recordSamples],
     ['transfers', t('web.transfers.new'), null],
     ['catalog', t('web.catalog.newProduct'), Permissions.manageCatalog],
+    ['purchasing', t('web.soon.newPo'), Permissions.managePurchasing],
     ['journals', t('web.soon.newJournal'), Permissions.postJournals],
     ['users', t('web.users.new'), Permissions.assignRoles],
   ] as [Tab, string, string[] | null][])
@@ -310,7 +311,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       {me && !fileOf && !refused && tab === 'wording' && <WordingPage admin={admin} onSaved={(texts) => { setTextOverrides(texts); setWording(JSON.stringify(texts)) }} />}
       {me && !fileOf && !refused && tab === 'platform' && <PlatformPage admin={admin} />}
       {me && !fileOf && !refused && tab === 'approvals' && <ApprovalsPage admin={admin} me={me} pages={pages} onOpen={open} />}
-      {me && !fileOf && !refused && tab === 'purchasing' && <PurchasingPage />}
+      {me && !fileOf && !refused && tab === 'purchasing' && <PurchasingPage key={run} admin={admin} me={me} startNew={isNew('purchasing')} />}
       {me && !fileOf && !refused && tab === 'accounting' && <AccountingPage admin={admin} me={me} pages={pages} onOpen={open} onNewJournal={() => start('journals')} onLedger={(id) => start('ledger', id)} />}
       {me && !fileOf && !refused && tab === 'journals' && <JournalsPage key={run} admin={admin} me={me} startNew={isNew('journals')} />}
       {me && !fileOf && !refused && tab === 'accounts' && <AccountsPage admin={admin} me={me} onLedger={(id) => start('ledger', id)} />}

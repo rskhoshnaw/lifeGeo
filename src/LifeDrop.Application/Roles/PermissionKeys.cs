@@ -98,6 +98,14 @@ public static class PermissionKeys
     public const string FinanceManage = "finance.manage";
     // Plan step 5.148: write, post and reverse journal vouchers (finance manager).
     public const string FinancePost = "finance.post";
+    // Plan step 5.151: approve purchase orders and payments to suppliers; see purchase prices, stock value and profit (finance and company manager).
+    public const string FinanceApprove = "finance.approve";
+    public const string CostsRead = "costs.read";
+    // Purchasing: read (no prices without costs.read), manage = suppliers and purchase orders, receive = goods into one's own warehouse, bills = invoices, payments and returns of suppliers.
+    public const string PurchasingRead = "purchasing.read";
+    public const string PurchasingManage = "purchasing.manage";
+    public const string PurchasingReceive = "purchasing.receive";
+    public const string PurchasingBills = "purchasing.bills";
 
     // Live map (plan step 1.19, decision D3): exact positions, or status without coordinates.
     public const string TrackingRead = "tracking.read";
