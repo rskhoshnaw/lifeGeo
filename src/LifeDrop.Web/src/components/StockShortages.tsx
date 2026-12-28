@@ -1,3 +1,4 @@
+import { Field } from './Field.tsx'
 import { useCallback, useState } from 'react'
 import { AdminApi } from '../api/admin.ts'
 import { t } from '../i18n.ts'
@@ -12,19 +13,15 @@ export function StockShortages({ admin }: { admin: AdminApi }) {
   const action = useAction(list.reload)
   const summary = list.data
   return (
-    <section className="space-y-2 rounded border p-3 text-sm">
-      <div className="flex flex-wrap items-center gap-3">
-        <h3 className="font-semibold">{t('web.shortages.title')}</h3>
-        <label className="flex items-center gap-1">
-          {t('web.lapsed.days')}
-          <select aria-label={t('web.shortages.days')} className="rounded border px-2 py-1" value={days} onChange={(e) => setDays(Number(e.target.value))}>
+    <section className="space-y-4 text-sm">
+      <div className="toolbar">
+          <Field><select aria-label={t('web.shortages.days')} className="rounded border px-2 py-1" value={days} onChange={(e) => setDays(Number(e.target.value))}>
             {[7, 30, 90, 180].map((d) => (
               <option key={d} value={d}>
                 {d}
               </option>
             ))}
-          </select>
-        </label>
+          </select></Field>
       </div>
       {list.error && <p className="text-slate-600">{t('web.shortages.failed')}</p>}
       {action.error && <p role="alert" className="text-red-700">{action.error}</p>}

@@ -30,16 +30,18 @@ export function ExpiryFlags({ admin }: { admin: AdminApi }) {
   }
 
   return (
-    <section className="space-y-2 rounded border p-3 text-sm">
+    <section className="panel space-y-3 p-5 text-sm">
       <h3 className="font-semibold">{t('web.expiryFlags.title')}</h3>
       <p className="text-xs text-slate-600">{t('web.expiryFlags.help')}</p>
       {error && <p role="alert" className="text-red-700">{error}</p>}
-      {items?.map((row) => (
-        <label key={row.id} className="flex items-center gap-2">
-          <input type="checkbox" aria-label={t('web.expiryFlags.tracks', { name: row.name })} checked={row.tracksExpiry} disabled={busy} onChange={() => void toggle(row)} />
-          <span>{row.code} · {row.name}</span>
-        </label>
-      ))}
+      <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+        {items?.map((row) => (
+          <label key={row.id} className="flex items-center gap-2">
+            <input type="checkbox" aria-label={t('web.expiryFlags.tracks', { name: row.name })} checked={row.tracksExpiry} disabled={busy} onChange={() => void toggle(row)} />
+            <span>{row.code} · {row.name}</span>
+          </label>
+        ))}
+      </div>
     </section>
   )
 }

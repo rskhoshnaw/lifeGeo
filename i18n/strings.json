@@ -2758,11 +2758,11 @@
   "tr": "{name} öğesi {target} ile birleştirilsin mi? Müşteriler ve {name} altındaki her şey {target} öğesine taşınır ve {name} devre dışı bırakılır."
  },
  "web.places.none": {
-  "en": "Nothing here yet. Add a name below or import a CSV file.",
-  "ckb": "هێشتا هیچ شتێک لێرە نییە. لە خوارەوە ناوێک زیاد بکە یان فایلی CSV هاوردە بکە.",
-  "ar": "لا شيء هنا بعد. أضف اسمًا أدناه أو استورد ملف CSV.",
-  "fa": "هنوز چیزی اینجا نیست. در پایین نامی اضافه کنید یا فایل CSV را وارد کنید.",
-  "tr": "Burada henüz bir şey yok. Aşağıdan bir ad ekleyin veya CSV dosyası içe aktarın."
+  "en": "Nothing here yet. Add a name or import a CSV file.",
+  "ckb": "هێشتا هیچ شتێک لێرە نییە. ناوێک زیاد بکە یان فایلی CSV هاوردە بکە.",
+  "ar": "لا شيء هنا بعد. أضف اسمًا أو استورد ملف CSV.",
+  "fa": "هنوز چیزی اینجا نیست. نامی اضافه کنید یا فایل CSV را وارد کنید.",
+  "tr": "Burada henüz bir şey yok. Bir ad ekleyin veya CSV dosyası içe aktarın."
  },
  "web.places.importHelp": {
   "en": "CSV with the columns kind, city, neighbourhood, street, name, name_ckb, name_ar, name_en (and status or active; province for a new city, created if it does not exist yet). An exported file can be imported again. Existing names are skipped.",
@@ -17210,5 +17210,11 @@
   "web.alerts.severity.warning": {"en": "Warning", "ckb": "ئاگاداری", "ar": "تحذير", "fa": "مهم", "tr": "Uyarı"},
   "web.alerts.severity.critical": {"en": "Critical", "ckb": "زۆر گرنگ", "ar": "حرج", "fa": "خیلی مهم", "tr": "Kritik"},
   "web.wording.changed": {"en": "Changed", "ckb": "گۆڕاوە", "ar": "مُعدَّل", "fa": "تغییرکرده", "tr": "Değiştirildi"},
-  "web.wording.none": {"en": "No text was found.", "ckb": "هیچ دەقێک نەدۆزرایەوە.", "ar": "لم يُعثر على أي نص.", "fa": "متنی پیدا نشد.", "tr": "Metin bulunamadı."}
+  "web.wording.none": {"en": "No text was found.", "ckb": "هیچ دەقێک نەدۆزرایەوە.", "ar": "لم يُعثر على أي نص.", "fa": "متنی پیدا نشد.", "tr": "Metin bulunamadı."},
+  "web.targets.withTarget": {"en": "With a target", "ckb": "ئامانجیان هەیە", "ar": "لديها هدف", "fa": "دارای هدف", "tr": "Hedefi olan"},
+  "web.targets.reached": {"en": "Target reached", "ckb": "گەیشتوون بە ئامانج", "ar": "حققت الهدف", "fa": "به هدف رسیده", "tr": "Hedefe ulaşan"},
+  "web.targets.behind": {"en": "Below 50% of the target", "ckb": "کەمتر لە ٥٠٪ی ئامانج", "ar": "أقل من ٥٠٪ من الهدف", "fa": "کمتر از ۵۰٪ هدف", "tr": "Hedefin %50 altında"},
+  "web.teams.members": {"en": "Members", "ckb": "ئەندامان", "ar": "الأعضاء", "fa": "اعضا", "tr": "Üyeler"},
+  "web.places.fileHelp": {"en": "About the import and export files", "ckb": "دەربارەی فایلەکانی هاوردە و هەناردە", "ar": "حول ملفات الاستيراد والتصدير", "fa": "راهنمای فایل ورود و خروج", "tr": "İçe ve dışa aktarma dosyaları hakkında"},
+  "web.targets.setOne": {"en": "Set a target", "ckb": "دانانی ئامانج", "ar": "تحديد هدف", "fa": "تعیین هدف", "tr": "Hedef belirle"}
 }

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { AdminApi, Place, Province } from '../api/admin.ts'
 import { ProvincesPanel } from './ProvincesPanel.tsx'
@@ -20,12 +20,12 @@ describe('provinces (step 5.78)', () => {
     } as unknown as AdminApi
     const user = userEvent.setup()
     vi.spyOn(window, 'confirm').mockReturnValue(true)
-    vi.spyOn(window, 'prompt').mockReturnValue('Kurdistan region')
     render(<ProvincesPanel admin={admin} />)
     expect(await screen.findByText('2 cities')).toBeInTheDocument()
 
-    await user.type(screen.getByRole('textbox', { name: 'Province name' }), '  Duhok ')
     await user.click(screen.getByRole('button', { name: 'Add province' }))
+    await user.type(screen.getByRole('textbox', { name: 'Province name' }), '  Duhok ')
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add province' }))
     await waitFor(() => expect(createProvince).toHaveBeenCalledWith({ name: 'Duhok', nameCkb: null, nameAr: null, nameEn: null }))
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Province Basra' }), 'p2')
@@ -34,6 +34,9 @@ describe('provinces (step 5.78)', () => {
     await waitFor(() => expect(setCityProvince).toHaveBeenLastCalledWith('c1', null))
 
     await user.click(screen.getByRole('button', { name: 'Rename Kurdistan' }))
+    expect(screen.getByRole('textbox', { name: 'Province name' })).toHaveValue('Kurdistan')
+    await user.type(screen.getByRole('textbox', { name: 'Province name' }), ' region')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(updateProvince).toHaveBeenCalledWith('p1', { name: 'Kurdistan region', nameCkb: null, nameAr: null, nameEn: null }))
 
     expect(screen.getByRole('button', { name: 'Delete Kurdistan' })).toBeDisabled()                               // two cities still belong to it

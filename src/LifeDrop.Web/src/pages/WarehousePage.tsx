@@ -79,6 +79,7 @@ export function WarehousePage({ admin, me }: { admin: AdminApi; me?: Me }) {
         </FormModal>
       )}
       <DeliveryIssues admin={admin} />
+      <h3 className="text-lg font-semibold">{t('web.stock.title')}</h3>
       <WarehouseStock admin={admin} canEdit />
     </section>
   )
