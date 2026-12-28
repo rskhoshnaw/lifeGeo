@@ -62,7 +62,7 @@ export function LoginPage({ api, onSignedIn }: { api: ApiClient; onSignedIn: (ac
             <Logo className="size-9 text-brand-200" />
             <span className="text-2xl font-bold tracking-tight">LifeDrop</span>
           </div>
-          <p className="max-w-md text-[1.7rem] font-semibold leading-snug text-white">{t('web.login.tagline')}</p>
+          <p className="max-w-md text-[1.7rem] font-semibold leading-snug text-brand-50">{t('web.login.tagline')}</p>
         </div>
       </section>
 

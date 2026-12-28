@@ -102,6 +102,86 @@
   --color-clay-600:  #0e7490;
 }
 
+/* ── دو محور تم (plan 5.144) ───────────────────────────
+   data-palette: "current" (پیش‌فرض، پالت فعلی پنل) | "pine" (سبز کاجی، از b84ce1f)
+   data-mode:    "light" (پیش‌فرض) | "dark"
+   بدون هیچ attribute همان ظاهر فعلی است. ۴ ترکیب:
+   current+light، current+dark، pine+light، pine+dark. */
+
+/* سبز کاجی — روشن: کاغذی گرم و یک برند سبز کاجی */
+:root[data-palette="pine"] {
+  --color-slate-50: #f7f6f1;
+  --color-slate-100: #efede5;
+  --color-slate-200: #e3e0d4;
+  --color-slate-300: #cfcbbb;
+  --color-slate-400: #a39e8b;
+  --color-slate-500: #7a7563;
+  --color-slate-600: #5c5848;
+  --color-slate-700: #46433a;
+  --color-slate-800: #2f2d27;
+  --color-slate-900: #1f1e1a;
+  --color-brand-50: #edf6f2;
+  --color-brand-100: #d5eae1;
+  --color-brand-200: #afd4c4;
+  --color-brand-300: #82b8a3;
+  --color-brand-400: #4f9780;
+  --color-brand-500: #327c66;
+  --color-brand-600: #266452;
+  --color-brand-700: #1f5143;
+  --color-brand-800: #1b4136;
+  --color-brand-900: #17352c;
+  --color-clay-500: #b9602b;
+  --color-clay-600: #9d4f22;
+}
+
+/* تاریک — نوترال‌ها وارونه می‌شوند؛ برندها روشن‌تر */
+:root[data-mode="dark"] {
+  --color-slate-50: #0f1420;
+  --color-slate-100: #161c2a;
+  --color-slate-200: #263044;
+  --color-slate-300: #323d55;
+  --color-slate-400: #5d6b86;
+  --color-slate-500: #8593ad;
+  --color-slate-600: #a7b2c6;
+  --color-slate-700: #c3ccdb;
+  --color-slate-800: #dde3ee;
+  --color-slate-900: #f1f4f9;
+  --color-brand-500: #ff6b87;
+  --color-brand-600: #ff8fa3;
+  --color-brand-700: #ffb2c1;
+  --color-clay-500: #ff6b87;
+  --color-clay-600: #ff8fa3;
+  --color-white: #151c2a; /* bg-white کارت‌ها؛ text-white روی دکمه‌ها هم تیره می‌شود (کنتراست روی برند روشن) */
+  color-scheme: dark;
+}
+
+/* سبز کاجی + تاریک: نوترال گرم تیره و برند سبز کاجی روشن */
+:root[data-mode="dark"][data-palette="pine"] {
+  --color-slate-50: #14130f;
+  --color-slate-100: #1c1b16;
+  --color-slate-200: #2c2a22;
+  --color-slate-300: #3a382e;
+  --color-slate-400: #6b6758;
+  --color-slate-500: #8e8a77;
+  --color-slate-600: #aaa593;
+  --color-slate-700: #c9c5b4;
+  --color-slate-800: #e3e0d4;
+  --color-slate-900: #f2f0e8;
+  --color-brand-500: #6fb59c;
+  --color-brand-600: #8ccbb3;
+  --color-brand-700: #afd4c4;
+  --color-clay-500: #d8875a;
+  --color-clay-600: #e6a07a;
+  --color-white: #1c1b16;
+}
+
+/* کنترل‌های فرم در تاریک: پس‌زمینه و متن خوانا */
+:root[data-mode="dark"] :is(input, select, textarea) {
+  background-color: var(--color-slate-100);
+  color: var(--color-slate-900);
+  border-color: var(--color-slate-300);
+}
+
 @layer base {
   html {
     font-size: 15px;
