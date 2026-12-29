@@ -1,163 +1,94 @@
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Visits;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Auth;
-using LifeDrop.Mobile.Auth.Models;
 using LifeDrop.Mobile.Tracking;
 using System.Threading.Tasks;
 using System.Net.Http;
 using System.Threading;
 using System;
 
-#if ANDROID
-using LifeDrop.Mobile.Auth.Android;
-#endif
-
 namespace LifeDrop.Mobile;
 
+// The first tab (plan steps 1.13 and 5.144): the shift card, the shortcuts and under them the work of the role: the visits of today, the open orders of the warehouse, the deliveries.
+// Everything else the old home page had is in the bottom bar and in "More" (AppMenu decides the place).
 public partial class HomePage : ContentPage
 {
+    private const int Shown = 5;   // rows of a list on this page; "show all" opens the whole one
+
+    private DailyPlan? _plan;
+    private bool _loading, _again;
+    private IDispatcherTimer? _clock;
+
     public HomePage()
     {
         InitializeComponent();
         FlowDirection = AppLanguage.Direction;
-        Title = Texts.Get("app.home.title");
         LanguageItem.Text = AppLanguage.CurrentName;
-        WelcomeLabel.Text = Texts.Get("app.home.welcome");
-        StatusLabel.Text = Texts.Get("app.login.signedIn");
-        PlanBtn.Text = Texts.Get("app.home.plan");
-        NewCustomerBtn.Text = Texts.Get("app.home.newCustomer");
-        CustomersBtn.Text = Texts.Get("app.home.customers");
-        TelegramBtn.Text = Texts.Get("app.home.telegram");
-        ProductsBtn.Text = Texts.Get("app.home.products");
-        OrderBtn.Text = Texts.Get("app.home.order");
-        MapBtn.Text = Texts.Get("app.home.map");
-        ReturnsBtn.Text = Texts.Get("app.home.returns");
-        LapsedBtn.Text = Texts.Get("app.home.lapsed");
-        AccountBtn.Text = Texts.Get("app.home.account");
-        WarehouseBtn.Text = Texts.Get("app.home.warehouse");
-        StockBtn.Text = Texts.Get("app.home.stock");
-        WholesalerBtn.Text = Texts.Get("app.home.wholesaler");
-        MarketingBtn.Text = Texts.Get("app.home.marketing");
-        PlanTemplatesBtn.Text = Texts.Get("app.home.planTemplates");
-        DeliveriesBtn.Text = Texts.Get("app.home.deliveries");
-        PaymentsBtn.Text = Texts.Get("app.home.payments");
-        FollowUpsBtn.Text = Texts.Get("app.home.followups");
-        TargetsBtn.Text = Texts.Get("app.home.targets");
-        KpiBtn.Text = Texts.Get("app.home.kpi");
-        FeedbackBtn.Text = Texts.Get("app.home.feedback");
-        ApplyButtonVisibility();
-        RenderPending();
-        LogoutBtn.Text = Texts.Get("app.home.logout");
-        SupportLabel.Text = Texts.Get("app.support", ("phone", AppConfig.SupportPhone));
-        WhatsAppUi.MakeLink(SupportLabel, AppConfig.SupportPhone);
+        WhoLabel.Text = Preferences.Get("LastEmail", "").Split('@')[0];
+        AvatarLabel.Text = WhoLabel.Text.Length > 0 ? WhoLabel.Text[..1].ToUpperInvariant() : "";
+        ElapsedCaption.Text = Texts.Get("app.today.shiftTime");
+        ShiftNote.Text = Texts.Get("app.today.shiftNote");
+        RenderMenu();
         RenderShift();
     }
 
-    // Parts of the product this company switched off (plan step 4.48) have no button; the warehouse and delivery buttons only for people whose role has those permissions (plan step 5.3).
-    private void ApplyButtonVisibility()
+    private void RenderMenu()
     {
-        var hidden = CompanyModules.Parse(Preferences.Get("HiddenModules", ""));
-        // Buttons a role cannot use (a driver or a warehouse worker has no visits, customers or payments) are not shown; until the permissions are known everything shows.
-        ShowButton(PlanBtn, MyPermissions.Has("visits.plan") || MyPermissions.Has("visits.write"));
-        ShowButton(NewCustomerBtn, MyPermissions.Has("customers.write"));
-        ShowButton(CustomersBtn, MyPermissions.Has("customers.read"));
-        ShowButton(PaymentsBtn, CompanyModules.Shows(hidden, "payments") && MyPermissions.Has("payments.record"));
-        ShowButton(FollowUpsBtn, CompanyModules.Shows(hidden, "followups") && (MyPermissions.Has("followups.create") || MyPermissions.Has("followups.read")));
-        ShowButton(WarehouseBtn, CompanyModules.Shows(hidden, "warehouse") && MyPermissions.Has("warehouse.work"));
-        ShowButton(StockBtn, CompanyModules.Shows(hidden, "warehouse") && MyPermissions.Has("warehouse.work"));
-        ShowButton(WholesalerBtn, CompanyModules.Shows(hidden, "warehouse") && MyPermissions.Has("wholesaler.work"));
-        ShowButton(PlanTemplatesBtn, MyPermissions.Has("visits.plan"));
-        ShowButton(MarketingBtn, MyPermissions.Has("marketing.use"));
-        ShowButton(DeliveriesBtn, CompanyModules.Shows(hidden, "warehouse") && MyPermissions.Has("delivery.work"));
-        ShowButton(ProductsBtn, CompanyModules.Shows(hidden, "catalog"));
-        ShowButton(ReturnsBtn, CompanyModules.Shows(hidden, "orders") && MyPermissions.Has("returns.create"));   // customer returns (step 5.54)
-        ShowButton(MapBtn, MyPermissions.Has("customers.read"));   // the user's customers on a map (step 5.52)
-        ShowButton(OrderBtn, CompanyModules.Shows(hidden, "orders") && MyPermissions.Has("orders.create"));   // taking a customer order (separate from the product gallery)
-        ShowButton(LapsedBtn, CompanyModules.Shows(hidden, "orders") && MyPermissions.Has("customers.read") && MyPermissions.Has("orders.read"));   // customers who have not ordered lately (step 5.88)
-        ShowButton(TargetsBtn, MyPermissions.Has("visits.plan"));   // the visitors (they plan their own visits)
-        ShowButton(KpiBtn, MyPermissions.Has("visits.plan"));       // their own KPIs (plan step 5.29)
-        Reflow();
-    }
-
-    // The cards in their designed order (row, then column), taken once from the layout.
-    private List<Border>? _cards;
-
-    // Hidden cards leave no hole: the visible ones are placed one after the other, two to a row.
-    private void Reflow()
-    {
-        _cards ??= CardsGrid.Children.OfType<Border>().OrderBy(c => Grid.GetRow(c) * 2 + Grid.GetColumn(c)).ToList();
-        var visible = _cards.Where(c => c.IsVisible).ToList();
-        var rows = Math.Max(1, (visible.Count + 1) / 2);
-        if (CardsGrid.RowDefinitions.Count != rows)
+        Title = Tabs.Face(AppTab.Home).Text;
+        var shortcuts = Tabs.Menu.Shortcuts;
+        Shortcuts.Children.Clear();
+        Shortcuts.ColumnDefinitions.Clear();
+        Shortcuts.IsVisible = shortcuts.Count > 0;
+        foreach (var place in shortcuts)
         {
-            CardsGrid.RowDefinitions.Clear();
-            for (var i = 0; i < rows; i++) CardsGrid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-        }
-        for (var i = 0; i < visible.Count; i++)
-        {
-            Grid.SetRow(visible[i], i / 2);
-            Grid.SetColumn(visible[i], i % 2);
+            var (glyph, text) = Places.Face(place);
+            Shortcuts.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            var tile = new VerticalStackLayout
+            {
+                Spacing = 6,
+                Children = { Ui.IconBox(glyph, size: 52), new Label { Text = text, FontSize = 12, HorizontalTextAlignment = TextAlignment.Center, MaxLines = 3, LineBreakMode = LineBreakMode.TailTruncation } },
+            };
+            ((View)tile.Children[0]).HorizontalOptions = LayoutOptions.Center;
+            Shortcuts.Add(tile.Named(text).OnTap(() => Places.OpenAsync(place, Navigation)), Shortcuts.ColumnDefinitions.Count - 1);
         }
     }
 
     private async Task RefreshPermissionsAsync()
     {
         if (TrackingHost.CustomersApi is not { } api) return;
+        var before = string.Join(',', Tabs.Menu.HomeLists);
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             var (result, permissions) = await api.GetMyPermissionsAsync(cts.Token);
-            if (result != VisitActionResult.Success) return;
-            MyPermissions.Save(permissions);
-            ApplyButtonVisibility();
+            if (result == VisitActionResult.Success) MyPermissions.Save(permissions);
         }
         catch (OperationCanceledException)
         {
             // The kept list stays.
         }
-    }
-
-    // The button and the card around it.
-    private static void ShowButton(Button button, bool show)
-    {
-        button.IsVisible = show;
-        if (button.Parent is VisualElement card) card.IsVisible = show;
+        Tabs.Asked = true;
+        RenderMenu();
+        Tabs.Refresh();
+        if (string.Join(',', Tabs.Menu.HomeLists) != before) await LoadWorkAsync();
     }
 
     private async void OnLanguageClicked(object? sender, EventArgs e) => await AppLanguage.ChooseAsync(this, () => new HomePage());
 
-    private void SetBusy(bool isBusy)
-    {
-        LogoutBtn.IsEnabled = !isBusy;
-        PlanBtn.IsEnabled = !isBusy;
-        NewCustomerBtn.IsEnabled = !isBusy;
-        CustomersBtn.IsEnabled = !isBusy;
-        TelegramBtn.IsEnabled = !isBusy;
-        ProductsBtn.IsEnabled = !isBusy;
-        OrderBtn.IsEnabled = !isBusy;
-        MapBtn.IsEnabled = !isBusy;
-        ReturnsBtn.IsEnabled = !isBusy;
-        AccountBtn.IsEnabled = !isBusy;
-        WarehouseBtn.IsEnabled = StockBtn.IsEnabled = !isBusy;
-        WholesalerBtn.IsEnabled = !isBusy;
-        MarketingBtn.IsEnabled = !isBusy;
-        PlanTemplatesBtn.IsEnabled = !isBusy;
-        DeliveriesBtn.IsEnabled = !isBusy;
-        PaymentsBtn.IsEnabled = !isBusy;
-        FollowUpsBtn.IsEnabled = !isBusy;
-        PendingBtn.IsEnabled = !isBusy;
-        ShiftBtn.IsEnabled = !isBusy;
-    }
+    private void SetBusy(bool isBusy) => ShiftBtn.IsEnabled = Shortcuts.IsEnabled = !isBusy;
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
         _ = CrashGuard.FlushAsync();   // crash reports of an earlier run go to the company's server
-        RenderPending();
+        DateLabel.Text = IraqTime.Today(TimeProvider.System).ToString("dddd d MMMM", Texts.Culture);
         _ = RefreshPermissionsAsync();
         _ = RefreshCompanyWordingAsync();
+        StartClock();
         // Continue a shift that is still open on the server (app restarted).
         var tracker = TrackingHost.GetOrCreate();
+        _ = LoadWorkAsync();
         if (tracker is not null && tracker.State == ShiftState.Off)
         {
             try
@@ -174,8 +105,15 @@ public partial class HomePage : ContentPage
         else if (tracker is { State: ShiftState.On })
             StartTrackingService();   // recording was stopped while the company was suspended (plan step 5.122); it goes on with the open shift
         RenderShift();
+        Tabs.Refresh();   // the number of waiting items
         await AppendGateWarningAsync();
         if (tracker is not null) await PushHost.EnsureAsync();   // push token (needs Firebase; does nothing without it)
+    }
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        _clock?.Stop();
     }
 
     // The company's own words, read again once per run so a changed term arrives without signing in again (plan step 5.123). Shown from the next screen on.
@@ -260,6 +198,11 @@ public partial class HomePage : ContentPage
     {
         var tracker = TrackingHost.Tracker;
         var on = tracker?.State == ShiftState.On;
+        ShiftCard.SetDynamicResource(BackgroundProperty, on ? "HeroActiveBrush" : "HeroBrush");
+        ShiftDot.Tint(BackgroundColorProperty, on ? "Success" : "HeaderMuted");
+        ElapsedBox.IsVisible = on;
+        ShiftNote.IsVisible = !on;
+        RenderElapsed();
         ShiftStatusLabel.Text = on ? Texts.Get("app.home.shiftOn", ("time", tracker!.Shift!.StartedAt.ToOffset(TimeSpan.FromHours(3)).ToString("HH:mm"))) : Texts.Get("app.home.shiftOff");
         ShiftBtn.Text = Texts.Get(on ? "app.home.endShift" : "app.home.startShift");
         if (tracker is not null && (on || tracker.QueuedPoints > 0))
@@ -276,6 +219,26 @@ public partial class HomePage : ContentPage
                 Texts.Get("app.home.steps", ("local", v.Local), ("sent", v.Sent), ("accepted", v.Accepted), ("rejected", v.Rejected));
             ShiftDetailLabel.IsVisible = true;
         }
+    }
+
+    // The time since the shift began, counted on the phone while the page is open.
+    private void RenderElapsed()
+    {
+        if (TrackingHost.Tracker is not { State: ShiftState.On, Shift: { } shift }) return;
+        var time = DateTimeOffset.UtcNow - shift.StartedAt;
+        if (time < TimeSpan.Zero) time = TimeSpan.Zero;
+        ElapsedLabel.Text = $"{(int)time.TotalHours:00}:{time.Minutes:00}:{time.Seconds:00}";
+    }
+
+    private void StartClock()
+    {
+        if (_clock is null)
+        {
+            _clock = Dispatcher.CreateTimer();
+            _clock.Interval = TimeSpan.FromSeconds(1);
+            _clock.Tick += (_, _) => RenderElapsed();
+        }
+        _clock.Start();
     }
 
     private void ShowShiftError(ShiftCallStatus status)
@@ -382,7 +345,7 @@ public partial class HomePage : ContentPage
 #endif
     }
 
-    private static void StopTrackingService()
+    internal static void StopTrackingService()
     {
 #if ANDROID
         TrackingService.Stop(Android.App.Application.Context);
@@ -391,122 +354,159 @@ public partial class HomePage : ContentPage
 #endif
     }
 
-    private async void OnTargetsClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new MyTargetsPage());
-    private async void OnKpiClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new MyKpiPage());
-    private async void OnFeedbackClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new FeedbackPage());
-
-    private async void OnPlanClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new DailyPlanPage());
-
-    private async void OnStockClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new WarehouseStockPage());
-    private async void OnWarehouseClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new WarehouseOrdersPage());
-
-    private async void OnWholesalerClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new WholesalerOrdersPage());
-
-    private async void OnPlanTemplatesClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new PlanTemplatesPage());
-
-    private async void OnMarketingClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new MarketingPage());
-
-    private async void OnDeliveriesClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new DeliveriesPage());
-
-    private async void OnPaymentsClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new MyPaymentsPage());
-
-    private async void OnFollowUpsClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new MyFollowUpsPage());
-
-    private async void OnPendingClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new PendingWorkPage());
-
-    // "On the phone (3)": the work kept for the internet; refused items are counted apart so they are not missed.
-    private void RenderPending()
+    private async void OnRefreshing(object? sender, EventArgs e)
     {
-        var counts = TrackingHost.WorkQueue?.Counts ?? new LifeDrop.Mobile.Offline.WorkCounts(0, 0, 0);
-        PendingBtn.Text = counts.NeedsAttention > 0
-            ? Texts.Get("app.pending.buttonAttention", ("waiting", counts.Waiting), ("attention", counts.NeedsAttention))
-            : Texts.Get("app.pending.button", ("waiting", counts.Waiting));
+        await TrackingHost.SyncQuietlyAsync();
+        await LoadWorkAsync();
+        RenderShift();
+        Tabs.Refresh();
+        Refresher.IsRefreshing = false;
     }
 
-    private async void OnNewCustomerClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new NewCustomerPage());
-
-    private async void OnCustomersClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new CustomersListPage());
-
-    private async void OnAccountClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new AccountPage());
-
-    private async void OnProductsClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new ProductsPage());
-
-    private async void OnReturnsClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new MyReturnsPage());
-    private async void OnLapsedClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new LapsedCustomersPage());
-
-    private async void OnMapClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new CustomersMapPage());
-
-    private async void OnOrderClicked(object? sender, EventArgs e) => await OrderEntry.StartAsync(Navigation);
-
-    private async void OnTelegramClicked(object? sender, EventArgs e) => await Navigation.PushAsync(new TelegramPage());
-
-    private async void OnLogoutClicked(object sender, EventArgs e)
+    // The lists of the role. A list that cannot be read says why and offers to try again; the shift card above works without them.
+    private async Task LoadWorkAsync()
     {
-        // Steps or points not yet sent are lost at logout; say so first.
-        var unsent = (TrackingHost.Outbox?.Counts is { } c ? c.Local + c.Sent : 0) + (TrackingHost.Tracker?.QueuedPoints ?? 0);
-        var question = unsent > 0
-            ? Texts.Get("app.home.logoutUnsent", ("count", unsent))
-            : Texts.Get("app.home.logoutQuestion");
-        bool confirm = await DisplayAlertAsync(Texts.Get("app.home.logout"), question, Texts.Get("app.yes"), Texts.Get("app.no"));
-        if (!confirm) return;
-
-        SetBusy(true);
-        // An open shift is ended before logout; tracking never continues without a signed-in user.
-        if (TrackingHost.Tracker is { State: ShiftState.On } tracker)
+        if (_loading)
         {
-            using var endCts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-            try { await tracker.EndAsync(endCts.Token); } catch (OperationCanceledException) { }
+            _again = true;   // the permissions arrived meanwhile: the lists may be others
+            return;
         }
-        StopTrackingService();
-        await PushHost.RemoveAsync();   // the server stops pushing to this phone for this user
-        TrackingHost.Reset();
-        StatusLabel.Text = Texts.Get("app.home.loggingOut");
-
+        _loading = true;
+        Spinner.IsVisible = Spinner.IsRunning = Work.Children.Count == 0;
         try
         {
-            var url = Preferences.Get("ApiUrl", "");
-            if (string.IsNullOrEmpty(url))
+            var parts = new List<View>();
+            foreach (var place in Tabs.Menu.HomeLists)
             {
-                StatusLabel.Text = Texts.Get("app.home.urlMissing");
-                SetBusy(false);
-                return;
+                var part = place switch
+                {
+                    Place.Plan => await PlanPartAsync(),
+                    Place.Warehouse => await WarehousePartAsync(),
+                    Place.Deliveries => await DeliveriesPartAsync(),
+                    _ => await WholesalerPartAsync(),
+                };
+                if (part is null) return;   // the sign-in has ended
+                parts.Add(part);
             }
-
-            var client = new HttpClient { BaseAddress = new Uri(url) };
-            var apiClient = new AuthApiClient(client);
-
-#if ANDROID
-            var store = new AndroidSecureCredentialStore(Android.App.Application.Context);
-#elif IOS
-            ISecureCredentialStore store = new IosSecureCredentialStore();
-#else
-            ISecureCredentialStore store = null!;
-#endif
-            var coord = new LogoutCoordinator(apiClient, store);
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-
-            var result = await coord.LogoutAsync(cts.Token);
-            if (result.Status == AuthStatus.Success)
-            {
-                // Return to login screen
-                AppLanguage.ShowRoot(new MainPage());
-            }
-            else
-            {
-                StatusLabel.Text = Texts.Get("app.home.logoutFailed");
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            StatusLabel.Text = Texts.Get("app.timeout");
-        }
-        catch
-        {
-            StatusLabel.Text = Texts.Get("app.home.logoutFailed");
+            Work.Children.Clear();
+            foreach (var part in parts) Work.Children.Add(part);
         }
         finally
         {
-            SetBusy(false);
+            _loading = false;
+            Spinner.IsVisible = Spinner.IsRunning = false;
         }
+        if (!_again) return;
+        _again = false;
+        await LoadWorkAsync();
+    }
+
+    // Heading, number and "show all", then the rows.
+    private View Part(Place place, IEnumerable<View> rows, int? count = null)
+    {
+        var head = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
+        head.Add(new Label { Text = Places.Face(place).Text + (count is { } c ? $" ({c})" : ""), VerticalOptions = LayoutOptions.Center }.Styled("SubHeadline"));
+        var all = new Button { Text = Texts.Get("app.today.showAll") }.Styled("TextButton").Named(Texts.Get("app.today.showAll") + ": " + Places.Face(place).Text);
+        all.Clicked += async (_, _) => await Places.OpenAsync(place, Navigation);
+        head.Add(all, 1);
+        var stack = new VerticalStackLayout { Spacing = 10, Children = { head } };
+        foreach (var row in rows) stack.Children.Add(row);
+        return stack;
+    }
+
+    private async Task<View?> PlanPartAsync()
+    {
+        TrackingHost.GetOrCreate();
+        if (TrackingHost.VisitsApi is not { } api) return SessionEnded();
+        _plan ??= new DailyPlan(api, TimeProvider.System, TrackingHost.Store);
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            await _plan.LoadAsync(cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return Part(Place.Plan, [Ui.Card(Ui.Failed(Texts.Get("app.timeout"), LoadWorkAsync))]);
+        }
+        if (_plan.Error == PlanLoadStatus.SessionExpired) return SessionEnded();
+        var visits = _plan.Visits;
+        if (visits.Count == 0)
+            return Part(Place.Plan, [Ui.Card(_plan.State == DailyPlanState.Error ? Ui.Failed(_plan.Message ?? "", LoadWorkAsync) : Ui.State(Icons.EventNote, _plan.Message ?? ""))]);
+
+        var outbox = TrackingHost.Outbox;
+        bool Waits(PlannedVisit v) => outbox?.HasPending(v.Id) == true;
+        var statuses = visits.Select(v => Waits(v) ? VisitLifecycle.LocalStatus(outbox!, v) : v.Status).ToList();
+        var progress = PlanProgress.Of(statuses);
+        var rows = new List<View> { ProgressCard(progress) };
+        if (_plan.Message is { } message) rows.Add(new Label { Text = message, FontSize = 13 }.Tint(Tone.Warning));
+        if (progress.Left.Count == 0) rows.Add(Ui.Card(Ui.State(Icons.TaskAlt, Texts.Get("app.today.allDone"))));
+        foreach (var i in progress.Left.Take(Shown)) rows.Add(VisitCard(api, visits[i], i + 1, statuses[i], Waits(visits[i])));
+        return Part(Place.Plan, rows);
+    }
+
+    private static Border ProgressCard(PlanProgress progress)
+    {
+        var line = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
+        line.Add(new Label { Text = Texts.Get("app.today.visits", ("done", progress.Done), ("total", progress.Total)), FontFamily = "VazirmatnSemibold", FontSize = 14 });
+        line.Add(new Label { Text = Texts.Get("app.today.left", ("count", progress.Left.Count)), FontSize = 13, VerticalOptions = LayoutOptions.Center }.Tint("Muted"), 1);
+        var bar = new Grid { ColumnDefinitions = { new ColumnDefinition(new GridLength(progress.Share, GridUnitType.Star)), new ColumnDefinition(new GridLength(1 - progress.Share, GridUnitType.Star)) }, HeightRequest = 8 };
+        Border Pill(string token) => new Border { StrokeThickness = 0, Padding = 0, HeightRequest = 8, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 4 } }.Tint(BackgroundColorProperty, token);
+        var back = Pill("Outline");
+        Grid.SetColumnSpan(back, 2);
+        bar.Add(back);
+        if (progress.Done > 0) bar.Add(Pill("Success"));
+        return Ui.Card(new VerticalStackLayout { Spacing = 10, Children = { line, bar } }, Ui.Large);
+    }
+
+    private Border VisitCard(IVisitsApiClient api, PlannedVisit visit, int number, string status, bool waiting)
+    {
+        var name = string.IsNullOrWhiteSpace(visit.CustomerName) ? Texts.Get("app.customer") : visit.CustomerName!;
+        var details = DailyPlan.TypeLabel(visit.VisitType) + (visit.Priority == "high" ? " · " + Texts.Get("app.plan.highPriority") : "") + (visit.IsUnplanned ? " · " + Texts.Get("app.plan.unplanned") : "") + DailyPlan.PlanNotes(visit);
+        var card = Ui.WorkCard(number.ToString(), name, visit.CustomerCode, details, visit.PlannedTime?.ToString("HH:mm") ?? Texts.Get("app.plan.anyTime"),
+            DailyPlan.StatusLabel(status) + (waiting ? " · " + Texts.Get("app.plan.waiting") : ""), StatusTones.ForVisit(status));
+        return card.OnTap(() => Navigation.PushAsync(new VisitDetailsPage(new VisitLifecycle(api, visit, new MauiLocationSource(), outbox: TrackingHost.Outbox))));
+    }
+
+    // Reads a list for this page: null = the sign-in has ended, otherwise the part with its rows, the empty state or the reason it failed.
+    private async Task<View?> ListPartAsync<T>(Place place, bool ready, Func<CancellationToken, Task<(VisitActionResult Result, IReadOnlyList<T> Items)>> read, string none, Func<T, View> row)
+    {
+        if (!ready) return SessionEnded();
+        VisitActionResult result;
+        IReadOnlyList<T> items;
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            (result, items) = await read(cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            (result, items) = (VisitActionResult.NetworkError, []);
+        }
+        if (result == VisitActionResult.SessionExpired) return SessionEnded();
+        if (result != VisitActionResult.Success) return Part(place, [Ui.Card(Ui.Failed(VisitLifecycle.Describe(result) ?? "", LoadWorkAsync))]);
+        return items.Count == 0 ? Part(place, [Ui.Card(Ui.Empty(none))]) : Part(place, items.Take(Shown).Select(row), items.Count);
+    }
+
+    private Task<View?> WarehousePartAsync() => ListPartAsync(Place.Warehouse, TrackingHost.WarehouseApi is not null, c => TrackingHost.WarehouseApi!.GetOrdersAsync("", c), Texts.Get("app.warehouse.none"),
+        o => Ui.WorkCard(null, o.CustomerName, o.Number, o.WarehouseName, Ui.When(o.CreatedAt), Texts.Get("app.warehouse.status." + o.Status), StatusTones.ForOrder(o.Status))
+            .OnTap(() => Navigation.PushAsync(new WarehouseOrderPage(o.Id))));
+
+    private Task<View?> DeliveriesPartAsync() => ListPartAsync(Place.Deliveries, TrackingHost.DeliveryApi is not null, c => TrackingHost.DeliveryApi!.GetOrdersAsync("", c), Texts.Get("app.delivery.none"),
+        o => Ui.WorkCard(null, o.CustomerName, o.Number, "", Ui.When(o.CreatedAt), Texts.Get("app.delivery.status." + o.Status), StatusTones.ForOrder(o.Status))
+            .OnTap(() => Navigation.PushAsync(new DeliveryPage(o.Id))));
+
+    // The officer's work (sent, print, Excel) is on the whole page; a row here opens it.
+    private Task<View?> WholesalerPartAsync() => ListPartAsync(Place.Wholesaler, TrackingHost.WholesalerApi is not null, async c =>
+        {
+            var (result, orders) = await TrackingHost.WholesalerApi!.GetOrdersAsync(null, c);
+            return (result, (IReadOnlyList<WholesalerOrderItem>)orders.Where(o => o.Status == "placed").ToList());
+        }, Texts.Get("app.wholesaler.none"),
+        o => Ui.WorkCard(null, o.CustomerName, o.Number, o.WholesalerName, Ui.When(o.CreatedAt), Texts.Get("app.warehouse.status.placed"), Tone.Warning)
+            .OnTap(() => Places.OpenAsync(Place.Wholesaler, Navigation)));
+
+    private static View? SessionEnded()
+    {
+        AppLanguage.ShowRoot(new MainPage());
+        return null;
     }
 }

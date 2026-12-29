@@ -1,3 +1,4 @@
+using LifeDrop.Mobile.Appearance;
 using System.Globalization;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Visits;
@@ -9,32 +10,28 @@ namespace LifeDrop.Mobile;
 // phone. Taking orders is a separate page (OrderEntryPage): this page only shows products. Online only.
 public sealed class ProductsPage : ContentPage
 {
-    private readonly SearchBar _search = new();
-    private readonly Picker _specialty = new();
-    private readonly Picker _stock = new();
-    private readonly Picker _manufacturer = new();
+    private readonly SearchRow _search;
+    private readonly ChoiceField _specialty = new(Texts.Get("app.products.specialty"));
+    private readonly ChoiceChips _stock;
+    private readonly ChoiceField _manufacturer = new(Texts.Get("app.products.manufacturer"));
     private readonly Grid _gallery = new() { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 12, RowSpacing = 12 };
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
-    private readonly Label _message = new() { IsVisible = false, HorizontalTextAlignment = TextAlignment.Center };
     private IReadOnlyList<ProductItem> _all = Array.Empty<ProductItem>();
     private IReadOnlyList<string> _specialtyKeys = Array.Empty<string>();
     private IReadOnlyList<string> _manufacturers = Array.Empty<string>();
     private bool _loaded;
-    private bool _filling;
     private bool _cards = true;   // cards in two columns (default) or one compact line per product
-    private readonly Button _viewButton = new() { FontSize = 13, HorizontalOptions = LayoutOptions.Start };
+    private readonly Button _viewButton;
 
     public ProductsPage()
     {
         FlowDirection = AppLanguage.Direction;
         Title = Texts.Get("app.products.title");
-        _search.Placeholder = Texts.Get("app.products.search");
-        _search.TextChanged += (_, _) => Render();
-        _specialty.Title = Texts.Get("app.products.specialty");
-        _manufacturer.Title = Texts.Get("app.products.manufacturer");
-        _stock.Title = Texts.Get("app.products.stock");
-        _stock.ItemsSource = new List<string> { Texts.Get("app.products.stockAll"), Texts.Get("app.products.inStock"), Texts.Get("app.products.outOfStock") };
-        _stock.SelectedIndex = 0;
+        _stock = new ChoiceChips([Texts.Get("app.products.stockAll"), Texts.Get("app.products.inStock"), Texts.Get("app.products.outOfStock")], Render);
+        _search = new SearchRow(Texts.Get("app.products.search"), new VerticalStackLayout { Spacing = 12, Children = { new CaptionedField("app.products.specialty", _specialty), new CaptionedField("app.products.manufacturer", _manufacturer) } },
+            () => (_specialty.SelectedIndex > 0 ? 1 : 0) + (_manufacturer.SelectedIndex > 0 ? 1 : 0));
+        _search.Field.TextChanged += (_, _) => Render();
+        _viewButton = _search.AddButton(Icons.FormatListBulleted, Texts.Get("web.catalog.table"));
         _viewButton.Clicked += (_, _) =>
         {
             _cards = !_cards;
@@ -42,18 +39,13 @@ public sealed class ProductsPage : ContentPage
         };
         _specialty.SelectedIndexChanged += (_, _) => Render();
         _manufacturer.SelectedIndexChanged += (_, _) => Render();
-        _stock.SelectedIndexChanged += (_, _) => Render();
-        var filters = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 6 };
-        filters.Add(_specialty, 0);
-        filters.Add(_stock, 1);
-        filters.Add(_manufacturer, 2);
         Content = new ScrollView
         {
             Content = new VerticalStackLayout
             {
-                Padding = new Thickness(12, 8, 12, 24),
-                Spacing = 10,
-                Children = { _search, filters, _viewButton, _spinner, _message, _gallery }
+                Padding = 16,
+                Spacing = 12,
+                Children = { _search, _stock, _spinner, _gallery }
             }
         };
     }
@@ -73,7 +65,7 @@ public sealed class ProductsPage : ContentPage
             AppLanguage.ShowRoot(new MainPage());
             return;
         }
-        _message.IsVisible = false;
+        _gallery.Children.Clear();
         _spinner.IsVisible = _spinner.IsRunning = true;
         try
         {
@@ -86,7 +78,7 @@ public sealed class ProductsPage : ContentPage
             }
             if (result != VisitActionResult.Success)
             {
-                Show(VisitLifecycle.Describe(result));
+                Fail(VisitLifecycle.Describe(result));
                 return;
             }
             _all = items;
@@ -96,7 +88,7 @@ public sealed class ProductsPage : ContentPage
         }
         catch (OperationCanceledException)
         {
-            Show(Texts.Get("app.timeout"));
+            Fail(Texts.Get("app.timeout"));
         }
         finally
         {
@@ -106,31 +98,34 @@ public sealed class ProductsPage : ContentPage
 
     private void FillPickers()
     {
-        _filling = true;
         _specialtyKeys = ProductFilter.Specialties(_all);
-        _specialty.ItemsSource = new[] { Texts.Get("app.products.specialtyAll") }.Concat(_specialtyKeys.Select(k => Texts.Get("specialty." + k))).ToList();
+        _specialty.Items = new[] { Texts.Get("app.products.specialtyAll") }.Concat(_specialtyKeys.Select(k => Texts.Get("specialty." + k))).ToList();
         _specialty.SelectedIndex = 0;
         _manufacturers = ProductFilter.Manufacturers(_all);
-        _manufacturer.ItemsSource = new[] { Texts.Get("app.products.manufacturerAll") }.Concat(_manufacturers).ToList();
+        _manufacturer.Items = new[] { Texts.Get("app.products.manufacturerAll") }.Concat(_manufacturers).ToList();
         _manufacturer.SelectedIndex = 0;
-        _filling = false;
     }
 
     private void Render()
     {
-        if (_filling || !_loaded) return;
+        if (!_loaded) return;
         var specialty = _specialty.SelectedIndex > 0 && _specialty.SelectedIndex - 1 < _specialtyKeys.Count ? _specialtyKeys[_specialty.SelectedIndex - 1] : null;
         var manufacturer = _manufacturer.SelectedIndex > 0 && _manufacturer.SelectedIndex - 1 < _manufacturers.Count ? _manufacturers[_manufacturer.SelectedIndex - 1] : null;
         var stock = _stock.SelectedIndex switch { 1 => StockFilter.InStock, 2 => StockFilter.OutOfStock, _ => StockFilter.All };
-        var shown = ProductFilter.Apply(_all, _search.Text, specialty, stock, manufacturer);
+        var shown = ProductFilter.Apply(_all, _search.Field.Text, specialty, stock, manufacturer);
         _gallery.Children.Clear();
         _gallery.RowDefinitions.Clear();
-        _viewButton.Text = Texts.Get(_cards ? "web.catalog.table" : "web.catalog.gallery");
+        _viewButton.Text = _cards ? Icons.FormatListBulleted : Icons.GridView;
+        _viewButton.Named(Texts.Get(_cards ? "web.catalog.table" : "web.catalog.gallery"));
+        _search.Refresh();
         _gallery.ColumnDefinitions.Clear();
         _gallery.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
         if (_cards) _gallery.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-        _message.IsVisible = false;
-        if (shown.Count == 0) Show(Texts.Get("app.products.none"));
+        if (shown.Count == 0)
+        {
+            _gallery.ColumnDefinitions.Clear();
+            _gallery.Add(Ui.Card(Ui.Empty(Texts.Get("app.products.none"))));
+        }
         var today = DateOnly.FromDateTime(DateTime.Today);
         for (var i = 0; i < shown.Count; i++)
         {
@@ -152,31 +147,26 @@ public sealed class ProductsPage : ContentPage
         lines.Children.Add(new Label
         {
             Text = string.IsNullOrWhiteSpace(product.ScientificName) ? " " : product.ScientificName,   // a blank line keeps the cards of one row the same height
-            FontSize = 12, FontAttributes = FontAttributes.Italic, TextColor = Colors.Gray, MaxLines = 1, LineBreakMode = LineBreakMode.TailTruncation
-        });
+            FontSize = 12, FontAttributes = FontAttributes.Italic, MaxLines = 1, LineBreakMode = LineBreakMode.TailTruncation
+        }.Tint("Muted"));
         if (product.ExpiryDate is { } expiry)
         {
             var status = product.ExpiryStatusOn(today);
             lines.Children.Add(new Label
             {
                 Text = status == ExpiryStatus.Expired ? Texts.Get("app.products.expired") + " · " + Day(expiry) : Texts.Get("app.products.expires", ("date", Day(expiry))),
-                FontSize = 12,
-                TextColor = status switch { ExpiryStatus.Expired => Colors.Red, ExpiryStatus.Soon => Colors.DarkOrange, _ => Colors.Gray }
-            });
+                FontSize = 12
+            }.Tint(StatusTones.ForExpiry(status)));
         }
         else lines.Children.Add(new Label { Text = " ", FontSize = 12 });
         lines.Children.Add(new Label
         {
             Text = product.PricesHidden ? " " : $"{Money(product.BasePrice)} {product.Currency}",
-            FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#E52B50")
-        });
+            FontSize = 16, FontAttributes = FontAttributes.Bold
+        }.Tint("Primary"));
         var card = new VerticalStackLayout { Spacing = 0, Children = { Photo(product, 130), lines } };
         var border = new Border
         {
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
-            Stroke = Color.FromArgb("#E2E8F0"),
-            StrokeThickness = 1,
-            BackgroundColor = Colors.White,
             Padding = 0,
             Content = card,
             Opacity = product.Available ? 1 : 0.6
@@ -193,18 +183,18 @@ public sealed class ProductsPage : ContentPage
         var text = new VerticalStackLayout { Spacing = 1, VerticalOptions = LayoutOptions.Center };
         text.Children.Add(new Label { Text = product.DisplayName(Texts.Language), FontAttributes = FontAttributes.Bold, FontSize = 14, MaxLines = 1, LineBreakMode = LineBreakMode.TailTruncation });
         if (!string.IsNullOrWhiteSpace(product.ScientificName))
-            text.Children.Add(new Label { Text = product.ScientificName, FontSize = 12, FontAttributes = FontAttributes.Italic, TextColor = Colors.Gray, MaxLines = 1, LineBreakMode = LineBreakMode.TailTruncation });
+            text.Children.Add(new Label { Text = product.ScientificName, FontSize = 12, FontAttributes = FontAttributes.Italic, MaxLines = 1, LineBreakMode = LineBreakMode.TailTruncation }.Tint("Muted"));
         if (product.ExpiryDate is { } expiry)
         {
             var status = product.ExpiryStatusOn(today);
-            text.Children.Add(new Label { Text = Texts.Get("app.products.expires", ("date", Day(expiry))), FontSize = 12, TextColor = status switch { ExpiryStatus.Expired => Colors.Red, ExpiryStatus.Soon => Colors.DarkOrange, _ => Colors.Gray } });
+            text.Children.Add(new Label { Text = Texts.Get("app.products.expires", ("date", Day(expiry))), FontSize = 12 }.Tint(StatusTones.ForExpiry(status)));
         }
         var row = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 10, Padding = new Thickness(0, 6) };
         row.Add(new Border { StrokeThickness = 0, WidthRequest = 56, HeightRequest = 56, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 8 }, Content = Photo(product, 56) }, 0);
         row.Add(text, 1);
         if (!product.PricesHidden)
-            row.Add(new Label { Text = $"{Money(product.BasePrice)} {product.Currency}", FontAttributes = FontAttributes.Bold, FontSize = 14, TextColor = Color.FromArgb("#E52B50"), VerticalOptions = LayoutOptions.Center }, 2);
-        var holder = new VerticalStackLayout { Opacity = product.Available ? 1 : 0.6, Children = { row, new BoxView { HeightRequest = 1, Color = Color.FromArgb("#E2E8F0") } } };
+            row.Add(new Label { Text = $"{Money(product.BasePrice)} {product.Currency}", FontAttributes = FontAttributes.Bold, FontSize = 14, VerticalOptions = LayoutOptions.Center }.Tint("Primary"), 2);
+        var holder = new VerticalStackLayout { Opacity = product.Available ? 1 : 0.6, Children = { row, Ui.Divider() } };
         var tap = new TapGestureRecognizer();
         tap.Tapped += async (_, _) => await Navigation.PushAsync(new ProductDetailPage(shown, index));
         holder.GestureRecognizers.Add(tap);
@@ -215,22 +205,21 @@ public sealed class ProductsPage : ContentPage
     internal static View Photo(ProductItem product, double height)
     {
         if (TrackingHost.ProductsApi?.PhotoUrl(product.PhotoKey) is { } url)
-            return new Image { Source = ImageSource.FromUri(new Uri(url)), HeightRequest = height, Aspect = Aspect.AspectFit, BackgroundColor = Color.FromArgb("#F1F5F9") };
+            return new Image { Source = ImageSource.FromUri(new Uri(url)), HeightRequest = height, Aspect = Aspect.AspectFit }.Tint(VisualElement.BackgroundColorProperty, "CardSoft");
         return new Grid
         {
             HeightRequest = height,
-            BackgroundColor = Color.FromArgb("#F1F5F9"),
-            Children = { new Label { Text = "💊", FontSize = height / 3, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center, Opacity = 0.5 } }
-        };
+            Children = { Ui.Icon(Icons.Medication, height / 3) }
+        }.Tint(VisualElement.BackgroundColorProperty, "CardSoft");
     }
 
     internal static string Day(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     internal static string Money(decimal value) => value.ToString("#,##0.###", CultureInfo.InvariantCulture);
 
-    private void Show(string text)
+    private void Fail(string text)
     {
-        _message.Text = text;
-        _message.IsVisible = true;
+        _gallery.ColumnDefinitions.Clear();
+        _gallery.Add(Ui.Card(Ui.Failed(text, LoadAsync)));
     }
 }

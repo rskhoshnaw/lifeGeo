@@ -8,6 +8,7 @@ public partial class App : Application
 	{
 		InitializeComponent();
 		AppLanguage.Load();
+		Themes.Load(this);
 		SuspendedPage.Watch();
 	}
 

@@ -75,14 +75,14 @@ public sealed class ChoiceField : ContentView
     public ChoiceField(string title)
     {
         _title = title;
-        var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, Padding = new Thickness(12, 10) };
+        var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, Padding = new Thickness(12, 10), MinimumHeightRequest = 48 };
         grid.Add(_text);
-        var arrow = new Label { Text = "▾", VerticalOptions = LayoutOptions.Center };
+        var arrow = Ui.Icon(Icons.ExpandMore, 20);
         grid.Add(arrow, 1);
         var tap = new TapGestureRecognizer();
         tap.Tapped += async (_, _) => await OpenAsync();
         grid.GestureRecognizers.Add(tap);
-        Content = new Border { StrokeThickness = 1, Stroke = Colors.Gray, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 8 }, Content = grid };
+        Content = new Border { StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 8 }, Content = grid }.Tint(Border.StrokeProperty, "FieldOutlineBrush");
         SemanticProperties.SetDescription(this, title);
         Refresh();
     }
@@ -124,7 +124,7 @@ public sealed class ChoiceField : ContentView
         try
         {
             var choice = new ChoicePage(_title, _items, _selected);
-            var modal = new NavigationPage(choice);
+            var modal = new AppNavigation(choice);
             await page.Navigation.PushModalAsync(modal);
             var result = await choice.Result;
             if (page.Navigation.ModalStack.Contains(modal)) await page.Navigation.PopModalAsync();

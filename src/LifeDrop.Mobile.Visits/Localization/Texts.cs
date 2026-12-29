@@ -75,15 +75,30 @@ public static partial class Texts
         if (_overrides.TryGetValue(key, out var own) && own.TryGetValue(language, out var ownText) && !string.IsNullOrWhiteSpace(ownText))
         {
             foreach (var (name, value) in vars) ownText = ownText.Replace("{" + name + "}", Convert.ToString(value, CultureInfo.InvariantCulture));
-            return ownText;
+            return FromTheRight(language, ownText);
         }
         if (!string.IsNullOrEmpty(Profile) && All.TryGetValue(key + "@" + Profile, out var special)) entry = special;
         else if (!All.TryGetValue(key, out entry)) return key;
         var text = entry.TryGetValue(language, out var t) && !string.IsNullOrWhiteSpace(t) ? t : entry.GetValueOrDefault("en", key);
         foreach (var (name, value) in vars)
             text = text.Replace("{" + name + "}", Convert.ToString(value, CultureInfo.InvariantCulture));
+        return FromTheRight(language, text);
+    }
+
+    // A phone reads the direction of a text from its first letter: "KPI" or a Latin customer name in front turns a whole Kurdish, Arabic or Persian sentence round and its words change places.
+    // An invisible mark (RLM) before it keeps the sentence right-to-left. A text without any Arabic letter stays as it is.
+    private static string FromTheRight(string language, string text)
+    {
+        if (language is not ("ckb" or "ar" or "fa")) return text;
+        foreach (var c in text)
+        {
+            if (IsArabic(c) || c == '\u200F') return text;
+            if (char.IsLetter(c)) return text.Any(IsArabic) ? '\u200F' + text : text;
+        }
         return text;
     }
+
+    private static bool IsArabic(char c) => c is >= '\u0600' and <= '\u06FF' && char.IsLetter(c);
 
     public static IReadOnlyList<string> Placeholders(string text) =>
         Placeholder().Matches(text).Select(m => m.Groups[1].Value).Order(StringComparer.Ordinal).ToList();

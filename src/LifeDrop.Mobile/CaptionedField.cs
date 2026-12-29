@@ -8,19 +8,24 @@ namespace LifeDrop.Mobile;
 public sealed class CaptionedField : VerticalStackLayout
 {
     public Label Caption { get; }
+    private readonly FieldFrame? _frame;
 
     public CaptionedField(string textKey, View field)
     {
         Spacing = 4;
         Caption = new Label { Text = Texts.Get(textKey), FontAttributes = FontAttributes.Bold, FontSize = 14 };
         Children.Add(Caption);
-        Children.Add(field);
+        if (FieldFrame.Fits(field)) Children.Add(_frame = new FieldFrame(field));
+        else Children.Add(field);
         IsVisible = field.IsVisible;
         field.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(IsVisible)) IsVisible = field.IsVisible;
         };
     }
+
+    // The reason under the field, in the colour of a mistake; null takes it away.
+    public void SetError(string? text) => _frame?.SetError(text);
 }
 
 // A yes / no choice as two radio buttons; neither selected means "not set".
@@ -75,10 +80,12 @@ public sealed class PhoneWithWhatsApp : VerticalStackLayout
     public PhoneWithWhatsApp(Entry entry)
     {
         Spacing = 6;
-        var button = new Button { Text = Texts.Get("app.customer.whatsapp"), HorizontalOptions = LayoutOptions.Start, IsVisible = false };
+        var button = Ui.Secondary(Texts.Get("app.customer.whatsapp"));
+        button.HorizontalOptions = LayoutOptions.Start;
+        button.IsVisible = false;
         button.Clicked += async (_, _) => await WhatsAppUi.OpenAsync(entry.Text);
         entry.TextChanged += (_, _) => button.IsVisible = WhatsAppLink.Digits(entry.Text) is not null;
-        Children.Add(entry);
+        Children.Add(new FieldFrame(entry));
         Children.Add(button);
         button.IsVisible = WhatsAppLink.Digits(entry.Text) is not null;
     }

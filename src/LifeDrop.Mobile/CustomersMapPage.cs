@@ -7,7 +7,8 @@ namespace LifeDrop.Mobile;
 // shows the name and "open", which opens the customer. The map is a web page (Leaflet + OpenStreetMap) like the area drawing, so it needs the internet.
 public sealed class CustomersMapPage : ContentPage
 {
-    private readonly WebView _web = new() { VerticalOptions = LayoutOptions.Fill };
+    private WebView? _web;
+    private readonly Grid _grid;
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
     private readonly Label _message = new() { IsVisible = false, HorizontalTextAlignment = TextAlignment.Center };
     private bool _loaded;
@@ -16,12 +17,53 @@ public sealed class CustomersMapPage : ContentPage
     {
         FlowDirection = AppLanguage.Direction;
         Title = Texts.Get("app.map.title");
-        _web.Navigating += OnNavigating;
-        var grid = new Grid { RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star) }, Padding = 0 };
-        grid.Add(new VerticalStackLayout { Padding = 8, Children = { _spinner, _message } }, 0, 0);
-        grid.Add(_web, 0, 1);
-        Content = grid;
+        _grid = new Grid { RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star) }, Padding = 0 };
+        _grid.Add(new VerticalStackLayout { Padding = 8, Children = { _spinner, _message } }, 0, 0);
+        Content = _grid;
     }
+
+    private WebView NewWeb()
+    {
+        RemoveWeb();
+        var web = new WebView { VerticalOptions = LayoutOptions.Fill };
+        web.Navigating += OnNavigating;
+        // The browser part runs beside the app and can be ended by the system (a phone short of memory). Then only the map stops and offers to open again; the app and a running shift go on.
+        web.ProcessTerminated += (_, _) => Dispatcher.Dispatch(() => Fail(Texts.Get("app.map.stopped")));
+#if ANDROID
+        web.HandlerChanged += (_, _) =>
+        {
+            if (web.Handler is Microsoft.Maui.Handlers.WebViewHandler { PlatformView: { } native } handler) native.SetWebViewClient(new SafeWebClient(handler));
+        };
+#endif
+        _grid.Add(web, 0, 1);
+        return _web = web;
+    }
+
+    private void RemoveWeb()
+    {
+        for (var i = _grid.Children.Count - 1; i > 0; i--) _grid.Children.RemoveAt(i);
+        _web?.Handler?.DisconnectHandler();
+        _web = null;
+    }
+
+    private void Fail(string text)
+    {
+        _loaded = false;
+        RemoveWeb();
+        _grid.Add(Ui.Failed(text, LoadAsync), 0, 1);
+    }
+
+#if ANDROID
+    // Without an answer to "the browser part has ended" Android closes the whole app.
+    private sealed class SafeWebClient(Microsoft.Maui.Handlers.WebViewHandler handler) : Microsoft.Maui.Platform.MauiWebViewClient(handler)
+    {
+        public override bool OnRenderProcessGone(Android.Webkit.WebView? view, Android.Webkit.RenderProcessGoneDetail? detail)
+        {
+            base.OnRenderProcessGone(view, detail);
+            return true;
+        }
+    }
+#endif
 
     private async void OnNavigating(object? sender, WebNavigatingEventArgs e)
     {
@@ -58,7 +100,7 @@ public sealed class CustomersMapPage : ContentPage
             }
             if (result != VisitActionResult.Success)
             {
-                Show(VisitLifecycle.Describe(result));
+                Fail(VisitLifecycle.Describe(result));
                 return;
             }
             double? lat = null, lon = null;
@@ -72,13 +114,13 @@ public sealed class CustomersMapPage : ContentPage
                 // the map then starts on the customers
             }
             _loaded = true;
-            _web.Source = new HtmlWebViewSource { Html = CustomerMapHtml.Build(items, lat, lon, Texts.Get("app.map.open"), Texts.Get("app.map.mine"), Texts.Get("app.map.others"), Texts.Get("app.map.cooperates"), Texts.Get("app.map.notCooperates")) };
+            NewWeb().Source = new HtmlWebViewSource { Html = CustomerMapHtml.Build(items, lat, lon, Texts.Get("app.map.open"), Texts.Get("app.map.mine"), Texts.Get("app.map.others"), Texts.Get("app.map.cooperates"), Texts.Get("app.map.notCooperates")) };
             if (items.Count == 0) Show(Texts.Get("app.map.none"));
             else if (!items.Any(c => c.Mine)) Show(Texts.Get("app.map.noneMine"));
         }
         catch (OperationCanceledException)
         {
-            Show(Texts.Get("app.timeout"));
+            Fail(Texts.Get("app.timeout"));
         }
         finally
         {
