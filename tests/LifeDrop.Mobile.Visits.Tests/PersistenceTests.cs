@@ -123,6 +123,21 @@ public sealed class PersistenceTests : IDisposable
         Assert.Equal(ShiftState.Off, later.State);
     }
 
+    // Plan step 5.180: the shift continued without the server keeps the time it really started, not the time the app was opened.
+    [Fact]
+    public async Task AShiftContinuedWithoutTheServerKeepsItsStartTime()
+    {
+        var store = new FileDurableStore(_directory);
+        var started = new DateTimeOffset(2026, 12, 29, 5, 0, 0, TimeSpan.Zero);
+        var first = new ShiftTracker(new CurrentShiftApi(ShiftCallStatus.Success, new ShiftInfo(ShiftId, Guid.NewGuid(), started, null)), TimeProvider.System, new PointQueue(store));
+        await first.StartAsync();
+
+        var offline = new ShiftTracker(new CurrentShiftApi(ShiftCallStatus.NetworkError, null), TimeProvider.System, new PointQueue(store));
+        await offline.ResumeAsync();
+
+        Assert.Equal(started, offline.Shift!.StartedAt);
+    }
+
     // The same when the caller's time runs out (iPhone: the app is started in the background and gets a few seconds; Home page: a slow network): that is an exception, not a status.
     [Fact]
     public async Task AShiftOpenOnThePhoneContinuesWhenTheServerDoesNotAnswerInTime()
