@@ -89,8 +89,36 @@ public sealed class CustomersMapPage : ContentPage
         close.VerticalOptions = LayoutOptions.Start;
         close.Clicked += (_, _) => _card.IsVisible = false;
         var open = new Button { Text = Texts.Get("app.map.open") }.OnClick(() => Navigation.PushAsync(new CustomerPage(item.Id, item.Name)));
-        _card.Content = Ui.Card(new VerticalStackLayout { Spacing = 12, Children = { Ui.Pair(words, close), open } }, Ui.Large);
+        _card.Content = Ui.Card(new VerticalStackLayout { Spacing = 12, Children = { Ui.Pair(words, close), open, Contact(item) } }, Ui.Large);
         _card.IsVisible = true;
+    }
+
+    // "Directions", and "Call" once the number of the customer is read (the map list has none; plan step 5.178).
+    private View Contact(MapCustomerItem item)
+    {
+        var directions = Ui.Secondary(Texts.Get("app.delivery.navigate")).OnClick(() => ContactUi.DirectionsAsync(item.Latitude, item.Longitude));
+        var call = Ui.Secondary(Texts.Get("app.delivery.call"));
+        call.IsVisible = false;
+        _ = ShowCallAsync(call, item.Id);
+        return new VerticalStackLayout { Spacing = 12, Children = { directions, call } };
+    }
+
+    private static async Task ShowCallAsync(Button call, Guid customerId)
+    {
+        if (TrackingHost.CustomersApi is not { } api) return;
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            var (result, customer) = await api.GetCustomerAsync(customerId, cts.Token);
+            if (result != VisitActionResult.Success || ContactLinks.Call(customer?.Phone) is null) return;
+            var phone = customer!.Phone;
+            call.OnClick(() => ContactUi.CallAsync(phone));
+            call.IsVisible = true;
+        }
+        catch (Exception)
+        {
+            // no button this time
+        }
     }
 
     private void RemoveWeb()

@@ -87,18 +87,14 @@ public sealed class DeliveryPage : ContentPage
         {
             var call = Ui.Secondary(Texts.Get("app.delivery.call") + " \u200E" + order.Phone + "\u200E");
             call.Margin = new Thickness(0, 0, 8, 4);
-            call.Clicked += async (_, _) => { try { await Launcher.Default.OpenAsync("tel:" + order.Phone); } catch (Exception) { } };
+            call.Clicked += async (_, _) => await ContactUi.CallAsync(order.Phone);
             contact.Children.Add(call);
         }
         if (order.Latitude is { } lat && order.Longitude is { } lon)
         {
             var navigate = Ui.Secondary(Texts.Get("app.delivery.navigate"));
             navigate.Margin = new Thickness(0, 0, 8, 4);
-            navigate.Clicked += async (_, _) =>
-            {
-                var point = lat.ToString(CultureInfo.InvariantCulture) + "," + lon.ToString(CultureInfo.InvariantCulture);
-                try { await Launcher.Default.OpenAsync("geo:" + point + "?q=" + point); } catch (Exception) { }
-            };
+            navigate.Clicked += async (_, _) => await ContactUi.DirectionsAsync(lat, lon);
             contact.Children.Add(navigate);
         }
         if (contact.Children.Count > 0) header.Children.Add(contact);

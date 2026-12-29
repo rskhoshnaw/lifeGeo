@@ -24,7 +24,9 @@ public sealed record PlacePathItem(Guid Id, string Kind, string Name);
 public sealed record CustomerProfile(Guid Id, string Code, string Name, string Type, string? Phone, string? Address, Guid? PlaceId,
     IReadOnlyList<PlacePathItem>? PlacePath, string? ContactName = null, string? Phone2 = null, string? Notes = null,
     // Doctor details (plan step 4.27-b); set for a customer of type Doctor.
-    DoctorDetails? Doctor = null);
+    DoctorDetails? Doctor = null,
+    // The saved position of the customer (plan step 5.178: "Directions").
+    double? Latitude = null, double? Longitude = null);
 
 // One row of the customer search (plan step 4.15).
 // CreatedAt and HasLocation (plan step 5.28): when the customer was added (it is also the paging cursor) and whether it has a position.
@@ -167,7 +169,7 @@ public sealed class CustomersApiClient : ICustomersApiClient
         return dto is null || dto.Id == Guid.Empty || string.IsNullOrWhiteSpace(dto.Code)
             ? (VisitActionResult.ServerError, null)
             : (result, new CustomerProfile(dto.Id, dto.Code, dto.Name ?? "", dto.Type ?? "", dto.Phone, dto.Address, dto.PlaceId, dto.PlacePath, dto.ContactName, dto.Phone2, dto.Notes,
-                new DoctorDetails(dto.ClinicName, dto.Specialty, dto.Cooperates, dto.Dealer, dto.CustomerClass)));
+                new DoctorDetails(dto.ClinicName, dto.Specialty, dto.Cooperates, dto.Dealer, dto.CustomerClass), dto.Latitude, dto.Longitude));
     }
 
     public async Task<IReadOnlyList<(Guid Id, string Name)>> GetOwnersAsync(CancellationToken cancellationToken = default)

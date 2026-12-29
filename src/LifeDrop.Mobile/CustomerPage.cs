@@ -141,7 +141,14 @@ public sealed class CustomerPage : ContentPage
         if (_canFollowUp) tiles.Add(Ui.ActionTile(Icons.EventRepeat, Texts.Get("app.followup.new"), () => Navigation.PushAsync(new FollowUpPage(_customerId, _displayName))));
         if (_canReturn) tiles.Add(Ui.ActionTile(Icons.AssignmentReturn, Texts.Get("app.return.button"), () => Navigation.PushAsync(new ReturnPage(_customerId, _displayName))));
         if (_canSample) tiles.Add(Ui.ActionTile(Icons.Science, Texts.Get("app.sample.button"), () => Navigation.PushAsync(new SamplePage(_customerId, _displayName))));
-        // The saved number, not one that is still being typed.
+        // The saved number, not one that is still being typed (plan step 5.178).
+        if (_profile is not null && ContactLinks.Call(_phoneShown) is not null)
+        {
+            var number = _phoneShown;
+            tiles.Add(Ui.ActionTile(Icons.Call, Texts.Get("app.delivery.call"), () => ContactUi.CallAsync(number)));
+        }
+        if (_profile is { Latitude: { } latitude, Longitude: { } longitude })
+            tiles.Add(Ui.ActionTile(Icons.Directions, Texts.Get("app.delivery.navigate"), () => ContactUi.DirectionsAsync(latitude, longitude)));
         if (_profile is not null && WhatsAppLink.Digits(_phoneShown) is not null)
         {
             var phone = _phoneShown;
