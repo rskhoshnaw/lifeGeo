@@ -1,12 +1,12 @@
 "push_customer_profile_changed" = "تم تعديل بيانات عميل في منطقتك.";
 "push_customer_location_changed" = "تم تغيير موقع عميل في منطقتك.";
-"push_tracking_stopped" = "توقف تتبع الموقع. افتح LifeDrop لمتابعة ورديتك.";
+"push_tracking_stopped" = "توقف تتبع الموقع. افتح Pixelo GeoTrack لمتابعة ورديتك.";
 "push_feedback_new" = "لديك ملاحظة جديدة للقراءة.";
 "push_feedback_reply" = "ردّ مدير على ملاحظتك.";
-"push_customer_owner_changed" = "تم إسناد عملاء إليك. افتح LifeDrop لعرضهم.";
+"push_customer_owner_changed" = "تم إسناد عملاء إليك. افتح Pixelo GeoTrack لعرضهم.";
 "push_team_shift_stopped" = "عضو في فريقك توقف عن إرسال موقعه.";
 "push_return_new" = "هناك مرتجع بانتظار موافقتك.";
-"push_return_decided" = "تم البتّ في مرتجعك. افتح LifeDrop لعرضه.";
-"push_transfer_sent" = "بضائع في الطريق إلى مخزنك. افتح LifeDrop لتأكيدها عند وصولها.";
+"push_return_decided" = "تم البتّ في مرتجعك. افتح Pixelo GeoTrack لعرضه.";
+"push_transfer_sent" = "بضائع في الطريق إلى مخزنك. افتح Pixelo GeoTrack لتأكيدها عند وصولها.";
 "push_transfer_received" = "تم استلام البضائع التي أرسلتها.";
 "push_transfer_cancelled" = "أُلغي نقل كان متجهًا إلى مخزنك.";

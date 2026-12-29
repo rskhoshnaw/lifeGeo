@@ -11,14 +11,13 @@
         <VerticalStackLayout Spacing="0">
 
             <!-- Brand Header -->
-            <Grid HeightRequest="200" Background="{DynamicResource HeroBrush}">
+            <Grid HeightRequest="220" Background="{DynamicResource HeroBrush}">
                 <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="12">
-                    <Border BackgroundColor="{DynamicResource OnHeader}" StrokeThickness="0"
-                            HeightRequest="68" WidthRequest="68"
+                    <Border BackgroundColor="{DynamicResource LogoBack}" StrokeThickness="0"
+                            HeightRequest="88" WidthRequest="88"
                             HorizontalOptions="Center"
-                            StrokeShape="RoundRectangle 34">
-                        <Label Text="&#xe0c8;" FontFamily="Icons" FontSize="38" FontAutoScalingEnabled="False" TextColor="{DynamicResource HeroInk}"
-                               AutomationProperties.IsInAccessibleTree="False"
+                            StrokeShape="RoundRectangle 24">
+                        <Image Source="logo.png" WidthRequest="70" HeightRequest="70" AutomationProperties.IsInAccessibleTree="False"
                                VerticalOptions="Center" HorizontalOptions="Center" />
                     </Border>
                     <Label Text="Pixelo GeoTrack" FontSize="26" FontAttributes="Bold"

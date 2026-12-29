@@ -1,12 +1,12 @@
 "push_customer_profile_changed" = "اطلاعات یکی از مشتریان منطقهٔ شما تغییر کرد.";
 "push_customer_location_changed" = "موقعیت یکی از مشتریان منطقهٔ شما تغییر کرد.";
-"push_tracking_stopped" = "ردیابی مکان متوقف شده است. برای ادامهٔ شیفت، LifeDrop را باز کنید.";
+"push_tracking_stopped" = "ردیابی مکان متوقف شده است. برای ادامهٔ شیفت، Pixelo GeoTrack را باز کنید.";
 "push_feedback_new" = "یک بازخورد تازه برای خواندن دارید.";
 "push_feedback_reply" = "یک مدیر به بازخورد شما پاسخ داد.";
-"push_customer_owner_changed" = "مشتریانی به شما واگذار شد. برای دیدن آن‌ها LifeDrop را باز کنید.";
+"push_customer_owner_changed" = "مشتریانی به شما واگذار شد. برای دیدن آن‌ها Pixelo GeoTrack را باز کنید.";
 "push_team_shift_stopped" = "یکی از اعضای تیم شما ارسال موقعیت را متوقف کرده است.";
 "push_return_new" = "یک مرجوعی منتظر تأیید شماست.";
-"push_return_decided" = "درباره مرجوعی شما تصمیم گرفته شد. برای دیدن LifeDrop را باز کنید.";
-"push_transfer_sent" = "کالا در راهِ انبار شماست. هنگام رسیدن، LifeDrop را باز کنید و تأیید کنید.";
+"push_return_decided" = "درباره مرجوعی شما تصمیم گرفته شد. برای دیدن Pixelo GeoTrack را باز کنید.";
+"push_transfer_sent" = "کالا در راهِ انبار شماست. هنگام رسیدن، Pixelo GeoTrack را باز کنید و تأیید کنید.";
 "push_transfer_received" = "کالایی که فرستادید دریافت شد.";
 "push_transfer_cancelled" = "انتقالی که به انبار شما می‌آمد لغو شد.";

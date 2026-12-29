@@ -112,7 +112,7 @@ public class ThemeChoiceTests
     public void EveryTokenInUseExists()
     {
         var known = ThemeChoice.ThemeTokens.Concat(ThemeChoice.CommonTokens).SelectMany(t => new[] { t, t + "Brush" })
-            .Concat(["SheetShade", "PrimaryButton", "SecondaryButton", "DangerButton", "IconButton", "HeroButton", "TextButton", "Headline", "SubHeadline", "HeroBrush", "HeroActiveBrush"]).ToHashSet();
+            .Concat(["SheetShade", "LogoBack", "PrimaryButton", "SecondaryButton", "DangerButton", "IconButton", "HeroButton", "TextButton", "Headline", "SubHeadline", "HeroBrush", "HeroActiveBrush"]).ToHashSet();
         var use = new Regex(@"\{DynamicResource (\w+)\}|\.Tint\((?:[\w.]+, )?""(\w+)""\)");
         var files = Directory.EnumerateFiles(AppFolder(), "*.*", SearchOption.TopDirectoryOnly).Concat(Directory.EnumerateFiles(Path.Combine(AppFolder(), "Ui"))).Append(Path.Combine(AppFolder(), "Resources/Styles/Styles.xaml"));
         var unknown = files.Where(f => f.EndsWith(".cs") || f.EndsWith(".xaml")).SelectMany(f => use.Matches(File.ReadAllText(f)).Select(m => m.Groups[1].Value + m.Groups[2].Value)).Where(t => !known.Contains(t)).Distinct().ToList();

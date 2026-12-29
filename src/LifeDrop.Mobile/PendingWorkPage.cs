@@ -71,7 +71,7 @@ public sealed class PendingWorkPage : ContentPage
         if (TrackingHost.WorkQueue is not { } queue || item.State == SyncState.Accepted) return;
         var retry = Texts.Get("app.pending.retry");
         var drop = Texts.Get("app.pending.drop");
-        var choice = await DisplayActionSheet(item.Title, Texts.Get("app.followup.close"), null, item.State == SyncState.Rejected ? [retry, drop] : [drop]);
+        var choice = await this.PickAsync(item.Title, Texts.Get("app.followup.close"), item.State == SyncState.Rejected ? [retry, drop] : [drop]);
         if (choice == retry && queue.Retry(item.Id)) await TrackingHost.SyncQuietlyAsync();
         else if (choice == drop) queue.Drop(item.Id);
         Load();

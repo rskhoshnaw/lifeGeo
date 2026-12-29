@@ -48,7 +48,11 @@ public sealed class CustomerPickPage : ContentPage
         if (!more)
         {
             var text = (_search.Text ?? "").Trim();
-            if (text.Length == 1) return;   // the server wants two characters at least
+            if (text.Length == 1)   // the server wants two characters at least
+            {
+                Show(Texts.Get("app.customers.searchShort"));
+                return;
+            }
             _filter = new CustomerListFilter(text.Length == 0 ? null : text);
             _items.Clear();
             _results.Children.Clear();

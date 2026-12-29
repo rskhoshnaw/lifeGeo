@@ -1512,11 +1512,11 @@
   "tr": "Ana sayfa"
  },
  "app.home.welcome": {
-  "en": "Welcome to LifeDrop",
-  "ckb": "بەخێربێیت بۆ LifeDrop",
-  "ar": "مرحبًا بك في LifeDrop",
-  "fa": "به LifeDrop خوش آمدید",
-  "tr": "LifeDrop'a hoş geldiniz"
+  "en": "Welcome to Pixelo GeoTrack",
+  "ckb": "بەخێربێیت بۆ Pixelo GeoTrack",
+  "ar": "مرحبًا بك في Pixelo GeoTrack",
+  "fa": "به Pixelo GeoTrack خوش آمدید",
+  "tr": "Pixelo GeoTrack'e hoş geldiniz"
  },
  "app.home.shiftOff": {
   "en": "Shift: off",
@@ -2233,11 +2233,11 @@
   "tr": "Vardiya açık"
  },
  "app.tracking.text": {
-  "en": "LifeDrop is recording your location until you end the shift.",
-  "ckb": "LifeDrop شوێنەکەت تۆمار دەکات تا کۆتایی بە دەوام دەهێنیت.",
-  "ar": "يسجّل LifeDrop موقعك حتى تنهي المناوبة.",
-  "fa": "LifeDrop موقعیت شما را تا پایان شیفت ثبت می‌کند.",
-  "tr": "Vardiyayı bitirene kadar LifeDrop konumunuzu kaydediyor."
+  "en": "Pixelo GeoTrack is recording your location until you end the shift.",
+  "ckb": "Pixelo GeoTrack شوێنەکەت تۆمار دەکات تا کۆتایی بە دەوام دەهێنیت.",
+  "ar": "يسجّل Pixelo GeoTrack موقعك حتى تنهي المناوبة.",
+  "fa": "Pixelo GeoTrack موقعیت شما را تا پایان شیفت ثبت می‌کند.",
+  "tr": "Vardiyayı bitirene kadar Pixelo GeoTrack konumunuzu kaydediyor."
  },
  "web.visits.order": {
   "en": "Order",
@@ -9139,11 +9139,11 @@
   "tr": "{name} ({code}): müşteri konumu değiştirildi."
  },
  "msg.channel.linked": {
-  "en": "Telegram is connected. You will get your LifeDrop messages here.",
-  "ckb": "تێلێگرام پەیوەست کرا. پەیامەکانی LifeDrop لێرە دەگەنە دەستت.",
-  "ar": "تم ربط تيليجرام. ستصلك رسائل LifeDrop هنا.",
-  "fa": "تلگرام متصل شد. پیام‌های LifeDrop اینجا به شما می‌رسد.",
-  "tr": "Telegram bağlı. LifeDrop mesajlarınızı buradan alacaksınız."
+  "en": "Telegram is connected. You will get your Pixelo GeoTrack messages here.",
+  "ckb": "تێلێگرام پەیوەست کرا. پەیامەکانی Pixelo GeoTrack لێرە دەگەنە دەستت.",
+  "ar": "تم ربط تيليجرام. ستصلك رسائل Pixelo GeoTrack هنا.",
+  "fa": "تلگرام متصل شد. پیام‌های Pixelo GeoTrack اینجا به شما می‌رسد.",
+  "tr": "Telegram bağlı. Pixelo GeoTrack mesajlarınızı buradan alacaksınız."
  },
  "msg.channel.linkInvalid": {
   "en": "This code is not valid or has expired. Create a new code in the LifeDrop panel.",
@@ -9580,11 +9580,18 @@
   "tr": "Müşteriler"
  },
  "app.customers.search": {
-  "en": "Name, code or phone (2+ characters)",
-  "ckb": "ناو، کۆد یان تەلەفۆن (٢+ پیت)",
-  "ar": "الاسم أو الرمز أو الهاتف (حرفان أو أكثر)",
-  "fa": "نام، کد یا تلفن (حداقل ۲ نویسه)",
-  "tr": "Ad, kod veya telefon (2+ karakter)"
+  "en": "Name, code or phone",
+  "ckb": "ناو، کۆد یان تەلەفۆن",
+  "ar": "الاسم أو الرمز أو الهاتف",
+  "fa": "نام، کد یا تلفن",
+  "tr": "Ad, kod veya telefon"
+ },
+ "app.customers.searchShort": {
+  "en": "Write at least 2 characters.",
+  "ckb": "لانیکەم ٢ پیت بنووسە.",
+  "ar": "اكتب حرفين على الأقل.",
+  "fa": "حداقل ۲ حرف بنویسید.",
+  "tr": "En az 2 karakter yazın."
  },
  "app.customers.searchButton": {
   "en": "Search",
@@ -10273,11 +10280,11 @@
   "tr": "Ürünler"
  },
  "app.products.search": {
-  "en": "Search by code or name",
+  "en": "Search code or name",
   "ckb": "گەڕان بە کۆد یان ناو",
   "ar": "بحث بالرمز أو الاسم",
   "fa": "جست‌وجو با کد یا نام",
-  "tr": "Kod veya ada göre ara"
+  "tr": "Kod veya ad ara"
  },
  "app.products.specialty": {
   "en": "Specialty",
@@ -13171,11 +13178,11 @@
   "tr": "Arka Planda Uygulama Yenileme kapalı"
  },
  "app.push.trackingStopped": {
-  "en": "Location tracking has stopped. Open LifeDrop to continue your shift.",
-  "ckb": "شوێنپێدان وەستا. LifeDrop بکەرەوە بۆ بەردەوامبوونی شیفت.",
-  "fa": "ردیابی مکان متوقف شده است. برای ادامهٔ شیفت، LifeDrop را باز کنید.",
-  "ar": "توقف تتبع الموقع. افتح LifeDrop لمتابعة ورديتك.",
-  "tr": "Konum takibi durdu. Vardiyanıza devam etmek için LifeDrop'u açın."
+  "en": "Location tracking has stopped. Open Pixelo GeoTrack to continue your shift.",
+  "ckb": "شوێنپێدان وەستا. Pixelo GeoTrack بکەرەوە بۆ بەردەوامبوونی شیفت.",
+  "fa": "ردیابی مکان متوقف شده است. برای ادامهٔ شیفت، Pixelo GeoTrack را باز کنید.",
+  "ar": "توقف تتبع الموقع. افتح Pixelo GeoTrack لمتابعة ورديتك.",
+  "tr": "Konum takibi durdu. Vardiyanıza devam etmek için Pixelo GeoTrack'i açın."
  },
  "web.users.mobile": {
   "en": "Mobile number",
@@ -13976,11 +13983,11 @@
   "tr": "{moved} taşındı, {failed} taşınamadı (zaten başladı veya izin verilmiyor)."
  },
  "app.push.customerOwnerChanged": {
-  "en": "Customers were given to you. Open LifeDrop to see them.",
-  "ckb": "کڕیار دران پێت. LifeDrop بکەرەوە بۆ بینینیان.",
-  "ar": "تم إسناد عملاء إليك. افتح LifeDrop لعرضهم.",
-  "fa": "مشتریانی به شما واگذار شد. برای دیدن آن‌ها LifeDrop را باز کنید.",
-  "tr": "Müşteriler size devredildi. Görmek için LifeDrop'u açın."
+  "en": "Customers were given to you. Open Pixelo GeoTrack to see them.",
+  "ckb": "کڕیار دران پێت. Pixelo GeoTrack بکەرەوە بۆ بینینیان.",
+  "ar": "تم إسناد عملاء إليك. افتح Pixelo GeoTrack لعرضهم.",
+  "fa": "مشتریانی به شما واگذار شد. برای دیدن آن‌ها Pixelo GeoTrack را باز کنید.",
+  "tr": "Müşteriler size devredildi. Görmek için Pixelo GeoTrack'i açın."
  },
  "app.push.teamShiftStopped": {
   "en": "A member of your team has stopped sending their position.",
@@ -14452,11 +14459,11 @@
   "tr": "Bir iade onayınızı bekliyor."
  },
  "app.push.returnDecided": {
-  "en": "Your return has been decided. Open LifeDrop to see it.",
-  "ckb": "بڕیار درا لەسەر گەڕاوەکەت. LifeDrop بکەرەوە بۆ بینین.",
-  "ar": "تم البتّ في مرتجعك. افتح LifeDrop لعرضه.",
-  "fa": "درباره مرجوعی شما تصمیم گرفته شد. برای دیدن LifeDrop را باز کنید.",
-  "tr": "İadeniz hakkında karar verildi. Görmek için LifeDrop'u açın."
+  "en": "Your return has been decided. Open Pixelo GeoTrack to see it.",
+  "ckb": "بڕیار درا لەسەر گەڕاوەکەت. Pixelo GeoTrack بکەرەوە بۆ بینین.",
+  "ar": "تم البتّ في مرتجعك. افتح Pixelo GeoTrack لعرضه.",
+  "fa": "درباره مرجوعی شما تصمیم گرفته شد. برای دیدن Pixelo GeoTrack را باز کنید.",
+  "tr": "İadeniz hakkında karar verildi. Görmek için Pixelo GeoTrack'i açın."
  },
  "app.home.returns": {
   "en": "Returns",
@@ -15558,11 +15565,11 @@
   "tr": "Kapat"
  },
  "app.push.transferSent": {
-  "en": "Goods are on the way to your warehouse. Open LifeDrop to confirm them when they arrive.",
-  "ckb": "کاڵا بەڕێوەیە بۆ کۆگاکەت. کاتێک گەیشت LifeDrop بکەرەوە و پشتڕاستی بکەرەوە.",
-  "ar": "بضائع في الطريق إلى مخزنك. افتح LifeDrop لتأكيدها عند وصولها.",
-  "fa": "کالا در راهِ انبار شماست. هنگام رسیدن، LifeDrop را باز کنید و تأیید کنید.",
-  "tr": "Ürünler deponuza doğru yolda. Ulaştıklarında onaylamak için LifeDrop'u açın."
+  "en": "Goods are on the way to your warehouse. Open Pixelo GeoTrack to confirm them when they arrive.",
+  "ckb": "کاڵا بەڕێوەیە بۆ کۆگاکەت. کاتێک گەیشت Pixelo GeoTrack بکەرەوە و پشتڕاستی بکەرەوە.",
+  "ar": "بضائع في الطريق إلى مخزنك. افتح Pixelo GeoTrack لتأكيدها عند وصولها.",
+  "fa": "کالا در راهِ انبار شماست. هنگام رسیدن، Pixelo GeoTrack را باز کنید و تأیید کنید.",
+  "tr": "Ürünler deponuza doğru yolda. Ulaştıklarında onaylamak için Pixelo GeoTrack'i açın."
  },
  "app.push.transferReceived": {
   "en": "The goods you sent have been received.",
@@ -18755,6 +18762,10 @@
   "app.tab.stock": {"en": "Stock", "ckb": "کۆگا", "ar": "المخزون", "fa": "موجودی", "tr": "Stok"},
   "app.tab.transfers": {"en": "Transfers", "ckb": "گواستنەوە", "ar": "النقل", "fa": "انتقال", "tr": "Transfer"},
   "app.tab.more": {"en": "More", "ckb": "زیاتر", "ar": "المزيد", "fa": "بیشتر", "tr": "Diğer"},
+  "app.tab.pending": {"en": "Waiting", "ckb": "ماوە", "ar": "المعلّقة", "fa": "مانده", "tr": "Bekleyen"},
+  "app.tab.telegram": {"en": "Telegram", "ckb": "تێلێگرام", "ar": "تيليجرام", "fa": "تلگرام", "tr": "Telegram"},
+  "app.tab.feedback": {"en": "Feedback", "ckb": "ڕەخنە", "ar": "ملاحظات", "fa": "بازخورد", "tr": "Görüş"},
+  "app.tab.account": {"en": "Account", "ckb": "هەژمار", "ar": "حسابي", "fa": "حساب من", "tr": "Hesabım"},
   "app.tab.orders": {"en": "Orders", "ckb": "داواکاری", "ar": "الطلبات", "fa": "سفارش‌ها", "tr": "Siparişler"},
   "app.menu.work": {"en": "My work", "ckb": "کارەکانم", "ar": "عملي", "fa": "کار من", "tr": "İşlerim"},
   "app.menu.sales": {"en": "Sales", "ckb": "فرۆشتن", "ar": "المبيعات", "fa": "فروش", "tr": "Satış"},
@@ -18768,6 +18779,8 @@
   "app.today.showAll": {"en": "Show all", "ckb": "هەمووی پیشان بدە", "ar": "عرض الكل", "fa": "همه را ببین", "tr": "Tümünü göster"},
   "app.today.shiftNote": {"en": "Your position is recorded only during the shift.", "ckb": "شوێنەکەت تەنها لە کاتی دەوامدا تۆمار دەکرێت.", "ar": "يُسجَّل موقعك أثناء الدوام فقط.", "fa": "موقعیت شما فقط در زمان شیفت ثبت می‌شود.", "tr": "Konumunuz yalnızca vardiya sırasında kaydedilir."},
   "app.today.shiftTime": {"en": "Shift time", "ckb": "کاتی دەوام", "ar": "مدة الدوام", "fa": "زمان شیفت", "tr": "Vardiya süresi"},
+  "app.shiftEnd.title": {"en": "End of the shift", "ckb": "کۆتایی دەوام", "ar": "نهاية المناوبة", "fa": "پایان شیفت", "tr": "Vardiya sonu"},
+  "app.shiftEnd.visits": {"en": "Visits done", "ckb": "سەردانی تەواوبوو", "ar": "الزيارات المنجزة", "fa": "ویزیت انجام‌شده", "tr": "Yapılan ziyaretler"},
   "app.map.stopped": {"en": "The map was closed by the phone. Open it again.", "ckb": "نەخشەکە لەلایەن مۆبایلەکەوە داخرا. دووبارە بیکەرەوە.", "ar": "أغلق الهاتف الخريطة. افتحها مرة أخرى.", "fa": "گوشی نقشه را بست. دوباره باز کنید.", "tr": "Harita telefon tarafından kapatıldı. Yeniden açın."},
   "app.plan.prevDay": {"en": "Previous day", "ckb": "ڕۆژی پێشوو", "ar": "اليوم السابق", "fa": "روز قبل", "tr": "Önceki gün"},
   "app.plan.nextDay": {"en": "Next day", "ckb": "ڕۆژی دواتر", "ar": "اليوم التالي", "fa": "روز بعد", "tr": "Sonraki gün"}

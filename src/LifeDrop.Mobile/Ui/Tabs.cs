@@ -54,6 +54,10 @@ public static class Tabs
         AppTab.Products => new ProductsPage(),
         AppTab.Stock => new WarehouseStockPage(),
         AppTab.Transfers => new TransfersPage(),
+        AppTab.Pending => new PendingWorkPage(),
+        AppTab.Telegram => new TelegramPage(),
+        AppTab.Feedback => new FeedbackPage(),
+        AppTab.Account => new AccountPage(),
         AppTab.More => new MorePage(),
         _ => new HomePage(),
     };
@@ -72,6 +76,10 @@ public static class Tabs
         AppTab.Products => (Icons.Inventory2, Texts.Get("app.tab.products")),
         AppTab.Stock => (Icons.Warehouse, Texts.Get("app.tab.stock")),
         AppTab.Transfers => (Icons.SwapHoriz, Texts.Get("app.tab.transfers")),
+        AppTab.Pending => (Icons.CloudUpload, Texts.Get("app.tab.pending")),
+        AppTab.Telegram => (Icons.Send, Texts.Get("app.tab.telegram")),
+        AppTab.Feedback => (Icons.RateReview, Texts.Get("app.tab.feedback")),
+        AppTab.Account => (Icons.AccountCircle, Texts.Get("app.tab.account")),
         AppTab.More => (Icons.Menu, Texts.Get("app.tab.more")),
         _ => Menu.HomeName switch
         {

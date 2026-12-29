@@ -12,7 +12,7 @@ public sealed class SearchRow : VerticalStackLayout
     private readonly Border _panel;
     private readonly Func<int> _inUse;
 
-    public Entry Field { get; } = new() { ReturnType = ReturnType.Search, ClearButtonVisibility = ClearButtonVisibility.WhileEditing, IsTextPredictionEnabled = false };
+    public Entry Field { get; } = new() { FontSize = 14, ReturnType = ReturnType.Search, ClearButtonVisibility = ClearButtonVisibility.WhileEditing, IsTextPredictionEnabled = false };
 
     public SearchRow(string placeholder, View? filters = null, Func<int>? inUse = null)
     {

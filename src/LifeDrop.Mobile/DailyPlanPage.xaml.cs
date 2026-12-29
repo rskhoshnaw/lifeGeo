@@ -191,7 +191,7 @@ public partial class DailyPlanPage : ContentPage
         var choices = DailyPlan.PostponeChoices(_plan.Date);
         var labels = choices.Select(d => d.ToString("dddd d MMMM", Texts.Culture)).ToArray();
         var other = Texts.Get("app.plan.otherDay");
-        var picked = await DisplayActionSheet(Texts.Get("app.plan.postponeTitle"), Texts.Get("app.cancel"), null, labels.Append(other).ToArray());
+        var picked = await this.PickAsync(Texts.Get("app.plan.postponeTitle"), Texts.Get("app.cancel"), labels.Append(other).ToArray());
         if (picked is null) return;
         if (picked == other)
         {

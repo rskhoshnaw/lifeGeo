@@ -84,20 +84,20 @@ public sealed class MyFollowUpsPage : ContentPage
         var start = Texts.Get("app.followup.start");
         var complete = Texts.Get("app.followup.complete");
         var cancel = Texts.Get("app.followup.cancel");
-        var choice = await DisplayActionSheet(item.Subject, Texts.Get("app.followup.close"), null, item.Status == "pending" ? [start, complete, cancel] : [complete, cancel]);
+        var choice = await this.PickAsync(item.Subject, Texts.Get("app.followup.close"), item.Status == "pending" ? [start, complete, cancel] : [complete, cancel]);
         VisitActionResult result;
         string? stepText = null;
         if (choice == start) result = await api.StartAsync(item.Id);
         else if (choice == complete)
         {
-            var note = await DisplayPromptAsync(item.Subject, Texts.Get("app.followup.resultNote"), maxLength: 500);
+            var note = await this.WriteAsync(item.Subject, Texts.Get("app.followup.resultNote"), 500);
             if (string.IsNullOrWhiteSpace(note)) return;
             stepText = note;
             result = await api.CompleteAsync(item.Id, note);
         }
         else if (choice == cancel)
         {
-            var reason = await DisplayPromptAsync(item.Subject, Texts.Get("app.followup.reason"), maxLength: 500);
+            var reason = await this.WriteAsync(item.Subject, Texts.Get("app.followup.reason"), 500);
             if (string.IsNullOrWhiteSpace(reason)) return;
             stepText = reason;
             result = await api.CancelAsync(item.Id, reason);

@@ -103,7 +103,7 @@ public sealed class MyReturnsPage : ContentPage
 
     private async Task CancelAsync(MyReturn item)
     {
-        var reason = (await DisplayPromptAsync(Texts.Get("app.return.cancel"), Texts.Get("app.return.cancelReason"), Texts.Get("app.ok"), Texts.Get("app.cancel"), maxLength: 500))?.Trim();
+        var reason = (await this.WriteAsync(Texts.Get("app.return.cancel"), Texts.Get("app.return.cancelReason"), 500))?.Trim();
         if (string.IsNullOrEmpty(reason) || TrackingHost.ReturnsApi is not { } api) return;
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         var result = await api.CancelAsync(item.Id, reason, cts.Token);

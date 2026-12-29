@@ -111,7 +111,7 @@ public sealed class TelegramPage : ContentPage
     {
         var api = TrackingHost.ChannelsApi;
         if (api is null) return;
-        if (!await DisplayAlertAsync(Texts.Get("app.telegram.title"), Texts.Get("app.telegram.disconnectQuestion"), Texts.Get("app.telegram.disconnect"), Texts.Get("app.cancel"))) return;
+        if (!await this.AskAsync(Texts.Get("app.telegram.title"), Texts.Get("app.telegram.disconnectQuestion"), Texts.Get("app.telegram.disconnect"), Texts.Get("app.cancel"), Icons.Send, danger: true)) return;
         SetBusy(true);
         try
         {

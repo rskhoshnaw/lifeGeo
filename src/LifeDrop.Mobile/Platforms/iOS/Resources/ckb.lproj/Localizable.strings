@@ -1,12 +1,12 @@
 "push_customer_profile_changed" = "کڕیارێکی ناوچەکەت گۆڕدرا.";
 "push_customer_location_changed" = "شوێنی کڕیارێکی ناوچەکەت گۆڕدرا.";
-"push_tracking_stopped" = "شوێنپێدان وەستا. LifeDrop بکەرەوە بۆ بەردەوامبوونی شیفت.";
+"push_tracking_stopped" = "شوێنپێدان وەستا. Pixelo GeoTrack بکەرەوە بۆ بەردەوامبوونی شیفت.";
 "push_feedback_new" = "ڕەخنە یان پێشنیارێکی نوێ هەیە بۆ خوێندنەوە.";
 "push_feedback_reply" = "بەڕێوەبەرێک وەڵامی ڕەخنە یان پێشنیارەکەتی دایەوە.";
-"push_customer_owner_changed" = "کڕیار دران پێت. LifeDrop بکەرەوە بۆ بینینیان.";
+"push_customer_owner_changed" = "کڕیار دران پێت. Pixelo GeoTrack بکەرەوە بۆ بینینیان.";
 "push_team_shift_stopped" = "ئەندامێکی تیمەکەت وەستاوە لە ناردنی شوێنەکەی.";
 "push_return_new" = "گەڕاوەیەک چاوەڕێی پەسەندکردنی تۆیە.";
-"push_return_decided" = "بڕیار درا لەسەر گەڕاوەکەت. LifeDrop بکەرەوە بۆ بینین.";
-"push_transfer_sent" = "کاڵا بەڕێوەیە بۆ کۆگاکەت. کاتێک گەیشت LifeDrop بکەرەوە و پشتڕاستی بکەرەوە.";
+"push_return_decided" = "بڕیار درا لەسەر گەڕاوەکەت. Pixelo GeoTrack بکەرەوە بۆ بینین.";
+"push_transfer_sent" = "کاڵا بەڕێوەیە بۆ کۆگاکەت. کاتێک گەیشت Pixelo GeoTrack بکەرەوە و پشتڕاستی بکەرەوە.";
 "push_transfer_received" = "ئەو کاڵایەی ناردت وەرگیرا.";
 "push_transfer_cancelled" = "گواستنەوەیەک کە بەرەو کۆگاکەت دەهات هەڵوەشێنرایەوە.";

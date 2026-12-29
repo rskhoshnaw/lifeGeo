@@ -278,7 +278,7 @@ public sealed class ReturnPage : ContentPage
             // A picture is optional and never an error (owner, step 5.56): one that cannot be uploaded is skipped, the return is registered with the same message.
             foreach (var (data, contentType) in _photos)
                 _ = await api.AddPhotoAsync(created!.Id, data, contentType, cts.Token);
-            await DisplayAlertAsync(Texts.Get("app.return.title"), Texts.Get("app.return.sent", ("number", created!.Number)), Texts.Get("app.ok"));
+            await this.TellAsync(Texts.Get("app.return.title"), Texts.Get("app.return.sent", ("number", created!.Number)), Icons.CheckCircle);
             await Navigation.PopAsync();
         }
         catch (OperationCanceledException)

@@ -7,7 +7,7 @@ public enum Place
     Warehouse, Stock, Transfers, Deliveries, Wholesaler, Pending, Account, Telegram, Feedback,
 }
 
-public enum AppTab { Home, Customers, Map, Products, Stock, Transfers, More }
+public enum AppTab { Home, Customers, Map, Products, Stock, Transfers, Pending, Telegram, Feedback, Account, More }
 
 public enum MenuGroup { Work, Sales, Warehouse, Phone, Help }
 
@@ -36,7 +36,8 @@ public sealed class AppMenu(Func<string, bool> has, IReadOnlySet<string> hiddenM
         _ => true,
     };
 
-    // The bottom bar: at most five. People who work with customers get customers, map and products; warehouse people get the stock and the transfers; a driver has the first tab and "More".
+    // The bottom bar: at most five. People who work with customers get customers, map and products; warehouse people the stock, the transfers and what waits on the phone. A driver or an officer who has
+    // nothing but the first tab and what everybody has gets the four of those in the bar, and no "More"; the products are then a shortcut on the first tab, the language, the help and the way out in "My account".
     public IReadOnlyList<AppTab> Tabs
     {
         get
@@ -52,11 +53,16 @@ public sealed class AppMenu(Func<string, bool> has, IReadOnlySet<string> hiddenM
             {
                 tabs.Add(AppTab.Stock);
                 tabs.Add(AppTab.Transfers);
+                tabs.Add(AppTab.Pending);
             }
+            else if (HomeName is Place.Deliveries or Place.Wholesaler && Enum.GetValues<Place>().Where(Allows).All(p => p == HomeName || p == Place.Products || Everybody.Any(t => PlaceOf(t) == p)))
+                return [AppTab.Home, .. Everybody];
             tabs.Add(AppTab.More);
             return tabs;
         }
     }
+
+    private static readonly AppTab[] Everybody = [AppTab.Pending, AppTab.Telegram, AppTab.Feedback, AppTab.Account];
 
     // The lists on the first tab under the shift card, the main work of the role first.
     public IReadOnlyList<Place> HomeLists => new[] { Place.Plan, Place.Warehouse, Place.Deliveries, Place.Wholesaler }.Where(Allows).ToList();
@@ -65,7 +71,7 @@ public sealed class AppMenu(Func<string, bool> has, IReadOnlySet<string> hiddenM
     public Place? HomeName => HomeLists.Count > 0 && HomeLists[0] != Place.Plan ? HomeLists[0] : null;
 
     // The round shortcuts of the first tab.
-    public IReadOnlyList<Place> Shortcuts => new[] { Place.Order, Place.NewCustomer, Place.Payments, Place.Lapsed }.Where(Allows).ToList();
+    public IReadOnlyList<Place> Shortcuts => (Tabs.Contains(AppTab.More) ? new[] { Place.Order, Place.NewCustomer, Place.Payments, Place.Lapsed } : [Place.Products]).Where(Allows).ToList();
 
     private static readonly (MenuGroup Group, Place[] Places)[] Groups =
     [
@@ -81,6 +87,7 @@ public sealed class AppMenu(Func<string, bool> has, IReadOnlySet<string> hiddenM
     {
         get
         {
+            if (!Tabs.Contains(AppTab.More)) return [];
             var tabs = Tabs.Select(PlaceOf).ToHashSet();
             return Groups.Select(g => (g.Group, Places: (IReadOnlyList<Place>)g.Places.Where(p => Allows(p) && !tabs.Contains(p)).ToList())).Where(g => g.Places.Count > 0).ToList();
         }
@@ -93,6 +100,10 @@ public sealed class AppMenu(Func<string, bool> has, IReadOnlySet<string> hiddenM
         AppTab.Products => Place.Products,
         AppTab.Stock => Place.Stock,
         AppTab.Transfers => Place.Transfers,
+        AppTab.Pending => Place.Pending,
+        AppTab.Telegram => Place.Telegram,
+        AppTab.Feedback => Place.Feedback,
+        AppTab.Account => Place.Account,
         _ => null,
     };
 }

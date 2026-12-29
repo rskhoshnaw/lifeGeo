@@ -25,7 +25,7 @@
 		<MauiXamlInflator>SourceGen</MauiXamlInflator>
 
 		<!-- Display name -->
-		<ApplicationTitle Condition="'$(LifeDropAppName)' == ''">GeoTrack by Pixelo</ApplicationTitle>
+		<ApplicationTitle Condition="'$(LifeDropAppName)' == ''">Pixelo GeoTrack</ApplicationTitle>
 		<ApplicationTitle Condition="'$(LifeDropAppName)' != ''">$(LifeDropAppName)</ApplicationTitle>
 
 		<!-- App Identifier -->

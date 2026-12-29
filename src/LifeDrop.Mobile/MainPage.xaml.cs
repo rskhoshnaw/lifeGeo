@@ -60,7 +60,7 @@ public partial class MainPage : ContentPage
         FieldFrame.Wrap(DeviceLabelEntry, Texts.Get("app.login.deviceLabel"));
     }
 
-    private async void OnLanguageClicked(object? sender, EventArgs e) => await AppLanguage.ChooseAsync(this, () => new MainPage());
+    private async void OnLanguageClicked(object? sender, EventArgs e) => await AppLanguage.ChooseAsync(this, () => new MainPage(), fromHeader: true);
 
     // Login and registration results in the user's language.
     // For the local-state error a short reason code (no personal data) is added so a failure can be told apart without a debugger.

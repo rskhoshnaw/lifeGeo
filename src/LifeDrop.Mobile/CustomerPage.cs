@@ -215,8 +215,7 @@ public sealed class CustomerPage : ContentPage
     {
         var api = TrackingHost.VisitsApi;
         if (api is null) return;
-        var note = await DisplayPromptAsync(Texts.Get("app.visited.button"), Texts.Get("app.visited.note"), Texts.Get("app.yes"), Texts.Get("app.cancel"),
-            maxLength: 2000);
+        var note = await this.WriteAsync(Texts.Get("app.visited.button"), Texts.Get("app.visited.note"), 2000, Texts.Get("app.yes"));
         if (note is null) return;
         note = note.Trim();
         if (note.Length is > 0 and < 3)
@@ -260,7 +259,7 @@ public sealed class CustomerPage : ContentPage
     {
         var api = TrackingHost.CustomersApi;
         if (api is null) return;
-        if (!await DisplayAlertAsync(Texts.Get("app.customer.setLocation"), Texts.Get("app.customer.setLocationQuestion"), Texts.Get("app.yes"), Texts.Get("app.cancel"))) return;
+        if (!await this.AskAsync(Texts.Get("app.customer.setLocation"), Texts.Get("app.customer.setLocationQuestion"), Texts.Get("app.yes"), Texts.Get("app.cancel"), Icons.MyLocation)) return;
         SetBusy(true);
         try
         {
