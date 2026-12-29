@@ -224,10 +224,16 @@ export function Shell({ items, current, onSelect, notifications, email, company,
                 return (
                   <li key={g.id} className="relative">
                     <p className="eyebrow mb-1 px-2.5 lg:hidden">{t(g.label)}</p>
-                    <button className="nav-group max-lg:hidden" data-active={active} aria-label={t('web.nav.menuOf', { name: t(g.label) })} aria-expanded={open === g.id} onClick={(e) => toggle(g.id, e.currentTarget)}>
+                    <button
+                      className="nav-group max-lg:hidden"
+                      data-active={active}
+                      aria-label={g.id === 'overview' ? undefined : t('web.nav.menuOf', { name: t(g.label) })}
+                      aria-expanded={g.id === 'overview' ? undefined : open === g.id}
+                      onClick={(e) => (g.id === 'overview' ? choose(g.pages[0]!.id) : toggle(g.id, e.currentTarget))}
+                    >
                       <Icon className="size-[1.05rem] lg:max-xl:hidden" strokeWidth={1.75} aria-hidden="true" />
                       {t(g.label)}
-                      <ChevronDown className={`size-3.5 transition-transform ${open === g.id ? 'rotate-180' : ''}`} aria-hidden="true" />
+                      {g.id !== 'overview' && <ChevronDown className={`size-3.5 transition-transform ${open === g.id ? 'rotate-180' : ''}`} aria-hidden="true" />}
                     </button>
                     <ul className={`max-lg:grid max-lg:grid-cols-2 max-lg:gap-1 lg:absolute lg:start-0 lg:top-full lg:mt-1.5 lg:min-w-56 lg:p-2 lg:rounded-lg lg:border lg:bg-white lg:shadow-xl ${open === g.id ? '' : 'lg:hidden'}`}>
                       {g.pages.map((i) => {
