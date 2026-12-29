@@ -179,6 +179,12 @@ public partial class Program
         builder.Services.AddScoped<LifeDrop.Application.Accounting.Expenses>();
         builder.Services.AddScoped<LifeDrop.Application.Accounting.IApprovalStore, LifeDrop.Infrastructure.Accounting.PostgresApprovalStore>();
         builder.Services.AddScoped<LifeDrop.Application.Accounting.Approvals>();
+        builder.Services.AddScoped<LifeDrop.Application.Accounting.IWorkApprovalStore, LifeDrop.Infrastructure.Accounting.PostgresWorkApprovalStore>();
+        builder.Services.AddScoped<LifeDrop.Application.Accounting.WorkApprovals>();
+        builder.Services.AddScoped<LifeDrop.Application.Accounting.IChequeStore, LifeDrop.Infrastructure.Accounting.PostgresChequeStore>();
+        builder.Services.AddScoped<LifeDrop.Application.Accounting.Cheques>();
+        builder.Services.AddScoped<LifeDrop.Application.Documents.IDocumentPaperStore, LifeDrop.Infrastructure.Documents.PostgresDocumentPaperStore>();
+        builder.Services.AddScoped<LifeDrop.Application.Documents.DocumentPapers>();
         builder.Services.AddScoped<LifeDrop.Application.Accounting.ICustomerCreditStore, LifeDrop.Infrastructure.Accounting.PostgresCustomerCreditStore>();
         builder.Services.AddScoped<LifeDrop.Application.Accounting.CustomerCredit>();
         builder.Services.AddScoped<LifeDrop.Application.Accounting.IStatementStore, LifeDrop.Infrastructure.Accounting.PostgresStatementStore>();
@@ -879,6 +885,9 @@ public partial class Program
         LifeDrop.API.Endpoints.OpeningEndpoints.MapOpeningEndpoints(app);
         LifeDrop.API.Endpoints.ExpenseEndpoints.MapExpenseEndpoints(app);
         LifeDrop.API.Endpoints.ApprovalEndpoints.MapApprovalEndpoints(app);
+        LifeDrop.API.Endpoints.WorkApprovalEndpoints.MapWorkApprovalEndpoints(app);
+        LifeDrop.API.Endpoints.ChequeEndpoints.MapChequeEndpoints(app);
+        LifeDrop.API.Endpoints.DocumentEndpoints.MapDocumentEndpoints(app);
         LifeDrop.API.Endpoints.CustomerCreditEndpoints.MapCustomerCreditEndpoints(app);
         LifeDrop.API.Endpoints.StatementEndpoints.MapStatementEndpoints(app);
         LifeDrop.API.Endpoints.BusinessReportEndpoints.MapBusinessReportEndpoints(app);

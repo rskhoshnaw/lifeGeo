@@ -166,6 +166,11 @@ export class ApiClient {
     return response
   }
 
+  /** A question that needs no sign-in: what stands behind the secret address of a paper (plan step 5.171). */
+  postPublic(path: string, body: unknown): Promise<Response> {
+    return this.fetcher(`${this.baseUrl}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  }
+
   /** Industry, the parts the company switched off and its own wording, from the public company directory (plan step 4.48); any failure means the defaults. */
   async companyProfile(tenantCode: string): Promise<CompanyProfile> {
     const none: CompanyProfile = { industry: 'pharma', hiddenModules: [], texts: {} }

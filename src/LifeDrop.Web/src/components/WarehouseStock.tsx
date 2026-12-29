@@ -9,6 +9,7 @@ import { t } from '../i18n.ts'
 import { useAction, useLoad } from './useLoad.ts'
 import { unitLabel } from '../pages/productView.ts'
 import { ask } from './ask.tsx'
+import { SendForApproval } from './WorkApprovals.tsx'
 
 const askDamaged = async (product: string, now: number) => (await ask({
   title: `${t('web.stock.setDamaged')} · ${product}`, confirm: t('web.ask.yes'),
@@ -74,6 +75,7 @@ function DamagedControls({ admin, r, canEdit, onChanged }: { admin: AdminApi; r:
               onClick={() => void action.run(async () => { await admin.writeOffStock(r.warehouseId, r.productId, Number(quantity), reason, note.trim() || null); setOpen(false) })}>
               {t('web.stock.writeOffDo')}
             </button>
+            {action.code === 'APPROVAL_REQUIRED' && <SendForApproval admin={admin} request={() => ({ kind: 'stock_correction', warehouseId: r.warehouseId, productId: r.productId, writeOff: { quantity: Number(quantity), reason, note: note.trim() || null } })} />}
           </div>
         </FormModal>
       )}
@@ -120,8 +122,10 @@ export function WarehouseStock({ admin, canEdit }: { admin: AdminApi; canEdit: b
   const expiring = [...new Map((stock.data ?? []).filter((r) => r.expiryDate && r.expiryDate <= soonLimit).map((r) => [r.productId, r])).values()]
 
   const draftOf = (r: WarehouseStockRow) => drafts[`${r.warehouseId}:${r.productId}`] ?? String(r.quantity)
-  const save = (r: WarehouseStockRow) =>
-    action.run(async () => {
+  const [asked, setAsked] = useState<{ name: string; warehouseId: string; productId: string; quantity: number } | null>(null)   // the last count that was sent
+  const save = (r: WarehouseStockRow) => {
+    setAsked({ name: r.productName, warehouseId: r.warehouseId, productId: r.productId, quantity: Number(draftOf(r)) })
+    return action.run(async () => {
       const quantity = Number(draftOf(r))
       await admin.setWarehouseStock(r.warehouseId, r.productId, quantity)
       setDrafts((d) => {
@@ -130,6 +134,7 @@ export function WarehouseStock({ admin, canEdit }: { admin: AdminApi; canEdit: b
         return next
       })
     })
+  }
 
   if (stock.error) return <LoadState load={stock} />
   if (!stock.data) return null
@@ -145,6 +150,10 @@ export function WarehouseStock({ admin, canEdit }: { admin: AdminApi; canEdit: b
         <h3 className="text-lg font-semibold">{current.code} · {current.name}{current.city ? ` · ${current.city}` : ''}</h3>
       </div>
       {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
+      {action.code === 'APPROVAL_REQUIRED' && asked && (
+        <div className="space-y-2" key={`${asked.productId}:${asked.quantity}`}><p className="font-semibold">{asked.name}: {number(asked.quantity)}</p>
+          <SendForApproval admin={admin} request={() => ({ kind: 'stock_correction', warehouseId: asked.warehouseId, productId: asked.productId, count: { quantity: asked.quantity } })} /></div>
+      )}
       <div className="toolbar">
         <Field><input aria-label={t('web.catalog.search')} className="rounded border px-2 py-1" value={find} onChange={(e) => setFind(e.target.value)} /></Field>
         <label className="flex items-center gap-2">

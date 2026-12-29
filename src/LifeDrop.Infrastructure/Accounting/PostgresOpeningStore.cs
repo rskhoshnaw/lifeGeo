@@ -14,7 +14,7 @@ public sealed class PostgresOpeningStore(NpgsqlDataSource dataSource) : ErpStore
     public Task<OpeningReportDto> PreviewAsync(TenantId tenantId, IReadOnlyList<MoneyBalanceRequest> money, CancellationToken cancellationToken) =>
         ReadAsync(tenantId, async (transaction, company) =>
         {
-            var problems = await RowsAsync(Command(transaction, "SELECT key, blocking, count, detail FROM opening_problems(@tenant, @company, @money::jsonb) ORDER BY blocking DESC", tenantId, P("company", company), P("money", Json(money))),
+            var problems = await RowsAsync(Command(transaction, "SELECT key, blocking, count, detail FROM opening_problems(@tenant, @company, @money::jsonb) UNION ALL SELECT 'before_planned', true, 1, planned_start::text FROM accounting_settings WHERE tenant_id = @tenant AND company_id = @company AND planned_start > baghdad_today() AND NOT posting_enabled ORDER BY blocking DESC", tenantId, P("company", company), P("money", Json(money))),
                 r => new OpeningProblemDto(r.GetString(0), r.GetBoolean(1), r.GetInt64(2), Text(r, 3)), cancellationToken);
             var (today, rate) = (await RowsAsync(Command(transaction, "SELECT baghdad_today(), trim_scale(exchange_rate_on(@tenant, @company, baghdad_today()))", tenantId, P("company", company)), r => (r.GetFieldValue<DateOnly>(0), Number(r, 1)), cancellationToken))[0];
             var lines = await RowsAsync(Command(transaction, """
@@ -28,6 +28,8 @@ public sealed class PostgresOpeningStore(NpgsqlDataSource dataSource) : ErpStore
     public async Task<LedgerResult> StartAsync(TenantId tenantId, UserId actorId, IReadOnlyList<MoneyBalanceRequest> money, CancellationToken cancellationToken) =>
         (await WriteAsync(tenantId, async (transaction, company) =>
         {
+            // Step 5.170: not before the month that was chosen in the settings.
+            if (await ScalarAsync(Command(transaction, "SELECT 1 FROM accounting_settings WHERE tenant_id = @tenant AND company_id = @company AND planned_start > baghdad_today()", tenantId, P("company", company)), cancellationToken) is not null) return (LedgerResult.WrongState, false);
             await ScalarAsync(Command(transaction, "SELECT start_accounting(@tenant, @company, @money::jsonb, @actor)", tenantId, P("company", company), P("money", Json(money)), P("actor", actorId.Value)), cancellationToken);
             await AuditAsync(transaction, tenantId, actorId, "accounting.started", company.ToString(), cancellationToken);
             return (LedgerResult.Success, true);

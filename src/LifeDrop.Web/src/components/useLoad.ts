@@ -31,20 +31,23 @@ export function useLoad<T>(load: () => Promise<T>) {
 export function useAction(after: () => void = () => {}) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [code, setCode] = useState<string | null>(null)   // the server's own word for the reason, when a page offers a way out of it
   const run = async <T,>(action: () => Promise<T>): Promise<T | undefined> => {
     if (busy) return undefined
     setBusy(true)
     setError(null)
+    setCode(null)
     try {
       const result = await action()
       after()
       return result
     } catch (e) {
       setError(errorMessage(e))
+      setCode(e instanceof ApiError ? e.code : null)
       return undefined
     } finally {
       setBusy(false)
     }
   }
-  return { busy, error, run }
+  return { busy, error, code, run }
 }

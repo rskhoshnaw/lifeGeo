@@ -1,6 +1,6 @@
 import { LoadState } from '../components/states.tsx'
 import { useCallback, useState } from 'react'
-import { can, Permissions, type AdminApi, type Me } from '../api/admin.ts'
+import { approves, can, Permissions, type AdminApi, type Me } from '../api/admin.ts'
 import { ApprovalList } from '../components/ApprovalList.tsx'
 import { ApprovalQueue, type Waiting } from '../components/ApprovalQueue.tsx'
 import { ApprovalRulesForm } from '../components/ApprovalRulesForm.tsx'
@@ -10,9 +10,13 @@ import { PageHead } from '../components/PageHead.tsx'
 import { Block, Figures, TabbedView, type Figure } from '../components/Planned.tsx'
 import { useLoad } from '../components/useLoad.ts'
 import { iraqTime } from '../components/when.ts'
+import { WorkApprovalList } from '../components/WorkApprovals.tsx'
 import { t } from '../i18n.ts'
 
 const kinds = [['po', 'purchase_order'], ['supplierPayment', 'supplier_payment']] as const
+// Daily work that waits for somebody (step 5.170): who may do the work sees his own requests, who approves it sees all.
+const work = [['journal', 'journal_voucher', Permissions.postJournals], ['discount', 'order_discount', Permissions.finalizeOrders], ['stock', 'stock_correction', [...Permissions.warehouseWork, ...Permissions.manageWarehouses]],
+  ['unbatched', 'unbatched_handover', Permissions.warehouseWork]] as const
 const when = iraqTime()
 
 // The approvals page (design guide 4.23, plan step 5.163): everything that waits, then the purchase orders and the payments to suppliers with their steps, and the rules for a second person.
@@ -23,6 +27,7 @@ export function ApprovalsPage({ admin, me, pages, onOpen }: { admin: AdminApi; m
   const [waiting, setWaiting] = useState<Waiting | null>(null)
   const showAudit = can(me, ...Permissions.audit)
   const audit = useLoad(useCallback(async () => (showAudit ? (await admin.auditLogs({})).slice(0, 8) : null), [admin, showAudit]))
+  const mine = work.filter(([, kind, asks]) => can(me, ...asks) || approves(me, kind))
   const sees = can(me, ...Permissions.readApprovals)
   const today = useLoad(useCallback(async () => { void version; return sees ? [await admin.approvalSummary()] : null }, [admin, sees, version])).data?.[0]
   const decided = (label: 'web.soon.approvedToday' | 'web.soon.rejectedToday', count?: number): Figure => ({ label: t(label), value: count ?? '…', note: t('web.approve.todayHint') })
@@ -37,7 +42,8 @@ export function ApprovalsPage({ admin, me, pages, onOpen }: { admin: AdminApi; m
       ]} />
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="min-w-0 space-y-5 lg:col-span-8">
-          <TabbedView name="approvals" label={t('web.tab.approvals')} value={tab} onChange={setTab} items={[{ id: 'all', label: t('web.payments.all') }, ...(sees ? kinds.map(([id]) => ({ id, label: t(`web.soon.kind.${id}`) })) : [])]}>
+          <TabbedView name="approvals" label={t('web.tab.approvals')} value={tab} onChange={setTab} items={[{ id: 'all', label: t('web.payments.all') }, ...(sees ? kinds.map(([id]) => ({ id, label: t(`web.soon.kind.${id}`) })) : []), ...mine.map(([id, kind]) => ({ id, label: t(`web.work.kind.${kind}`) }))]}>
+            {mine.filter(([id]) => id === tab).map(([id, kind]) => <WorkApprovalList key={id} admin={admin} kind={kind} title={t(`web.work.kind.${kind}`)} onChanged={() => setVersion((v) => v + 1)} />)}
             {tab === 'all'
               ? <ApprovalQueue admin={admin} me={me} pages={pages} version={version} onOpen={onOpen} full onLoaded={setWaiting} />
               : kinds.filter(([id]) => id === tab).map(([id, kind]) => <ApprovalList key={id} admin={admin} me={me} kind={kind} title={t(`web.soon.kind.${id}`)} onChanged={() => setVersion((v) => v + 1)} onReview={pages.includes('purchasing') ? () => onOpen('purchasing') : undefined} />)}

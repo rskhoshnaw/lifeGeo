@@ -4,12 +4,13 @@ import { Facts, PageHead, Status } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { Field } from '../components/Field.tsx'
 import { useCallback, useState } from 'react'
-import { AdminApi, can, Permissions, type Driver, type Me, type Order } from '../api/admin.ts'
+import { AdminApi, approves, can, Permissions, type Driver, type Me, type Order } from '../api/admin.ts'
 import { DeliveryIssues } from '../components/DeliveryIssues.tsx'
 import { FinalizeOrder } from '../components/FinalizeOrder.tsx'
 import { t, type TextKey } from '../i18n.ts'
 import { useAction, useLoad } from '../components/useLoad.ts'
 import { WarehouseStock } from '../components/WarehouseStock.tsx'
+import { SendForApproval } from '../components/WorkApprovals.tsx'
 import { unitLabel } from './productView.ts'
 
 const money = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 3 })
@@ -188,6 +189,9 @@ function WorkOrder({ admin, me, orderId, onChanged }: { admin: AdminApi; me?: Me
               <button className="tool-button bg-brand-700" disabled={action.busy || !driver} onClick={() => void action.run(() => admin.handOver(orderId, driver))}>
                 {t('web.warehouse.handOver')}
               </button>
+              {action.code === 'UNBATCHED_APPROVAL_REQUIRED' && (me && approves(me, 'unbatched_handover')
+                ? <button className="tool-button" disabled={action.busy || !driver} onClick={() => void action.run(() => admin.handOver(orderId, driver, true))}>{t('web.work.letGo')}</button>
+                : <div className="w-full"><SendForApproval admin={admin} request={() => ({ kind: 'unbatched_handover', orderId })} /></div>)}
               {drivers.data?.length === 0 && <span className="text-amber-700">{t('web.warehouse.noDrivers')}</span>}
             </div>
           )}

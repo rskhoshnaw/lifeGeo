@@ -1,24 +1,27 @@
 import { useCallback, useState } from 'react'
 import { Printer } from 'lucide-react'
-import { can, errorMessage, iraqToday, Permissions, type AdminApi, type Customer, type CustomerReturn, type GoodsReceipt, type JournalEntry, type Me, type Order, type Payment, type PurchaseOrder, type SupplierPayment, type SupplierReturn } from '../api/admin.ts'
+import { can, errorMessage, iraqToday, Permissions, type AdminApi, type Customer, type CustomerReturn, type GoodsReceipt, type JournalEntry, type Me, type Order, type PaperKind, type Payment, type PurchaseOrder, type SupplierPayment, type SupplierReturn } from '../api/admin.ts'
 import { CustomerPicker } from '../components/CustomerPicker.tsx'
 import { DocumentSheet } from '../components/DocumentSheet.tsx'
 import { creditSheet, debitSheet, deliverySheet, invoiceSheet, journalSheet, paymentSheet, purchaseOrderSheet, receiptSheet, statementSheet, supplierPaymentSheet, supplierStatementSheet, type DocSheet } from '../components/documentData.ts'
 import { Field } from '../components/Field.tsx'
-import { Block, EmptyTable, NotYet, OpenForm, PlannedForm, PlannedHead, TabbedView } from '../components/Planned.tsx'
-import { forms, type FormDef } from '../components/plannedForms.ts'
+import { DocumentTemplates } from '../components/DocumentTemplates.tsx'
+import { dress } from '../components/papers.ts'
+import { PageHead } from '../components/PageHead.tsx'
+import { Block, TabbedView } from '../components/Planned.tsx'
+import { SendPaper } from '../components/SendPaper.tsx'
+import { SentPapers } from '../components/SentPapers.tsx'
+import { paperNames } from './PublicPaperPage.tsx'
 import { entryKind } from '../components/ledger.ts'
 import { printDocument } from '../components/printDocument.ts'
 import { ltr } from '../components/purchaseParts.tsx'
 import { useLoad } from '../components/useLoad.ts'
 import { t, type TextKey } from '../i18n.ts'
 
-type Listed = 'invoice' | 'delivery' | 'payment' | 'credit' | 'order' | 'receipt' | 'supplierPayment' | 'debit' | 'journal' | 'supplierStatement'
-type Kind = Listed | 'statement'
-const labels: Record<Kind, TextKey> = {
-  invoice: 'web.statement.kind.invoice', delivery: 'web.soon.docDelivery', payment: 'web.soon.docPayment', statement: 'web.statement.title', credit: 'web.soon.docCredit',
-  order: 'web.soon.po', receipt: 'web.buy.returnFrom', supplierPayment: 'web.doc.supplierPayment', supplierStatement: 'web.doc.supplierStatement', debit: 'web.doc.debitNote', journal: 'web.doc.journal',
-}
+type Kind = PaperKind
+type Listed = Exclude<PaperKind, 'statement'>
+type View = Kind | 'templates' | 'sent'
+const labels = paperNames
 /** Which records a paper is made of, so who may read them may print it. */
 const needs: Record<Kind, (me: Me) => boolean> = {
   invoice: (me) => can(me, 'orders.read'), delivery: (me) => can(me, 'orders.read'), payment: (me) => can(me, ...Permissions.payments), credit: (me) => can(me, ...Permissions.returns),
@@ -30,32 +33,30 @@ const needs: Record<Kind, (me: Me) => boolean> = {
 const numbers: [TextKey, string, boolean][] = [['web.doc.order', 'O-000001', false], ['web.soon.docPayment', 'P-000001', false], ['web.soon.docCredit', 'R-000001', false], ['web.soon.po', 'PO-2026-00001', true], ['web.buy.returnFrom', 'GR-2026-00001', true],
   ['web.soon.bill', 'SB-2026-00001', true], ['web.doc.supplierPayment', 'SP-2026-00001', true], ['web.doc.debitNote', 'PR-2026-00001', true], ['web.doc.journal', 'JV-2026-00001', true]]
 
-// Printed documents (design guide 4.26 and 10): real records on an A4 sheet, of sales, purchasing and accounting. Stored templates and sending have no server side.
+// Printed documents (design guide 4.26 and 10): real records on an A4 sheet, of sales, purchasing and accounting. Their look, the QR code and sending are step 5.171.
 export function DocumentsPage({ admin, me, company }: { admin: AdminApi; me: Me; company: string }) {
   const kinds = (Object.keys(labels) as Kind[]).filter((k) => needs[k](me))
-  const [kind, setKind] = useState<Kind>(kinds[0]!)
-  const [form, setForm] = useState<FormDef | null>(null)
+  const [view, setView] = useState<View>(kinds[0] ?? 'templates')
+  const [version, setVersion] = useState(0)
   const card = useLoad(useCallback(() => admin.companyCard(company), [admin, company]))
+  const name = card.data?.name ?? company
+  const items = [...kinds.map((k) => ({ id: k as View, label: t(labels[k]) })), { id: 'sent' as View, label: t('web.paper.sent') }, { id: 'templates' as View, label: t('web.paper.templates') }]
   return (
     <section className="space-y-6 p-6">
-      <PlannedHead title={t('web.tab.documents')} missing={t('web.soon.documents')}><OpenForm form={forms.template} onOpen={setForm} /></PlannedHead>
-      <TabbedView name="documents" label={t('web.tab.documents')} value={kind} onChange={(id) => setKind(id as Kind)} items={kinds.map((k) => ({ id: k, label: t(labels[k]) }))}>
-        <div className="grid items-start gap-6 lg:grid-cols-12">
-          <div className="min-w-0 lg:col-span-8">
-            <RealDocument key={kind} kind={kind} admin={admin} company={card.data?.name ?? company} />
-          </div>
-          <aside className="no-print min-w-0 space-y-5 lg:col-span-4">
+      <div className="no-print"><PageHead title={t('web.tab.documents')} note={t('web.paper.pageNote')} /></div>
+      <TabbedView name="documents" label={t('web.tab.documents')} value={view} onChange={(id) => setView(id as View)} items={items}>
+        {view === 'sent' ? <SentPapers admin={admin} /> : view === 'templates' ? (
+          <div className="space-y-6">
+            <DocumentTemplates admin={admin} company={name} kinds={(Object.keys(labels) as Kind[]).map((k) => ({ id: k, label: t(labels[k]) }))} onSaved={() => setVersion((v) => v + 1)} />
             <Block title={t('web.soon.numbering')} hint={t('web.soon.numberingHint')}>
               <div className="table-scroll"><table className="w-full text-sm" aria-label={t('web.soon.numbering')}>
                 <thead><tr><th>{t('web.soon.document')}</th><th>{t('web.soon.pattern')}</th><th>{t('web.doc.rule')}</th></tr></thead>
                 <tbody>{numbers.map(([label, shape, yearly]) => <tr key={label}><td>{t(label)}</td><td className="whitespace-nowrap"><bdi dir="ltr">{shape}</bdi></td><td>{t(yearly ? 'web.doc.eachYear' : 'web.doc.running')}</td></tr>)}</tbody>
               </table></div>
             </Block>
-            <Block title={t('web.soon.sendLog')}><EmptyTable label={t('web.soon.sendLog')} columns={['web.payments.date', 'web.soon.sentTo', 'web.audit.actor']} /></Block>
-          </aside>
-        </div>
+          </div>
+        ) : <RealDocument key={`${view} ${version}`} kind={view} admin={admin} company={name} />}
       </TabbedView>
-      {form && <PlannedForm form={form} onClose={() => setForm(null)} />}
     </section>
   )
 }
@@ -65,8 +66,9 @@ interface Choice { id: string; name: string; build: () => Promise<DocSheet> }
 function RealDocument({ kind, admin, company }: { kind: Kind; admin: AdminApi; company: string }) {
   const [customer, setCustomer] = useState<Customer | null>(null)
   const [chosen, setChosen] = useState<Choice | null>(null)
-  const sheet = useLoad(useCallback(async () => (chosen ? { of: chosen, doc: await chosen.build() } : null), [chosen]))
-  const doc = sheet.data?.of === chosen ? sheet.data?.doc : undefined
+  const sheet = useLoad(useCallback(async () => (chosen ? { of: chosen, ...(await dress(admin, [await chosen.build()]))[0]! } : null), [admin, chosen]))
+  const paper = sheet.data?.of === chosen ? sheet.data : undefined
+  const doc = paper?.doc
   function chooseCustomer(c: Customer | null) {
     setCustomer(c)
     setChosen(c && { id: c.id, name: c.name, build: async () => statementSheet(c, await admin.customerStatement(c.id), iraqToday()) })
@@ -77,12 +79,12 @@ function RealDocument({ kind, admin, company }: { kind: Kind; admin: AdminApi; c
         <div className="toolbar">
           {kind === 'statement' ? <CustomerPicker admin={admin} value={customer} onChange={chooseCustomer} /> : <RecordPicker kind={kind} admin={admin} value={chosen} onChange={setChosen} />}
           <button type="button" className="tool-button bg-brand-700" disabled={!doc} onClick={printDocument}><Printer className="size-4" aria-hidden="true" />{t('web.wholesaler.print')}</button>
+          <SendPaper key={doc?.source?.id} admin={admin} doc={doc} company={paper?.letter.legalName ?? company} />
         </div>
-        <NotYet labels={[t('web.soon.sendEmail'), t('web.wholesaler.whatsapp')]} />
         {chosen && sheet.error && <p role="alert" className="text-sm text-red-700">{sheet.error}</p>}
         {!chosen && <p className="panel p-8 text-center text-sm text-slate-600">{t('web.soon.chooseDocument')}</p>}
       </div>
-      {doc && <DocumentSheet doc={doc} company={company} />}
+      {paper && <DocumentSheet doc={paper.doc} company={company} letter={paper.letter} check={paper.check} />}
     </div>
   )
 }
@@ -128,7 +130,7 @@ async function readPage(kind: Listed, admin: AdminApi): Promise<Page> {
   }
   const sold = (x: { customerName: string; createdAt: string }) => `${x.customerName} · ${ltr(x.createdAt.slice(0, 10))}`
   const bought = (x: { supplierName: string; date: string }) => `${x.supplierName} · ${ltr(x.date)}`
-  if (kind === 'supplierStatement') return { rows: (await admin.suppliers()).map((x) => ({ id: x.id, name: x.name, build: async () => supplierStatementSheet(x.name, await admin.supplierStatement(x.id), iraqToday()) })), next: null }
+  if (kind === 'supplierStatement') return { rows: (await admin.suppliers()).map((x) => ({ id: x.id, name: x.name, build: async () => supplierStatementSheet(x.name, await admin.supplierStatement(x.id), iraqToday(), x.id) })), next: null }
   if (kind === 'order') return pages((before?: PurchaseOrder) => admin.purchaseOrders({}, before?.seq), bought, async (x) => purchaseOrderSheet(await admin.purchaseOrder(x.id)))
   if (kind === 'receipt') return pages((before?: GoodsReceipt) => admin.goodsReceipts({}, before?.seq), bought, async (x) => receiptSheet(await admin.goodsReceipt(x.id)))
   if (kind === 'supplierPayment') return pages((before?: SupplierPayment) => admin.supplierPayments({}, before?.seq), bought, async (x) => supplierPaymentSheet(x))

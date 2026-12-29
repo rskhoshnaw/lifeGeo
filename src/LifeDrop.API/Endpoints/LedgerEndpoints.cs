@@ -103,6 +103,7 @@ public static class LedgerEndpoints
         LedgerResult.WrongState => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.InvalidState),
         LedgerResult.MoreThanOrdered => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.MoreThanOrdered),
         LedgerResult.BatchRequired => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.BatchRequired),
+        LedgerResult.ApprovalRequired => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.ApprovalRequired),
         LedgerResult.StockGone => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.StockGone),
         LedgerResult.InUse => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.StillInUse),
         LedgerResult.AlreadyReversed => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.AlreadyReversed),

@@ -6,6 +6,7 @@ const { chromium } = require('playwright')
 const { readFileSync } = require('node:fs')
 const { join } = require('node:path')
 const { planned, reports } = require('./mock-planned.cjs')
+const { work } = require('./mock-work.cjs')
 // Every permission the panel knows (read from admin.ts), so all pages show; give PERMS=a,b to look as somebody with less.
 const source = readFileSync(join(__dirname, '../src/api/admin.ts'), 'utf8')
 const from = source.indexOf('export const Permissions')
@@ -114,8 +115,8 @@ const mapData = (p) => {
   if (p.startsWith('/returns/damaged')) return A(4, (i) => ({ productId: 'x' + i, productCode: 'P-' + i, productName: 'کالای نمونه ' + i, unit: 'box', reason: i % 2 ? 'expired' : 'damaged', quantity: 12 - 2 * i, value: 48000 * (4 - i), currency: 'IQD' }))
   return undefined
 }
-const data = (p) => mapData(p) ?? reportData(p) ?? rest(p) ?? custData(p) ?? data0(p)
-const data0 = (p) => p === '/me' ? { id: 'm', email: 'manager@example.com', roles: ['SalesManager'], permissions: perms }
+const data = (p) => work(p) ?? mapData(p) ?? reportData(p) ?? rest(p) ?? custData(p) ?? data0(p)
+const data0 = (p) => p === '/me' ? { id: 'm', email: 'manager@example.com', roles: ['SalesManager'], permissions: perms, approves: ['journal_voucher', 'order_discount', 'stock_correction', 'unbatched_handover'] }
   : p.startsWith('/auth/') ? { accessToken: 'a', refreshToken: 'r', tokenType: 'Bearer', expiresAt: '', refreshExpiresAt: '' }
   : p.startsWith('/company-config') ? { tenantCode: 'DEMO', name: 'DEMO', industry: 'pharma', hiddenModules: [], texts: {} }
   : /^\/orders\/counts/.test(p) ? { total: 1284, statuses: [['placed', 18], ['preparing', 7], ['ready', 4], ['on_the_way', 6], ['delivered', 1201], ['cancelled', 48]].map(([status, count]) => ({ status, count })), sellers: [{ id: 'u0', email: 'rep0@example.com', count: 900 }, { id: 'u1', email: 'rep1@example.com', count: 384 }], drivers: [{ id: 'd0', email: 'driver0@example.com', count: 1207 }] }

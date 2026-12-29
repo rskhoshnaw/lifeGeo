@@ -12,6 +12,7 @@ public sealed class PostgresUserDirectoryStore(NpgsqlDataSource dataSource) : IU
     public async Task<CurrentUserDto?> GetCurrentAsync(TenantId tenantId, UserId userId, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginTenantAsync(connection, tenantId, cancellationToken);
         await using var command = new NpgsqlCommand("""
             SELECT u.email,
                    COALESCE((SELECT array_agg(r.name ORDER BY r.name) FROM user_roles ur JOIN roles r ON r.tenant_id = ur.tenant_id AND r.id = ur.role_id
@@ -24,15 +25,16 @@ public sealed class PostgresUserDirectoryStore(NpgsqlDataSource dataSource) : IU
                                    SELECT 1 FROM user_roles ur2 JOIN role_permissions rw ON rw.tenant_id = ur2.tenant_id AND rw.role_id = ur2.role_id AND rw.permission_key = 'customers.write'
                                    WHERE ur2.tenant_id = u.tenant_id AND ur2.user_id = u.id
                                      AND NOT EXISTS (SELECT 1 FROM role_permissions ro WHERE ro.tenant_id = ur2.tenant_id AND ro.role_id = ur2.role_id AND ro.permission_key = 'customers.doctors.only')))), '{}')
+            , ARRAY(SELECT k FROM unnest(ARRAY['journal_voucher', 'order_discount', 'stock_correction', 'unbatched_handover', 'accounting_start']) k WHERE may_approve_work(u.tenant_id, k, u.id))
             FROM users u JOIN tenants t ON t.id = u.tenant_id
             WHERE u.tenant_id = @tenant AND u.id = @user AND u.is_active AND t.is_active
-            """, connection);
+            """, connection, transaction);
         command.Parameters.AddWithValue("tenant", tenantId.Value);
         command.Parameters.AddWithValue("user", userId.Value);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         if (!await reader.ReadAsync(cancellationToken)) return null;
         return new CurrentUserDto(userId.Value, reader.IsDBNull(0) ? null : reader.GetString(0),
-            reader.GetFieldValue<string[]>(1), reader.GetFieldValue<string[]>(2));
+            reader.GetFieldValue<string[]>(1), reader.GetFieldValue<string[]>(2), reader.GetFieldValue<string[]>(3));
     }
 
     public async Task<IReadOnlyList<UserSummaryDto>> ListUsersAsync(TenantId tenantId, AccessScope scope, bool includeInactive, CancellationToken cancellationToken)

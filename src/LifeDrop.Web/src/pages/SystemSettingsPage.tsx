@@ -7,9 +7,10 @@ import type { FieldDef } from '../components/plannedForms.ts'
 import { useLoad } from '../components/useLoad.ts'
 import { t, type TextKey } from '../i18n.ts'
 import { AccountingPart } from './AccountingSettings.tsx'
+import { WorkRules } from '../components/WorkRules.tsx'
 import { ShiftSettingsForm } from './AlertsPage.tsx'
 
-const tabs: [string, TextKey][] = [['company', 'web.soon.setCompany'], ['currency', 'web.soon.setCurrency'], ['invoice', 'web.soon.setInvoice'], ['messages', 'web.soon.setMessages'], ['gps', 'web.soon.setGps']]
+const tabs: [string, TextKey][] = [['company', 'web.soon.setCompany'], ['currency', 'web.soon.setCurrency'], ['approvals', 'web.approve.rules'], ['invoice', 'web.soon.setInvoice'], ['messages', 'web.soon.setMessages'], ['gps', 'web.soon.setGps']]
 
 /** Settings of the design that the server cannot keep yet. */
 function DeadSettings({ title, hint, fields, switches = [] }: { title: TextKey; hint: TextKey; fields?: FieldDef[]; switches?: TextKey[] }) {
@@ -31,7 +32,7 @@ export function WhatsAppState({ admin, me }: { admin: AdminApi; me: Me }) {
   return status.data ? <Badge tone={status.data.whatsAppApi ? 'good' : 'neutral'}>{t(status.data.whatsAppApi ? 'web.soon.waOn' : 'web.soon.waOff')}</Badge> : null
 }
 
-// System settings (design guide 4.18), apart from "my account" (owner rule 2026-12-28). Real today: the company, the exchange rate and the financial year (step 5.147), the WhatsApp state and the shift alerts.
+// System settings (design guide 4.18), apart from "my account" (owner rule 2026-12-28). Real today: the company, the exchange rate and the financial year (step 5.147), who approves what (step 5.170), the WhatsApp state and the shift alerts.
 export function SystemSettingsPage({ admin, me, company }: { admin: AdminApi; me: Me; company: string }) {
   const [tab, setTab] = useState('company')
   const card = useLoad(useCallback(() => admin.companyCard(company), [admin, company]))
@@ -54,6 +55,7 @@ export function SystemSettingsPage({ admin, me, company }: { admin: AdminApi; me
             <DeadSettings title="web.soon.paymentTerms" hint="web.acc.termsHint" fields={[{ label: 'web.soon.paymentTerms', kind: 'select' }]} />
           </>
         )}
+        {tab === 'approvals' && <WorkRules admin={admin} me={me} />}
         {tab === 'invoice' && <DeadSettings title="web.soon.setInvoice" hint="web.soon.setInvoiceHint" fields={[{ label: 'web.soon.pattern' }, { label: 'web.soon.nextNumber' }, { label: 'web.soon.barcodeKind', kind: 'select' }, { label: 'web.soon.footerText' }]} />}
         {tab === 'messages' && (
           <>

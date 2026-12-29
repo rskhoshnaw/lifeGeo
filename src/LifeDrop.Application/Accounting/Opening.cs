@@ -11,7 +11,7 @@ public sealed record OpeningRequest(IReadOnlyList<MoneyBalanceRequest>? Money);
 public sealed record StopAccountingRequest(string? Reason);
 // Amount: above zero = debit, in Currency; Base: the same in the currency of the books.
 public sealed record OpeningLineDto(Guid AccountId, string Code, string? Name, string? SystemKey, string Currency, decimal Amount, decimal Base);
-// Key: started, no_rate, month_closed, no_account_for_method (blocking); old_rate, no_cost, not_first_day, money_not_counted.
+// Key: started, no_rate, month_closed, no_account_for_method, before_planned (blocking); old_rate, no_cost, not_first_day, money_not_counted.
 public sealed record OpeningProblemDto(string Key, bool Blocking, long Count, string? Detail);
 // Capital: what is left when everything that is owed is taken off everything there is.
 public sealed record OpeningReportDto(DateOnly Date, decimal? Rate, IReadOnlyList<OpeningLineDto> Lines, decimal Capital, IReadOnlyList<OpeningProblemDto> Problems);
@@ -31,8 +31,11 @@ public interface IOpeningStore
     Task<IntegrityDto> IntegrityAsync(TenantId tenantId, CancellationToken cancellationToken);
 }
 
-public sealed class Opening(IOpeningStore store, IPermissionStore permissions)
+public sealed class Opening(IOpeningStore store, IPermissionStore permissions, IWorkApprovalStore approvals)
 {
+    // Who starts the accounting is chosen in the system settings (step 5.170); without a choice whoever manages the finances, as before.
+    private async Task<bool> MayStartAsync(TenantId tenantId, UserId actorId, CancellationToken cancellationToken) => !tenantId.IsEmpty && !actorId.IsEmpty && await approvals.MayApproveAsync(tenantId, "accounting_start", actorId, cancellationToken);
+
     // A difference of up to one dinar comes from rounding (a receipt that was billed in parts).
     public const decimal Tolerance = 1m;
 
@@ -45,13 +48,13 @@ public sealed class Opening(IOpeningStore store, IPermissionStore permissions)
 
     public async Task<(LedgerResult Result, OpeningReportDto? Report)> PreviewAsync(TenantId tenantId, UserId actorId, OpeningRequest? request, CancellationToken cancellationToken)
     {
-        if (!await permissions.MayAsync(tenantId, actorId, FinanceAccess.Manage, cancellationToken)) return (LedgerResult.Forbidden, null);
+        if (!await permissions.MayAsync(tenantId, actorId, FinanceAccess.Manage, cancellationToken) && !await MayStartAsync(tenantId, actorId, cancellationToken)) return (LedgerResult.Forbidden, null);
         return Clean(request) is { } money ? (LedgerResult.Success, await store.PreviewAsync(tenantId, money, cancellationToken)) : (LedgerResult.InvalidData, null);
     }
 
     public async Task<LedgerResult> StartAsync(TenantId tenantId, UserId actorId, OpeningRequest? request, CancellationToken cancellationToken)
     {
-        if (!await permissions.MayAsync(tenantId, actorId, FinanceAccess.Manage, cancellationToken)) return LedgerResult.Forbidden;
+        if (!await MayStartAsync(tenantId, actorId, cancellationToken)) return LedgerResult.Forbidden;
         return Clean(request) is { } money ? await store.StartAsync(tenantId, actorId, money, cancellationToken) : LedgerResult.InvalidData;
     }
 

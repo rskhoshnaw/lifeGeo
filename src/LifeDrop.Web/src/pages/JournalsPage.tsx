@@ -13,6 +13,7 @@ import { useAction, useLoad } from '../components/useLoad.ts'
 import { iraqTime } from '../components/when.ts'
 import { journalSheet } from '../components/documentData.ts'
 import { PaperButton } from '../components/PaperButton.tsx'
+import { SendForApproval } from '../components/WorkApprovals.tsx'
 import { t, type TextKey } from '../i18n.ts'
 import { moneyProblemKey, parseMoney } from './moneyInput.ts'
 
@@ -250,6 +251,7 @@ function VoucherForm({ admin, draft, onDone }: { admin: AdminApi; draft: Journal
         {used.length > 0 && !complete && <p className="text-sm text-amber-800">{t('web.gl.lineProblem')}</p>}
         {complete && totals && <p role="status" className={`text-sm font-medium ${totals.balanced ? 'text-green-800' : 'text-amber-800'}`}>{t(totals.balanced ? 'web.gl.balanced' : 'web.error.journalNotBalanced')}</p>}
         {action.error && <p role="alert" className="text-sm text-red-700">{action.error}</p>}
+        {action.code === 'APPROVAL_REQUIRED' && version !== null && !dirty && <SendForApproval key={version} admin={admin} request={() => ({ kind: 'journal_voucher', draftId: id, version })} />}
         {saved && <p role="status" className="text-sm text-green-800">{t('web.gl.draftSaved')}</p>}
         <div className="flex flex-wrap gap-2 text-sm">
           <button type="button" className="tool-button bg-brand-700" disabled={action.busy || !complete || !dateGood || !totals?.balanced} onClick={() => void post()}>{t('web.gl.post')}</button>

@@ -38,6 +38,8 @@ import { NotificationsPage } from './pages/NotificationsPage.tsx'
 import { FeedbackPage } from './pages/FeedbackPage.tsx'
 import { ApprovalsPage } from './pages/ApprovalsPage.tsx'
 import { PurchasingPage } from './pages/PurchasingPage.tsx'
+import { publicPage } from './components/papers.ts'
+import { PublicPaperPage } from './pages/PublicPaperPage.tsx'
 import { CompanyCode } from './components/PaperButton.tsx'
 import { AccountingPage } from './pages/AccountingPage.tsx'
 import { JournalsPage } from './pages/JournalsPage.tsx'
@@ -81,6 +83,16 @@ function Root({ api }: { api: ApiClient }) {
 
   const [suspended, setSuspended] = useState(false)
   useEffect(() => api.onSuspended(setSuspended), [api])
+
+  const [hash, setHash] = useState(() => window.location.hash)
+  useEffect(() => {
+    const onMove = () => setHash(window.location.hash)
+    window.addEventListener('hashchange', onMove)
+    return () => window.removeEventListener('hashchange', onMove)
+  }, [])
+  // The QR code of a paper and a paper that was sent open for everybody who has the address (step 5.171).
+  const open = publicPage(hash)
+  if (open) return <PublicPaperPage api={api} {...open} />
 
   if (!account) return <LoginPage api={api} onSignedIn={setAccount} />
   if (suspended) return <SuspendedPage onRetry={() => void api.retrySuspended()} onSignOut={() => void api.logout()} />
@@ -214,7 +226,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
   const money = can(me, ...Permissions.managePayments, ...Permissions.reports)
   const tabs: typeof ready = [
     ...ready,
-    { id: 'approvals', label: t('web.tab.approvals'), visible: roles.includes('manager') || Boolean(me && can(me, ...Permissions.readApprovals)) },
+    { id: 'approvals', label: t('web.tab.approvals'), visible: roles.includes('manager') || can(me, ...Permissions.readApprovals, ...Permissions.postJournals, ...Permissions.finalizeOrders, ...Permissions.warehouseWork) || (me?.approves?.length ?? 0) > 0 },
     { id: 'accounting', label: t('web.tab.accounting'), visible: shows('payments') && money },
     { id: 'statements', label: t('web.tab.statements'), visible: can(me, ...Permissions.finance) },
     { id: 'documents', label: t('web.tab.documents'), visible: shows('payments') && money },

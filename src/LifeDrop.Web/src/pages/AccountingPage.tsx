@@ -5,6 +5,7 @@ import { can, iraqToday, Permissions, type AdminApi, type Customer, type Me } fr
 import { lastMonths, monthlyFlow } from '../components/accountingData.ts'
 import { BankMatch } from '../components/BankMatch.tsx'
 import { ExpensesPanel } from '../components/ExpensesPanel.tsx'
+import { ChequesPanel } from '../components/ChequesPanel.tsx'
 import { CustomerPicker } from '../components/CustomerPicker.tsx'
 import { CustomerStatement } from '../components/CustomerStatement.tsx'
 import { DailyCash } from '../components/DailyCash.tsx'
@@ -23,7 +24,7 @@ import { AccountingState, IntegrityReport, StartAccounting } from '../components
 import { EntryWindow, Journals } from './JournalsPage.tsx'
 import { RecordForm } from './PaymentsPage.tsx'
 
-// The accounting overview (design guide 4.9). Money from customers is real (payments, daily cash, statement of one customer); and so are the journal vouchers, cash boxes, bank accounts and supplier payments. The company has no cheques (step 5.162, not built), so there is no tab for them.
+// The accounting overview (design guide 4.9). Money from customers is real (payments, daily cash, statement of one customer); and so are the journal vouchers, cash boxes, bank accounts, cheques (step 5.162) and supplier payments, so there is no tab for them.
 export function AccountingPage({ admin, me, pages, onOpen, onNewJournal, onLedger }: { admin: AdminApi; me: Me; pages: string[]; onOpen: (id: string) => void; onNewJournal: () => void; onLedger: (accountId: string) => void }) {
   const [tab, setTab] = useState('overview')
   const [paying, setPaying] = useState(false)
@@ -38,7 +39,7 @@ export function AccountingPage({ admin, me, pages, onOpen, onNewJournal, onLedge
   const receivables = payments && can(me, ...Permissions.customers)
   if (starting) return <StartAccounting admin={admin} onClose={() => setStarting(false)} onStarted={() => { setStarting(false); setSaved(t('web.start.done')); setTab('compare'); setVersion((v) => v + 1) }} />
   const finance = can(me, ...Permissions.finance)
-  const tabs: [string, TextKey][] = [['overview', 'web.soon.tabOverview'], ...(receivables ? [['receivables', 'web.soon.tabReceivables'] as [string, TextKey]] : []), ['payables', 'web.soon.tabPayables'], ['bank', 'web.soon.tabBank'], ...(pages.includes('journals') ? [['journal', 'web.soon.tabJournal'] as [string, TextKey]] : []), ['expenses', 'web.soon.tabExpenses'], ...(finance ? [['compare', 'web.integrity.tab'] as [string, TextKey]] : [])]
+  const tabs: [string, TextKey][] = [['overview', 'web.soon.tabOverview'], ...(receivables ? [['receivables', 'web.soon.tabReceivables'] as [string, TextKey]] : []), ['payables', 'web.soon.tabPayables'], ['bank', 'web.soon.tabBank'], ['cheques', 'web.cheque.title'], ...(pages.includes('journals') ? [['journal', 'web.soon.tabJournal'] as [string, TextKey]] : []), ['expenses', 'web.soon.tabExpenses'], ...(finance ? [['compare', 'web.integrity.tab'] as [string, TextKey]] : [])]
   return (
     <section className="space-y-6 p-6">
       <PageHead title={t('web.tab.accounting')}>
@@ -71,6 +72,7 @@ export function AccountingPage({ admin, me, pages, onOpen, onNewJournal, onLedge
             {cash && <div className="panel p-5"><DailyCash admin={admin} /></div>}
           </>
         )}
+        {tab === 'cheques' && <ChequesPanel admin={admin} me={me} />}
         {tab === 'journal' && <Journals admin={admin} me={me} />}
         {tab === 'compare' && <IntegrityReport key={version} admin={admin} me={me} onEntry={setEntry} />}
         {tab === 'expenses' && <ExpensesPanel admin={admin} me={me} adding={addingExpense} onAdding={setAddingExpense} />}

@@ -14,7 +14,7 @@ namespace LifeDrop.Database.Tests;
 public class OpeningTests
 {
     private static readonly CancellationToken None = CancellationToken.None;
-    private static Opening Books(ErpShop shop) => new(new PostgresOpeningStore(shop.App), new PostgresPermissionStore(shop.App));
+    private static Opening Books(ErpShop shop) => new(new PostgresOpeningStore(shop.App), new PostgresPermissionStore(shop.App), new PostgresWorkApprovalStore(shop.App));
     private static readonly OpeningRequest Nothing = new(null);
 
     // Work of every kind that is not finished: an invoice, goods with the driver, a transfer on the road, money with a sales person, goods without a bill, a supplier we owe.
