@@ -56,7 +56,7 @@
 		</dict>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>GeoTrack uses the camera to scan your company QR code when you sign in and to take a photo you attach to your feedback or to a customer return.</string>
+	<string>GeoTrack uses the camera to scan your company QR code when you sign in and product barcodes, and to take a photo you attach to your feedback or to a customer return.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>GeoTrack lets you choose a photo from your library to attach to your feedback or to a customer return.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

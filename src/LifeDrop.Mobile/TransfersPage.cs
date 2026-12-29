@@ -242,6 +242,12 @@ public sealed class NewTransferPage : ContentPage
             Refresh();
         };
         _search.Field.TextChanged += (_, _) => Render();
+        _search.AddButton(Icons.BarcodeScanner, Texts.Get("app.scan.button")).Clicked += async (_, _) => await QrScanPage.ScanProductAsync(this, code =>
+        {
+            _search.Field.Text = code;
+            var found = _stock.Any(s => s.WarehouseId == _draft.FromWarehouseId && _draft.Products.Contains(s.ProductId) && Barcodes.Matches(s.Barcode, code));
+            Show(found ? null : Texts.Get("app.scan.unknown", ("code", code)));
+        });
         _send.Clicked += async (_, _) => await SendAsync();
         Content = new ScrollView { Content = new VerticalStackLayout { Padding = 16, Spacing = 12, Children = { new CaptionedField("app.transfers.from", _from), new CaptionedField("app.transfers.to", _to), _search, _spinner, _rows, new CaptionedField("app.transfers.note", _note), _message, _send } } };
     }
@@ -307,7 +313,7 @@ public sealed class NewTransferPage : ContentPage
         foreach (var product in _draft.Products)
         {
             var item = _stock.First(s => s.WarehouseId == _draft.FromWarehouseId && s.ProductId == product);
-            if (text.Length > 0 && !item.ProductCode.Contains(text, StringComparison.OrdinalIgnoreCase) && !item.ProductName.Contains(text, StringComparison.OrdinalIgnoreCase)) continue;
+            if (text.Length > 0 && !item.ProductCode.Contains(text, StringComparison.OrdinalIgnoreCase) && !item.ProductName.Contains(text, StringComparison.OrdinalIgnoreCase) && !Barcodes.Matches(item.Barcode, text)) continue;
             var row = new VerticalStackLayout { Spacing = 8 };
             row.Children.Add(Ui.Pair(new Label { Text = item.ProductName, FontFamily = "VazirmatnSemibold", FontSize = 15 }, Ui.CodeChip(item.ProductCode)));
             foreach (var bucket in new[] { "sellable", "damaged" })

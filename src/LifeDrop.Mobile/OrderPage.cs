@@ -39,6 +39,7 @@ public sealed class OrderPage : ContentPage
     private bool _wholesale;
     private IReadOnlyList<OrderWarehouse> _shown = Array.Empty<OrderWarehouse>();
     private readonly Entry _search = new();
+    private readonly Button _scan = Ui.IconButton(Icons.BarcodeScanner, Texts.Get("app.scan.button"));   // only with internet: the barcodes are not kept on the phone
     private readonly ObservableCollection<OrderRow> _rows = [];
     private readonly Dictionary<Guid, OrderRow> _byProduct = [];
     private readonly Editor _note = new() { AutoSize = EditorAutoSizeOption.TextChanges, MaxLength = OrderDraft.MaxNoteLength, HeightRequest = 70 };
@@ -80,6 +81,8 @@ public sealed class OrderPage : ContentPage
         _addLast.IsVisible = _addFrequent.IsVisible = false;
         _search.Placeholder = Texts.Get("app.order.search");
         _search.TextChanged += (_, _) => ShowProducts();
+        _scan.IsVisible = false;
+        _scan.Clicked += async (_, _) => await QrScanPage.ScanProductAsync(this, async code => await FindScannedAsync(code));
         _note.Placeholder = Texts.Get("app.order.note");
         _note.TextChanged += (_, _) =>
         {
@@ -131,7 +134,7 @@ public sealed class OrderPage : ContentPage
                 Children =
                 {
                     Ui.Card(new VerticalStackLayout { Spacing = 10, Children = { new Label { Text = _customerName ?? "", FontSize = 18, FontFamily = "VazirmatnSemibold" }, _kind, _warehouse } }, Ui.Medium),
-                    new FieldFrame(_search), suggestions, _spinner, _message, new Label { Text = Texts.Get("app.order.prices"), FontSize = 12 }.Tint("Muted")
+                    Ui.Pair(new FieldFrame(_search), _scan), suggestions, _spinner, _message, new Label { Text = Texts.Get("app.order.prices"), FontSize = 12 }.Tint("Muted")
                 }
             }
         };
@@ -214,7 +217,7 @@ public sealed class OrderPage : ContentPage
         ShowTargets();
         ShowProducts();
         await LoadSuggestionAsync(api);
-        _keep.IsVisible = _draft.PricesKnown;
+        _keep.IsVisible = _scan.IsVisible = _draft.PricesKnown;
         Show(!_draft.PricesKnown ? Texts.Get("app.order.offline") : gone > 0 ? Texts.Get("app.drafts.missing", ("count", gone.ToString(CultureInfo.InvariantCulture))) : _draft.Warehouses.Count == 0 ? Texts.Get("app.order.noWarehouse") : _draft.Products.Count == 0 ? Texts.Get("app.order.noProducts") : null);
     }
 
@@ -324,6 +327,34 @@ public sealed class OrderPage : ContentPage
         else if (_message.Text == VisitLifecycle.Describe(VisitActionResult.CurrencyMismatch)) Show(null);
     }
 
+    // The priced list has no barcodes; the catalogue says which product the code is, and the search then shows it.
+    private async Task FindScannedAsync(string code)
+    {
+        if (TrackingHost.ProductsApi is not { } api) return;
+        SetBusy(true);
+        VisitActionResult result;
+        IReadOnlyList<ProductItem> products;
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            (result, products) = await api.GetProductsAsync(cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            (result, products) = (VisitActionResult.NetworkError, Array.Empty<ProductItem>());
+        }
+        SetBusy(false);
+        if (result != VisitActionResult.Success)
+        {
+            Show(VisitLifecycle.Describe(result));
+            if (result == VisitActionResult.SessionExpired) AppLanguage.ShowRoot(new MainPage());
+            return;
+        }
+        var found = products.FirstOrDefault(p => Barcodes.Matches(p.Barcode, code) && _draft.Products.Any(d => d.ProductId == p.Id));
+        if (found is not null) _search.Text = found.Code;
+        Show(found is null ? Texts.Get("app.scan.unknown", ("code", code)) : null);
+    }
+
     private async Task KeepDraftAsync()
     {
         if (TrackingHost.OrdersApi is not { } api) return;
@@ -412,6 +443,6 @@ public sealed class OrderPage : ContentPage
         _spinner.IsVisible = _spinner.IsRunning = busy;
         _place.IsEnabled = !busy && _draft.CanPlace;
         _keep.IsEnabled = !busy;
-        _kind.IsEnabled = _warehouse.IsEnabled = _search.IsEnabled = !busy;
+        _kind.IsEnabled = _warehouse.IsEnabled = _search.IsEnabled = _scan.IsEnabled = !busy;
     }
 }
