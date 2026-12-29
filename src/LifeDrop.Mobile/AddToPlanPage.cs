@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using LifeDrop.Mobile.Localization;
+using Microsoft.Maui.Controls.Shapes;
 using LifeDrop.Mobile.Visits;
 
 namespace LifeDrop.Mobile;
@@ -12,14 +13,15 @@ public sealed class AddCustomerRow(SelfPlanCandidate candidate, string details) 
     public SelfPlanCandidate Candidate { get; } = candidate;
     public string Title => $"{Candidate.Code} · {Candidate.Name}";
     public string Details { get; } = details;
-    public string Mark => _selected ? "☑" : "☐";
+    public string Spoken => (_selected ? "✓ " : "") + $"{Title}, {Details}";
     public bool Selected
     {
         get => _selected;
         set
         {
             _selected = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Mark)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Selected)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Spoken)));
         }
     }
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -31,11 +33,11 @@ public sealed class AddToPlanPage : ContentPage
 {
     private readonly SelfPlanner _planner;
     private readonly PlacePickerView _places = new();
-    private readonly Entry _text = new() { MaxLength = SelfPlanner.MaxTextLength };
-    private readonly Button _dayButton = new();
+    private readonly SearchRow _searchRow;
+    private readonly Button _dayButton = Ui.Secondary("");
     private readonly Button _search = new();
-    private readonly Button _draw = new();
-    private readonly Button _clearArea = new() { IsVisible = false };
+    private readonly Button _draw = Ui.Secondary("");
+    private readonly Button _clearArea = Ui.Secondary("");
     private IReadOnlyList<AreaPoint>? _area;
     private readonly Button _add = new() { IsVisible = false };
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
@@ -51,7 +53,12 @@ public sealed class AddToPlanPage : ContentPage
         _day = day;
         FlowDirection = AppLanguage.Direction;
         Title = Texts.Get("app.add.title");
-        _text.Placeholder = Texts.Get("app.add.search");
+        _searchRow = new SearchRow(Texts.Get("app.add.search"),
+            new VerticalStackLayout { Spacing = 12, Children = { Ui.Section(Texts.Get("app.add.place")), _places, _draw, _clearArea } },
+            () => (_places.PlaceId is null ? 0 : 1) + (_area is null ? 0 : 1));
+        _searchRow.Field.MaxLength = SelfPlanner.MaxTextLength;
+        _searchRow.Field.Completed += async (_, _) => await SearchAsync();
+        _clearArea.IsVisible = false;
         _search.Text = Texts.Get("app.add.searchBtn");
         _search.Clicked += async (_, _) => await SearchAsync();
         _dayButton.Clicked += async (_, _) => await ChooseDayAsync();
@@ -68,44 +75,40 @@ public sealed class AddToPlanPage : ContentPage
             ItemsSource = _rows,
             ItemTemplate = new DataTemplate(() =>
             {
-                var mark = new Label { FontSize = 22, VerticalOptions = LayoutOptions.Center };
-                mark.SetBinding(Label.TextProperty, nameof(AddCustomerRow.Mark));
-                var title = new Label { FontAttributes = FontAttributes.Bold };
+                var check = Ui.Icon(Icons.Check, 18, "Primary");
+                check.SetBinding(VisualElement.IsVisibleProperty, nameof(AddCustomerRow.Selected));
+                var mark = new Border { WidthRequest = 26, HeightRequest = 26, Padding = 0, StrokeThickness = 2, StrokeShape = new RoundRectangle { CornerRadius = 8 }, VerticalOptions = LayoutOptions.Center, Content = check };
+                mark.Tint(Border.StrokeProperty, "PrimaryBrush");
+                var title = new Label { FontSize = 15, FontFamily = "VazirmatnSemibold" };
                 title.SetBinding(Label.TextProperty, nameof(AddCustomerRow.Title));
-                var details = new Label { FontSize = 12 };
+                var details = new Label { FontSize = 13 }.Tint("Muted");
                 details.SetBinding(Label.TextProperty, nameof(AddCustomerRow.Details));
-                var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 12, Padding = new Thickness(0, 6) };
+                var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = 12 };
                 grid.Add(mark, 0);
-                grid.Add(new VerticalStackLayout { Children = { title, details } }, 1);
-                return grid;
+                grid.Add(new VerticalStackLayout { Spacing = 2, Children = { title, details } }, 1);
+                var card = Ui.Card(grid, Ui.Medium);
+                card.Margin = new Thickness(0, 0, 0, 8);
+                card.SetBinding(SemanticProperties.DescriptionProperty, nameof(AddCustomerRow.Spoken));
+                return card;
             })
         };
         _list.SelectionChanged += OnRowSelected;
 
-        Content = new Grid
+        var top = new ScrollView
+        {
+            MaximumHeightRequest = 360,
+            Content = new VerticalStackLayout { Spacing = 8, Children = { _searchRow, Ui.Pair(_dayButton, _search), _spinner, _message } }
+        };
+        var page = new Grid
         {
             RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto) },
             Padding = 16,
-            RowSpacing = 8,
-            Children =
-            {
-                new ScrollView
-                {
-                    MaximumHeightRequest = 320,
-                    Content = new VerticalStackLayout
-                    {
-                        Spacing = 8,
-                        Children = { new Label { Text = Texts.Get("app.add.place"), FontAttributes = FontAttributes.Bold }, _places, _text, _draw, _clearArea, _dayButton, _search, _spinner, _message }
-                    }
-                },
-                _list,
-                _add
-            }
+            RowSpacing = 8
         };
-        var grid = (Grid)Content;
-        Grid.SetRow(grid.Children[0] as BindableObject ?? throw new InvalidOperationException(), 0);
-        Grid.SetRow(_list, 1);
-        Grid.SetRow(_add, 2);
+        page.Add(top, 0, 0);
+        page.Add(_list, 0, 1);
+        page.Add(_add, 0, 2);
+        Content = page;
     }
 
     protected override async void OnAppearing()
@@ -137,6 +140,7 @@ public sealed class AddToPlanPage : ContentPage
     {
         _area = area;
         _clearArea.IsVisible = area is not null;
+        _searchRow.Refresh();
         _draw.Text = area is null ? Texts.Get("app.add.draw") : Texts.Get("app.add.areaSet", ("count", area.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)));
     }
 
@@ -158,17 +162,19 @@ public sealed class AddToPlanPage : ContentPage
 
     private async Task SearchAsync()
     {
-        if (!SelfPlanner.CanSearch(_places.PlaceId, _text.Text, _area))
+        if (!SelfPlanner.CanSearch(_places.PlaceId, _searchRow.Field.Text, _area))
         {
             Show(Texts.Get("app.add.needSearch"));
             return;
         }
+        _searchRow.Close();
+        _searchRow.Refresh();
         SetBusy(true);
         VisitActionResult result;
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-            result = await _planner.SearchAsync(_day, _places.PlaceId, _text.Text, _area, cts.Token);
+            result = await _planner.SearchAsync(_day, _places.PlaceId, _searchRow.Field.Text, _area, cts.Token);
         }
         catch (OperationCanceledException)
         {

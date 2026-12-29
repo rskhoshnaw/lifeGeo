@@ -93,6 +93,7 @@ public sealed class ChoiceChips : ContentView
         Select(0);
     }
 
+    // -1 shows that nothing is chosen yet.
     public void Select(int index)
     {
         SelectedIndex = index;

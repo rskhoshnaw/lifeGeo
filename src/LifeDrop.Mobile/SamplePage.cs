@@ -10,7 +10,7 @@ public sealed class SamplePage : ContentPage
 {
     private readonly SampleDraft _draft;
     private readonly string? _customerName;
-    private readonly Picker _product = new();
+    private readonly ChoiceField _product = new(Texts.Get("app.sample.chooseProduct"));
     private readonly Entry _quantity = new() { Keyboard = Keyboard.Numeric };
     private readonly Entry _recipient = new() { MaxLength = 100 };
     private readonly Entry _batch = new() { MaxLength = 50 };
@@ -29,10 +29,11 @@ public sealed class SamplePage : ContentPage
         _customerName = customerName;
         FlowDirection = AppLanguage.Direction;
         Title = Texts.Get("app.sample.title");
-        _product.Title = Texts.Get("app.sample.chooseProduct");
+        // The first row is "choose a product", so nothing is chosen until the user chooses.
+        _product.Items = [Texts.Get("app.sample.chooseProduct")];
         _product.SelectedIndexChanged += (_, _) =>
         {
-            _draft.ProductId = _product.SelectedIndex >= 0 && _product.SelectedIndex < _products.Count ? _products[_product.SelectedIndex].Id : null;
+            _draft.ProductId = _product.SelectedIndex > 0 && _product.SelectedIndex <= _products.Count ? _products[_product.SelectedIndex - 1].Id : null;
             Refresh();
         };
         _quantity.Placeholder = Texts.Get("app.sample.quantity");
@@ -47,15 +48,25 @@ public sealed class SamplePage : ContentPage
         _note.TextChanged += (_, e) => { _draft.Note = e.NewTextValue; Refresh(); };
         _save.Text = Texts.Get("app.sample.save");
         _save.Clicked += async (_, _) => await SaveAsync();
-        Content = new ScrollView
+        var body = new VerticalStackLayout
         {
-            Content = new VerticalStackLayout
+            Padding = 16,
+            Spacing = 12,
+            Children =
             {
-                Padding = 16,
-                Spacing = 10,
-                Children = { new Label { Text = customerName ?? "", FontAttributes = FontAttributes.Bold, FontSize = 18 }, _product, _quantity, _recipient, _batch, _expiry, _note, _save, _spinner, _message }
+                Ui.Card(new Label { Text = customerName ?? "", FontSize = 18, FontFamily = "VazirmatnSemibold" }, Ui.Large),
+                Ui.Card(new VerticalStackLayout
+                {
+                    Spacing = 12,
+                    Children =
+                    {
+                        _product, new CaptionedField("app.sample.quantity", _quantity), new CaptionedField("app.sample.recipient", _recipient),
+                        new CaptionedField("app.sample.batch", _batch), new CaptionedField("app.sample.expiry", _expiry), new CaptionedField("app.sample.note", _note)
+                    }
+                }, Ui.Large)
             }
         };
+        Content = Ui.WithBottomBar(new ScrollView { Content = body }, _spinner, _message, _save);
     }
 
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3));   // Iraq time
@@ -89,7 +100,7 @@ public sealed class SamplePage : ContentPage
             return;
         }
         _loaded = true;
-        _product.ItemsSource = _products.Select(p => $"{p.Code} · {p.Name}").ToList();
+        _product.Items = new[] { Texts.Get("app.sample.chooseProduct") }.Concat(_products.Select(p => $"{p.Code} · {p.Name}")).ToList();
     }
 
     private void Refresh() => _save.IsEnabled = !_busy && _draft.CanSave(Today);

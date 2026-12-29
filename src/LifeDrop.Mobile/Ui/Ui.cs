@@ -237,6 +237,26 @@ public static class Ui
         return row;
     }
 
+    // Where a work of several steps stands: a numbered round per step, ticked when done, with its name under it.
+    public static Grid Steps(IReadOnlyList<string> names, int done)
+    {
+        var grid = new Grid { ColumnSpacing = 4 };
+        for (var i = 0; i < names.Count; i++)
+        {
+            grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            var (reached, current) = (i < done, i == done);
+            var round = new Border
+            {
+                WidthRequest = 32, HeightRequest = 32, Padding = 0, StrokeThickness = current ? 2 : 0, StrokeShape = new RoundRectangle { CornerRadius = 16 }, HorizontalOptions = LayoutOptions.Center,
+                Content = reached ? Icon(Icons.Check, 18, "OnPrimary") : new Label { Text = (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), FontSize = 13, FontAutoScalingEnabled = false, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center }.Tint(current ? "OnPrimaryContainer" : "Muted"),
+            };
+            round.Tint(Border.StrokeProperty, "PrimaryBrush").Tint(VisualElement.BackgroundColorProperty, reached ? "Primary" : current ? "PrimaryContainer" : "CardSoft");
+            var name = new Label { Text = names[i], FontSize = 11, HorizontalTextAlignment = TextAlignment.Center }.Tint(current ? "OnSurface" : "Muted");
+            grid.Add(new VerticalStackLayout { Spacing = 4, Children = { round, name } }.Named((reached ? "✓ " : "") + names[i]), i);
+        }
+        return grid;
+    }
+
     // Keeps the message and the main button of a form in view, under the part that scrolls.
     public static Grid WithBottomBar(View content, params View[] bar)
     {
