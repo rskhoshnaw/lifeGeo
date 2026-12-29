@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { AdminApi, type Me } from '../api/admin.ts'
 import { t } from '../i18n.ts'
 import { Field } from '../components/Field.tsx'
+import { fileType, setFileType, type FileType } from '../lib/fileType.ts'
 import { useAction } from '../components/useLoad.ts'
 
 const MinLength = 12
@@ -15,6 +16,7 @@ export function AccountPage({ admin, me }: { admin: AdminApi; me: Me }) {
   const [mismatch, setMismatch] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const action = useAction(() => undefined)
+  const [files, setFiles] = useState<FileType>(fileType())
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -49,6 +51,13 @@ export function AccountPage({ admin, me }: { admin: AdminApi; me: Me }) {
         </button>
         {done && <p role="status" className="text-green-700">{t('web.account.changed')}</p>}
       </form>
+      <div className="max-w-md space-y-3 rounded border p-4 text-sm">
+        <h3 className="font-medium">{t('web.account.filesTitle')}</h3>
+        <p className="text-slate-600">{t('web.account.filesNote')}</p>
+        <div className="segments" role="group" aria-label={t('web.account.filesTitle')}>
+          {(['csv', 'xlsx'] as const).map((type) => <button key={type} type="button" aria-pressed={files === type} onClick={() => { setFileType(type); setFiles(type) }}>{type === 'csv' ? 'CSV' : 'Excel (.xlsx)'}</button>)}
+        </div>
+      </div>
     </section>
   )
 }

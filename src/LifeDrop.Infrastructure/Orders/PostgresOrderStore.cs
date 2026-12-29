@@ -448,7 +448,7 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
             SELECT w.id, w.code, w.name, w.city_id, pl.name, p.id, p.code, p.name, p.unit, coalesce(s.quantity, 0), s.quantity IS NOT NULL, p.expiry_date, p.min_stock,
                    coalesce((SELECT sum(oi.quantity) FROM order_items oi JOIN orders o ON o.tenant_id = oi.tenant_id AND o.id = oi.order_id WHERE o.tenant_id = w.tenant_id AND o.warehouse_id = w.id AND oi.product_id = p.id AND o.status IN ('placed', 'preparing', 'ready')), 0),
                    (SELECT ph.photo_key FROM product_photos ph WHERE ph.tenant_id = p.tenant_id AND ph.product_id = p.id),
-                   coalesce((SELECT d.quantity FROM warehouse_damaged_stock d WHERE d.tenant_id = w.tenant_id AND d.warehouse_id = w.id AND d.product_id = p.id), 0)
+                   coalesce((SELECT d.quantity FROM warehouse_damaged_stock d WHERE d.tenant_id = w.tenant_id AND d.warehouse_id = w.id AND d.product_id = p.id), 0), p.barcode
             FROM warehouses w
             JOIN products p ON p.tenant_id = w.tenant_id
             LEFT JOIN warehouse_stock s ON s.tenant_id = w.tenant_id AND s.warehouse_id = w.id AND s.product_id = p.id
@@ -465,7 +465,7 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         while (await reader.ReadAsync(cancellationToken))
             items.Add(new WarehouseStockDto(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.IsDBNull(3) ? null : reader.GetGuid(3), reader.IsDBNull(4) ? null : reader.GetString(4),
                 reader.GetGuid(5), reader.GetString(6), reader.GetString(7), reader.GetString(8), reader.GetDecimal(9), reader.GetBoolean(10),
-                reader.IsDBNull(11) ? null : reader.GetFieldValue<DateOnly>(11), reader.IsDBNull(12) ? null : reader.GetDecimal(12), reader.GetDecimal(13), reader.IsDBNull(14) ? null : reader.GetString(14), reader.GetDecimal(15)));
+                reader.IsDBNull(11) ? null : reader.GetFieldValue<DateOnly>(11), reader.IsDBNull(12) ? null : reader.GetDecimal(12), reader.GetDecimal(13), reader.IsDBNull(14) ? null : reader.GetString(14), reader.GetDecimal(15), reader.IsDBNull(16) ? null : reader.GetString(16)));
         return items;
     }
 
@@ -1530,8 +1530,18 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         return OrderResult.Success;
     }
 
+    public async Task<byte[]?> SignatureAsync(TenantId tenantId, Guid orderId, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginAsync(connection, tenantId, null, cancellationToken);
+        await using var read = new NpgsqlCommand("SELECT image FROM delivery_signatures WHERE tenant_id = @tenant AND order_id = @id", connection, transaction);
+        read.Parameters.AddWithValue("tenant", tenantId.Value);
+        read.Parameters.AddWithValue("id", orderId);
+        return await read.ExecuteScalarAsync(cancellationToken) as byte[];
+    }
+
     public async Task<OrderResult> DeliverAsync(TenantId tenantId, UserId actorId, Guid orderId, string receiverName, string? note, IReadOnlyList<DeliveredLineRequest> lines,
-        DeliveryLocation? location, CancellationToken cancellationToken)
+        DeliveryLocation? location, CancellationToken cancellationToken, byte[]? signature = null)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await BeginAsync(connection, tenantId, actorId, cancellationToken);
@@ -1573,6 +1583,15 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
             order.Parameters.AddWithValue("tenant", tenantId.Value);
             order.Parameters.AddWithValue("id", orderId);
             await order.ExecuteNonQueryAsync(cancellationToken);
+        }
+        if (signature is not null)
+        {
+            await using var sign = new NpgsqlCommand("INSERT INTO delivery_signatures (order_id, tenant_id, image, taken_by) VALUES (@id, @tenant, @image, @actor)", connection, transaction);
+            sign.Parameters.AddWithValue("id", orderId);
+            sign.Parameters.AddWithValue("tenant", tenantId.Value);
+            sign.Parameters.AddWithValue("image", signature);
+            sign.Parameters.AddWithValue("actor", actorId.Value);
+            await sign.ExecuteNonQueryAsync(cancellationToken);
         }
         if (shortage) await ReturnStockAsync(connection, transaction, tenantId, actorId, orderId, cancellationToken);
         await SettleAccountAsync(connection, transaction, tenantId, actorId, orderId, delivered: true, cancellationToken);

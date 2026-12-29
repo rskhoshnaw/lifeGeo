@@ -112,6 +112,7 @@ export interface CustomerFilters {
   hasLocation?: 'yes' | 'no' | ''
   dealer?: 'yes' | 'no' | ''
   cooperates?: 'yes' | 'no' | ''
+  owes?: 'yes' | 'no' | ''   // step 5.172, only for who sees payments
 }
 
 // The query string of the filters; only what is set is sent.
@@ -131,6 +132,7 @@ export function customerFilterQuery(filters: CustomerFilters = {}): string {
   yesNo('hasLocation', filters.hasLocation)
   yesNo('dealer', filters.dealer)
   yesNo('cooperates', filters.cooperates)
+  yesNo('owes', filters.owes)
   return parts.length ? `&${parts.join('&')}` : ''
 }
 
@@ -537,6 +539,7 @@ export interface Product {
   reservedQty?: number | null
   bonusPercent?: number | null   // owner request 2026-12-27: the bonus limit, % of the ordered quantity
   barcode?: string | null
+  packSize?: string | null
 }
 export interface ProductDetails {
   specialty: string | null
@@ -549,6 +552,7 @@ export interface ProductDetails {
   minStock?: number | null
   bonusPercent?: number | null
   barcode?: string | null   // null keeps it, an empty text takes it away
+  packSize?: string | null   // the same
 }
 export interface ProductInput {
   code?: string
@@ -648,6 +652,7 @@ export interface WarehouseStockRow {
   reserved?: number
   photoKey?: string | null
   damaged?: number
+  barcode?: string | null
 }
 export interface TransferLine {
   lineNo: number
@@ -774,6 +779,29 @@ export interface DoctorImportRow {
   notes: string | null
   visitorEmail: string | null
 }
+// Plan step 5.172: a list of customers of every type, and of products.
+export interface CustomerImportRow extends DoctorImportRow { type: string | null; code: string | null }
+export interface ProductImportRow {
+  code: string | null; name: string | null; nameCkb: string | null; nameAr: string | null; nameEn: string | null; unit: string | null; currency: string | null; price: number | null; manufacturer: string | null
+  scientificName: string | null; specialty: string | null; barcode: string | null; packSize: string | null; minStock: number | null; tracksExpiry: boolean | null
+}
+export interface ProductImportResult { created: number; existing: number; errors: { row: number; field: string; code: string }[]; dryRun: boolean }
+export interface CurrencyAmount { currency: string; amount: number }
+export interface CustomerFigures { customerId: string; lastVisitAt: string | null; balance: CurrencyAmount[] | null; bought: CurrencyAmount[] | null }
+export interface PhoneOwners { customers: { id: string; code: string; name: string }[]; others: number }
+// Steps 5.173-5.175: drafts of orders, saved filters and muted notifications of the signed-in user.
+export interface OrderDraftBody { warehouseId: string | null; note: string | null; lines: { productId: string; quantity: number }[] }
+export interface OrderDraft { id: string; customerId: string | null; customerCode: string | null; customerName: string | null; body: OrderDraftBody; updatedAt: string }
+export interface SavedView { id: string; page: string; name: string; filters: object }
+export interface NotificationChoices { kinds: string[]; muted: string[] }
+export interface SalesPart { id: string; code: string; name: string; quantity: number; orders: number; amount: number }
+export interface SalesDetail {
+  from: string; to: string; currency: string; days: { day: string; orders: number; amount: number }[]; products: SalesPart[]; customers: SalesPart[]
+  invoices: { orderId: string; invoice: string; orderNumber: string; day: string; customerName: string; seller: string | null; total: number }[]
+}
+export interface CommissionRate { id: string; userId: string | null; email: string | null; basis: 'sales' | 'collected'; percent: number; validFrom: string; setBy: string | null; setAt: string }
+export interface CommissionReport { month: string; rows: { userId: string; email: string | null; basis: 'sales' | 'collected'; percent: number; currency: string; base: number; commission: number }[] }
+export interface DeliverInput { receiverName: string; note: string | null; signature: string | null; lines: { lineNo: number; quantity: number; reason: string | null }[] }
 export interface DoctorImportResult {
   created: number
   duplicates: number
@@ -2266,6 +2294,33 @@ export class AdminApi {
   mergePlace = (id: string, intoPlaceId: string) => this.post(`/places/${id}/merge`, { intoPlaceId })
   // Doctor list import (step 5.9): dryRun only checks; any wrong row stops the whole import.
   importDoctors = (rows: DoctorImportRow[], dryRun: boolean) => this.postJson<DoctorImportResult>('/customers/import-doctors', { rows, dryRun })
+  importCustomers = (rows: CustomerImportRow[], dryRun: boolean) => this.postJson<DoctorImportResult>('/customers/import', { rows, dryRun })
+  importProducts = (rows: ProductImportRow[], dryRun: boolean) => this.postJson<ProductImportResult>('/products/import', { rows, dryRun })
+  customerFigures = (customerIds: string[]) => this.postJson<CustomerFigures[]>('/customers/figures', { customerIds })
+  phoneOwners = (phone: string, except?: string) => this.get<PhoneOwners>(`/customers/phone-owners?phone=${encodeURIComponent(phone)}${except ? `&except=${except}` : ''}`)
+  orderDrafts = () => this.get<OrderDraft[]>('/order-drafts')
+  saveOrderDraft = (id: string, customerId: string | null, body: OrderDraftBody) => this.send('PUT', `/order-drafts/${id}`, { customerId, body })
+  deleteOrderDraft = (id: string) => this.send('DELETE', `/order-drafts/${id}`)
+  savedViews = (page: string) => this.get<SavedView[]>(`/saved-views?page=${encodeURIComponent(page)}`)
+  saveView = (id: string, page: string, name: string, filters: object) => this.send('PUT', `/saved-views/${id}`, { page, name, filters })
+  deleteView = (id: string) => this.send('DELETE', `/saved-views/${id}`)
+  notificationChoices = () => this.get<NotificationChoices>('/notifications/choices')
+  setNotificationChoices = (muted: string[]) => this.send('PUT', '/notifications/choices', { muted })
+  salesDetail = (filter: { from: string; to: string; currency: string; productId?: string; regionId?: string; teamId?: string; customerType?: string }) =>
+    this.get<SalesDetail>(`/reports/sales-detail?${Object.entries(filter).filter(([, v]) => !!v).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`)
+  commissionRates = () => this.get<CommissionRate[]>('/commission-rates')
+  setCommissionRate = (rate: { userId: string | null; basis: 'sales' | 'collected'; percent: number; validFrom: string }) => this.send('PUT', '/commission-rates', rate)
+  commissions = (month: string) => this.get<CommissionReport>(`/reports/commissions?month=${month}`)
+  driverStep = (id: string, step: 'pickup' | 'depart') => this.post(`/deliveries/${id}/${step}`, {})
+  deliverOrder = (id: string, input: DeliverInput) => this.post(`/deliveries/${id}/deliver`, input)
+  failDelivery = (id: string, reason: string) => this.post(`/deliveries/${id}/fail`, { reason })
+  /** The signature of a delivery as a picture address, or null when none was taken. */
+  signature = async (orderId: string): Promise<string | null> => {
+    const response = await this.api.request(`/orders/${orderId}/signature`)
+    if (response.status === 404) return null
+    if (!response.ok) throw await toError(response)
+    return URL.createObjectURL(await response.blob())
+  }
   importPlaces = async (rows: ImportRow[]): Promise<ImportSummary> => {
     const response = await this.api.request('/places/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rows }) })
     if (!response.ok) throw await toError(response)

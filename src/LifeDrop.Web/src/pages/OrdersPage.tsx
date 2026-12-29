@@ -14,9 +14,11 @@ import { OrderStages } from '../components/OrderStages.tsx'
 import { BulkBar, BulkResultNote, runEach, SelectAll, useSelection, type BulkResult } from '../components/selection.tsx'
 import { downloadCsv } from '../lib/downloadCsv.ts'
 import { DeliveryIssues } from '../components/DeliveryIssues.tsx'
+import { SavedViews } from '../components/SavedViews.tsx'
+import { SignatureView } from '../components/SignatureView.tsx'
 import { OrdersExport } from '../components/OrdersExport.tsx'
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { AdminApi, can, errorMessage, iraqToday, Permissions, type Customer, type EffectivePrice, type Me, type Order, type OrderFilter, type Place, type Warehouse } from '../api/admin.ts'
+import { AdminApi, can, errorMessage, iraqToday, Permissions, type Customer, type EffectivePrice, type Me, type Order, type OrderDraft, type OrderFilter, type Place, type Warehouse } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
 import { TabPanel, Tabs } from '../components/Tabs.tsx'
 import { useAction, useLoad } from '../components/useLoad.ts'
@@ -166,6 +168,7 @@ export function OrdersPage({ admin, me, company = '', startNew = false, openId =
               </div>
             )}
           </div>
+          <SavedViews admin={admin} page="orders" value={Object.values(filters).some(Boolean) || tab ? { ...filters, tab } : null} onApply={({ tab: at, ...rest }: OrderFilters & { tab?: string }) => { setFilters({ ...noFilters, ...rest }); setTab(at && at !== issues ? at : ''); startOver() }} />
           <LoadState load={first} empty={t(filtered ? 'web.orders.noMatch' : 'web.orders.none')} action={filtered ? { label: t('web.state.clearFilters'), onClick: clearFilters } : undefined} />
           {items.length > 0 && (
             <div className="table-scroll"><table className="w-full text-start text-sm">
@@ -248,7 +251,7 @@ export function WarehousesPage({ admin, me }: { admin: AdminApi; me: Me }) {
         ]} />
       )}
       {manage && view === 'list' && <TabPanel name="warehouses" id="list" active><Warehouses admin={admin} /></TabPanel>}
-      {figures && stockOpened && <TabPanel name="warehouses" id="stock" active={view === 'stock'}><WarehouseStock admin={admin} canEdit={manage} /></TabPanel>}
+      {figures && stockOpened && <TabPanel name="warehouses" id="stock" active={view === 'stock'}><WarehouseStock admin={admin} canEdit={manage} seesValue={can(me, ...Permissions.costs)} /></TabPanel>}
       {figures && view === 'movements' && <TabPanel name="warehouses" id="movements" active><StockMovements admin={admin} /></TabPanel>}
       {figures && view === 'expiring' && (
         <TabPanel name="warehouses" id="expiring" active className="space-y-5">
@@ -341,6 +344,7 @@ function OrderDetails({ admin, me, orderId, onChanged, onPrint }: { admin: Admin
           {can(me, ...Permissions.finalizeOrders) && (o.status === 'placed' || o.status === 'preparing') && <OrderCredit admin={admin} customerId={o.customerId} currency={o.currency} />}
           {can(me, ...Permissions.finalizeOrders) && (o.status === 'placed' || o.status === 'preparing') && <FinalizeOrder key={`${o.id}-${o.finalizedAt ?? ''}`} admin={admin} order={o} onDone={() => { order.reload(); onChanged() }} />}
           <OrderRelated admin={admin} me={me} order={o} />
+          {o.status === 'delivered' && <SignatureView admin={admin} orderId={o.id} />}
           {o.delivery?.failureReason && <p className="text-red-700">{t('web.orders.failure', { reason: o.delivery.failureReason })}</p>}
           {o.history && o.history.length > 0 && (
             <div>
@@ -398,6 +402,11 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
   const suggestion = useLoad(useCallback(async () => { try { return customer ? await admin.suggestedOrder(customer) : null } catch { return null } }, [admin, customer]))   // step 5.89
   const credit = useCredit(admin, customer || undefined)
   const action = useAction()
+  // Orders not sent yet, kept on the server for this user (step 5.173). A draft that is sent goes away.
+  const drafts = useLoad(useCallback(() => admin.orderDrafts().catch(() => [] as OrderDraft[]), [admin]))
+  const [draftId, setDraftId] = useState<string | null>(null)
+  const keep = useAction(drafts.reload)
+  const shownDrafts = (drafts.data ?? []).filter((d) => !fixedCustomer || d.customerId === fixedCustomer.id)
   const priceOf = (id: string): EffectivePrice | undefined => prices.data?.find((p) => p.productId === id)
   const approved = (customers.data ?? []).filter((c) => c.approvalStatus === 'approved')
 
@@ -422,6 +431,24 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
     if (fresh.length > 0) setLines([...lines, ...fresh.map((i) => ({ productId: i.productId, quantity: String(i.quantity) }))])
   }
 
+  async function saveDraft() {
+    const id = draftId ?? crypto.randomUUID()
+    if (await keep.run(async () => { await admin.saveOrderDraft(id, customer || null, { warehouseId: warehouse || null, note: note.trim() || null, lines: lines.map((l) => ({ productId: l.productId, quantity: Number(l.quantity) })) }); return true })) setDraftId(id)
+  }
+  function openDraft(d: OrderDraft) {
+    setDraftId(d.id)
+    setCustomer(d.customerId ?? '')
+    const target = allTargets.find((w) => w.id === d.body.warehouseId)
+    if (target?.kind) setKindChoice(target.kind === 'wholesaler' ? 'wholesaler' : 'company')
+    setWarehouse(d.body.warehouseId ?? '')
+    setLines(d.body.lines.map((l) => ({ productId: l.productId, quantity: String(l.quantity) })))
+    setNote(d.body.note ?? '')
+  }
+  async function dropDraft(d: OrderDraft) {
+    await keep.run(() => admin.deleteOrderDraft(d.id))
+    if (draftId === d.id) setDraftId(null)
+  }
+
   async function place() {
     const created = await action.run(() =>
       admin.createOrder({
@@ -430,6 +457,7 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
       }),
     )
     if (!created) return
+    if (draftId) { void admin.deleteOrderDraft(draftId).then(drafts.reload, () => undefined); setDraftId(null) }
     const placedText = t('web.orders.placed', { number: created.number, total: `${money(created.total)} ${created.currency}` })
     onPlaced([placedText, created.stockWarnings?.length && t('web.orders.stockWarning', { products: created.stockWarnings.join(', ') }),
       created.creditWarnings?.includes('over_limit') && t('web.credit.placedOver'), created.creditWarnings?.includes('overdue') && t('web.credit.placedLate')].filter(Boolean).join(' '))
@@ -441,7 +469,24 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
   return (
     <div className="space-y-2 rounded border p-3 text-sm">
       <h3 className="font-semibold">{t('web.orders.new')}</h3>
-      {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
+      {(action.error ?? keep.error) && <p role="alert" className="text-red-700">{action.error ?? keep.error}</p>}
+      {shownDrafts.length > 0 && (
+        <div className="tile space-y-2">
+          <div className="font-semibold">{t('web.drafts.title')}</div>
+          <ul className="space-y-1">
+            {shownDrafts.map((d) => {
+              const name = d.customerName ?? t('web.drafts.noCustomer')
+              return (
+                <li key={d.id} className="flex flex-wrap items-center gap-2">
+                  <span className={`me-auto ${d.id === draftId ? 'font-semibold' : ''}`}><bdi>{name}</bdi> · {t('web.drafts.lines', { count: d.body.lines.length })} · <span className="text-xs text-slate-600">{iraqTime().format(new Date(d.updatedAt))}</span></span>
+                  <button type="button" className="tool-button" aria-label={t('web.drafts.openOf', { name })} onClick={() => openDraft(d)}>{t('web.drafts.open')}</button>
+                  <button type="button" className="tool-button" aria-label={t('web.drafts.deleteOf', { name })} disabled={keep.busy} onClick={() => void dropDraft(d)}>{t('web.drafts.delete')}</button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <Field><select aria-label={t('web.orders.customer')} required className="rounded border px-2 py-1" disabled={!!fixedCustomer} value={customer} onChange={(e) => { setCustomer(e.target.value); setLines([]) }}>
           {!fixedCustomer && <option value="">{t('web.orders.chooseCustomer')}</option>}
@@ -530,6 +575,7 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
           <button className="bg-brand-700 px-4 py-2 text-white" disabled={!ready || action.busy} onClick={() => void place()}>
             {t('web.orders.place')}
           </button>
+          <button type="button" className="tool-button ms-2" disabled={keep.busy || rows.some((r) => !(r.amount > 0))} onClick={() => void saveDraft()}>{t(draftId ? 'web.drafts.update' : 'web.drafts.save')}</button>
         </>
       )}
     </div>

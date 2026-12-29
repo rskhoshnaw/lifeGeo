@@ -3,6 +3,7 @@ import { ArrowLeftRight, BadgeCheck, CheckCheck, MapPinOff, MessageSquareText, S
 import { AdminApi, can, Permissions, type Me, type Notification } from '../api/admin.ts'
 import { Badge } from '../components/Badge.tsx'
 import { BroadcastForm } from '../components/BroadcastForm.tsx'
+import { NotificationChoices } from '../components/NotificationChoices.tsx'
 import { FormModal, Modal } from '../components/Modal.tsx'
 import { PageHead } from '../components/PageHead.tsx'
 import { EmptyState, LoadState } from '../components/states.tsx'
@@ -90,7 +91,7 @@ export function NotificationsPage({ admin, me, onChanged, pages, onOpen }: { adm
       {dialog === 'send' && <FormModal title={t('web.broadcast.title')} wide onClose={() => setWindow(null)}><BroadcastForm admin={admin} /></FormModal>}
       {dialog === 'preferences' && (
         <Modal label={t('web.notifications.preferences')} title={t('web.notifications.preferences')} onClose={() => setWindow(null)}>
-          <div className="space-y-4 p-5 text-sm"><p className="text-slate-600">{t('web.notifications.preferencesNote')}</p><TelegramCard admin={admin} /></div>
+          <div className="space-y-4 p-5 text-sm"><p className="text-slate-600">{t('web.notifications.preferencesNote')}</p><TelegramCard admin={admin} /><NotificationChoices admin={admin} /></div>
         </Modal>
       )}
       <Tabs name="notifications" label={t('web.notifications.title')} value={tab} onChange={(id) => setTab(id as typeof tab)} items={[

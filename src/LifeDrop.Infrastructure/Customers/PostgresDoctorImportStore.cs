@@ -45,11 +45,13 @@ public sealed class PostgresDoctorImportStore(NpgsqlDataSource dataSource) : IDo
             await lockCommand.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        int next;
-        await using (var max = new NpgsqlCommand("SELECT coalesce(max(substring(code from 3)::int), 0) FROM customers WHERE tenant_id = @tenant AND code ~ '^D-[0-9]{1,9}$'", connection, transaction))
+        // Doctors get D-0001 ..., the others C-0001 ... (step 5.172).
+        var next = new Dictionary<string, int>();
+        foreach (var letter in new[] { "D", "C" })
         {
+            await using var max = new NpgsqlCommand($"SELECT coalesce(max(substring(code from 3)::int), 0) FROM customers WHERE tenant_id = @tenant AND code ~ '^{letter}-[0-9]{{1,9}}$'", connection, transaction);
             max.Parameters.AddWithValue("tenant", tenantId.Value);
-            next = Convert.ToInt32(await max.ExecuteScalarAsync(cancellationToken));
+            next[letter] = Convert.ToInt32(await max.ExecuteScalarAsync(cancellationToken));
         }
 
         var known = new Dictionary<string, Guid>();
@@ -82,13 +84,16 @@ public sealed class PostgresDoctorImportStore(NpgsqlDataSource dataSource) : IDo
         foreach (var item in rows)
         {
             var row = item.Data;
+            var type = row.Type ?? "Doctor";
             await using (var duplicate = new NpgsqlCommand("""
-                SELECT 1 FROM customers WHERE tenant_id = @tenant AND lower(type) = 'doctor' AND lower(btrim(name)) = lower(@name)
-                  AND coalesce(regexp_replace(phone, '[^0-9]', '', 'g'), '') = coalesce(regexp_replace(@phone, '[^0-9]', '', 'g'), '') LIMIT 1
+                SELECT 1 FROM customers WHERE tenant_id = @tenant AND (lower(code) = lower(@code) OR (lower(type) = lower(@type) AND lower(btrim(name)) = lower(@name)
+                  AND coalesce(regexp_replace(phone, '[^0-9]', '', 'g'), '') = coalesce(regexp_replace(@phone, '[^0-9]', '', 'g'), ''))) LIMIT 1
                 """, connection, transaction))
             {
                 duplicate.Parameters.AddWithValue("tenant", tenantId.Value);
                 duplicate.Parameters.AddWithValue("name", row.Name!);
+                duplicate.Parameters.AddWithValue("type", type);
+                duplicate.Parameters.Add(new NpgsqlParameter("code", NpgsqlDbType.Text) { Value = (object?)row.Code ?? DBNull.Value });
                 duplicate.Parameters.Add(new NpgsqlParameter("phone", NpgsqlDbType.Text) { Value = (object?)row.Phone ?? DBNull.Value });
                 if (await duplicate.ExecuteScalarAsync(cancellationToken) is not null)
                 {
@@ -113,14 +118,15 @@ public sealed class PostgresDoctorImportStore(NpgsqlDataSource dataSource) : IDo
             await using (var insert = new NpgsqlCommand($"""
                 INSERT INTO customers (id, tenant_id, type, code, name, status, owner_user_id, region_id, approval_status, phone, phone2, address, place_id, notes,
                                        clinic_name, specialty, cooperates, is_dealer, customer_class, created_by{(located ? ", geom, location_source, location_updated_at, location_updated_by" : "")})
-                VALUES (@id, @tenant, 'Doctor', @code, @name, @status, @owner, @region, 'approved', @phone, @phone2, @address, @place, @notes,
+                VALUES (@id, @tenant, @type, @code, @name, @status, @owner, @region, 'approved', @phone, @phone2, @address, @place, @notes,
                         @clinic, @specialty, @cooperates, @dealer, @class, @actor{(located ? ", ST_SetSRID(ST_MakePoint(@lon, @lat), 4326)::geography, 'manual', now(), @actor" : "")})
                 """, connection, transaction))
             {
-                next++;
+                var letter = type == "Doctor" ? "D" : "C";
                 insert.Parameters.AddWithValue("id", id);
+                insert.Parameters.AddWithValue("type", type);
                 insert.Parameters.AddWithValue("tenant", tenantId.Value);
-                insert.Parameters.AddWithValue("code", $"D-{next:D4}");
+                insert.Parameters.AddWithValue("code", row.Code ?? $"{letter}-{++next[letter]:D4}");
                 insert.Parameters.AddWithValue("name", row.Name!);
                 insert.Parameters.AddWithValue("status", located ? "located" : "no_location");
                 insert.Parameters.AddWithValue("owner", item.OwnerId ?? actorId.Value);
@@ -155,10 +161,11 @@ public sealed class PostgresDoctorImportStore(NpgsqlDataSource dataSource) : IDo
         if (dryRun || created == 0) await transaction.RollbackAsync(cancellationToken);
         else
         {
-            await using (var summary = new NpgsqlCommand("INSERT INTO audit_logs (id, tenant_id, actor_id, action, entity_id, occurred_at) VALUES (gen_random_uuid(), @tenant, @actor, 'customers.doctors_imported', @entity, now())", connection, transaction))
+            await using (var summary = new NpgsqlCommand("INSERT INTO audit_logs (id, tenant_id, actor_id, action, entity_id, occurred_at) VALUES (gen_random_uuid(), @tenant, @actor, @action, @entity, now())", connection, transaction))
             {
                 summary.Parameters.AddWithValue("tenant", tenantId.Value);
                 summary.Parameters.AddWithValue("actor", actorId.Value);
+                summary.Parameters.AddWithValue("action", rows.All(r => r.Data.Type is null) ? "customers.doctors_imported" : "customers.imported");
                 summary.Parameters.AddWithValue("entity", created.ToString());
                 await summary.ExecuteNonQueryAsync(cancellationToken);
             }

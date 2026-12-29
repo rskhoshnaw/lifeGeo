@@ -397,6 +397,18 @@ public static class OrderEndpoints
             .ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(429).ProducesProblem(503);
 
         // Plan step 5.103: check the order and fix the bonus of each line and the percentage discount (orders.finalize), while the order is placed or preparing.
+        // Plan step 5.176: the signature of whoever took the goods, as the PNG itself.
+        app.MapGet("/orders/{orderId:guid}/signature", async (Guid orderId, HttpContext context, OrderService service, DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole) return Unavailable();
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            var (result, image) = await service.SignatureAsync(tenantId, actorId, orderId, cancellationToken);
+            context.Response.Headers.CacheControl = "private, no-store";
+            return result == OrderResult.Success ? Results.File(image!, "image/png") : ToError(result);
+        }).RequireAuthorization()
+            .WithName("GetDeliverySignature").WithTags("Orders").Produces(200, contentType: "image/png")
+            .ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(429).ProducesProblem(503);
+
         app.MapPost("/orders/{orderId:guid}/finalize", async (Guid orderId, FinalizeOrderRequest request, HttpContext context, OrderService service, DatabaseSecurityState securityState,
             CancellationToken cancellationToken) =>
         {

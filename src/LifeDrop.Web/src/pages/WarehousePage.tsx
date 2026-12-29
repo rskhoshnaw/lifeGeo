@@ -1,6 +1,7 @@
 import { iraqTime } from '../components/when.ts'
 import { LoadState } from '../components/states.tsx'
 import { Facts, PageHead, Status } from '../components/PageHead.tsx'
+import { BulkBar, BulkResultNote, runEach, SelectAll, useSelection, type BulkResult } from '../components/selection.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { Field } from '../components/Field.tsx'
 import { useCallback, useState } from 'react'
@@ -29,6 +30,24 @@ export function WarehousePage({ admin, me }: { admin: AdminApi; me?: Me }) {
   const [open, setOpen] = useState<string | null>(null)
   const [number, setNumber] = useState('')   // kept: an order that is finished leaves the list while its window is still open
   const orders = useLoad(useCallback(() => admin.warehouseOrders(status), [admin, status]))
+  // Many orders to one driver (step 5.173): only what is ready can be ticked, and each order goes through the same call and rule as its own button.
+  const ready = (orders.data ?? []).filter((o) => o.status === 'ready')
+  const selection = useSelection(ready.map((o) => o.id))
+  const chosen = ready.filter((o) => selection.has(o.id))
+  const drivers = useLoad(useCallback(() => admin.drivers().catch(() => [] as Driver[]), [admin]))
+  const offered = chosen.reduce<Driver[] | null>((all, o) => { const own = driversOf(drivers.data ?? [], o.warehouseId); return all ? all.filter((d) => own.some((x) => x.id === d.id)) : own }, null) ?? []
+  const [driver, setDriver] = useState('')
+  const [bulk, setBulk] = useState<BulkResult | null>(null)
+  const [busy, setBusy] = useState(false)
+  async function handOverChosen() {
+    setBusy(true)
+    setBulk(null)
+    const result = await runEach(chosen, (o) => o.number, (o) => admin.handOver(o.id, driver))
+    setBusy(false)
+    setBulk({ done: result.done, problems: result.failed.map((f) => f.text) })
+    selection.set(result.failed.map((f) => f.row.id))
+    orders.reload()
+  }
 
   return (
     <section className="space-y-6 p-6">
@@ -47,6 +66,7 @@ export function WarehousePage({ admin, me }: { admin: AdminApi; me?: Me }) {
         <div className="table-scroll"><table className="w-full text-start text-sm">
           <thead>
             <tr className="border-b">
+              {ready.length > 0 && <th className="tick-cell"><SelectAll ids={ready.map((o) => o.id)} ticked={selection.ticked} onChange={selection.set} /></th>}
               <th className="py-2">{t('web.orders.number')}</th>
               <th>{t('web.orders.customer')}</th>
               <th>{t('web.orders.warehouse')}</th>
@@ -58,6 +78,7 @@ export function WarehousePage({ admin, me }: { admin: AdminApi; me?: Me }) {
           <tbody>
             {orders.data.map((o) => (
               <tr key={o.id} className="border-b">
+                {ready.length > 0 && <td className="tick-cell">{o.status === 'ready' && <input type="checkbox" aria-label={t('web.bulk.tick', { name: o.number })} checked={selection.has(o.id)} onChange={() => selection.toggle(o.id)} />}</td>}
                 <td className="py-2">{o.number}</td>
                 <td>
                   {o.customerCode} · {o.customerName}
@@ -75,6 +96,14 @@ export function WarehousePage({ admin, me }: { admin: AdminApi; me?: Me }) {
           </tbody>
         </table></div>
       )}
+      <BulkResultNote result={bulk} />
+      <BulkBar count={chosen.length} onClear={selection.clear}>
+        <Field><select aria-label={t('web.orders.driver')} value={offered.some((d) => d.id === driver) ? driver : ''} onChange={(e) => setDriver(e.target.value)}>
+          <option value="">{t('web.warehouse.chooseDriver')}</option>
+          {offered.map((d) => <option key={d.id} value={d.id}>{d.email ?? d.id}</option>)}
+        </select></Field>
+        <button className="tool-button bg-brand-700" disabled={busy || !offered.some((d) => d.id === driver)} onClick={() => void handOverChosen()}>{t('web.warehouse.handOverMany', { count: chosen.length })}</button>
+      </BulkBar>
       {open && (
         <FormModal title={t('web.orders.details', { number })} wide onClose={() => setOpen(null)}>
           <WorkOrder key={open} admin={admin} me={me} orderId={open} onChanged={orders.reload} />
@@ -83,7 +112,7 @@ export function WarehousePage({ admin, me }: { admin: AdminApi; me?: Me }) {
       <h3 className="text-lg font-semibold">{t('web.issues.title')}</h3>
       <DeliveryIssues admin={admin} />
       <h3 className="text-lg font-semibold">{t('web.stock.title')}</h3>
-      <WarehouseStock admin={admin} canEdit />
+      <WarehouseStock admin={admin} canEdit seesValue={!!me && can(me, ...Permissions.costs)} />
     </section>
   )
 }
