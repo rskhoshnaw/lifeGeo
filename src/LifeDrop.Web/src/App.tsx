@@ -310,7 +310,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       {me && !fileOf && !refused && tab === 'followups' && <FollowUpsPage key={run} admin={admin} me={me} startNew={isNew('followups')} />}
       {me && !fileOf && !refused && tab === 'alerts' && <AlertsPage admin={admin} me={me} onChanged={refreshAlerts} />}
       {me && !fileOf && !refused && tab === 'route' && <RouteHistoryPage key={run} admin={admin} company={account.tenantCode} initialUser={opened('route')} />}
-      {me && !fileOf && !refused && tab === 'reports' && <ReportsPage admin={admin} />}
+      {me && !fileOf && !refused && tab === 'reports' && <ReportsPage admin={admin} me={me} />}
       {me && !fileOf && !refused && tab === 'feedback' && <FeedbackPage admin={admin} />}
       {me && !fileOf && !refused && tab === 'targets' && <TargetsPage admin={admin} me={me} />}
       {me && !fileOf && !refused && tab === 'warehouse' && <WarehousePage admin={admin} me={me} />}
@@ -334,7 +334,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       {me && !fileOf && !refused && tab === 'advancedReports' && <AdvancedReportsPage admin={admin} me={me} pages={pages} />}
       {me && !fileOf && !refused && tab === 'bi' && <BiPage admin={admin} me={me} />}
       {me && !fileOf && !refused && tab === 'mobileField' && <MobileFieldPage admin={admin} me={me} pages={pages} onOpen={open} />}
-      {me && !fileOf && !refused && tab === 'systemSettings' && <SystemSettingsPage admin={admin} me={me} company={account.tenantCode} />}
+      {me && !fileOf && !refused && tab === 'systemSettings' && <SystemSettingsPage admin={admin} me={me} company={account.tenantCode} onOpen={pages.includes('documents') ? open : undefined} />}
       {me && !fileOf && !refused && tab === 'integrations' && <IntegrationsPage admin={admin} me={me} pages={pages} onOpen={open} />}
       {me && !fileOf && !refused && tab === 'systemOverview' && <SystemOverviewPage pages={visible} onOpen={open} />}
       {me && !fileOf && !refused && tab === 'notifications' && <NotificationsPage admin={admin} me={me} onChanged={refreshUnread} pages={visible} onOpen={open} />}

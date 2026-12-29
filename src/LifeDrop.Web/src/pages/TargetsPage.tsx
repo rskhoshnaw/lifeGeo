@@ -1,5 +1,6 @@
 import { LoadState } from '../components/states.tsx'
 import { Download } from 'lucide-react'
+import { Commissions } from '../components/Commissions.tsx'
 import { Field } from '../components/Field.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { AddButton, PageHead } from '../components/PageHead.tsx'
@@ -97,6 +98,7 @@ export function TargetsPage({ admin, me }: { admin: AdminApi; me: Me }) {
         </table></div>
       )}
       </TabPanel>
+      {!can(me, ...Permissions.reports) && can(me, ...Permissions.createOrders) && <Commissions admin={admin} me={me} />}
       {manage && setting && (
         <FormModal title={`${t('web.targets.setOne')} · ${month}`} wide onClose={() => setSetting(false)}>
           {mode === 'visitors' ? <TargetForm admin={admin} month={month} onChanged={visitorRows.reload} /> : <CityTargetForm admin={admin} month={month} onChanged={cityRows.reload} />}

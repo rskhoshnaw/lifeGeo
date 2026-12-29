@@ -56,11 +56,11 @@ export function Skeleton({ rows = 5 }: { rows?: number }) {
 
 /** The state of one `useLoad` list; nothing when there are rows to show. */
 export function LoadState({ load, empty, action }: {
-  load: { data: unknown[] | null; error: string | null; problem: LoadProblem | null; reload: () => void }
+  load: { data: unknown; error: string | null; problem: LoadProblem | null; reload: () => void }
   empty?: string
   action?: { label: string; onClick: () => void }
 }) {
   if (load.error) return load.problem === 'forbidden' ? <NoAccess text={load.error} /> : <LoadFailed message={load.error} onRetry={load.reload} />
-  if (load.data === null) return <Skeleton />
-  return load.data.length === 0 && empty ? <EmptyState text={empty} action={action} /> : null
+  if (load.data === null || load.data === undefined) return <Skeleton />
+  return Array.isArray(load.data) && load.data.length === 0 && empty ? <EmptyState text={empty} action={action} /> : null
 }

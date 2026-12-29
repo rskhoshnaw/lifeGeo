@@ -1,4 +1,4 @@
-import { doctorsFromCsv, parseCsv, placesFromCsv } from './csv.ts'
+import { customersFromCsv, doctorsFromCsv, parseCsv, placesFromCsv, productsFromCsv } from './csv.ts'
 import starter from '../../../../docs/places-starter.csv?raw'
 
 describe('CSV', () => {
@@ -80,5 +80,30 @@ describe('doctorsFromCsv', () => {
     expect(rows[1]).toMatchObject({ name: 'Dr. Zana', clinicName: null, cooperates: null, latitude: null, notes: '=cmd', visitorEmail: null })
     expect(doctorsFromCsv('')).toEqual([])
     expect(doctorsFromCsv('name,latitude\nDr. X,abc')[0]?.latitude).toBeNull()
+  })
+})
+
+describe('customersFromCsv (step 5.172)', () => {
+  it('reads a doctor list plus a type and a code', () => {
+    const text = 'type,code,name,phone\nPharmacy,P-1,Shifa,0750\nWholesaler,,Big Wholesale,'
+    const rows = customersFromCsv(text)
+    expect(rows.map((r) => [r.type, r.code, r.name, r.phone])).toEqual([['Pharmacy', 'P-1', 'Shifa', '0750'], ['Wholesaler', null, 'Big Wholesale', null]])
+  })
+})
+
+describe('productsFromCsv (step 5.172)', () => {
+  it('reads the columns, a price with thousands commas, yes/no and an empty min stock', () => {
+    const text = [
+      'code,name,unit,currency,price,barcode,manufacturer,min_stock,tracks_expiry,name_ckb',
+      'P-1,Syrup,box,IQD,"1,500",8690123456789,Acme,10,yes,شەرووپ',
+      'P-2,No barcode,box,USD,5,,,,,',
+    ].join('\n')
+    const rows = productsFromCsv(text)
+    expect(rows[0]).toMatchObject({ code: 'P-1', name: 'Syrup', price: 1500, barcode: '8690123456789', manufacturer: 'Acme', minStock: 10, tracksExpiry: true, nameCkb: 'شەرووپ' })
+    expect(rows[1]).toMatchObject({ code: 'P-2', price: 5, minStock: null, tracksExpiry: null, barcode: null })
+  })
+
+  it('sends a bad min stock as -1, so the server can name the row instead of silently dropping it', () => {
+    expect(productsFromCsv('code,name,min_stock\nP-1,X,abc')[0]).toMatchObject({ minStock: -1 })
   })
 })

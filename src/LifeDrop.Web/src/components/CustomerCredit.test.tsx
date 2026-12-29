@@ -43,7 +43,7 @@ describe('credit of a customer', () => {
   it('warns while an order is written and lets it be placed', async () => {
     const user = userEvent.setup()
     const admin = {
-      customers: vi.fn(async () => []), warehousesForOrder: vi.fn(async () => [{ id: 'w', code: 'W', name: 'Main', kind: 'company', isDefault: true }]), suggestedOrder: vi.fn(async () => null), customerCredit: vi.fn(async () => credit()),
+      customers: vi.fn(async () => []), warehousesForOrder: vi.fn(async () => [{ id: 'w', code: 'W', name: 'Main', kind: 'company', isDefault: true }]), suggestedOrder: vi.fn(async () => null), customerCredit: vi.fn(async () => credit()), orderDrafts: vi.fn(async () => []),
       customerPrices: vi.fn(async () => [{ productId: 'p', code: 'P', name: 'Syrup', price: 60, currency: 'IQD' }]), createOrder: vi.fn(async () => ({ id: 'o', number: 'ORD-1', total: 60, currency: 'IQD', creditWarnings: ['over_limit'] })),
     }
     const onPlaced = vi.fn()

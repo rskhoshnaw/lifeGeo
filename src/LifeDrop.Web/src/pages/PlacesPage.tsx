@@ -102,7 +102,7 @@ export function PlacesPage({ admin, showMap = false }: { admin: AdminApi; showMa
     setFileError(null)
     try {
       const text = await admin.exportPlaces(format, showInactive)
-      if (format === 'csv') downloadText('places.csv', '﻿' + text, 'text/csv;charset=utf-8')
+      if (format === 'csv') downloadText('places.csv', '﻿' + text, 'text/csv;charset=utf-8', true)
       else downloadText('places.json', text, 'application/json')
     } catch (error) {
       setFileError(errorMessage(error))

@@ -542,6 +542,9 @@
     line-height: 1.6;
     white-space: nowrap;
   }
+  .barcode-label { display: grid; justify-items: center; align-content: center; gap: 0.25rem; min-height: 6.5rem; padding: 0.5rem; border: 1px dashed var(--color-slate-300); text-align: center; break-inside: avoid; }
+  .barcode-bars { width: 100%; }
+  .barcode-bars svg { display: block; width: 100%; height: 2.6rem; }
   /* Paper: white with dark ink in every theme, so the preview is what comes out of the printer. */
   .a4-sheet {
     --color-white: #fff;

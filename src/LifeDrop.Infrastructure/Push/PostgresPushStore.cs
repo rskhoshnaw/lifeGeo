@@ -40,6 +40,7 @@ public sealed class PostgresPushStore(NpgsqlDataSource dataSource) : IPushStore
             FROM notifications n
             LEFT JOIN push_tokens t ON t.tenant_id = n.tenant_id AND t.user_id = n.user_id
             WHERE n.pushed_at IS NULL AND n.created_at >= now() - @age
+              AND NOT EXISTS (SELECT 1 FROM notification_mutes m WHERE m.tenant_id = n.tenant_id AND m.user_id = n.user_id AND m.kind = n.kind)
             GROUP BY n.id
             ORDER BY n.created_at, n.id
             LIMIT @limit

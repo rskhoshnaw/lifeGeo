@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { Archive, ArchiveRestore, Download, Eye, FileUp, Map as MapIcon, Megaphone, Pencil, SlidersHorizontal, UserPlus, UsersRound } from 'lucide-react'
-import { AdminApi, can, errorMessage, Permissions, type Customer, type CustomerFilters, type Me, type UserSummary } from '../api/admin.ts'
+import { AdminApi, can, errorMessage, Permissions, type CurrencyAmount, type Customer, type CustomerFilters, type Me, type UserSummary } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
 import { useAction, useLoad } from '../components/useLoad.ts'
 import { DoctorImport } from '../components/DoctorImport.tsx'
@@ -16,6 +16,8 @@ import { ApprovalBadge, Avatar, PriorityBadge } from '../components/customerPart
 import { placeText, typeLabel } from '../components/customerText.ts'
 import { CustomerQuickView, type CustomerPanel } from '../components/CustomerQuickView.tsx'
 import { FormModal } from '../components/Modal.tsx'
+import { SavedViews } from '../components/SavedViews.tsx'
+import { downloadCsv as saveRows } from '../lib/downloadCsv.ts'
 import { confirmAction } from '../components/ask.tsx'
 import { LoadState } from '../components/states.tsx'
 import { SelectAll } from '../components/selection.tsx'
@@ -94,7 +96,7 @@ export function CustomersPage({ admin, me, pages = [], startNew = false, onOpen 
           <div className="flex flex-wrap items-center gap-2 text-sm">
             {pages.includes('map') && <button className="tool-button" onClick={() => onOpen('map')}><MapIcon className="size-4" aria-hidden="true" />{t('web.tab.map')}</button>}
             {pages.includes('marketing') && <button className="tool-button" onClick={() => onOpen('marketing')}><Megaphone className="size-4" aria-hidden="true" />{t('web.tab.marketing')}</button>}
-            {edit && <button className="tool-button" onClick={() => setDialog('import')}><FileUp className="size-4" aria-hidden="true" />{t('web.customers.importDoctors')}</button>}
+            {edit && <button className="tool-button" onClick={() => setDialog('import')}><FileUp className="size-4" aria-hidden="true" />{t('web.customerImport.title')}</button>}
             {edit && <button className="tool-button bg-brand-700 text-white" onClick={() => setDialog('new')}><UserPlus className="size-4" aria-hidden="true" />{t('web.customers.add')}</button>}
           </div>
         </div>
@@ -130,7 +132,7 @@ export function CustomersPage({ admin, me, pages = [], startNew = false, onOpen 
         </FormModal>
       )}
       {dialog === 'import' && (
-        <FormModal title={t('web.doctorImport.title')} wide onClose={() => setDialog(null)}>
+        <FormModal title={t('web.customerImport.title')} wide onClose={() => setDialog(null)}>
           <DoctorImport admin={admin} onImported={() => setReload((n) => n + 1)} />
         </FormModal>
       )}
@@ -186,17 +188,13 @@ function PendingCustomers({ admin, pending }: { admin: AdminApi; pending: { data
 const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Baghdad', dateStyle: 'short' })
 
 // The list as a CSV file (UTF-8 with a mark, so Excel reads Kurdish and Arabic names); it holds the rows that are loaded.
-function downloadCsv(rows: Customer[]) {
-  const cell = (value: string | null | undefined) => `"${(value ?? '').replace(/"/g, '""')}"`
-  const lines = [['code', 'name', 'type', 'phone', 'owner', 'added_by', 'added_on', 'location'].join(',')]
-  for (const c of rows)
-    lines.push([c.code, c.name, c.type, c.phone, c.ownerEmail, c.createdByEmail, day.format(new Date(c.createdAt)), c.status].map(cell).join(','))
-  const url = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'customers.csv'
-  link.click()
-  URL.revokeObjectURL(url)
+const downloadCsv = (rows: Customer[]) => saveRows('customers.csv', [['code', 'name', 'type', 'phone', 'owner', 'added_by', 'added_on', 'location'],
+  ...rows.map((c) => [c.code, c.name, c.type, c.phone, c.ownerEmail, c.createdByEmail, day.format(new Date(c.createdAt)), c.status])])
+
+// Money per currency, never added up. A balance above zero is what the customer owes.
+function Amounts({ list, owes = false }: { list: CurrencyAmount[] | null | undefined; owes?: boolean }) {
+  if (!list?.length) return <>—</>
+  return <>{list.map((x) => <div key={x.currency} className={`whitespace-nowrap ${owes && x.amount > 0 ? 'text-red-700' : ''}`}><bdi dir="ltr">{x.amount.toLocaleString('en-US', { maximumFractionDigits: 3 })} {x.currency}</bdi></div>)}</>
 }
 
 function CustomerList({ admin, me, pages, version, onEdit, onSaved }: { admin: AdminApi; me: Me; pages: string[]; version: number; onEdit: (customer: Customer) => void; onSaved: (message: string) => void }) {
@@ -214,6 +212,7 @@ function CustomerList({ admin, me, pages, version, onEdit, onSaved }: { admin: A
   const users = useLoad(useCallback(() => admin.users().catch(() => [] as UserSummary[]), [admin]))
   const load = useCallback(() => { void version; return admin.customers(undefined, archived, term, filters) }, [admin, archived, term, filters, version])
   const first = useLoad(load)
+  const money = can(me, ...Permissions.payments)
   // The pages after the first belong to the list they were read for: another filter, search or reload starts again.
   const [next, setNext] = useState<{ of: Customer[] | null; rows: Customer[]; done: boolean }>({ of: null, rows: [], done: false })
   const more = next.of === first.data ? next : { rows: [], done: false }
@@ -223,6 +222,13 @@ function CustomerList({ admin, me, pages, version, onEdit, onSaved }: { admin: A
   const [ticked, setTicked] = useState<string[]>([])
   const action = useAction(first.reload)
   const items = [...(first.data ?? []), ...more.rows]
+  // The figures beside the customers are read for the rows on the screen; without them the list still works.
+  const ids = items.map((c) => c.id).join(',')
+  const figures = useLoad(useCallback(async () => {
+    const all = ids ? ids.split(',') : []
+    const parts = await Promise.all(Array.from({ length: Math.ceil(all.length / 200) }, (_, i) => admin.customerFigures(all.slice(i * 200, (i + 1) * 200)).catch(() => [])))
+    return new Map(parts.flat().map((f) => [f.customerId, f]))
+  }, [admin, ids])).data
   const sorted = useSort(items, { code: (c) => c.code, name: (c) => c.name, phone: (c) => c.phone ?? '', city: (c) => c.placePath?.[0]?.name ?? '', specialty: (c) => c.specialty ?? '', type: (c) => typeLabel(c.type), owner: (c) => c.ownerEmail ?? '', addedBy: (c) => c.createdByEmail ?? '', addedOn: (c) => c.createdAt, approval: (c) => c.approvalStatus, priority: (c) => t(`web.priority.${c.priority}`) })
   const head = { sort: sorted.sort, onSort: sorted.toggle }
 
@@ -277,7 +283,8 @@ function CustomerList({ admin, me, pages, version, onEdit, onSaved }: { admin: A
             </label>
           )}
         </div>
-        {showFilters && <CustomerFilterBar admin={admin} users={users.data ?? []} filters={filters} onChange={setFilters} />}
+        <SavedViews admin={admin} page="customers" value={activeFilters > 0 || term ? { ...filters, q: term } : null} onApply={({ q, ...rest }: CustomerFilters & { q?: string }) => { setSearch(q ?? ''); setFilters(rest) }} />
+        {showFilters && <CustomerFilterBar admin={admin} users={users.data ?? []} filters={filters} onChange={setFilters} money={money} />}
       </div>
       {(error ?? action.error) && <p role="alert" className="text-sm text-red-700">{error ?? action.error}</p>}
       {first.data && (
@@ -300,6 +307,9 @@ function CustomerList({ admin, me, pages, version, onEdit, onSaved }: { admin: A
                 <SortTh id="type" also={{ id: 'specialty', label: t('web.customers.specialty') }} {...head}>{t('web.customers.type')}</SortTh>
                 <SortTh id="phone" {...head}>{t('web.customers.phone')}</SortTh>
                 <SortTh id="city" {...head}>{t('web.customers.city')}</SortTh>
+                {money && <th>{t('web.customers.balance')}</th>}
+                {money && <th title={t('web.customers.boughtHint')}>{t('web.customers.bought')}</th>}
+                <th>{t('web.customers.lastVisit')}</th>
                 <SortTh id="owner" {...head}>{t('web.customers.owner')}</SortTh>
                 <SortTh id="addedOn" also={{ id: 'addedBy', label: t('web.customers.addedBy') }} {...head}>{t('web.customers.addedOn')}</SortTh>
                 <SortTh id="approval" {...head}>{t('web.customers.approval')}</SortTh>
@@ -327,6 +337,9 @@ function CustomerList({ admin, me, pages, version, onEdit, onSaved }: { admin: A
                   <td>{typeLabel(customer.type)}{customer.specialty && <div className="text-xs text-slate-600">{t(`specialty.${customer.specialty}` as TextKey)}</div>}</td>
                   <td className="whitespace-nowrap">{customer.phone ? <><bdi dir="ltr">{customer.phone}</bdi><WhatsAppButton phone={customer.phone} who={customer.name} /></> : '—'}</td>
                   <td title={placeText(customer)}>{customer.placePath?.[0]?.name ?? '—'}{(customer.placePath?.length ?? 0) > 1 && <div className="text-xs text-slate-600">{customer.placePath!.at(-1)!.name}</div>}</td>
+                  {money && <td><Amounts list={figures?.get(customer.id)?.balance} owes /></td>}
+                  {money && <td><Amounts list={figures?.get(customer.id)?.bought} /></td>}
+                  <td className="whitespace-nowrap">{figures?.get(customer.id)?.lastVisitAt ? day.format(new Date(figures.get(customer.id)!.lastVisitAt!)) : '—'}</td>
                   <td>{customer.ownerEmail ?? '—'}</td>
                   <td>{day.format(new Date(customer.createdAt))}{customer.createdByEmail && <div className="text-xs text-slate-600">{customer.createdByEmail}</div>}</td>
                   <td><ApprovalBadge status={customer.approvalStatus} /></td>

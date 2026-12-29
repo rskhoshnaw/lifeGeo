@@ -185,6 +185,14 @@ public partial class Program
         builder.Services.AddScoped<LifeDrop.Application.Accounting.Cheques>();
         builder.Services.AddScoped<LifeDrop.Application.Documents.IDocumentPaperStore, LifeDrop.Infrastructure.Documents.PostgresDocumentPaperStore>();
         builder.Services.AddScoped<LifeDrop.Application.Documents.DocumentPapers>();
+        builder.Services.AddScoped<LifeDrop.Application.Customers.ICustomerFiguresStore, LifeDrop.Infrastructure.Customers.PostgresCustomerFiguresStore>();
+        builder.Services.AddScoped<LifeDrop.Application.Customers.CustomerFigures>();
+        builder.Services.AddScoped<LifeDrop.Application.Catalog.IProductImportStore, LifeDrop.Infrastructure.Catalog.PostgresProductImportStore>();
+        builder.Services.AddScoped<LifeDrop.Application.Catalog.ProductImport>();
+        builder.Services.AddScoped<LifeDrop.Application.Personal.IPersonalStore, LifeDrop.Infrastructure.Personal.PostgresPersonalStore>();
+        builder.Services.AddScoped<LifeDrop.Application.Personal.PersonalDesk>();
+        builder.Services.AddScoped<LifeDrop.Application.Reports.ISalesDetailStore, LifeDrop.Infrastructure.Reports.PostgresSalesDetailStore>();
+        builder.Services.AddScoped<LifeDrop.Application.Reports.SalesDetail>();
         builder.Services.AddScoped<LifeDrop.Application.Accounting.ICustomerCreditStore, LifeDrop.Infrastructure.Accounting.PostgresCustomerCreditStore>();
         builder.Services.AddScoped<LifeDrop.Application.Accounting.CustomerCredit>();
         builder.Services.AddScoped<LifeDrop.Application.Accounting.IStatementStore, LifeDrop.Infrastructure.Accounting.PostgresStatementStore>();
@@ -772,6 +780,7 @@ public partial class Program
             bool? hasLocation,
             bool? dealer,
             Guid? provinceId,
+            bool? owes,
             HttpContext context, 
             LifeDrop.Application.Customers.ListCustomers listCustomers,
             LifeDrop.Application.Roles.IPermissionStore permissionStore,
@@ -794,7 +803,11 @@ public partial class Program
             if (archived == true && await permissionStore.GetAccessScopeAsync(new LifeDrop.Domain.Common.TenantId(tenantId), new LifeDrop.Domain.Common.UserId(actorId), "customers.approve", cancellationToken) is null)
                 return Results.Forbid();
 
-            var filter = new LifeDrop.Application.Customers.CustomerFilter(type, placeId, cooperates, ownerId, createdBy, createdFrom, createdTo, specialty, customerClass, hasLocation, dealer, provinceId);
+            // Who owes is only told to those who see payments (plan step 5.172).
+            if (owes is not null && await LifeDrop.Application.Customers.CustomerFigures.MoneyScopeAsync(permissionStore, new LifeDrop.Domain.Common.TenantId(tenantId), new LifeDrop.Domain.Common.UserId(actorId), cancellationToken) is null)
+                return Results.Forbid();
+
+            var filter = new LifeDrop.Application.Customers.CustomerFilter(type, placeId, cooperates, ownerId, createdBy, createdFrom, createdTo, specialty, customerClass, hasLocation, dealer, provinceId, owes);
             var result = archived != true && !filter.IsEmpty
                 ? await listCustomers.FilterAsync(new LifeDrop.Domain.Common.TenantId(tenantId), readScope, limit, cursorCreatedAt, cursorId, q, filter, cancellationToken)
                 : archived != true && !string.IsNullOrWhiteSpace(q)
@@ -886,6 +899,7 @@ public partial class Program
         LifeDrop.API.Endpoints.ExpenseEndpoints.MapExpenseEndpoints(app);
         LifeDrop.API.Endpoints.ApprovalEndpoints.MapApprovalEndpoints(app);
         LifeDrop.API.Endpoints.WorkApprovalEndpoints.MapWorkApprovalEndpoints(app);
+        LifeDrop.API.Endpoints.SiteEndpoints.MapSiteEndpoints(app);
         LifeDrop.API.Endpoints.ChequeEndpoints.MapChequeEndpoints(app);
         LifeDrop.API.Endpoints.DocumentEndpoints.MapDocumentEndpoints(app);
         LifeDrop.API.Endpoints.CustomerCreditEndpoints.MapCustomerCreditEndpoints(app);

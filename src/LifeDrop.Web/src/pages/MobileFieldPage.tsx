@@ -3,10 +3,11 @@ import { Banknote, MapPin, Phone, Plus, Warehouse } from 'lucide-react'
 import { can, iraqToday, Permissions, type AdminApi, type Me, type PlannedVisit } from '../api/admin.ts'
 import { ApprovalQueue } from '../components/ApprovalQueue.tsx'
 import { fieldRoles } from '../components/fieldRoles.ts'
+import { DriverWork } from '../components/DriverWork.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { money } from '../components/money.ts'
-import { Status } from '../components/PageHead.tsx'
-import { NotYet, PlannedHead, TabbedView } from '../components/Planned.tsx'
+import { PageHead, Status } from '../components/PageHead.tsx'
+import { NotYet, TabbedView } from '../components/Planned.tsx'
 import { useLoad } from '../components/useLoad.ts'
 import { t, type TextKey } from '../i18n.ts'
 import { NewOrderForm } from './OrdersPage.tsx'
@@ -14,13 +15,13 @@ import { RecordForm } from './PaymentsPage.tsx'
 
 const closed = ['Completed', 'Failed', 'Cancelled']
 
-// The field desk (design guide 4.25), made for a phone of 390 px first. It reads what the user already may read; check-in, the signature and the barcode scanner need the phone app.
+// The field desk (design guide 4.25), made for a phone of 390 px first. It reads what the user already may read; a driver works his orders here too (step 5.176); check-in needs the phone app, which checks the position.
 export function MobileFieldPage({ admin, me, pages, onOpen }: { admin: AdminApi; me: Me; pages: string[]; onOpen: (id: string) => void }) {
   const roles = fieldRoles(me, pages)
   const [role, setRole] = useState<string>(roles[0] ?? 'seller')
   return (
     <section className="mx-auto max-w-xl space-y-5 p-4 sm:p-6">
-      <PlannedHead title={t('web.tab.mobileField')} missing={t('web.soon.mobileField')} />
+      <PageHead title={t('web.tab.mobileField')} note={t('web.soon.mobileField')} />
       <TabbedView name="field" label={t('web.tab.mobileField')} value={role} onChange={setRole} items={roles.map((r) => ({ id: r, label: t(`web.soon.role.${r}`) }))}>
         {role === 'seller' && <Seller admin={admin} me={me} pages={pages} />}
         {role === 'driver' && <Driver admin={admin} />}
@@ -93,7 +94,7 @@ function Driver({ admin }: { admin: AdminApi }) {
               {at?.latitude != null && at.longitude != null && <a className="tool-button no-underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${at.latitude},${at.longitude}`}><MapPin className="size-4" aria-hidden="true" />{t('web.soon.navigate')}</a>}
               {at?.phone && <CallLink phone={at.phone} />}
             </div>
-            <NotYet labels={[t('web.soon.signature')]} />
+            <DriverWork admin={admin} order={o} onDone={list.reload} />
           </Card>
         )
       })}
@@ -109,7 +110,6 @@ function Stock({ admin, onOpen }: { admin: AdminApi; onOpen: () => void }) {
       {orders.data && (
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3"><div className="text-xl font-bold">{t('web.soon.openPicks', { count: orders.data.length })}</div><button className="tool-button bg-brand-700" onClick={onOpen}><Warehouse className="size-4" aria-hidden="true" />{t('web.soon.openWarehouse')}</button></div>
-          <NotYet labels={[t('web.soon.scanner')]} />
         </Card>
       )}
       {orders.data?.map((o) => <div key={o.id} className="panel flex flex-wrap items-center justify-between gap-2 p-4 text-sm"><div><div className="font-semibold"><bdi>{o.number}</bdi></div>{o.customerName} · {o.warehouseName}</div><Status value={o.status}>{t(`web.orders.status.${o.status}` as TextKey)}</Status></div>)}

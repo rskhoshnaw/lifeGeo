@@ -114,6 +114,11 @@ GRANT SELECT, INSERT ON cheque_events TO lifedrop_app;
 GRANT SELECT, INSERT, UPDATE ON document_templates TO lifedrop_app;
 GRANT SELECT, INSERT ON document_checks TO lifedrop_app;
 GRANT SELECT, INSERT, UPDATE ON document_shares TO lifedrop_app;
+-- Steps 5.172-5.176: what somebody keeps for himself, the commission rates, and signatures (only added).
+GRANT SELECT, INSERT, UPDATE, DELETE ON order_drafts, saved_views TO lifedrop_app;
+GRANT SELECT, INSERT, DELETE ON notification_mutes TO lifedrop_app;
+GRANT SELECT, INSERT, UPDATE ON commission_rates TO lifedrop_app;
+GRANT SELECT, INSERT ON delivery_signatures TO lifedrop_app;
 GRANT SELECT, INSERT ON approval_decisions TO lifedrop_app;
 -- Step 5.164: credit terms of the customers.
 GRANT SELECT, INSERT, UPDATE ON customer_credit_terms TO lifedrop_app;

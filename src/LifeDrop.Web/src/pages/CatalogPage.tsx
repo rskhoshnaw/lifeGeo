@@ -2,11 +2,14 @@ import { AddButton, PageHead, Status } from '../components/PageHead.tsx'
 import { FormModal, Modal } from '../components/Modal.tsx'
 import { Field } from '../components/Field.tsx'
 import { ask } from '../components/ask.tsx'
-import { Download, LayoutGrid, Pill, Rows3 } from 'lucide-react'
+import { Barcode, Download, FileUp, LayoutGrid, Pill, Rows3 } from 'lucide-react'
 import { Badge } from '../components/Badge.tsx'
 import { EmptyState, LoadState } from '../components/states.tsx'
 import { BulkBar, SelectAll, useSelection } from '../components/selection.tsx'
 import { downloadCsv } from '../lib/downloadCsv.ts'
+import { BarcodeLabels } from '../components/BarcodeLabels.tsx'
+import { ProductImport } from '../components/DoctorImport.tsx'
+import { ScanButton } from '../components/ScanButton.tsx'
 import { compressImage } from '../lib/compressImage.ts'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { moneyProblemKey, parseMoney } from './moneyInput.ts'
@@ -34,6 +37,8 @@ export function CatalogPage({ admin, me, startNew = false, openId = null }: { ad
   // The product whose details are open, as an id: the details have Previous / Next over the products on screen (owner request 2026-11-27)
   const [detailsId, setDetailsId] = useState<string | null>(openId)
   const [rulesFor, setRulesFor] = useState<Product | null>(null)
+  const [importing, setImporting] = useState(false)
+  const [labels, setLabels] = useState<Product[] | null>(null)
   const products = useLoad(useCallback(() => admin.products(canManage && inactive, search.trim()), [admin, canManage, inactive, search]))
   const quick = useAction(products.reload)
 
@@ -65,10 +70,12 @@ export function CatalogPage({ admin, me, startNew = false, openId = null }: { ad
     <section className="space-y-6 p-6">
       <PageHead title={t('web.catalog.title')} badge={products.data && <Badge>{filtered ? t('web.catalog.countOf', { count: shown.length, total: products.data.length }) : t('web.catalog.count', { count: shown.length })}</Badge>}>
         {shown.length > 0 && <button type="button" className="tool-button" onClick={() => exportProducts(shown)}><Download className="size-4" aria-hidden="true" />CSV</button>}
+        {canManage && <button type="button" className="tool-button" onClick={() => setImporting(true)}><FileUp className="size-4" aria-hidden="true" />{t('web.productImport.title')}</button>}
         {canManage && <AddButton label={t('web.catalog.newProduct')} onClick={() => setEditing('new')} />}
       </PageHead>
       <div className="toolbar">
         <Field wide><input type="search" aria-label={t('web.catalog.search')} value={search} onChange={(e) => setSearch(e.target.value)} /></Field>
+        <ScanButton onCode={setSearch} />
         <Field><select aria-label={t('web.catalog.specialty')} value={filters.specialty} onChange={(e) => setFilters({ ...filters, specialty: e.target.value })}>
           <option value="">{t('web.catalog.allSpecialties')}</option>
           {doctorSpecialties.map((x) => (
@@ -123,6 +130,8 @@ export function CatalogPage({ admin, me, startNew = false, openId = null }: { ad
         />
         </FormModal>
       )}
+      {importing && <FormModal title={t('web.productImport.title')} wide onClose={() => setImporting(false)}><ProductImport admin={admin} onImported={products.reload} /></FormModal>}
+      {labels && <BarcodeLabels products={labels} onClose={() => setLabels(null)} />}
       {quick.error && <p role="alert" className="text-sm text-red-700">{quick.error}</p>}
       <LoadState load={products} />
       {products.data && shown.length === 0 && <EmptyState text={t('web.catalog.noResults')} action={filtered || search ? { label: t('web.state.clearFilters'), onClick: clearFilters } : undefined} />}
@@ -205,6 +214,7 @@ export function CatalogPage({ admin, me, startNew = false, openId = null }: { ad
       )}
       <BulkBar count={view === 'table' ? chosen.length : 0} onClear={selection.clear}>
         <button className="tool-button" onClick={() => exportProducts(chosen)}><Download className="size-4" aria-hidden="true" />{t('web.bulk.csv')}</button>
+        <button className="tool-button" onClick={() => setLabels(chosen)}><Barcode className="size-4" aria-hidden="true" />{t('web.labels.title')}</button>
       </BulkBar>
       {detailsIndex >= 0 && (
         <ProductDetails
@@ -215,6 +225,7 @@ export function CatalogPage({ admin, me, startNew = false, openId = null }: { ad
           position={{ index: detailsIndex, count: shown.length }}
           onMove={(delta) => setDetailsId(shown[(detailsIndex + delta + shown.length) % shown.length]!.id)}
           onClose={() => setDetailsId(null)}
+          onLabels={(p) => { setDetailsId(null); setLabels([p]) }}
           onEdit={() => {
             setEditing(shown[detailsIndex]!)
             setDetailsId(null)
@@ -240,7 +251,7 @@ function ProductPhoto({ admin, product, className }: { admin: AdminApi; product:
 }
 
 // Everything entered for one product, opened from the gallery card.
-function ProductDetails({ admin, product: p, canManage, seesStock, position, onMove, onClose, onEdit }: { admin: AdminApi; product: Product; canManage: boolean; seesStock: boolean; position: { index: number; count: number }; onMove: (delta: number) => void; onClose: () => void; onEdit: () => void }) {
+function ProductDetails({ admin, product: p, canManage, seesStock, position, onMove, onClose, onEdit, onLabels }: { admin: AdminApi; product: Product; canManage: boolean; seesStock: boolean; position: { index: number; count: number }; onMove: (delta: number) => void; onClose: () => void; onEdit: () => void; onLabels: (product: Product) => void }) {
   // The arrow keys also move (in a right-to-left page the left arrow is "next"); Escape closes.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -259,6 +270,7 @@ function ProductDetails({ admin, product: p, canManage, seesStock, position, onM
     [t('web.catalog.specialty'), p.specialty ? t(`specialty.${p.specialty}` as TextKey) : null],
     [t('web.catalog.manufacturer'), p.manufacturer],
     [t('web.catalog.unit'), unitLabel(p.unit)],
+    [t('web.catalog.packSize'), p.packSize],
     [
       t('web.catalog.expiry'),
       p.expiryDate ? `${p.expiryDate.slice(0, 10)}${status === 'expired' ? ` · ${t('web.catalog.expired')}` : status === 'soon' ? ` · ${t('web.catalog.expiresSoon')}` : ''}` : null,
@@ -297,7 +309,8 @@ function ProductDetails({ admin, product: p, canManage, seesStock, position, onM
             <button type="button" className="tool-button" aria-label={t('web.catalog.next')} onClick={() => onMove(1)}>{t('web.catalog.next')} ›</button>
           </>
         )}
-        {canManage && <button type="button" className="tool-button bg-brand-700 ms-auto" onClick={onEdit}>{t('web.places.edit')}</button>}
+        <button type="button" className="tool-button ms-auto" onClick={() => onLabels(p)}><Barcode className="size-4" aria-hidden="true" />{t('web.labels.title')}</button>
+        {canManage && <button type="button" className="tool-button bg-brand-700" onClick={onEdit}>{t('web.places.edit')}</button>}
       </div>
     </Modal>
   )
@@ -358,6 +371,7 @@ function ProductForm({ admin, product, onDone }: { admin: AdminApi; product: Pro
   const [minStock, setMinStock] = useState(product?.minStock == null ? '' : String(product.minStock))
   const [bonusPercent, setBonusPercent] = useState(product?.bonusPercent == null ? '' : String(product.bonusPercent))
   const [barcode, setBarcode] = useState(product?.barcode ?? '')
+  const [packSize, setPackSize] = useState(product?.packSize ?? '')
   const [maker, setMaker] = useState(product?.manufacturer ?? '')
   const [expiry, setExpiry] = useState(product?.expiryDate ?? '')
   const [notes, setNotes] = useState(product?.notes ?? '')
@@ -387,7 +401,7 @@ function ProductForm({ admin, product, onDone }: { admin: AdminApi; product: Pro
       else {
         // A new product: when a photo or any detail was filled in, they are saved right after it is created.
         const created = await admin.createProduct({ ...input, code: code.trim() })
-        const extras = photo !== null || specialty !== '' || scientific.trim() !== '' || barcode.trim() !== '' || maker.trim() !== '' || expiry !== '' || notes.trim() !== '' || minStock.trim() !== '' || bonusPercent.trim() !== '' || !available
+        const extras = photo !== null || specialty !== '' || scientific.trim() !== '' || barcode.trim() !== '' || packSize.trim() !== '' || maker.trim() !== '' || expiry !== '' || notes.trim() !== '' || minStock.trim() !== '' || bonusPercent.trim() !== '' || !available
         if (!extras || !created.id) return
         id = created.id
       }
@@ -395,7 +409,7 @@ function ProductForm({ admin, product, onDone }: { admin: AdminApi; product: Pro
       await admin.setProductDetails(id, {
         specialty: specialty || null, manufacturer: maker.trim() || null, expiryDate: expiry || null,
         stockQty: null, notes: notes.trim() || null,   // stock lives in the warehouses only (step 5.53): the server ignores this figure
-        scientificName: scientific.trim() || null, barcode: barcode.trim(),
+        scientificName: scientific.trim() || null, barcode: barcode.trim(), packSize: packSize.trim(),
         available, minStock: minStock.trim() === '' ? null : Number(minStock),
         bonusPercent: bonusPercent.trim() === '' ? null : Number(bonusPercent),
       })
@@ -427,6 +441,7 @@ function ProductForm({ admin, product, onDone }: { admin: AdminApi; product: Pro
         <Field><input aria-label={t('web.catalog.bonusPercent')} title={t('web.catalog.bonusPercent')} type="number" min={0} max={100} step="0.01" className={field} value={bonusPercent} onChange={(e) => setBonusPercent(e.target.value)} /></Field>
         <Field><input aria-label={t('web.catalog.scientificName')} className={`${field} min-w-56`} maxLength={150} value={scientific} onChange={(e) => setScientific(e.target.value)} /></Field>
         <Field><input aria-label={t('web.catalog.barcode')} title={t('web.catalog.barcodeHint')} dir="ltr" className={field} pattern="\s*[0-9A-Za-z.\-]{4,40}\s*" maxLength={40} value={barcode} onChange={(e) => setBarcode(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }} /></Field>
+        <Field><input aria-label={t('web.catalog.packSize')} className={field} maxLength={60} value={packSize} onChange={(e) => setPackSize(e.target.value)} /></Field>
         <Field><input aria-label={t('web.catalog.manufacturer')} className={field} maxLength={100} value={maker} onChange={(e) => setMaker(e.target.value)} /></Field>
         <label className="flex items-center gap-1">
           {t('web.catalog.expiry')}
