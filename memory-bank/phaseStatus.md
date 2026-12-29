@@ -383,3 +383,4 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 - 2026-12-29 5.144-4 (mobile): new design of product details, order, payment and return. Android build and unit tests green; NOT seen on any device or emulator. No API change.
 - 2026-12-29 5.144-5 (mobile): new design of warehouse orders, delivery and wholesaler orders. Android build and unit tests green; NOT seen on any device or emulator. No API change.
 - 2026-12-29 5.144-6 (mobile): new design of the remaining pages (lists, forms, targets, KPI, Telegram and others). Login, QR and shift dialogs unchanged. Android build and unit tests green; NOT seen on any device or emulator. No API change.
+- 2026-12-29 5.144-7 (mobile): final code check of the new design, two-line header title, QR scan frame, guide for store screenshots. Screenshots NOT taken; no screen seen.
