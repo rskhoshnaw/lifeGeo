@@ -40,8 +40,16 @@ public sealed record SuggestedOrder(DateTimeOffset? LastOrderAt, IReadOnlyList<S
 }
 
 // Placing an order from the phone (plan step 2.2). Online only: an order counts as placed only after the server accepts it.
+public sealed record SavedOrderDraft(Guid Id, Guid? CustomerId, string? CustomerCode, string? CustomerName, Guid? WarehouseId, string? Note, IReadOnlyList<OrderLineInput> Lines, DateTimeOffset UpdatedAt);
+
 public interface IOrdersApiClient
 {
+    // Drafts of orders, the same ones the web panel shows (plan step 5.144-11). Only with internet; a draft has no price.
+    Task<(VisitActionResult Result, IReadOnlyList<SavedOrderDraft> Drafts)> ListDraftsAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<(VisitActionResult, IReadOnlyList<SavedOrderDraft>)>((VisitActionResult.ServerError, Array.Empty<SavedOrderDraft>()));
+    Task<VisitActionResult> SaveDraftAsync(Guid draftId, Guid customerId, Guid? warehouseId, string? note, IReadOnlyList<OrderLineInput> lines, CancellationToken cancellationToken = default) =>
+        Task.FromResult(VisitActionResult.ServerError);
+    Task<VisitActionResult> DeleteDraftAsync(Guid draftId, CancellationToken cancellationToken = default) => Task.FromResult(VisitActionResult.ServerError);
     Task<(VisitActionResult Result, IReadOnlyList<OrderWarehouse> Warehouses)> GetWarehousesAsync(CancellationToken cancellationToken = default);
     // What the order of this customer may go to (plan step 5.67): the warehouse of the customer's city first (IsDefault), and the wholesalers of the visitor's cities.
     Task<(VisitActionResult Result, IReadOnlyList<OrderWarehouse> Warehouses)> GetWarehousesForCustomerAsync(Guid customerId, CancellationToken cancellationToken = default) => GetWarehousesAsync(cancellationToken);
@@ -66,6 +74,24 @@ public sealed class OrdersApiClient : IOrdersApiClient
     {
         _http = new OrdersHttp(httpClient ?? throw new ArgumentNullException(nameof(httpClient)), session ?? throw new ArgumentNullException(nameof(session)));
     }
+
+    public async Task<(VisitActionResult Result, IReadOnlyList<SavedOrderDraft> Drafts)> ListDraftsAsync(CancellationToken cancellationToken = default)
+    {
+        var (result, items) = await CallAsync<List<DraftDto>>(HttpMethod.Get, "/order-drafts", null, cancellationToken);
+        if (result != VisitActionResult.Success) return (result, Array.Empty<SavedOrderDraft>());
+        if (items is null || items.Any(d => d is null || d.Id == Guid.Empty || d.Body?.Lines is null)) return (VisitActionResult.ServerError, Array.Empty<SavedOrderDraft>());
+        return (result, items.Select(d => new SavedOrderDraft(d.Id, d.CustomerId, d.CustomerCode, d.CustomerName, d.Body!.WarehouseId, d.Body.Note, d.Body.Lines!, d.UpdatedAt)).ToList());
+    }
+
+    public async Task<VisitActionResult> SaveDraftAsync(Guid draftId, Guid customerId, Guid? warehouseId, string? note, IReadOnlyList<OrderLineInput> lines, CancellationToken cancellationToken = default) =>
+        (await CallAsync<object>(HttpMethod.Put, $"/order-drafts/{draftId}",
+            new { customerId, body = new { warehouseId, note, lines = lines.Select(l => new { productId = l.ProductId, quantity = l.Quantity }).ToList() } }, cancellationToken)).Result;
+
+    public async Task<VisitActionResult> DeleteDraftAsync(Guid draftId, CancellationToken cancellationToken = default) =>
+        (await CallAsync<object>(HttpMethod.Delete, $"/order-drafts/{draftId}", null, cancellationToken)).Result;
+
+    private sealed record DraftDto(Guid Id, Guid? CustomerId, string? CustomerCode, string? CustomerName, DraftBodyDto? Body, DateTimeOffset UpdatedAt);
+    private sealed record DraftBodyDto(Guid? WarehouseId, string? Note, List<OrderLineInput>? Lines);
 
     public Task<(VisitActionResult Result, IReadOnlyList<OrderWarehouse> Warehouses)> GetWarehousesAsync(CancellationToken cancellationToken = default) => GetWarehousesAsync(null, cancellationToken);
 

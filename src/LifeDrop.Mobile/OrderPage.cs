@@ -44,6 +44,9 @@ public sealed class OrderPage : ContentPage
     private readonly Editor _note = new() { AutoSize = EditorAutoSizeOption.TextChanges, MaxLength = OrderDraft.MaxNoteLength, HeightRequest = 70 };
     private readonly Label _total = new() { FontSize = 18, FontFamily = "VazirmatnSemibold" };
     private readonly Button _place = new() { IsEnabled = false };
+    private readonly Button _keep = Ui.Secondary("");   // "save draft" (plan step 5.144-11), only with internet
+    private readonly SavedOrderDraft? _saved;
+    private Guid? _draftId;   // the draft on the server this order comes from or was kept in; it goes away when the order is placed
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
     private readonly Label _message = new() { IsVisible = false };
     private readonly Button _addLast = Ui.Secondary("");
@@ -52,8 +55,10 @@ public sealed class OrderPage : ContentPage
     private bool _loaded;
     private readonly Guid? _firstProduct;
 
-    public OrderPage(Guid customerId, string? customerName, Guid? visitId = null, Guid? productId = null)
+    public OrderPage(Guid customerId, string? customerName, Guid? visitId = null, Guid? productId = null, SavedOrderDraft? saved = null)
     {
+        _saved = saved;
+        _draftId = saved?.Id;
         _draft = new OrderDraft(customerId, visitId);
         _firstProduct = productId;
         _customerName = customerName;
@@ -87,6 +92,9 @@ public sealed class OrderPage : ContentPage
         _addFrequent.Clicked += (_, _) => AddSuggested(_suggestion?.Frequent);
         _place.Text = Texts.Get("app.order.place");
         _place.Clicked += async (_, _) => await PlaceAsync();
+        _keep.Text = Texts.Get("app.drafts.save");
+        _keep.IsVisible = false;
+        _keep.Clicked += async (_, _) => await KeepDraftAsync();
 
         var list = new CollectionView
         {
@@ -127,7 +135,7 @@ public sealed class OrderPage : ContentPage
                 }
             }
         };
-        var footer = new VerticalStackLayout { Spacing = 8, Children = { new FieldFrame(_note), _total, _place } };
+        var footer = new VerticalStackLayout { Spacing = 8, Children = { new FieldFrame(_note), _total, _place, _keep } };
         var page = new Grid
         {
             RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto) },
@@ -152,6 +160,7 @@ public sealed class OrderPage : ContentPage
         }
         _loaded = true;
         SetBusy(true);
+        var gone = 0;
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -180,6 +189,11 @@ public sealed class OrderPage : ContentPage
                 return;
             }
             _draft.Load(products, warehouses);
+            if (_saved is not null)
+            {
+                gone = _draft.Continue(_saved);
+                _note.Text = _draft.Note;
+            }
             // Coming from the product list: that product starts with quantity 1.
             if (_firstProduct is { } first && _draft.QuantityOf(first) == 0) _draft.SetQuantity(first, "1");
         }
@@ -200,7 +214,8 @@ public sealed class OrderPage : ContentPage
         ShowTargets();
         ShowProducts();
         await LoadSuggestionAsync(api);
-        Show(!_draft.PricesKnown ? Texts.Get("app.order.offline") : _draft.Warehouses.Count == 0 ? Texts.Get("app.order.noWarehouse") : _draft.Products.Count == 0 ? Texts.Get("app.order.noProducts") : null);
+        _keep.IsVisible = _draft.PricesKnown;
+        Show(!_draft.PricesKnown ? Texts.Get("app.order.offline") : gone > 0 ? Texts.Get("app.drafts.missing", ("count", gone.ToString(CultureInfo.InvariantCulture))) : _draft.Warehouses.Count == 0 ? Texts.Get("app.order.noWarehouse") : _draft.Products.Count == 0 ? Texts.Get("app.order.noProducts") : null);
     }
 
     // Plan step 5.89: what he ordered last time and what he orders often, offered as two buttons. Best effort: without internet, or when the server says no, there are simply no buttons.
@@ -309,6 +324,33 @@ public sealed class OrderPage : ContentPage
         else if (_message.Text == VisitLifecycle.Describe(VisitActionResult.CurrencyMismatch)) Show(null);
     }
 
+    private async Task KeepDraftAsync()
+    {
+        if (TrackingHost.OrdersApi is not { } api) return;
+        var id = _draftId ?? Guid.NewGuid();
+        var payload = _draft.ToPayload();
+        SetBusy(true);
+        VisitActionResult result;
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            result = await api.SaveDraftAsync(id, _draft.CustomerId, _draft.WarehouseId, payload.Note, payload.Lines, cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            result = VisitActionResult.NetworkError;
+        }
+        SetBusy(false);
+        if (result == VisitActionResult.SessionExpired)
+        {
+            AppLanguage.ShowRoot(new MainPage());
+            return;
+        }
+        if (result == VisitActionResult.Success) _draftId = id;
+        // A conflict here means the user already has as many drafts as the server keeps.
+        Show(result == VisitActionResult.Success ? Texts.Get("app.drafts.saved") : result == VisitActionResult.Conflict ? Texts.Get("app.drafts.full") : VisitLifecycle.Describe(result));
+    }
+
     private async Task PlaceAsync()
     {
         var api = TrackingHost.OrdersApi;
@@ -330,7 +372,7 @@ public sealed class OrderPage : ContentPage
         {
             queue.Enqueue(WorkKind.Order, $"{Texts.Get("app.order.title")}: {_customerName}", _draft.ToPayload(), null);
             _draft.Queued = true;
-            await this.TellAsync(Texts.Get("app.order.title"), Texts.Get("app.offline.saved"), Icons.CheckCircle);
+            await this.TellAsync(Texts.Get("app.order.title"), Texts.Get("app.offline.saved") + (_draftId is null ? "" : "\n" + Texts.Get("app.drafts.stays")), Icons.CheckCircle);
             await Navigation.PopAsync();
             return;
         }
@@ -341,6 +383,18 @@ public sealed class OrderPage : ContentPage
             return;
         }
         var order = _draft.Placed!;
+        if (_draftId is { } draftId)
+        {
+            try
+            {
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                await api.DeleteDraftAsync(draftId, cts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                // the order is placed; a draft that stays can be deleted by hand
+            }
+        }
         await this.TellAsync(Texts.Get("app.order.title"), order.PricesHidden ? Texts.Get("app.order.placedNoPrice", ("number", order.Number)) : Texts.Get("app.order.placed", ("number", order.Number), ("total", Format(order.Total)), ("currency", order.Currency)) + (order.StockWarnings is { Count: > 0 } warn ? "\n" + Texts.Get("app.order.stockWarning", ("products", string.Join(", ", warn))) : ""), Icons.CheckCircle);
         await Navigation.PopAsync();
     }
@@ -357,6 +411,7 @@ public sealed class OrderPage : ContentPage
     {
         _spinner.IsVisible = _spinner.IsRunning = busy;
         _place.IsEnabled = !busy && _draft.CanPlace;
+        _keep.IsEnabled = !busy;
         _kind.IsEnabled = _warehouse.IsEnabled = _search.IsEnabled = !busy;
     }
 }

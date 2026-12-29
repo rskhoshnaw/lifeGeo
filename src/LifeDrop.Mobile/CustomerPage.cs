@@ -136,6 +136,7 @@ public sealed class CustomerPage : ContentPage
     {
         var tiles = new List<View>();
         if (_canOrder) tiles.Add(Ui.ActionTile(Icons.AddShoppingCart, Texts.Get("app.order.button"), () => Navigation.PushAsync(new OrderPage(_customerId, _displayName))));
+        if (_canOrder) tiles.Add(Ui.ActionTile(Icons.Description, Texts.Get("app.drafts.title"), () => Navigation.PushAsync(new OrderDraftsPage(_customerId))));
         if (_canPay) tiles.Add(Ui.ActionTile(Icons.Payments, Texts.Get("app.payment.button"), () => Navigation.PushAsync(new PaymentPage(_customerId, _displayName))));
         if (_canFollowUp) tiles.Add(Ui.ActionTile(Icons.EventRepeat, Texts.Get("app.followup.new"), () => Navigation.PushAsync(new FollowUpPage(_customerId, _displayName))));
         if (_canReturn) tiles.Add(Ui.ActionTile(Icons.AssignmentReturn, Texts.Get("app.return.button"), () => Navigation.PushAsync(new ReturnPage(_customerId, _displayName))));
