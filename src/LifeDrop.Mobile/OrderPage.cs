@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using LifeDrop.Mobile.Localization;
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Offline;
 using LifeDrop.Mobile.Visits;
 
@@ -33,20 +34,20 @@ public sealed class OrderPage : ContentPage
 {
     private readonly OrderDraft _draft;
     private readonly string? _customerName;
-    private readonly Picker _kind = new() { IsVisible = false };   // step 5.101: the warehouse of the city or a wholesaler (only when both exist)
-    private readonly Picker _warehouse = new();
+    private readonly ChoiceChips _kind;   // step 5.101: the warehouse of the city or a wholesaler (only when both exist)
+    private readonly ChoiceField _warehouse = new(Texts.Get("app.order.chooseWarehouse"));
     private bool _wholesale;
     private IReadOnlyList<OrderWarehouse> _shown = Array.Empty<OrderWarehouse>();
     private readonly Entry _search = new();
     private readonly ObservableCollection<OrderRow> _rows = [];
     private readonly Dictionary<Guid, OrderRow> _byProduct = [];
     private readonly Editor _note = new() { AutoSize = EditorAutoSizeOption.TextChanges, MaxLength = OrderDraft.MaxNoteLength, HeightRequest = 70 };
-    private readonly Label _total = new() { FontAttributes = FontAttributes.Bold };
+    private readonly Label _total = new() { FontSize = 18, FontFamily = "VazirmatnSemibold" };
     private readonly Button _place = new() { IsEnabled = false };
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
     private readonly Label _message = new() { IsVisible = false };
-    private readonly Button _addLast = new() { IsVisible = false };
-    private readonly Button _addFrequent = new() { IsVisible = false };
+    private readonly Button _addLast = Ui.Secondary("");
+    private readonly Button _addFrequent = Ui.Secondary("");
     private SuggestedOrder? _suggestion;
     private bool _loaded;
     private readonly Guid? _firstProduct;
@@ -58,20 +59,20 @@ public sealed class OrderPage : ContentPage
         _customerName = customerName;
         FlowDirection = AppLanguage.Direction;
         Title = Texts.Get("app.order.title");
-        _warehouse.Title = Texts.Get("app.order.chooseWarehouse");
+        _warehouse.Items = [Texts.Get("app.order.chooseWarehouse")];
+        // The first row is "choose", so the rows of the warehouses start at 1.
         _warehouse.SelectedIndexChanged += (_, _) =>
         {
-            _draft.WarehouseId = _warehouse.SelectedIndex >= 0 && _warehouse.SelectedIndex < _shown.Count ? _shown[_warehouse.SelectedIndex].Id : null;
+            _draft.WarehouseId = _warehouse.SelectedIndex > 0 && _warehouse.SelectedIndex <= _shown.Count ? _shown[_warehouse.SelectedIndex - 1].Id : null;
             Refresh();
         };
-        _kind.Title = Texts.Get("app.order.sendTo");
-        _kind.ItemsSource = new List<string> { Texts.Get("app.order.toWarehouse"), Texts.Get("app.order.toWholesaler") };
-        _kind.SelectedIndexChanged += (_, _) =>
+        _kind = new ChoiceChips([Texts.Get("app.order.toWarehouse"), Texts.Get("app.order.toWholesaler")], () =>
         {
-            if (_kind.SelectedIndex < 0 || !_loaded) return;
-            _wholesale = _kind.SelectedIndex == 1;
+            if (!_loaded) return;
+            _wholesale = _kind!.SelectedIndex == 1;
             ShowTargets();
-        };
+        }, wrap: true) { IsVisible = false };
+        _addLast.IsVisible = _addFrequent.IsVisible = false;
         _search.Placeholder = Texts.Get("app.order.search");
         _search.TextChanged += (_, _) => ShowProducts();
         _note.Placeholder = Texts.Get("app.order.note");
@@ -93,39 +94,50 @@ public sealed class OrderPage : ContentPage
             SelectionMode = SelectionMode.None,
             ItemTemplate = new DataTemplate(() =>
             {
-                var title = new Label { FontAttributes = FontAttributes.Bold };
+                var title = new Label { FontSize = 14, FontFamily = "VazirmatnSemibold" };
                 title.SetBinding(Label.TextProperty, nameof(OrderRow.Title));
-                var price = new Label { FontSize = 12 };
+                var price = new Label { FontSize = 12 }.Tint("Muted");
                 price.SetBinding(Label.TextProperty, nameof(OrderRow.Price));
-                var quantity = new Entry { Keyboard = Keyboard.Numeric, WidthRequest = 90, Placeholder = Texts.Get("app.order.quantity"), HorizontalTextAlignment = TextAlignment.Center };
+                var quantity = new Entry { Keyboard = Keyboard.Numeric, Placeholder = Texts.Get("app.order.quantity"), HorizontalTextAlignment = TextAlignment.Center };
                 quantity.SetBinding(Entry.TextProperty, new Binding(nameof(OrderRow.Quantity), BindingMode.TwoWay));
                 quantity.TextChanged += OnQuantityChanged;
                 var shortage = Ui.IconButton(Icons.Warning, Texts.Get("app.order.shortage"));   // out of stock at this customer (step 5.97)
                 shortage.Clicked += OnShortageClicked;
-                var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 8, Padding = new Thickness(0, 4) };
-                grid.Add(new VerticalStackLayout { Children = { title, price } }, 0);
-                grid.Add(quantity, 1);
-                grid.Add(shortage, 2);
-                return grid;
+                var act = Ui.Pair(new FieldFrame(quantity), shortage);
+                var card = Ui.Card(new VerticalStackLayout { Spacing = 8, Children = { new VerticalStackLayout { Spacing = 2, Children = { title, price } }, act } }, Ui.Medium);
+                card.Margin = new Thickness(0, 0, 0, 8);
+                return card;
             })
         };
 
-        var header = new VerticalStackLayout
+        var suggestions = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
+        _addLast.Margin = _addFrequent.Margin = new Thickness(0, 0, 8, 4);
+        suggestions.Children.Add(_addLast);
+        suggestions.Children.Add(_addFrequent);
+        var header = new ScrollView
         {
-            Spacing = 8,
-            Children = { new Label { Text = _customerName ?? "", FontAttributes = FontAttributes.Bold, FontSize = 18 }, _kind, _warehouse, _search, new HorizontalStackLayout { Spacing = 8, Children = { _addLast, _addFrequent } }, _spinner, _message, new Label { Text = Texts.Get("app.order.prices"), FontSize = 12 } }
+            MaximumHeightRequest = 300,
+            Content = new VerticalStackLayout
+            {
+                Spacing = 8,
+                Children =
+                {
+                    Ui.Card(new VerticalStackLayout { Spacing = 10, Children = { new Label { Text = _customerName ?? "", FontSize = 18, FontFamily = "VazirmatnSemibold" }, _kind, _warehouse } }, Ui.Medium),
+                    new FieldFrame(_search), suggestions, _spinner, _message, new Label { Text = Texts.Get("app.order.prices"), FontSize = 12 }.Tint("Muted")
+                }
+            }
         };
-        var footer = new VerticalStackLayout { Spacing = 8, Children = { _note, _total, _place } };
-        var grid2 = new Grid
+        var footer = new VerticalStackLayout { Spacing = 8, Children = { new FieldFrame(_note), _total, _place } };
+        var page = new Grid
         {
             RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto) },
             Padding = 12,
             RowSpacing = 8
         };
-        grid2.Add(header, 0, 0);
-        grid2.Add(list, 0, 1);
-        grid2.Add(footer, 0, 2);
-        Content = grid2;
+        page.Add(header, 0, 0);
+        page.Add(list, 0, 1);
+        page.Add(footer, 0, 2);
+        Content = page;
     }
 
     protected override async void OnAppearing()
@@ -184,7 +196,7 @@ public sealed class OrderPage : ContentPage
         // Plan step 5.101: with both a warehouse and wholesalers to choose from, the visitor first says where the order goes.
         _wholesale = _draft.StartsAsWholesaler || (_draft.WarehouseId is { } chosen && _draft.Warehouses.FirstOrDefault(w => w.Id == chosen)?.IsWholesaler == true);
         _kind.IsVisible = _draft.OffersKindChoice;
-        if (_kind.IsVisible) _kind.SelectedIndex = _wholesale ? 1 : 0;
+        if (_kind.IsVisible) _kind.Select(_wholesale ? 1 : 0);
         ShowTargets();
         ShowProducts();
         await LoadSuggestionAsync(api);
@@ -229,9 +241,9 @@ public sealed class OrderPage : ContentPage
     private void ShowTargets()
     {
         _shown = _draft.OffersKindChoice ? _draft.ChooseKind(_wholesale) : _draft.Warehouses;
-        _warehouse.Title = Texts.Get(_wholesale && _draft.OffersKindChoice ? "app.order.chooseWholesaler" : "app.order.chooseWarehouse");
-        _warehouse.ItemsSource = _shown.Select(w => w.IsWholesaler ? $"{w.Code} · {w.Name} ({Texts.Get("app.order.wholesaler")})" : $"{w.Code} · {w.Name}").ToList();
-        _warehouse.SelectedIndex = _draft.WarehouseId is { } id ? _shown.ToList().FindIndex(w => w.Id == id) : -1;
+        var choose = Texts.Get(_wholesale && _draft.OffersKindChoice ? "app.order.chooseWholesaler" : "app.order.chooseWarehouse");
+        _warehouse.Items = new[] { choose }.Concat(_shown.Select(w => w.IsWholesaler ? $"{w.Code} · {w.Name} ({Texts.Get("app.order.wholesaler")})" : $"{w.Code} · {w.Name}")).ToList();
+        _warehouse.SelectedIndex = _draft.WarehouseId is { } id ? _shown.ToList().FindIndex(w => w.Id == id) + 1 : 0;
         if (_loaded && _shown.Count == 0 && _draft.Warehouses.Count > 0) Show(Texts.Get("app.order.noOfKind"));
         Refresh();
     }

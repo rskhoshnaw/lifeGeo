@@ -40,16 +40,15 @@ public sealed class ProductDetailPage : ContentPage
     private static View Build(ProductItem product)
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var head = new VerticalStackLayout { Spacing = 4, Padding = new Thickness(16, 14, 16, 4) };
-        head.Children.Add(new Label { Text = product.DisplayName(Texts.Language), FontSize = 22, FontAttributes = FontAttributes.Bold });
+        var head = new VerticalStackLayout { Spacing = 6 };
+        head.Children.Add(new Label { Text = product.DisplayName(Texts.Language), FontSize = 20, FontFamily = "VazirmatnSemibold" });
         if (!string.IsNullOrWhiteSpace(product.ScientificName))
-            head.Children.Add(new Label { Text = product.ScientificName, FontSize = 15 }.Tint("Muted"));
+            head.Children.Add(new Label { Text = product.ScientificName, FontSize = 14 }.Tint("Muted"));
         if (!product.PricesHidden)
-            head.Children.Add(new Label { Text = $"{ProductsPage.Money(product.BasePrice)} {product.Currency} / {UnitText.Label(product.Unit)}", FontSize = 20, FontAttributes = FontAttributes.Bold }.Tint("Primary"));
-        if (!product.Available)
-            head.Children.Add(new Label { Text = Texts.Get("app.products.unavailable"), FontAttributes = FontAttributes.Bold }.Tint(Tone.Error));
+            head.Children.Add(new Label { Text = $"{ProductsPage.Money(product.BasePrice)} {product.Currency} / {UnitText.Label(product.Unit)}", FontSize = 22, FontFamily = "VazirmatnSemibold" }.Tint("Primary"));
+        if (!product.Available) head.Children.Add(Ui.Chip(Texts.Get("app.products.unavailable"), Tone.Error));
 
-        var rows = new VerticalStackLayout { Spacing = 0, Padding = new Thickness(16, 8, 16, 24) };
+        var rows = new VerticalStackLayout { Spacing = 0 };
         Row(rows, "web.catalog.code", product.Code);
         if (!string.IsNullOrWhiteSpace(product.Specialty)) Row(rows, "web.catalog.specialty", Texts.Get("specialty." + product.Specialty));
         Row(rows, "web.catalog.manufacturer", product.Manufacturer);
@@ -64,7 +63,11 @@ public sealed class ProductDetailPage : ContentPage
             Row(rows, "app.products.stockQtyLabel", product.InStock ? ProductsPage.Money(qty) : Texts.Get("app.products.outOfStock"), product.InStock ? null : "Muted");
         Row(rows, "web.catalog.notes", product.Notes);
 
-        return new VerticalStackLayout { Spacing = 0, Children = { ProductsPage.Photo(product, 260), head, rows } };
+        return new VerticalStackLayout
+        {
+            Spacing = 12, Padding = 16,
+            Children = { Ui.Card(ProductsPage.Photo(product, 260), 0), Ui.Card(head, Ui.Large), Ui.Card(rows, Ui.Large) }
+        };
     }
 
     // One "label: value" line with a thin divider; empty values are left out.
@@ -74,7 +77,7 @@ public sealed class ProductDetailPage : ContentPage
         var row = new Grid { ColumnDefinitions = { new ColumnDefinition(new GridLength(1, GridUnitType.Star)), new ColumnDefinition(new GridLength(2, GridUnitType.Star)) }, Padding = new Thickness(0, 10), ColumnSpacing = 10 };
         row.Add(new Label { Text = Texts.Get(labelKey) }.Tint("Muted"), 0);
         row.Add(new Label { Text = value, FontSize = 16 }.Tint(token ?? "OnSurface"), 1);
+        if (host.Children.Count > 0) host.Children.Add(Ui.Divider());
         host.Children.Add(row);
-        host.Children.Add(Ui.Divider());
     }
 }
