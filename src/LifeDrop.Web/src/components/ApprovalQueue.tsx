@@ -6,33 +6,35 @@ import { sumMoney, type Money } from './dashboardData.ts'
 import { Modal } from './Modal.tsx'
 import { useAction, useLoad } from './useLoad.ts'
 
-interface Item { key: string; page: 'customers' | 'returns' | 'payments'; title: string; detail: string; value?: Money; approve?: () => Promise<unknown> }
+interface Item { key: string; page: 'customers' | 'returns' | 'payments' | 'purchasing'; title: string; detail: string; value?: Money; approve?: () => Promise<unknown> }
 
 export interface Waiting { count: number; more: boolean; value: Money[] }
 
 const shownItems = 5
 const pageSize = 50   // the lists give 50 at a time: a full page means "50 or more"
 
-// What waits for this manager's decision. A payment and a new customer are approved here, after a confirmation; a return is decided on its page,
+// What waits for this manager's decision. A payment, a purchase order, money for a supplier and a new customer are approved here, after a confirmation; a return is decided on its page,
 // because it needs the lines and where the goods go. The same permissions as on those pages; the server checks them again.
 // `full` (the approvals page): every waiting item, and next to "approve" the way to the page where it can also be refused. `onLoaded` tells that page the numbers.
 export function ApprovalQueue({ admin, me, pages, version, onOpen, full = false, onLoaded }: { admin: AdminApi; me: Me; pages: string[]; version: number; onOpen: (id: string) => void; full?: boolean; onLoaded?: (waiting: Waiting) => void }) {
   const customers = pages.includes('customers') && can(me, ...Permissions.approveCustomers)
   const returns = pages.includes('returns') && can(me, ...Permissions.approveReturns)
   const payments = pages.includes('payments') && can(me, ...Permissions.managePayments)
+  const purchasing = pages.includes('purchasing') && can(me, ...Permissions.approveFinance)
   const load = useLoad(useCallback(async () => {
     void version
-    const [c, r, p] = await Promise.all([customers ? admin.customerApprovals() : [], returns ? admin.returns('requested') : [], payments ? admin.payments('collected') : []])
+    const [c, r, p, b] = await Promise.all([customers ? admin.customerApprovals() : [], returns ? admin.returns('requested') : [], payments ? admin.payments('collected') : [], purchasing ? admin.approvals({ status: 'submitted' }) : []])
     const money = (total: number, currency: string) => `\u2066${total.toLocaleString('en-US', { maximumFractionDigits: 3 })} ${currency}\u2069`
     const kinds: Item[][] = [
       p.map((x): Item => ({ key: `p${x.id}`, page: 'payments', title: `${x.number} · ${x.customerName}`, detail: `${t('web.dash.waitingPayment')} · ${money(x.amount, x.currency)}`, value: { currency: x.currency, total: x.amount }, approve: () => admin.confirmPayment(x.id) })),
       r.map((x): Item => ({ key: `r${x.id}`, page: 'returns', title: `${x.number} · ${x.customerName}`, detail: x.pricesHidden ? t('web.dash.waitingReturn') : `${t('web.dash.waitingReturn')} · ${money(x.total, x.currency)}`, ...(x.pricesHidden ? {} : { value: { currency: x.currency, total: x.total } }) })),
+      b.filter((x) => !x.approvedByMe).map((x): Item => ({ key: `b${x.id}`, page: 'purchasing', title: `${x.number} · ${x.supplierName}`, detail: `${t(`web.approve.waiting.${x.kind}`)} · ${money(x.amount, x.currency)}`, value: { currency: x.currency, total: x.amount }, approve: () => admin.decideApproval(x.id, 'approved', null) })),
       c.map((x): Item => ({ key: `c${x.id}`, page: 'customers', title: `${x.code} · ${x.name}`, detail: t('web.dash.waitingCustomer'), approve: () => admin.decideCustomer(x.id, 'approve', '') })),
     ]
     // One of each kind in turn, so many payments do not hide a return or a new customer.
     const items = Array.from({ length: Math.max(...kinds.map((k) => k.length)) }, (_, i) => kinds.flatMap((k) => k.slice(i, i + 1))).flat()
-    return { items, more: r.length >= pageSize || p.length >= pageSize }
-  }, [admin, customers, returns, payments, version]))
+    return { items, more: r.length >= pageSize || p.length >= pageSize || b.length >= pageSize }
+  }, [admin, customers, returns, payments, purchasing, version]))
   const { data } = load
   useEffect(() => {
     if (data) onLoaded?.({ count: data.items.length, more: data.more, value: sumMoney(data.items.flatMap((i) => i.value ?? [])) })
@@ -42,7 +44,7 @@ export function ApprovalQueue({ admin, me, pages, version, onOpen, full = false,
     setAsking(null)
     load.reload()
   })
-  if (!customers && !returns && !payments) return null
+  if (!customers && !returns && !payments && !purchasing) return null
   const items = load.data?.items ?? []
   return (
     <article className="panel flex flex-col gap-4 p-6" aria-label={t('web.dash.approvals')}>

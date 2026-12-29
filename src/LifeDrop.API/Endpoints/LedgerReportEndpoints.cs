@@ -47,6 +47,7 @@ public static class LedgerReportEndpoints
         PeriodResult.NotFound => ApiErrors.Problem(StatusCodes.Status404NotFound, ApiErrors.NotFound),
         PeriodResult.NotFinished => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.PeriodNotFinished),
         PeriodResult.OutOfOrder => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.PeriodOrder),
+        PeriodResult.NoExchangeRate => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.NoExchangeRate),
         _ => Results.Forbid()
     };
 }

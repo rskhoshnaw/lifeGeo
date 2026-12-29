@@ -37,7 +37,7 @@ export function valueOf(goods: DamagedGoodsRow[], match: (reason: string) => boo
 const pageSize = 50
 
 // Customer returns (plan step 5.54, design guide 4.11): the list of what the field sent back, with the goods of each, and for the sales manager approve / reject. The second tab has the damaged and expired
-// goods of a period. Returns to suppliers have no server side yet; they are named on the purchasing page.
+// goods of a period. Returns to suppliers are on the purchasing page (step 5.157).
 export function ReturnsPage({ admin, me, company = '', startNew = false }: { admin: AdminApi; me: Me; company?: string; startNew?: boolean }) {
   const [tab, setTab] = useState('returns')
   const [status, setStatus] = useState('')

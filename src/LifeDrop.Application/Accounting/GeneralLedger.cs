@@ -21,7 +21,9 @@ public sealed record JournalDraftDto(Guid Id, DateOnly Date, string? Description
 public sealed record SaveJournalDraftRequest(Guid Id, DateOnly Date, string? Description, string? Reference, IReadOnlyList<JournalDraftLine>? Lines, int? Version = null);
 
 public sealed record JournalEntryDto(Guid Id, long Seq, string Number, string Kind, DateOnly Date, string? Description, string? Reference, decimal Total,
-    string? CreatedBy, DateTimeOffset CreatedAt, Guid? ReversesId, string? ReversesNumber, Guid? ReversedById, string? ReversedByNumber);
+    string? CreatedBy, DateTimeOffset CreatedAt, Guid? ReversesId, string? ReversesNumber, Guid? ReversedById, string? ReversedByNumber,
+    // What the program did when it wrote this entry by itself (invoice, payment, order_delivered, goods_received ...); null for a voucher.
+    string? Event = null);
 // Debit and Credit in the base currency; Amount in Currency, converted with Rate.
 public sealed record JournalLineDto(int LineNo, Guid AccountId, string AccountCode, string? AccountName, string? AccountSystemKey, decimal Debit, decimal Credit, string Currency, decimal Amount, decimal Rate, string? Note);
 public sealed record JournalDetailDto(JournalEntryDto Entry, IReadOnlyList<JournalLineDto> Lines);
@@ -31,7 +33,7 @@ public sealed record PostedJournalDto(Guid Id, string Number);
 // Before: the Seq of the last entry already read; the list is ordered by day, then by the order of posting.
 public sealed record JournalFilter(DateOnly? From, DateOnly? To, string? Query, long? Before, int Limit);
 
-public enum LedgerResult { Success, Forbidden, NotFound, InvalidData, DuplicateCode, VersionConflict, NotBalanced, PeriodNotOpen, NoExchangeRate, AccountNotAllowed, AlreadyReversed, InUse }
+public enum LedgerResult { Success, Forbidden, NotFound, InvalidData, DuplicateCode, VersionConflict, NotBalanced, PeriodNotOpen, NoExchangeRate, AccountNotAllowed, AlreadyReversed, InUse, WrongState, MoreThanOrdered, BatchRequired, StockGone }
 
 public interface IGeneralLedgerStore
 {

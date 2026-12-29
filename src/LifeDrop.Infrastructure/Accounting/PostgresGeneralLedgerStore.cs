@@ -130,14 +130,14 @@ public sealed class PostgresGeneralLedgerStore(NpgsqlDataSource dataSource) : Er
         }, cancellationToken);
 
     private const string EntrySelect = """
-        SELECT e.id, e.seq, e.number, e.kind, e.entry_date, e.description, e.reference, e.total, u.email, e.created_at, e.reverses_id, o.number, r.id, r.number
+        SELECT e.id, e.seq, e.number, e.kind, e.entry_date, e.description, e.reference, e.total, u.email, e.created_at, e.reverses_id, o.number, r.id, r.number, entry_event(e.tenant_id, e.id)
         FROM journal_entries e
         LEFT JOIN users u ON u.tenant_id = e.tenant_id AND u.id = e.created_by
         LEFT JOIN journal_entries o ON o.tenant_id = e.tenant_id AND o.id = e.reverses_id
         LEFT JOIN journal_entries r ON r.tenant_id = e.tenant_id AND r.reverses_id = e.id
         """;
     private static JournalEntryDto ReadEntry(NpgsqlDataReader r) => new(r.GetGuid(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetFieldValue<DateOnly>(4), Text(r, 5), Text(r, 6), r.GetDecimal(7),
-        Text(r, 8), r.GetFieldValue<DateTimeOffset>(9), Id(r, 10), Text(r, 11), Id(r, 12), Text(r, 13));
+        Text(r, 8), r.GetFieldValue<DateTimeOffset>(9), Id(r, 10), Text(r, 11), Id(r, 12), Text(r, 13), Text(r, 14));
 
     public Task<IReadOnlyList<JournalEntryDto>> ListEntriesAsync(TenantId tenantId, JournalFilter filter, CancellationToken cancellationToken) =>
         ReadAsync<IReadOnlyList<JournalEntryDto>>(tenantId, async (transaction, company) => await RowsAsync(Command(transaction, $"""

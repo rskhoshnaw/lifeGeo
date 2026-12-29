@@ -43,3 +43,31 @@ Single reads on that big database (median of 5): live map 7 ms, route history of
 - **`GET /visit-plan` for a manager is not paged**: all visits of the day come in one answer (1 MB for 1800 visits, about 300 KB for 600). Fine for one company of this size; it grows with the number of visits.
 - **Disk:** a tracking point costs about 490 bytes with its indexes. 50 visitors send about 48,000 a day (23 MB), so the 90 days that are kept (the history reads stop at 90 days) are about 2 GB; 150 visitors about 6 GB.
 - The default **rate limit is per address: 100 requests a minute**. A visitor uses about 3 a minute, so phones are far below it; an office where many panels share one address is the place to watch (`RateLimit:PerMinute`, up to 10000).
+
+## With the accounting on (plan step 5.169, 2026-12-29)
+
+`seed-books.sql` adds the office (finance manager, warehouse, driver); run it after `seed-load.sql`. `--work 3` lets three people finish every order (invoice, prepare, hand over, deliver, take the money) while the finance manager
+buys 40 kinds of goods every minute of the scenario; `--books 1` starts the accounting first, so all of that also writes journal entries.
+
+```bash
+psql -d lifedrop_load -f scripts/perf/seed-books.sql
+node scripts/perf/scenario.mjs --visitors 50 --minutes 1.2 --speed 12 --work 3 --pid <API process id>              # accounting off
+node scripts/perf/scenario.mjs --visitors 50 --minutes 1.2 --speed 12 --work 3 --books 1 --pid <API process id>    # on, on a fresh copy of the database
+```
+
+Same machine for both (4 cores, API and PostgreSQL on it), 50 visitors, 12 times as busy as real life, about 65 requests a second, one short run each, no errors in either:
+
+| Step | Off, p50 / p95 | On, p50 / p95 |
+| --- | --- | --- |
+| Place an order (no entry) | 19 / 27 ms | 20 / 30 ms |
+| Finalize (invoice) | 6 / 9 ms | 10 / 13 ms |
+| Hand over to the driver | 10 / 14 ms | 15 / 19 ms |
+| Deliver | 6 / 10 ms | 11 / 16 ms |
+| Payment | 7 / 10 ms | 11 / 17 ms |
+| Goods receipt, 40 lines | 20 / 41 ms | 25 / 52 ms |
+| Supplier bill, 40 lines | 15 / 22 ms | 18 / 33 ms |
+| API CPU avg, memory max | 40 %, 235 MB | 41 %, 243 MB |
+
+An entry costs about 5 ms. After the run the integrity report agreed. The reads were then measured on the same data copied 200 times (20,100 orders, 212,000 journal lines, about a year), median of 5: orders 14 ms, search of an order
+33 ms, counts of the statuses 19 ms (439 ms with the filter of payment), ageing 106 ms, profit and loss of the year 125 ms, balance sheet 51 ms, cash flow 215 ms, integrity 242 ms, profitability of the year 622 ms. The values of the stock movements
+were not copied, so the reports that join them would be a little slower. Right after a mass import, before PostgreSQL has gathered its statistics, the first integrity report was ten times slower than a minute later; that is not a fault.

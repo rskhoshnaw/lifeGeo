@@ -959,3 +959,129 @@ Read = as step 5.149. New error code: `STILL_IN_USE` (409).
 | `GET /accounting/money-transfers?before=&limit=` | Read | Newest first, 50 by default, 1-200; `before` = `seq`. | — |
 | `POST /accounting/money-transfers` | `finance.post` | `{id, date, fromAccountId, toAccountId, amountOut, amountIn, note}`; the same `id` again makes no second one. `amountIn` only between two currencies; the difference at the rate of the day goes to "exchange difference". | `accounting.money_moved` |
 | `POST /accounting/money-transfers/{id}/reverse` | `finance.post` | `{id, date, reason}`: moved back once, with the same amounts and rate. | `accounting.money_moved_back` |
+
+## Suppliers and purchase orders (steps 5.151, 5.152)
+
+Read = one of `purchasing.read`, `purchasing.manage`, `purchasing.receive`, `purchasing.bills`, `finance.approve`. Prices, totals and balances are null unless the reader has `costs.read`, `purchasing.bills` or `finance.approve`. Without the company scope a reader sees only the warehouses they work in (`purchasing.manage` sees all).
+New roles rights: FinanceManager `costs.read`, `finance.approve`, `purchasing.read`, `purchasing.manage`, `purchasing.bills`; CompanyManager `costs.read`, `purchasing.read`; CentralWarehouse `purchasing.read`, `purchasing.manage`, `purchasing.receive`; WarehouseManager `purchasing.read`, `purchasing.receive`.
+Every new document has an `id` chosen by the client: the same request twice makes one. New error codes (409): `INVALID_STATE`, `CONCURRENCY_CONFLICT`, `MORE_THAN_ORDERED`, `BATCH_REQUIRED`, `STOCK_GONE`.
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `GET /purchasing/summary`, `/purchasing/options` | Read | Counts; the warehouses (and whether the reader may receive there) and products of the forms. | — |
+| `GET /suppliers` | Read | With what we owe in each currency (above zero = we owe). | — |
+| `POST /suppliers`, `PUT /suppliers/{id}` | `purchasing.manage` | A name is used once (`DUPLICATE_CODE`). | `purchasing.supplier_created`, `purchasing.supplier_changed` |
+| `GET /suppliers/{id}/statement` | prices | Every line with the balance after it. | — |
+| `GET /purchase-orders?status=&supplierId=&warehouseId=&q=&before=&limit=`, `/purchase-orders/{id}` | Read | `status=receivable`: approved, goods still to come. | — |
+| `PUT /purchase-orders` | `purchasing.manage` | `version` null = new. Only a draft or a rejected order can be changed. | `purchasing.order_saved` |
+| `POST /purchase-orders/{id}/status` | `purchasing.manage`; approved and rejected: `finance.approve` | `{status, note, version}`; a reason for rejected, closed, cancelled. An order that goods came for is not cancelled. | `purchasing.order_*` |
+| `POST /purchase-orders/{id}/items/{itemId}/quantity` | `finance.approve` | `{quantity, reason}` of an approved order; never less than what came. | `purchasing.order_quantity_changed` |
+
+## Goods receipts (step 5.153)
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `GET /goods-receipts?orderId=&supplierId=&warehouseId=&before=&limit=`, `/goods-receipts/{id}` | Read | As the orders. | — |
+| `POST /goods-receipts` | `purchasing.receive`, in the own warehouse unless the scope is the company | `{id, orderId, date, deliveryNote, note, items: [{orderItemId, batch, expiry, quantity, damaged}]}`. Not more than ordered (`MORE_THAN_ORDERED`); batch and expiry for goods that track expiry (`BATCH_REQUIRED`). Needs a dollar rate for an order in dollars. | `purchasing.goods_received` |
+| `POST /goods-receipts/{id}/reverse` | same | Once; the same batches must still be there (`STOCK_GONE`) and nothing billed or sent back (`STILL_IN_USE`). | `purchasing.goods_receipt_reversed` |
+
+## Costs of the goods (step 5.154)
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `GET /product-costs?missing=`, `/product-costs/{productId}/events`, `/reports/stock-value` | `costs.read` | Weighted average of the company in dinars; `average` null = not known (never shown as zero). | — |
+| `POST /product-costs` | `finance.manage` and `costs.read` | `{dryRun, currency, note, rows: [{code, cost}]}`, up to 5,000 rows. `dryRun` changes nothing. A list with an unknown or repeated code is refused whole. | `costs.set` |
+
+## Bills, payments and returns of suppliers (steps 5.155-5.157)
+
+Read = `costs.read`, `purchasing.bills` or `finance.approve`.
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `GET /purchasing/payables` | Read | What we owe, overdue, due in 7 days and paid ahead, per currency. | — |
+| `GET /supplier-bills/billable?supplierId=` | Read | Goods that came and have no bill, with the price of the order. | — |
+| `GET /supplier-bills?supplierId=&open=&before=&limit=`, `/supplier-bills/{id}` | Read | `remaining`: what no payment or return settled, the oldest due date first. | — |
+| `POST /supplier-bills` | `purchasing.bills` | Not more than came (`MORE_THAN_ORDERED`); a number of a supplier once (`DUPLICATE_CODE`). The difference to the cost at receipt goes to the goods that are left. `costs`: freight, customs … spread over one receipt by amount. | `purchasing.bill_posted` |
+| `POST /supplier-bills/{id}/reverse` | `purchasing.bills` | Once. Not when billed goods went back (`STILL_IN_USE`). | `purchasing.supplier_bill_reversed` |
+| `GET /supplier-payments?supplierId=&status=&before=&limit=` | Read | | — |
+| `POST /supplier-payments` | `purchasing.bills` | Asks only; the debt does not change. `settledAmount` when the account has another currency than the debt. | `purchasing.payment_asked` |
+| `POST /supplier-payments/{id}/decision` | `finance.approve`; cancelled: `purchasing.bills` | `{status: approved, rejected or cancelled, note}`; decided once. | `purchasing.payment_*` |
+| `POST /supplier-payments/{id}/reverse` | `finance.approve` | Once. | `purchasing.supplier_payment_reversed` |
+| `GET /goods-receipts/{id}/returnable` | Read | What can still go back of a receipt. | — |
+| `GET /supplier-returns?supplierId=&before=&limit=`, `/supplier-returns/{id}` | Read | | — |
+| `POST /supplier-returns`, `/supplier-returns/{id}/reverse` | `purchasing.bills` | From the batch of the receipt (`STOCK_GONE`); only what was billed lowers the debt. | `purchasing.goods_returned`, `purchasing.supplier_return_reversed` |
+
+## Starting the accounting (step 5.160)
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `POST /accounting/opening/preview` | `finance.manage` | `{money: [{accountId, balance}]}`, the counted balances. Writes nothing: the lines of the opening entry, the capital, and what is missing (`blocking` true or false). | — |
+| `POST /accounting/opening/start` | `finance.manage` | One opening entry of today and the automatic entries on, in one transaction. Refused while something blocking is missing (`INVALID_DATA`) or when started (`INVALID_STATE`). | `accounting.started` |
+| `POST /accounting/opening/stop` | `finance.manage` | `{reason}`. Emergency only; the next start brings in what happened meanwhile. | `accounting.stopped` |
+| `GET /accounting/integrity` | `finance.read` | Every account the program writes against the lists of the program, notes, history. | — |
+| `PUT /suppliers/{id}/opening` | `purchasing.bills` | `{currency, amount}`, above zero = we owed. Again = corrected by the difference. | `purchasing.supplier_opening` |
+
+`GET /accounting/journals` rows have `event`: what wrote the entry (null for a voucher by hand).
+
+## Expenses and matching with the bank (step 5.161)
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `GET /accounting/expenses?from=&to=&accountId=&before=&limit=` | `finance.read` | Newest first. | — |
+| `POST /accounting/expenses` | `finance.post` | `{id, date, accountId, moneyAccountId, amount, receiptNumber, note}`; an account of the type expense that vouchers may use; the currency is the one of the box or bank. | `accounting.expense_posted` |
+| `POST /accounting/expenses/{id}/reverse` | `finance.post` | Once. | `accounting.expense_reversed` |
+| `GET /accounting/reconciliations`, `/{id}/lines` | `finance.read` | | — |
+| `GET /accounting/reconciliations/open?accountId=&date=` | `finance.post` | The lines that were on no statement yet, at most 2,000. | — |
+| `POST /accounting/reconciliations` | `finance.post` | Saved only when the last balance and the ticked lines make the balance of the statement (`JOURNAL_NOT_BALANCED`). | `accounting.reconciled` |
+| `POST /accounting/reconciliations/{id}/cancel` | `finance.post` | Only the last one of the account (`STILL_IN_USE`). | `accounting.reconciliation_cancelled` |
+
+## Queue of approvals and the second level (step 5.163)
+
+Read = `finance.approve` or `costs.read`. The decision routes of purchase orders and supplier payments follow the same rules.
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `GET /approvals?status=&kind=&before=&limit=` | Read | Purchase orders and payments to suppliers that were sent for approval, with who decided on which level. | — |
+| `GET /approvals/summary` | Read | What waits, with its value per currency; approved and rejected today. | — |
+| `POST /approvals/{id}/decision` | `finance.approve` | `{decision: approved or rejected, note}`; a refusal needs a note. With two levels the second person has to be another one; the same person again changes nothing. | `purchasing.order_first_approval`, `purchasing.payment_first_approval`, or as the document itself |
+| `GET /approval-rules` | Read | One level unless the rule says otherwise; also how many people may approve. | — |
+| `PUT /approval-rules/{kind}` | `finance.manage` | `{secondLevel, aboveIqd}`; null = always. Refused with fewer than two approvers (`WRONG_STATE`). For documents sent after it. | `approvals.rule_changed` |
+
+## Credit terms of a customer (step 5.164)
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `GET /customers/{id}/credit` | like `/customers/{id}/balance` (own area) | Per currency: balance, orders without an invoice, overdue with its oldest day, limit. Overdue only when days were agreed. | — |
+| `PUT /customers/{id}/credit` | `finance.manage` | `{limitIqd, limitUsd, paymentDays}`; null = no limit, 0 = cash only, days 0 to 365. | `customer.credit_changed` |
+
+`POST /orders` answers `creditWarnings` (`over_limit`, `overdue`) next to `stockWarnings`; the order is placed anyway.
+
+## Financial statements (step 5.165)
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `GET /reports/profit-loss?from=&to=` | `finance.read` | Income above zero, costs below; the time before of the same length; `productsWithoutCost` = sold without a known purchase price. The closing of a year is left out. | — |
+| `GET /reports/balance-sheet?day=` | `finance.read` | assets = liabilities + equity + `profit` (not in the retained earnings yet). | — |
+| `GET /reports/cash-flow?from=&to=` | `finance.read` | opening + parts = closing. Money = cash, bank, money with the sales people. | — |
+| `GET /accounting/periods/{id}/closing` | `finance.read` | What closing this month will write; `writes` false while the accounting is not started. | — |
+
+`POST /accounting/periods/{id}/close` now also answers 409 `NO_EXCHANGE_RATE` when there are dollars in the books and no rate.
+
+## Age of debts and profitability (step 5.166)
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `GET /reports/receivables-ageing` | `payments.read` (its area: the customers one may see) | Open invoices by age (0–30, 31–60, over 60 days) and currency, straight from the account of the customers, also before the accounting is started. The 500 biggest debts; the totals are of all. `overdue`: later than the days agreed with the customer. | — |
+| `GET /reports/profitability?from=&to=&by=` | `costs.read`, whole company | Delivered goods minus approved returns, in dinars. `by`: product, customer, seller, city, province, warehouse, manufacturer, specialty, month. `missing`: no known purchase price or rate, so the profit is too high. | — |
+
+## Papers of purchasing and accounting (step 5.167)
+
+No new endpoint: every paper is made from the endpoint of its record, so whoever may not read a record or its prices cannot print them. A goods receipt has no prices on paper.
+
+## Search and counts of orders, barcode (step 5.168)
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `GET /orders` | as before | New, all optional: `q` (number, customer, invoice, warehouse, person; Persian and Arabic digits too), `sellerId`, `driverId`, `payment` (paid, partial, unpaid; only orders with an invoice), `from`, `to` (Iraqi days). `status` now also takes picked_up, on_the_way, delivered and delivery_failed, which gave 400. | — |
+| `GET /orders/counts` | as `GET /orders`, same area | The same filters without `status`: the number in each status, and the sellers and drivers of the orders found. | — |
+| `PUT /products/{id}/details` | as before | New optional `barcode` (4–40 letters, digits, dot, dash). Left out = kept, so installed apps do not erase it; empty = taken away. The barcode of another product: 409 `DUPLICATE_BARCODE`. `GET /products` returns it and `q` finds it. | `product.details_changed` |

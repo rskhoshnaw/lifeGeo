@@ -42,7 +42,7 @@ export function DocumentSheet({ doc, company }: { doc: DocSheet; company: string
         {doc.drawing && <DrawingView drawing={doc.drawing} />}
         <div className="table-scroll"><table className="w-full text-sm">
           <thead><tr>{doc.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
-          <tbody>{doc.rows.map((row, i) => <tr key={i}>{row.map((cell, j) => <td key={j}>{cell}</td>)}</tr>)}</tbody>
+          <tbody>{doc.rows.map((row, i) => <tr key={i} className={doc.strong?.includes(i) ? 'font-bold' : ''}>{row.map((cell, j) => <td key={j}>{cell}</td>)}</tr>)}</tbody>
         </table></div>
         {doc.totals.length > 0 && <dl className="ms-auto w-full max-w-xs space-y-1.5 rounded-lg bg-slate-50 p-4 text-sm">{doc.totals.map(([label, value]) => <div key={label} className="flex justify-between gap-4 last:font-bold"><dt>{label}</dt><dd><bdi dir="ltr">{value}</bdi></dd></div>)}</dl>}
         {doc.note && <p className="text-sm">{t('web.payments.note')}: {doc.note}</p>}

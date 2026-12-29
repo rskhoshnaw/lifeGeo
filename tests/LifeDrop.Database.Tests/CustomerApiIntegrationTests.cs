@@ -204,7 +204,23 @@ public class CustomerApiIntegrationTests
                 var m103 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0103_general_ledger.sql"));
                 var m104 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0104_period_closing.sql"));
                 var m105 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0105_money_accounts.sql"));
-                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92 + m93 + m94 + m95 + m96 + m97 + m98 + m99 + m100 + m102 + m103 + m104 + m105;
+                var m106 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0106_suppliers.sql"));
+                var m107 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0107_purchase_orders.sql"));
+                var m108 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0108_goods_receipts.sql"));
+                var m109 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0109_product_costs.sql"));
+                var m110 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0110_supplier_bills.sql"));
+                var m111 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0111_supplier_payments.sql"));
+                var m112 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0112_supplier_returns.sql"));
+                var m113 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0113_auto_postings.sql"));
+                var m114 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0114_auto_postings_stock.sql"));
+                var m115 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0115_start_accounting.sql"));
+                var m116 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0116_expenses_reconciliation.sql"));
+                var m117 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0117_approvals.sql"));
+                var m118 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0118_customer_credit.sql"));
+                var m119 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0119_statements.sql"));
+                var m120 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0120_profitability.sql"));
+                var m121 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0121_product_barcode.sql"));
+                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92 + m93 + m94 + m95 + m96 + m97 + m98 + m99 + m100 + m102 + m103 + m104 + m105 + m106 + m107 + m108 + m109 + m110 + m111 + m112 + m113 + m114 + m115 + m116 + m117 + m118 + m119 + m120 + m121;
             }
 
             await using (var cmd = new NpgsqlCommand(migrations, migrationConnection))
@@ -2178,7 +2194,7 @@ public class CustomerApiIntegrationTests
         Assert.Equal(new[] { "catalog.prices.restricted", "catalog.read", "customers.location.write", "customers.read", "customers.write", "followups.create", "marketing.use", "orders.create", "orders.read", "payments.record", "returns.create", "samples.record", "visits.create_unplanned", "visits.fail", "visits.plan" }, await RowsAsync(
             "SELECT rp.permission_key FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE r.tenant_id = @t1 AND r.name = 'SalesRep' ORDER BY 1"));
         var grantsBefore = await RowsAsync("SELECT count(*)::text FROM role_permissions WHERE tenant_id = @t1");
-        Assert.Equal(new[] { "151" }, grantsBefore);   // finance.post 1 (5.148) + finance.read 2 and finance.manage 1 (5.147) + returns.create/read/approve: SalesRep 1, SalesManager 3, Supervisor 2, CompanyManager 1, FinanceManager 1 (5.54) + CentralWarehouse 5 (5.102) + orders.finalize 3 (5.103) + feedback.manage for CompanyManager, SalesManager and Supervisor (5.30) + 41 + visits.plan for the two reps (1.23) + places.manage for SalesManager and Supervisor (1.23-b) + catalog.read/manage, 7 grants (2.1) + orders and warehouses, 11 grants (2.2) + warehouse.work (2.3) + delivery.work (2.4) + payments (2.5) + samples (2.6) + followups (2.8) + alerts (2.9) + reports (2.12) + forms.manage for CompanyManager and SalesManager (3.2) + samples.record for SalesManager (4.13) + notifications.send for SalesManager and Supervisor (4.16) + customers.doctors.read for five roles (4.35) + customers.write / location.write / doctors.only for ScientificRep (4.36) + catalog.prices.restricted for the two field roles (4.42) + targets.manage/read for SalesManager and Supervisor, targets.read for CompanyManager and FinanceManager (5.5) + wholesaler.work for the new WholesalerOfficer (5.6) + marketing.use for four roles and marketing.manage for SalesManager (5.7) + client_errors.read for CompanyManager and SalesManager (5.10) + tracking.read for TvDisplay (5.11) + orders.anywarehouse for SalesManager (5.67)
+        Assert.Equal(new[] { "163" }, grantsBefore);   // purchasing.*, costs.read and finance.approve 12 (5.151) + finance.post 1 (5.148) + finance.read 2 and finance.manage 1 (5.147) + returns.create/read/approve: SalesRep 1, SalesManager 3, Supervisor 2, CompanyManager 1, FinanceManager 1 (5.54) + CentralWarehouse 5 (5.102) + orders.finalize 3 (5.103) + feedback.manage for CompanyManager, SalesManager and Supervisor (5.30) + 41 + visits.plan for the two reps (1.23) + places.manage for SalesManager and Supervisor (1.23-b) + catalog.read/manage, 7 grants (2.1) + orders and warehouses, 11 grants (2.2) + warehouse.work (2.3) + delivery.work (2.4) + payments (2.5) + samples (2.6) + followups (2.8) + alerts (2.9) + reports (2.12) + forms.manage for CompanyManager and SalesManager (3.2) + samples.record for SalesManager (4.13) + notifications.send for SalesManager and Supervisor (4.16) + customers.doctors.read for five roles (4.35) + customers.write / location.write / doctors.only for ScientificRep (4.36) + catalog.prices.restricted for the two field roles (4.42) + targets.manage/read for SalesManager and Supervisor, targets.read for CompanyManager and FinanceManager (5.5) + wholesaler.work for the new WholesalerOfficer (5.6) + marketing.use for four roles and marketing.manage for SalesManager (5.7) + client_errors.read for CompanyManager and SalesManager (5.10) + tracking.read for TvDisplay (5.11) + orders.anywarehouse for SalesManager (5.67)
 
         // Re-running adds nothing and keeps a tenant's own change to a default role
         await ExecAsync("UPDATE roles SET data_scope = 'region' WHERE tenant_id = @t1 AND name = 'Supervisor'; SELECT seed_default_roles(@t1); SELECT seed_default_roles(@t1);");
@@ -3116,6 +3132,103 @@ public class CustomerApiIntegrationTests
     }
 
     // Plan step 5.147: the accounting settings over HTTP; who may read, who may change, and nothing without a token.
+    // Plan step 5.169: one box of goods from the order at the supplier to the profit in the statement, through the API, every step by the role that does it at work.
+    // It lives on the day it runs, because the entries are dated by the database.
+    [SkippableFact]
+    public async Task Accounting_FromThePurchaseToTheProfit_EveryStepByItsOwnRole()
+    {
+        var url = GetRequiredEnvVar("TEST_DATABASE_URL");
+        var (schemaBlock, fixedClock) = await StartFlexiblePlanHostAsync(url);
+        await using var _ = schemaBlock;
+        await using var __ = fixedClock;
+        await using var factory = fixedClock.WithWebHostBuilder(b => b.ConfigureTestServices(services => services.AddSingleton(TimeProvider.System)));
+        var conf = factory.Services.GetRequiredService<IConfiguration>();
+        var client = factory.CreateClient();
+        var today = LifeDrop.Application.Visits.IraqCalendar.Today(TimeProvider.System);
+        Guid t1 = Guid.NewGuid(), finance = Guid.NewGuid(), manager = Guid.NewGuid(), sales = Guid.NewGuid(), rep = Guid.NewGuid(), keeper = Guid.NewGuid(), driver = Guid.NewGuid(), main = Guid.NewGuid(), product = Guid.NewGuid(), customer = Guid.NewGuid();
+        await using var conn = new NpgsqlConnection(schemaBlock.ConnectionString);
+        await conn.OpenAsync();
+        await using (var cmd = new NpgsqlCommand($"""
+            INSERT INTO tenants (id, name, code) VALUES ('{t1}', 'T1', 'T1');
+            SELECT seed_default_roles('{t1}');
+            INSERT INTO users (id, tenant_id) SELECT u, '{t1}' FROM unnest(ARRAY['{finance}', '{manager}', '{sales}', '{rep}', '{keeper}', '{driver}']::uuid[]) u;
+            INSERT INTO user_roles (tenant_id, user_id, role_id) SELECT '{t1}', u.id, r.id FROM (VALUES ('{finance}'::uuid, 'FinanceManager'), ('{manager}'::uuid, 'CompanyManager'), ('{sales}'::uuid, 'SalesManager'), ('{rep}'::uuid, 'SalesRep'),
+                ('{keeper}'::uuid, 'WarehouseManager'), ('{driver}'::uuid, 'Driver')) u(id, role) JOIN roles r ON r.tenant_id = '{t1}' AND r.name = u.role;
+            SELECT set_config('app.current_tenant', '{t1}', false);
+            INSERT INTO warehouses (id, tenant_id, code, name) VALUES ('{main}', '{t1}', 'M', 'Main');
+            INSERT INTO warehouse_staff (tenant_id, warehouse_id, user_id) VALUES ('{t1}', '{main}', '{keeper}');
+            INSERT INTO products (id, tenant_id, code, name, unit, currency, base_price, tracks_expiry) VALUES ('{product}', '{t1}', 'P-1', 'Syrup', 'box', 'IQD', 5000, true);
+            INSERT INTO customers (id, tenant_id, type, code, name, status, approval_status, owner_user_id) VALUES ('{customer}', '{t1}', 'Pharmacy', 'C-1', 'Sample pharmacy', 'no_location', 'approved', '{rep}');
+            """, conn)) await cmd.ExecuteNonQueryAsync();
+
+        async Task<System.Text.Json.JsonElement> Do(Guid user, HttpMethod method, string path, object? body = null)
+        {
+            using var request = new HttpRequestMessage(method, path) { Content = body is null ? null : JsonContent.Create(body) };
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", GenerateToken(t1, user, conf["Jwt:SigningKey"]!, conf["Jwt:Issuer"]!, conf["Jwt:Audience"]!));
+            using var response = await client.SendAsync(request);
+            var text = await response.Content.ReadAsStringAsync();
+            Assert.True(response.IsSuccessStatusCode, $"{method} {path}: {(int)response.StatusCode} {text}");
+            return text.Length == 0 ? default : System.Text.Json.JsonDocument.Parse(text).RootElement;
+        }
+        Task<System.Text.Json.JsonElement> Get(Guid user, string path) => Do(user, HttpMethod.Get, path);
+        Task<System.Text.Json.JsonElement> Post(Guid user, string path, object? body = null) => Do(user, HttpMethod.Post, path, body ?? new { });
+        static decimal Money(System.Text.Json.JsonElement e, string name) => e.GetProperty(name).GetDecimal();
+
+        // The finance manager makes the books ready: rate, year, a box and where cash goes; then starts them.
+        Guid box = Guid.NewGuid(), supplier = Guid.NewGuid(), purchase = Guid.NewGuid(), receipt = Guid.NewGuid(), bill = Guid.NewGuid(), paid = Guid.NewGuid();
+        await Post(finance, "/accounting/exchange-rates", new { date = today, rate = 1500 });
+        await Post(finance, "/accounting/fiscal-years", new { year = today.Year });
+        await Post(finance, "/accounting/money-accounts", new { id = box, kind = "cash", name = "Box", currency = "IQD" });
+        await Do(finance, HttpMethod.Put, "/accounting/money-defaults", new { method = "cash", currency = "IQD", accountId = box });
+        var opening = new { money = new[] { new { accountId = box, balance = 1_000_000 } } };
+        Assert.DoesNotContain((await Post(finance, "/accounting/opening/preview", opening)).GetProperty("problems").EnumerateArray(), p => p.GetProperty("blocking").GetBoolean());
+        await Post(finance, "/accounting/opening/start", opening);
+
+        // Bought: 100 boxes of 2 dollars; half of it paid.
+        await Post(finance, "/suppliers", new { id = supplier, name = "Supplier", currency = "USD", paymentDays = 30 });
+        await Do(finance, HttpMethod.Put, "/purchase-orders", new { id = purchase, supplierId = supplier, warehouseId = main, currency = "USD", date = today, items = new[] { new { productId = product, quantity = 100, unitPrice = 2 } } });
+        await Post(finance, $"/purchase-orders/{purchase}/status", new { status = "submitted", version = 1 });
+        await Post(finance, $"/purchase-orders/{purchase}/status", new { status = "approved", version = 1 });
+        var line = (await Get(keeper, $"/purchase-orders/{purchase}")).GetProperty("items")[0].GetProperty("id").GetGuid();
+        await Post(keeper, "/goods-receipts", new { id = receipt, orderId = purchase, date = today, deliveryNote = "DN-1", items = new[] { new { orderItemId = line, batch = "L1", expiry = today.AddYears(1), quantity = 100, damaged = 0 } } });
+        var received = (await Get(finance, $"/goods-receipts/{receipt}")).GetProperty("items")[0].GetProperty("id").GetGuid();
+        await Post(finance, "/supplier-bills", new { id = bill, supplierId = supplier, supplierNumber = "INV-1", date = today, currency = "USD", items = new[] { new { receiptItemId = received, quantity = 100, unitPrice = 2 } },
+            costs = Array.Empty<object>() });
+        await Post(finance, "/supplier-payments", new { id = paid, supplierId = supplier, billId = bill, accountId = box, amount = 150_000, settledCurrency = "USD", settledAmount = 100, date = today });
+        await Post(finance, $"/supplier-payments/{paid}/decision", new { status = "approved" });
+
+        // Sold: 10 boxes of 5000, invoiced, prepared, driven and delivered; 40,000 collected; 2 boxes come back.
+        var order = (await Post(rep, "/orders", new { customerId = customer, warehouseId = main, clientRef = Guid.NewGuid(), items = new[] { new { productId = product, quantity = 10 } } })).GetProperty("id").GetGuid();
+        await Post(sales, $"/orders/{order}/finalize", new { discountPercent = 0, lines = new[] { new { lineNo = 1, bonus = 0, batchNumber = "L1", expiryDate = today.AddYears(1) } } });
+        await Post(keeper, $"/warehouse/orders/{order}/start");
+        await Post(keeper, $"/warehouse/orders/{order}/ready", new { lines = new[] { new { lineNo = 1, quantity = 10 } } });
+        await Post(keeper, $"/warehouse/orders/{order}/handover", new { driverId = driver });
+        Assert.Equal(0m, Money((await Get(finance, $"/reports/profit-loss?from={today:yyyy-MM-dd}&to={today:yyyy-MM-dd}")).GetProperty("totals"), "netSales"));   // on the road is not sold yet
+        await Post(driver, $"/deliveries/{order}/pickup");
+        await Post(driver, $"/deliveries/{order}/depart");
+        await Post(driver, $"/deliveries/{order}/deliver", new { receiverName = "Ali", lines = new[] { new { lineNo = 1, quantity = 10 } } });
+        var payment = (await Post(rep, "/payments", new { customerId = customer, orderId = order, method = "cash", currency = "IQD", amount = 40_000, clientRef = Guid.NewGuid() })).GetProperty("id").GetGuid();
+        await Post(finance, $"/payments/{payment}/confirm");
+        var back = (await Post(rep, "/returns", new { customerId = customer, orderId = order, warehouseId = main, clientRef = Guid.NewGuid(), items = new[] { new { productId = product, quantity = 2, reason = "other", destination = "warehouse" } } })).GetProperty("id").GetGuid();
+        await Post(sales, $"/returns/{back}/approve", new { });
+        var accounts = (await Get(finance, "/accounting/accounts")).EnumerateArray().ToList();
+        var expenses = accounts.Single(a => a.GetProperty("systemKey").GetString() == "expenses").GetProperty("id").GetString();
+        var rent = accounts.First(a => a.GetProperty("parentId").GetString() == expenses && !a.GetProperty("isGroup").GetBoolean() && a.GetProperty("manualPosting").GetBoolean()).GetProperty("id").GetGuid();
+        await Post(finance, "/accounting/expenses", new { id = Guid.NewGuid(), date = today, accountId = rent, moneyAccountId = box, amount = 5_000, note = "Rent" });
+
+        // 8 boxes of 5000 that cost 3000 each, less the rent.
+        var totals = (await Get(manager, $"/reports/profit-loss?from={today:yyyy-MM-dd}&to={today:yyyy-MM-dd}")).GetProperty("totals");
+        Assert.Equal((40_000m, -24_000m, 16_000m, -5_000m, 11_000m), (Money(totals, "netSales"), Money(totals, "costOfSales"), Money(totals, "grossProfit"), Money(totals, "expenses"), Money(totals, "netProfit")));
+        Assert.Equal(16_000m, Money((await Get(finance, $"/reports/profitability?from={today:yyyy-MM-dd}&to={today:yyyy-MM-dd}&by=product")).GetProperty("total"), "profit"));
+        Assert.Equal(92 * 3_000m, Money(await Get(finance, "/reports/stock-value"), "value"));
+        Assert.Equal(1_000_000m - 150_000m + 40_000m - 5_000m, Money((await Get(finance, "/accounting/money-accounts")).EnumerateArray().Single(), "balance"));
+        var sheet = await Get(finance, $"/reports/balance-sheet?day={today:yyyy-MM-dd}");
+        Assert.Equal(Money(sheet, "assets"), Money(sheet, "liabilities") + Money(sheet, "equity") + Money(sheet, "profit"));
+        Assert.Equal((150_000m, 11_000m), (Money(sheet, "liabilities"), Money(sheet, "profit")));      // 100 dollars are still owed to the supplier; the customer owes nothing
+        var integrity = await Get(finance, "/accounting/integrity");
+        Assert.True(integrity.GetProperty("agrees").GetBoolean(), integrity.ToString());
+    }
+
     [SkippableFact]
     public async Task Accounting_SettingsRoutesCheckThePermissionOnTheServer()
     {
@@ -3224,6 +3337,73 @@ public class CustomerApiIntegrationTests
         Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, "/accounting/money-transfers", finance, new { id = Guid.NewGuid(), date = "2026-01-15", fromAccountId = till, toAccountId = safe, amountOut = 250 })).Status);
         Assert.Contains("TR-2026-00001", (await Send(HttpMethod.Get, "/accounting/money-transfers", manager)).Body);
         foreach (var path in new[] { "/accounting/money-accounts", "/accounting/money-defaults", "/accounting/money-transfers" }) Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Get, path, rep)).Status);
+
+        // Steps 5.151-5.157: suppliers, purchase orders, costs of the goods and what we owe.
+        var supplier = Guid.NewGuid();
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, "/suppliers", finance, new { id = supplier, name = "Medica", currency = "IQD", paymentDays = 30 })).Status);
+        Assert.Contains("DUPLICATE_CODE", (await Send(HttpMethod.Post, "/suppliers", finance, new { id = Guid.NewGuid(), name = "medica", currency = "IQD" })).Body);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Post, "/suppliers", manager, new { id = Guid.NewGuid(), name = "X", currency = "IQD" })).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Put, $"/suppliers/{supplier}", finance, new { name = "Medica Ltd", currency = "IQD", isActive = true })).Status);
+        Assert.Contains("Medica Ltd", (await Send(HttpMethod.Get, "/suppliers", manager)).Body);
+        Assert.Contains("INVALID_DATA", (await Send(HttpMethod.Put, "/purchase-orders", finance, new { id = Guid.NewGuid(), supplierId = supplier, warehouseId = Guid.NewGuid(), currency = "IQD", date = "2026-01-15", items = new[] { new { productId = Guid.NewGuid(), quantity = 1, unitPrice = 5 } } })).Body);
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Post, $"/purchase-orders/{Guid.NewGuid()}/status", finance, new { status = "approved", version = 1 })).Status);
+        Assert.Contains("\"activeSuppliers\":1", (await Send(HttpMethod.Get, "/purchasing/summary", manager)).Body);
+        foreach (var path in new[] { $"/suppliers/{supplier}/statement", "/purchase-orders?status=receivable", "/goods-receipts", "/product-costs?missing=true", "/reports/stock-value", "/purchasing/payables", "/purchasing/options", $"/supplier-bills/billable?supplierId={supplier}", "/supplier-bills?open=true",
+                     "/supplier-payments?status=submitted", "/supplier-returns", "/accounting/integrity" })
+        {
+            Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Get, path, manager)).Status);
+            Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Get, path, rep)).Status);
+        }
+        // Step 5.168: orders are searched and counted by the server; one barcode belongs to one product.
+        Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Get, "/orders?q=O-00&payment=unpaid&from=2026-01-01&to=2026-12-31&status=delivered", manager)).Status);
+        Assert.Contains("\"statuses\"", (await Send(HttpMethod.Get, "/orders/counts?q=O-00", manager)).Body.ToString());
+        foreach (var path in new[] { "/orders?payment=late", "/orders/counts?from=2026-02-01&to=2026-01-01" }) Assert.Equal(HttpStatusCode.BadRequest, (await Send(HttpMethod.Get, path, manager)).Status);
+        // Step 5.166: how old the debts are, and profit; who may not see purchase prices gets no profit.
+        foreach (var token in new[] { finance, manager }) Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Get, "/reports/profitability?from=2026-01-01&to=2026-12-31&by=city", token)).Status);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Get, "/reports/profitability?from=2026-01-01&to=2026-12-31", rep)).Status);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Send(HttpMethod.Get, "/reports/profitability?from=2026-01-01&to=2026-12-31&by=password", finance)).Status);
+        Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Get, "/reports/receivables-ageing", manager)).Status);
+        // Step 5.165: the statements are for those who read the books.
+        foreach (var path in new[] { "/reports/profit-loss?from=2026-01-01&to=2026-12-31", "/reports/balance-sheet?day=2026-12-31", "/reports/cash-flow?from=2026-01-01&to=2026-12-31" })
+        {
+            Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Get, path, finance)).Status);
+            Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Get, path, rep)).Status);
+        }
+        Assert.Equal(HttpStatusCode.BadRequest, (await Send(HttpMethod.Get, "/reports/profit-loss?from=2026-02-01&to=2026-01-01", finance)).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Get, $"/accounting/periods/{Guid.NewGuid()}/closing", finance)).Status);
+        // Step 5.164: credit terms of a customer; only the finance manager sets them.
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Get, $"/customers/{Guid.NewGuid()}/credit", finance)).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Put, $"/customers/{Guid.NewGuid()}/credit", finance, new { limitIqd = 1000 })).Status);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Send(HttpMethod.Put, $"/customers/{Guid.NewGuid()}/credit", finance, new { limitIqd = -1 })).Status);
+        foreach (var token in new[] { manager, rep }) Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Put, $"/customers/{Guid.NewGuid()}/credit", token, new { limitIqd = 1000 })).Status);
+        // Step 5.163: the queue of approvals and its rules.
+        foreach (var path in new[] { "/approvals?status=submitted&kind=purchase_order&limit=5", "/approvals/summary", "/approval-rules" })
+        {
+            Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Get, path, manager)).Status);
+            Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Get, path, rep)).Status);
+        }
+        Assert.Equal(HttpStatusCode.BadRequest, (await Send(HttpMethod.Get, "/approvals?kind=journal", finance)).Status);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Post, $"/approvals/{Guid.NewGuid()}/decision", manager, new { decision = "approved" })).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Post, $"/approvals/{Guid.NewGuid()}/decision", finance, new { decision = "approved" })).Status);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Put, "/approval-rules/purchase_order", manager, new { secondLevel = false })).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Put, "/approval-rules/purchase_order", finance, new { secondLevel = false, aboveIqd = 1000 })).Status);
+        // Step 5.161: expenses and statements of the bank.
+        foreach (var path in new[] { "/accounting/expenses?limit=5", "/accounting/reconciliations", $"/accounting/reconciliations/{Guid.NewGuid()}/lines" })
+        {
+            Assert.Equal(HttpStatusCode.OK, (await Send(HttpMethod.Get, path, manager)).Status);
+            Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Get, path, rep)).Status);
+        }
+        foreach (var path in new[] { "/accounting/expenses", $"/accounting/expenses/{Guid.NewGuid()}/reverse", "/accounting/reconciliations", $"/accounting/reconciliations/{Guid.NewGuid()}/cancel" }) Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Post, path, manager, new { id = Guid.NewGuid(), date = "2026-01-01" })).Status);
+        Assert.Contains("INVALID_DATA", (await Send(HttpMethod.Post, "/accounting/expenses", finance, new { id = Guid.NewGuid(), date = "2026-01-01", accountId = Guid.NewGuid(), moneyAccountId = Guid.NewGuid(), amount = 5 })).Body);
+        Assert.Equal(HttpStatusCode.NotFound, (await Send(HttpMethod.Get, $"/accounting/reconciliations/open?accountId={Guid.NewGuid()}&date=2026-01-01", finance)).Status);
+        // Step 5.160: the accounting is started and stopped by the finance manager only.
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Put, $"/suppliers/{supplier}/opening", finance, new { currency = "IQD", amount = 5000 })).Status);
+        Assert.Contains("\"systemKey\":\"payable\"", (await Send(HttpMethod.Post, "/accounting/opening/preview", finance, new { money = Array.Empty<object>() })).Body);
+        foreach (var path in new[] { "/accounting/opening/preview", "/accounting/opening/start" }) Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Post, path, manager, new { })).Status);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(HttpMethod.Post, "/accounting/opening/stop", manager, new { reason = "No" })).Status);
+        Assert.Contains("INVALID_STATE", (await Send(HttpMethod.Post, "/accounting/opening/stop", finance, new { reason = "Not started" })).Body);
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(HttpMethod.Post, "/accounting/opening/start", finance, new { money = Array.Empty<object>() })).Status);
+        Assert.Contains("\"started\":true,", (await Send(HttpMethod.Get, "/accounting/integrity", manager)).Body);
     }
 
     [SkippableFact]

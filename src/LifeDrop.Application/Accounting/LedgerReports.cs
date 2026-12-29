@@ -19,7 +19,7 @@ public sealed record TrialBalanceDto(DateOnly From, DateOnly To, IReadOnlyList<T
 
 public sealed record PeriodReasonRequest(string? Reason);
 public sealed record PeriodEventDto(long Id, int Year, int Month, string Action, string Reason, string? Actor, DateTimeOffset At);
-public enum PeriodResult { Success, Forbidden, NotFound, InvalidData, NotFinished, OutOfOrder }
+public enum PeriodResult { Success, Forbidden, NotFound, InvalidData, NotFinished, OutOfOrder, NoExchangeRate }
 
 public interface ILedgerReportStore
 {

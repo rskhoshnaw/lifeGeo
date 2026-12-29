@@ -38,7 +38,7 @@ public sealed class CustomerHistory(ICustomerStore customers, ICustomerHistorySt
 
         var visits = await store.ListVisitsAsync(tenantId, customerId, take, cancellationToken);
         IReadOnlyList<CustomerOrderHistoryDto>? history = null;
-        var (result, items) = await orders.ListAsync(tenantId, actorId, customerId, null, take, null, null, cancellationToken);
+        var (result, items) = await orders.ListAsync(tenantId, actorId, new OrderListFilter(customerId), take, null, null, cancellationToken);
         if (result == OrderResult.Success)
         {
             var lines = await store.ListOrderLinesAsync(tenantId, items.Select(o => o.Id).ToList(), cancellationToken);

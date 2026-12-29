@@ -27,6 +27,7 @@ public static class ApiErrors
     public const string PlaceMergeBlockedPriceVisibility = "PLACE_MERGE_BLOCKED_PRICE_VISIBILITY";
     public const string PlaceMergeBlockedProvince = "PLACE_MERGE_BLOCKED_PROVINCE";
     public const string DuplicateCodeInactive = "DUPLICATE_CODE_INACTIVE";
+    public const string DuplicateBarcode = "DUPLICATE_BARCODE";
     public const string ConcurrencyConflict = "CONCURRENCY_CONFLICT";
     public const string UserNotFound = "USER_NOT_FOUND";
     public const string CustomerNotFound = "CUSTOMER_NOT_FOUND";
@@ -78,6 +79,10 @@ public static class ApiErrors
     public const string PeriodOrder = "PERIOD_ORDER";
     // Step 5.150: a cash box or bank account that is not empty or that a payment method uses.
     public const string StillInUse = "STILL_IN_USE";
+    // Step 5.153: why goods were not received or taken back.
+    public const string MoreThanOrdered = "MORE_THAN_ORDERED";
+    public const string BatchRequired = "BATCH_REQUIRED";
+    public const string StockGone = "STOCK_GONE";
 
     // Generic codes for responses produced without a specific code
     // (empty-bodied results, authentication challenges, rate limiting, unhandled exceptions).

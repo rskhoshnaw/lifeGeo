@@ -154,7 +154,7 @@ public class GeneralLedgerTests
         await books.RefusedAsync(PostgresErrorCodes.RestrictViolation, "DELETE FROM journal_entries");
         await books.RefusedAsync(PostgresErrorCodes.RestrictViolation, "UPDATE journal_lines SET debit = 5 WHERE debit > 0");
         await books.RefusedAsync(PostgresErrorCodes.RestrictViolation, "DELETE FROM journal_lines");
-        await books.RefusedAsync(PostgresErrorCodes.RestrictViolation, "TRUNCATE journal_lines");
+        await books.RefusedAsync(PostgresErrorCodes.RestrictViolation, "TRUNCATE journal_lines CASCADE");
 
         string Line(string entrySql, int no, string account, int debit, int credit) =>
             $"INSERT INTO journal_lines (tenant_id, company_id, entry_id, line_no, account_id, debit, credit, currency, amount, rate) SELECT tenant_id, company_id, id, {no}, '{books.Account[account]}', {debit}, {credit}, 'IQD', {debit + credit}, 1 FROM journal_entries WHERE {entrySql};";
@@ -261,7 +261,7 @@ public class GeneralLedgerTests
         await db.SqlAsync(a.Id.Value, "DELETE FROM role_permissions WHERE permission_key = 'finance.read'");   // the owner took it away: it stays away
         await db.MigrateAsync("0102");
         Assert.Equal(31L, await db.SqlAsync(a.Id.Value, "SELECT count(*) FROM gl_accounts"));
-        Assert.Equal("FinanceManager:finance.manage,FinanceManager:finance.post", await db.SqlAsync(a.Id.Value,
+        Assert.Equal("FinanceManager:finance.approve,FinanceManager:finance.manage,FinanceManager:finance.post", await db.SqlAsync(a.Id.Value,
             "SELECT string_agg(r.name || ':' || p.permission_key, ',' ORDER BY p.permission_key) FROM role_permissions p JOIN roles r ON r.id = p.role_id WHERE p.permission_key LIKE 'finance.%'"));
     }
 }

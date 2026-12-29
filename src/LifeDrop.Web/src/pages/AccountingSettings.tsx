@@ -1,3 +1,4 @@
+import { ClosingPreview } from '../components/ClosingPreview.tsx'
 import { useCallback, useState, type FormEvent } from 'react'
 import { can, iraqToday, Permissions, type AccountingSettings, type AdminApi, type ExchangeRate, type FiscalPeriod, type Me } from '../api/admin.ts'
 import { ask } from '../components/ask.tsx'
@@ -164,7 +165,7 @@ function FiscalYear({ admin, manage }: { admin: AdminApi; manage: boolean }) {
     const drafts = close ? await admin.journalDrafts().then((all) => all.filter((d) => d.date >= period.startsOn && d.date <= period.endsOn).length, () => 0) : 0
     const values = await ask({
       title: t(close ? 'web.acc.closeOf' : 'web.acc.reopenOf', { month: period.month, year: period.year }), confirm: t(close ? 'web.acc.close' : 'web.acc.reopen'), danger: true,
-      text: close && <>{t('web.acc.closeText')}{drafts > 0 && <strong className="block text-amber-800">{t('web.acc.closeDrafts', { count: drafts })}</strong>}</>,
+      text: close && <>{t('web.acc.closeText')}{drafts > 0 && <strong className="block text-amber-800">{t('web.acc.closeDrafts', { count: drafts })}</strong>}<ClosingPreview admin={admin} periodId={period.id} /></>,
       fields: [{ label: t('web.ask.reason'), required: true, multiline: true, maxLength: 300 }],
     })
     if (values) void action.run(() => admin.setPeriod(period.id, close, values[0]!))

@@ -44,6 +44,9 @@ export function builtInText(key: TextKey, lang: Lang): string {
   return entry[lang] || entry.en
 }
 
+/** For a word that comes from the server and may be newer than this panel. */
+export const hasText = (key: string): key is TextKey => key in strings
+
 export function t(key: TextKey, vars: Record<string, string | number> = {}, lang: Lang = current): string {
   const own = overrides[key]?.[lang]?.trim()
   if (own) return own.replace(/\{(\w+)\}/g, (match, name: string) => (name in vars ? String(vars[name]) : match))

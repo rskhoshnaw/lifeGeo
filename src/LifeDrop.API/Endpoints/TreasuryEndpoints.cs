@@ -44,6 +44,14 @@ public static class TreasuryEndpoints
             DoneAsync(context, securityState, (tenant, actor) => treasury.ReverseTransferAsync(tenant, actor, transferId, request, cancellationToken))).WithName("ReverseMoneyTransfer").Describe().Produces(204).ProducesProblem(400).ProducesProblem(404).ProducesProblem(409);
     }
 
+    // A read that answers its value.
+    internal static async Task<IResult> ValueAsync<T>(HttpContext context, DatabaseSecurityState securityState, Func<LifeDrop.Domain.Common.TenantId, LifeDrop.Domain.Common.UserId, Task<(LedgerResult Result, T? Value)>> read)
+    {
+        if (AccountingEndpoints.Refused(context, securityState, out var tenantId, out var actorId) is { } refused) return refused;
+        var (result, value) = await read(tenantId, actorId);
+        return result == LedgerResult.Success ? Results.Ok(value) : LedgerEndpoints.ToError(result);
+    }
+
     // A write that answers nothing but whether it was done.
     internal static async Task<IResult> DoneAsync(HttpContext context, DatabaseSecurityState securityState, Func<LifeDrop.Domain.Common.TenantId, LifeDrop.Domain.Common.UserId, Task<LedgerResult>> work)
     {

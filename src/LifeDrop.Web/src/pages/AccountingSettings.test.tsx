@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { ApiError, iraqToday, type AccountingSettings, type AdminApi, type ExchangeRate, type FiscalPeriod, type JournalDraft, type Me, type PeriodEvent } from '../api/admin.ts'
+import { ApiError, iraqToday, type AccountingSettings, type AdminApi, type ExchangeRate, type FiscalPeriod, type JournalDraft, type Me, type PeriodClosing, type PeriodEvent } from '../api/admin.ts'
 import { AccountingPart } from './AccountingSettings.tsx'
 
 // Step 5.147: the company, the rate and the financial year in the system settings.
@@ -17,7 +17,8 @@ function api(over: Partial<AdminApi> = {}, rates: ExchangeRate[] = []) {
   return {
     accountingSettings: vi.fn(async () => settings(rates[0] ?? null)), exchangeRates: vi.fn(async () => rates), fiscalPeriods: vi.fn(async () => [] as FiscalPeriod[]),
     saveAccountingCompany: vi.fn(async () => {}), addExchangeRate: vi.fn(async () => ({ id: 1 })), createFiscalYear: vi.fn(async () => {}),
-    periodEvents: vi.fn(async () => [] as PeriodEvent[]), journalDrafts: vi.fn(async () => [] as JournalDraft[]), setPeriod: vi.fn(async () => {}), ...over,
+    periodEvents: vi.fn(async () => [] as PeriodEvent[]), journalDrafts: vi.fn(async () => [] as JournalDraft[]), setPeriod: vi.fn(async () => {}),
+    periodClosing: vi.fn(async () => ({ writes: false, day: '2026-03-31', rate: null, yearProfit: null, rows: [] }) as PeriodClosing), ...over,
   } as unknown as AdminApi
 }
 
@@ -105,6 +106,7 @@ describe('accounting settings', () => {
     const admin = api({
       fiscalPeriods: vi.fn(async (y: number) => (y === last ? [month(1, 'closed'), month(2, 'closed'), month(3, 'open'), month(4, 'open')] : [])),
       periodEvents: vi.fn(async (y: number) => (y === last ? [{ id: 5, year: last, month: 2, action: 'closed' as const, reason: 'All checked', actor: 'f@t1', at: '2026-12-20T08:00:00Z' }] : [])),
+      periodClosing: vi.fn(async () => ({ writes: true, day: `${last}-03-31`, rate: 1400, yearProfit: -84500, rows: [{ accountId: 'r', code: '1200', name: null, systemKey: 'receivable', currency: 'USD', balance: 100, base: 130000, newBase: 140000, difference: 10000 }] })),
       journalDrafts: vi.fn(async () => [{ id: 'd', date: `${last}-03-05` } as JournalDraft, { id: 'x', date: `${last}-04-05` } as JournalDraft]),
     })
     render(<AccountingPart admin={admin} me={finance} part="currency" />)
@@ -112,6 +114,10 @@ describe('accounting settings', () => {
     expect(await screen.findByText('All checked')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Close' }))   // one button only: March
     const dialog = within(await screen.findByRole('dialog'))
+    // What will be written: the dollars of the customers at the rate of the last day, and in December the profit of the year.
+    expect(await dialog.findByText(/written at .*1,400/)).toBeInTheDocument()
+    expect(dialog.getByText(/10,000/)).toBeInTheDocument()
+    expect(dialog.getByText(/its loss of .*84,500/)).toBeInTheDocument()
     expect(dialog.getByText('1 drafts of this month are not posted yet.')).toBeInTheDocument()
     await userEvent.click(dialog.getByRole('button', { name: 'Close' }))
     expect(admin.setPeriod).not.toHaveBeenCalled()                          // not without a reason

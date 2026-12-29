@@ -3,6 +3,8 @@
 // Needs the data of scripts/perf/seed-load.sql and the same signing key as the API (--key, --issuer, --audience; the defaults match scripts/perf/README.md).
 // Every visitor: starts a shift, sends position batches with the phone's health, polls the unread count, reads the plan, and goes through visits (on the way, arrive, start, report, complete at the customer's
 // place) and places orders (no warehouse in the request: the server finds the warehouse of the customer's city). Three managers watch the live map, the plan, orders and KPIs.
+// --work 3: three people finish every order that comes in (invoice, prepare, hand over, deliver, take the money), and the finance manager buys goods. --books 1: the accounting is started first, so all of
+// that also writes journal entries (plan step 5.169). Both need scripts/perf/seed-books.sql; compare a run with --work 3 to one with --work 3 --books 1.
 // --speed 6 makes every interval six times shorter, i.e. six times the load of real life. Prints latency per route, status counts and the API's CPU and memory.
 import { createHmac, randomUUID } from 'node:crypto'
 import { execSync } from 'node:child_process'
@@ -17,6 +19,8 @@ const issuer = args.issuer ?? 'load'
 const audience = args.audience ?? 'load'
 const maxP95 = args['max-p95-ms'] === undefined ? Infinity : Number(args['max-p95-ms'])
 const maxErrorRate = args['max-error-rate'] === undefined ? 1 : Number(args['max-error-rate'])
+const work = Number(args.work ?? 0)
+const books = args.books === '1'
 const endAt = Date.now() + minutes * 60_000
 
 export const lid = (kind, n) => `00000000-0000-4000-${String(kind).padStart(4, '0')}-${n.toString(16).padStart(12, '0')}`
@@ -115,13 +119,73 @@ async function manager(index) {
   }
 }
 
+// The office of the company (seed-books.sql): 4 finance, 5 central warehouse, 6 driver; manager 1 is the sales manager.
+const person = (n) => () => token(lid(2, n), lid(5, n > 3 ? 100_000 + n : n), lid(4, n > 3 ? 100_000 + n : n))
+const [seller, finance, keeper, driver] = [person(1), person(4), person(5), person(6)]
+const box = lid(14, 1)
+async function must(route, ...rest) { const answer = await call(route, ...rest); if (answer.status >= 300 || answer.status === 0) throw new Error(`${route}: ${answer.status} ${JSON.stringify(answer.json)}`); return answer.json }
+async function startBooks() {
+  await must('setup', 'POST', '/accounting/exchange-rates', finance, { date: today, rate: 1500 })
+  await must('setup', 'POST', '/accounting/fiscal-years', finance, { year: Number(today.slice(0, 4)) })
+  await must('setup', 'POST', '/accounting/money-accounts', finance, { id: box, kind: 'cash', name: 'Box', currency: 'IQD' })
+  await must('setup', 'PUT', '/accounting/money-defaults', finance, { method: 'cash', currency: 'IQD', accountId: box })
+  await must('setup', 'POST', '/product-costs', finance, { dryRun: false, currency: 'IQD', note: 'Load', rows: Array.from({ length: 40 }, (_, i) => ({ code: `P-${i + 1}`, cost: 500 })) })
+  await must('setup', 'POST', '/suppliers', finance, { id: lid(15, 1), name: 'Supplier', currency: 'IQD', paymentDays: 30 })
+  if (books) await must('setup', 'POST', '/accounting/opening/start', finance, { money: [{ accountId: box, balance: 100_000_000 }] })
+}
+const taken = new Set()
+let finished = 0
+async function worker() {
+  while (Date.now() < endAt) {
+    const list = (await call('GET /orders?status=placed', 'GET', '/orders?status=placed&limit=100', seller)).json ?? []
+    const next = list.filter((o) => !taken.has(o.id)).at(-1)
+    if (!next) { await new Promise((r) => setTimeout(r, 300)); continue }
+    taken.add(next.id)
+    const order = (await call('GET /orders/{id}', 'GET', `/orders/${next.id}`, seller)).json
+    if (!order) continue
+    const lines = order.items.map((i) => ({ lineNo: i.lineNo, quantity: i.quantity }))
+    const steps = [
+      ['POST /orders/{id}/finalize', `/orders/${order.id}/finalize`, seller, { discountPercent: 0, lines: order.items.map((i) => ({ lineNo: i.lineNo, bonus: 0, batchNumber: 'L1', expiryDate: `${Number(today.slice(0, 4)) + 2}-01-01` })) }],
+      ['POST /warehouse/orders/{id}/start', `/warehouse/orders/${order.id}/start`, keeper, {}],
+      ['POST /warehouse/orders/{id}/ready', `/warehouse/orders/${order.id}/ready`, keeper, { lines }],
+      ['POST /warehouse/orders/{id}/handover', `/warehouse/orders/${order.id}/handover`, keeper, { driverId: lid(2, 6), approveUnbatched: true }],
+      ['POST /deliveries/{id}/pickup', `/deliveries/${order.id}/pickup`, driver, {}],
+      ['POST /deliveries/{id}/depart', `/deliveries/${order.id}/depart`, driver, {}],
+      ['POST /deliveries/{id}/deliver', `/deliveries/${order.id}/deliver`, driver, { receiverName: 'Ali', lines }],
+      ['POST /payments', '/payments', finance, { customerId: order.customerId, orderId: order.id, method: 'cash', currency: 'IQD', amount: order.total, clientRef: randomUUID() }],
+    ]
+    let ok = true
+    for (const [route, path, auth, body] of steps) if (ok) { const { status, json } = await call(route, 'POST', path, auth, body); ok = status >= 200 && status < 300; if (!ok) console.error(route, status, JSON.stringify(json)) }
+    if (ok) finished++
+  }
+}
+// A purchase of 40 kinds of goods: order, receipt, bill and its payment.
+async function buyer() {
+  for (let n = 1; Date.now() < endAt; n++) {
+    const [order, receipt, bill, paid] = [1, 2, 3, 4].map(() => randomUUID())
+    try {
+      await must('PUT /purchase-orders', 'PUT', '/purchase-orders', finance, { id: order, supplierId: lid(15, 1), warehouseId: lid(12, 1), currency: 'IQD', date: today, items: Array.from({ length: 40 }, (_, i) => ({ productId: lid(13, i + 1), quantity: 100, unitPrice: 510 })) })
+      for (const status of ['submitted', 'approved']) await must('POST /purchase-orders/{id}/status', 'POST', `/purchase-orders/${order}/status`, finance, { status, version: 1 })
+      const items = (await must('GET /purchase-orders/{id}', 'GET', `/purchase-orders/${order}`, keeper)).items
+      await must('POST /goods-receipts', 'POST', '/goods-receipts', keeper, { id: receipt, orderId: order, date: today, deliveryNote: `DN-${n}`, items: items.map((i) => ({ orderItemId: i.id, quantity: 100, damaged: 0 })) })
+      const received = (await must('GET /goods-receipts/{id}', 'GET', `/goods-receipts/${receipt}`, finance)).items
+      await must('POST /supplier-bills', 'POST', '/supplier-bills', finance, { id: bill, supplierId: lid(15, 1), supplierNumber: `INV-${n}`, date: today, currency: 'IQD', items: received.map((i) => ({ receiptItemId: i.id, quantity: 100, unitPrice: 510 })), costs: [] })
+      await must('POST /supplier-payments', 'POST', '/supplier-payments', finance, { id: paid, supplierId: lid(15, 1), billId: bill, accountId: box, amount: 100_000, settledCurrency: 'IQD', date: today })
+      await must('POST /supplier-payments/{id}/decision', 'POST', `/supplier-payments/${paid}/decision`, finance, { status: 'approved' })
+    } catch (e) { console.error(String(e)); return }
+    await sleep(60_000)
+  }
+}
+
 // CPU and memory of the API process, every 5 seconds (needs --pid)
 const samples = []
 let sampler = null
 if (args.pid) sampler = setInterval(() => { try { const [cpu, rss] = execSync(`ps -o %cpu=,rss= -p ${args.pid}`).toString().trim().split(/\s+/).map(Number); samples.push({ cpu, rssMb: rss / 1024 }) } catch { /* process gone */ } }, 5000)
 
+if (work || books) await startBooks()
+stats.clear()
 const started = performance.now()
-await Promise.all([...Array.from({ length: visitors }, (_, i) => visitor(i + 1)), ...Array.from({ length: 3 }, (_, i) => manager(i + 1))])
+await Promise.all([...Array.from({ length: work }, worker), ...(work ? [buyer()] : []), ...Array.from({ length: visitors }, (_, i) => visitor(i + 1)), ...Array.from({ length: 3 }, (_, i) => manager(i + 1))])
 if (sampler) clearInterval(sampler)
 const seconds = (performance.now() - started) / 1000
 
@@ -137,6 +201,15 @@ for (const [route, { latencies, statuses }] of [...stats].sort((a, b) => a[0].lo
 }
 console.table(rows.map(({ statuses, ...r }) => ({ ...r, statuses: JSON.stringify(statuses) })))
 const cpu = samples.map((s) => s.cpu), rss = samples.map((s) => s.rssMb)
-console.log(JSON.stringify({ visitors, minutes, speed, seconds: +seconds.toFixed(0), requests: total, requestsPerSecond: +(total / seconds).toFixed(1), serverErrors: failures, errorRate: +(failures / Math.max(1, total)).toFixed(4),
+if (work) {
+  // The reports of the office, once, after the work; with the books also: do they agree with the lists of the program?
+  const day = `from=${today}&to=${today}`
+  for (const path of ['/orders/counts', '/orders?q=C-1&limit=50', '/reports/receivables-ageing', ...(books ? [`/reports/profit-loss?${day}`, `/reports/profitability?${day}&by=product`, `/reports/balance-sheet?day=${today}`, '/accounting/integrity'] : [])]) {
+    const begin = performance.now()
+    const { status, json } = await call(`after: ${path}`, 'GET', path, finance)
+    console.log(`${path}: ${status}, ${(performance.now() - begin).toFixed(0)} ms${path.endsWith('integrity') ? `, agrees: ${json?.agrees}` : ''}`)
+  }
+}
+console.log(JSON.stringify({ ordersFinished: finished, visitors, minutes, speed, seconds: +seconds.toFixed(0), requests: total, requestsPerSecond: +(total / seconds).toFixed(1), serverErrors: failures, errorRate: +(failures / Math.max(1, total)).toFixed(4),
   apiCpuPercent: samples.length ? { avg: +(cpu.reduce((a, b) => a + b, 0) / cpu.length).toFixed(1), max: Math.max(...cpu) } : 'use --pid', apiMemoryMb: samples.length ? { max: +Math.max(...rss).toFixed(0) } : 'use --pid' }, null, 2))
 if (worstP95 > maxP95 || failures / Math.max(1, total) > maxErrorRate) { console.error(`Limit broken: worst p95 ${worstP95.toFixed(1)} ms (max ${maxP95}), error rate ${(failures / Math.max(1, total)).toFixed(4)} (max ${maxErrorRate})`); process.exit(1) }

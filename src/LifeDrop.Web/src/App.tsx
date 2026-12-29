@@ -38,6 +38,7 @@ import { NotificationsPage } from './pages/NotificationsPage.tsx'
 import { FeedbackPage } from './pages/FeedbackPage.tsx'
 import { ApprovalsPage } from './pages/ApprovalsPage.tsx'
 import { PurchasingPage } from './pages/PurchasingPage.tsx'
+import { CompanyCode } from './components/PaperButton.tsx'
 import { AccountingPage } from './pages/AccountingPage.tsx'
 import { JournalsPage } from './pages/JournalsPage.tsx'
 import { AccountsPage } from './pages/AccountsPage.tsx'
@@ -197,6 +198,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
     { id: 'warehouse', label: t('web.tab.warehouse'), visible: shows('warehouse') && can(me, ...Permissions.warehouseWork) },
     { id: 'wholesaler', label: t('web.tab.wholesaler'), visible: shows('warehouse') && can(me, ...Permissions.wholesalerWork) },
     { id: 'marketing', label: t('web.tab.marketing'), visible: can(me, ...Permissions.marketing) },
+    { id: 'purchasing', label: t('web.tab.purchasing'), visible: shows('orders') && can(me, ...Permissions.purchasing) },
     { id: 'regions', label: t('web.tab.regions'), visible: can(me, ...Permissions.regions) },
     { id: 'audit', label: t('web.tab.audit'), visible: can(me, ...Permissions.audit) },
     { id: 'clientErrors', label: t('web.tab.clientErrors'), visible: can(me, ...Permissions.clientErrors) },
@@ -212,10 +214,9 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
   const money = can(me, ...Permissions.managePayments, ...Permissions.reports)
   const tabs: typeof ready = [
     ...ready,
-    { id: 'approvals', label: t('web.tab.approvals'), visible: roles.includes('manager') },
-    { id: 'purchasing', label: t('web.tab.purchasing'), visible: shows('orders') && can(me, ...Permissions.manageWarehouses) },
+    { id: 'approvals', label: t('web.tab.approvals'), visible: roles.includes('manager') || Boolean(me && can(me, ...Permissions.readApprovals)) },
     { id: 'accounting', label: t('web.tab.accounting'), visible: shows('payments') && money },
-    { id: 'statements', label: t('web.tab.statements'), visible: (shows('payments') && money) || can(me, ...Permissions.finance) },
+    { id: 'statements', label: t('web.tab.statements'), visible: can(me, ...Permissions.finance) },
     { id: 'documents', label: t('web.tab.documents'), visible: shows('payments') && money },
     { id: 'advancedReports', label: t('web.tab.advancedReports'), visible: pages.includes('reports') },
     { id: 'bi', label: t('web.tab.bi'), visible: pages.includes('reports') },
@@ -244,6 +245,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
     ['samples', t('web.c360.newSample'), Permissions.recordSamples],
     ['transfers', t('web.transfers.new'), null],
     ['catalog', t('web.catalog.newProduct'), Permissions.manageCatalog],
+    ['purchasing', t('web.soon.newPo'), Permissions.managePurchasing],
     ['journals', t('web.soon.newJournal'), Permissions.postJournals],
     ['users', t('web.users.new'), Permissions.assignRoles],
   ] as [Tab, string, string[] | null][])
@@ -258,7 +260,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
   const mayReadFile = can(me, ...Permissions.customers)
 
   return (
-    <Shell
+    <CompanyCode value={account.tenantCode}><Shell
       items={tabs}
       current={fileOf ? 'customers' : tab}
       onSelect={(id) => setTab(id as Tab)}
@@ -310,20 +312,20 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
       {me && !fileOf && !refused && tab === 'wording' && <WordingPage admin={admin} onSaved={(texts) => { setTextOverrides(texts); setWording(JSON.stringify(texts)) }} />}
       {me && !fileOf && !refused && tab === 'platform' && <PlatformPage admin={admin} />}
       {me && !fileOf && !refused && tab === 'approvals' && <ApprovalsPage admin={admin} me={me} pages={pages} onOpen={open} />}
-      {me && !fileOf && !refused && tab === 'purchasing' && <PurchasingPage />}
+      {me && !fileOf && !refused && tab === 'purchasing' && <PurchasingPage key={run} admin={admin} me={me} startNew={isNew('purchasing')} />}
       {me && !fileOf && !refused && tab === 'accounting' && <AccountingPage admin={admin} me={me} pages={pages} onOpen={open} onNewJournal={() => start('journals')} onLedger={(id) => start('ledger', id)} />}
       {me && !fileOf && !refused && tab === 'journals' && <JournalsPage key={run} admin={admin} me={me} startNew={isNew('journals')} />}
       {me && !fileOf && !refused && tab === 'accounts' && <AccountsPage admin={admin} me={me} onLedger={(id) => start('ledger', id)} />}
       {me && !fileOf && !refused && tab === 'ledger' && <LedgerPage key={run} admin={admin} me={me} initialAccount={opened('ledger')} />}
-      {me && !fileOf && !refused && tab === 'statements' && <StatementsPage admin={admin} me={me} onLedger={(id) => start('ledger', id)} />}
+      {me && !fileOf && !refused && tab === 'statements' && <StatementsPage admin={admin} me={me} company={account.tenantCode} onLedger={(id) => start('ledger', id)} />}
       {me && !fileOf && !refused && tab === 'documents' && <DocumentsPage admin={admin} me={me} company={account.tenantCode} />}
       {me && !fileOf && !refused && tab === 'advancedReports' && <AdvancedReportsPage admin={admin} me={me} pages={pages} />}
-      {me && !fileOf && !refused && tab === 'bi' && <BiPage admin={admin} />}
+      {me && !fileOf && !refused && tab === 'bi' && <BiPage admin={admin} me={me} />}
       {me && !fileOf && !refused && tab === 'mobileField' && <MobileFieldPage admin={admin} me={me} pages={pages} onOpen={open} />}
       {me && !fileOf && !refused && tab === 'systemSettings' && <SystemSettingsPage admin={admin} me={me} company={account.tenantCode} />}
       {me && !fileOf && !refused && tab === 'integrations' && <IntegrationsPage admin={admin} me={me} pages={pages} onOpen={open} />}
       {me && !fileOf && !refused && tab === 'systemOverview' && <SystemOverviewPage pages={visible} onOpen={open} />}
       {me && !fileOf && !refused && tab === 'notifications' && <NotificationsPage admin={admin} me={me} onChanged={refreshUnread} pages={visible} onOpen={open} />}
-    </Shell>
+    </Shell></CompanyCode>
   )
 }

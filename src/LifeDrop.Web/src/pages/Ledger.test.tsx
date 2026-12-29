@@ -50,7 +50,8 @@ describe('the trial balance', () => {
   it('puts every balance on its side, says that both sides are equal and opens the ledger', async () => {
     const onLedger = vi.fn()
     const trialBalance = vi.fn(async () => report)
-    render(<StatementsPage admin={{ trialBalance } as unknown as AdminApi} me={reader} onLedger={onLedger} />)
+    render(<StatementsPage admin={{ trialBalance, profitLoss: () => new Promise(() => {}) } as unknown as AdminApi} me={reader} company="T" onLedger={onLedger} />)
+    await userEvent.click(screen.getByRole('tab', { name: 'Trial balance' }))
     const rows = within(await screen.findByRole('table', { name: 'Trial balance' })).getAllByRole('row').slice(2).map((r) => [...r.querySelectorAll('td')].slice(1).map((c) => c.textContent))
     expect(rows).toEqual([['150', '', '50', '', '100', ''], ['', '150', '', '50', '', '100'], ['150', '150', '50', '50', '100', '100']])
     expect(screen.getByRole('status')).toBeInTheDocument()
@@ -59,12 +60,13 @@ describe('the trial balance', () => {
   })
 
   it('warns when the sides differ, and asks nothing without the permission', async () => {
-    const { unmount } = render(<StatementsPage admin={{ trialBalance: async () => ({ ...report, totals: { ...report.totals, credit: 49 } }) } as unknown as AdminApi} me={reader} onLedger={vi.fn()} />)
+    const { unmount } = render(<StatementsPage admin={{ profitLoss: () => new Promise(() => {}), trialBalance: async () => ({ ...report, totals: { ...report.totals, credit: 49 } }) } as unknown as AdminApi} me={reader} company="T" onLedger={vi.fn()} />)
+    await userEvent.click(screen.getByRole('tab', { name: 'Trial balance' }))
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     unmount()
     const trialBalance = vi.fn()
-    render(<StatementsPage admin={{ trialBalance } as unknown as AdminApi} me={me('payments.manage')} onLedger={vi.fn()} />)
-    await userEvent.click(screen.getByRole('tab', { name: 'Trial balance' }))
+    render(<StatementsPage admin={{ trialBalance } as unknown as AdminApi} me={me('payments.manage')} company="T" onLedger={vi.fn()} />)
+    expect(screen.queryByRole('tab')).toBeNull()
     expect(trialBalance).not.toHaveBeenCalled()
   })
 })

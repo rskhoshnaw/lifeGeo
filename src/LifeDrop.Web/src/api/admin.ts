@@ -205,7 +205,27 @@ export interface GlAccount { id: string; code: string; name: string | null; syst
 export interface JournalDraftLine { accountId: string; currency: string; debit: number; credit: number; note: string | null }
 export interface JournalDraft { id: string; date: string; description: string | null; reference: string | null; lines: JournalDraftLine[]; version: number; createdBy: string | null; updatedAt: string }
 export type JournalKind = 'manual' | 'reversal' | 'auto' | 'opening' | 'closing' | 'revaluation'
+export interface MoneyBalance { accountId: string; balance: number }
+export interface OpeningLine { accountId: string; code: string; name: string | null; systemKey: string | null; currency: string; amount: number; base: number }
+export type OpeningProblemKey = 'started' | 'no_rate' | 'month_closed' | 'no_account_for_method' | 'old_rate' | 'no_cost' | 'not_first_day' | 'money_not_counted'
+export interface OpeningReport { date: string; rate: number | null; lines: OpeningLine[]; capital: number; problems: { key: OpeningProblemKey; blocking: boolean; count: number; detail: string | null }[] }
+export type IntegrityNoteKey = 'wholesale_orders' | 'payments_without_account' | 'goods_without_cost' | 'count_surplus' | 'stock_not_equal' | 'unbalanced_entries' | 'old_rate'
+export interface Integrity {
+  started: boolean; startDate: string | null; agrees: boolean; rows: { systemKey: string; currency: string; program: number; books: number; difference: number }[]
+  notes: { key: IntegrityNoteKey; currency: string | null; count: number; amount: number | null }[]
+  history: { id: number; action: 'started' | 'stopped'; entryId: string | null; entryNumber: string | null; reason: string | null; actor: string | null; at: string }[]
+}
+export interface Expense {
+  id: string; seq: number; number: string; date: string; accountId: string; accountCode: string; accountName: string | null; accountSystemKey: string | null; paidFrom: string; currency: string; amount: number
+  receiptNumber: string | null; note: string | null; entryId: string; entryNumber: string; createdBy: string | null; reversesId: string | null; reversedById: string | null
+}
+export interface StatementEntry { entryId: string; lineNo: number; entryNumber: string; date: string; description: string | null; reference: string | null; event: string | null; amount: number }
+export interface OpenStatement { lastBalance: number; lastDate: string | null; booksBalance: number; lines: StatementEntry[] }
+export interface Reconciliation {
+  id: string; accountId: string; accountName: string; currency: string; date: string; balance: number; lines: number; note: string | null; createdBy: string | null; createdAt: string; cancelledBy: string | null; cancelReason: string | null; mayCancel: boolean
+}
 export interface JournalEntry {
+  event?: string | null
   id: string; seq: number; number: string; kind: JournalKind; date: string; description: string | null; reference: string | null; total: number; createdBy: string | null; createdAt: string
   reversesId: string | null; reversesNumber: string | null; reversedById: string | null; reversedByNumber: string | null
 }
@@ -228,6 +248,118 @@ export interface MoneyTransfer {
   id: string; seq: number; number: string; date: string; fromName: string; fromCurrency: string; amountOut: number; toName: string; toCurrency: string; amountIn: number; note: string | null
   entryId: string; entryNumber: string; createdBy: string | null; reversesId: string | null; reversedById: string | null
 }
+// Steps 5.151-5.157: purchasing. Prices, totals and balances are null for whoever may not see them. A balance above zero is what we owe.
+export interface Supplier {
+  id: string; name: string; phone: string | null; city: string | null; address: string | null; taxNumber: string | null; paymentDays: number | null; currency: string; note: string | null; isActive: boolean
+  balanceIqd: number | null; balanceUsd: number | null
+}
+export type SupplierInput = Omit<Supplier, 'balanceIqd' | 'balanceUsd'>
+export interface SupplierLine { seq: number; date: string; kind: 'opening' | 'bill' | 'payment' | 'return' | 'adjustment'; currency: string; amount: number; running: number; note: string | null; refId: string }
+export type PurchaseStatus = 'draft' | 'submitted' | 'approved' | 'rejected' | 'closed' | 'cancelled'
+export interface PurchaseOrder {
+  id: string; seq: number; number: string; supplierId: string; supplierName: string; warehouseId: string; warehouseName: string; currency: string; date: string; expectedDate: string | null; status: PurchaseStatus; total: number | null
+  ordered: number; received: number; note: string | null; version: number; createdBy: string | null; approvedBy: string | null; approvedAt: string | null; firstApprovedBy?: string | null
+}
+export interface PurchaseOrderItem { id: string; productId: string; productCode: string; productName: string; unit: string; tracksExpiry: boolean; quantity: number; received: number; unitPrice: number | null }
+export interface PurchaseOrderDetail { order: PurchaseOrder; items: PurchaseOrderItem[]; events: { action: PurchaseStatus | 'created' | 'quantity_changed' | 'first_approval'; note: string | null; actor: string | null; at: string }[] }
+export interface PurchaseOrderInput {
+  id: string; version: number | null; supplierId: string; warehouseId: string; currency: string; date: string; expectedDate: string | null; note: string | null; items: { productId: string; quantity: number; unitPrice: number }[]
+}
+export interface GoodsReceipt {
+  id: string; seq: number; number: string; orderId: string; orderNumber: string; supplierName: string; warehouseId: string; warehouseName: string; date: string; deliveryNote: string | null; note: string | null; quantity: number; damaged: number
+  createdBy: string | null; reversesId: string | null; reversedById: string | null
+}
+export interface GoodsReceiptItem { id: string; productId: string; productCode: string; productName: string; unit: string; batch: string | null; expiry: string | null; quantity: number; damaged: number }
+export interface GoodsReceiptInput { id: string; orderId: string; date: string; deliveryNote: string | null; note: string | null; items: { orderItemId: string; batch: string | null; expiry: string | null; quantity: number; damaged: number }[] }
+export interface PurchasingOptions { warehouses: { id: string; name: string; mayReceive: boolean }[]; products: { id: string; code: string; name: string; unit: string; tracksExpiry: boolean }[] }
+export interface PurchasingSummary { activeSuppliers: number; openOrders: number; awaitingApproval: number; awaitingGoods: number }
+export interface Payables { currency: string; owed: number; credit: number; overdue: number; dueThisWeek: number }
+export interface BillableItem {
+  receiptItemId: string; receiptId: string; receiptNumber: string; receiptDate: string; orderNumber: string; currency: string; productId: string; productCode: string; productName: string; unit: string; batch: string | null
+  received: number; billable: number; orderPrice: number
+}
+export interface SupplierBill {
+  id: string; seq: number; number: string; supplierId: string; supplierName: string; supplierNumber: string; date: string; dueDate: string; currency: string; total: number; remaining: number | null; note: string | null; createdBy: string | null
+  reversesId: string | null; reversedById: string | null
+}
+export const costKinds = ['freight', 'customs', 'insurance', 'handling', 'other'] as const
+export type CostKind = (typeof costKinds)[number]
+export interface SupplierBillDetail {
+  bill: SupplierBill
+  items: { productCode: string; productName: string; unit: string; receiptNumber: string; orderNumber: string; quantity: number; unitPrice: number; amount: number; orderPrice: number; orderCurrency: string }[]
+  costs: { kind: CostKind; receiptNumber: string; amount: number; note: string | null }[]
+}
+export interface SupplierBillInput {
+  id: string; supplierId: string; supplierNumber: string; date: string; dueDate: string | null; currency: string; note: string | null
+  items: { receiptItemId: string; quantity: number; unitPrice: number }[]; costs: { kind: CostKind; receiptId: string; amount: number; note: string | null }[]
+}
+export interface SupplierPayment {
+  id: string; seq: number; number: string; supplierId: string; supplierName: string; billNumber: string | null; accountName: string; currency: string; amount: number; settledCurrency: string; settledAmount: number; date: string; reference: string | null; note: string | null
+  status: 'submitted' | 'approved' | 'rejected' | 'cancelled'; decidedBy: string | null; decidedAt: string | null; decisionNote: string | null; createdBy: string | null; reversesId: string | null; reversedById: string | null; firstApprovedBy?: string | null
+}
+export interface SupplierPaymentInput { id: string; supplierId: string; billId: string | null; accountId: string; amount: number; settledCurrency: string; settledAmount: number; date: string; reference: string | null; note: string | null }
+export interface ReturnableItem { receiptItemId: string; productCode: string; productName: string; unit: string; batch: string | null; expiry: string | null; good: number; damaged: number; unbilled: number; inStock: number; price: number; currency: string }
+export const supplierReturnReasons = ['damaged', 'expired', 'wrong_goods', 'too_many', 'other'] as const
+export interface SupplierReturn {
+  id: string; seq: number; number: string; supplierId: string; supplierName: string; receiptNumber: string; warehouseName: string; date: string; reason: (typeof supplierReturnReasons)[number]; note: string | null; currency: string; quantity: number; total: number
+  createdBy: string | null; reversesId: string | null; reversedById: string | null
+}
+export interface SupplierReturnItem { productCode: string; productName: string; unit: string; batch: string | null; expiry: string | null; quantity: number; damaged: number; billed: number; unitPrice: number; amount: number }
+export interface SupplierReturnInput { id: string; receiptId: string; date: string; reason: string; note: string | null; items: { receiptItemId: string; quantity: number; damaged: number; unitPrice: number }[] }
+export interface ReverseInput { id: string; date: string; reason: string }
+export interface ProductCost { productId: string; code: string; name: string; unit: string; quantity: number; average: number | null; value: number | null; lastPurchase: number | null; lastPurchaseDate: string | null }
+// Step 5.166. Ageing by the day of the invoice, per currency; profitability in dinars.
+export interface Ageing {
+  day: string; totals: { currency: string; customers: number; upTo30: number; upTo60: number; over60: number; total: number; overdue: number; count30: number; count60: number; countOver: number }[]
+  rows: { customerId: string; code: string; name: string; city: string | null; currency: string; upTo30: number; upTo60: number; over60: number; total: number; overdue: number; oldest: string }[]
+}
+export type ProfitGroup = 'product' | 'customer' | 'seller' | 'city' | 'province' | 'warehouse' | 'manufacturer' | 'specialty' | 'month'
+export interface ProfitRow { key: string | null; code: string | null; name: string | null; orders: number; quantity: number; sales: number; cost: number; profit: number; missing: boolean }
+export interface Profitability { from: string; to: string; by: ProfitGroup; rows: ProfitRow[]; total: ProfitRow }
+// Step 5.165. Income is above zero and costs are below, so every total is a plain sum.
+export interface ProfitTotals { netSales: number; costOfSales: number; grossProfit: number; expenses: number; other: number; netProfit: number }
+export interface ProfitLoss {
+  from: string; to: string; beforeFrom: string; beforeTo: string; totals: ProfitTotals; beforeTotals: ProfitTotals; productsWithoutCost: number
+  rows: { accountId: string; code: string; name: string | null; systemKey: string | null; section: 'income' | 'cost' | 'expense' | 'other'; amount: number; before: number }[]
+}
+export interface BalanceSheet {
+  day: string; assets: number; liabilities: number; equity: number; profit: number
+  rows: { accountId: string; code: string; name: string | null; systemKey: string | null; type: 'asset' | 'liability' | 'equity'; balance: number }[]
+}
+export interface CashFlowStatement {
+  from: string; to: string; beforeFrom: string; beforeTo: string; opening: number; closing: number; beforeOpening: number; beforeClosing: number
+  rows: { part: string; amount: number; before: number }[]
+}
+export interface PeriodClosing {
+  writes: boolean; day: string; rate: number | null; yearProfit: number | null
+  rows: { accountId: string; code: string; name: string | null; systemKey: string | null; currency: string; balance: number; base: number; newBase: number | null; difference: number | null }[]
+}
+// Step 5.164: it only warns. A limit of null = no limit; overdue only when days were agreed.
+export interface CustomerCredit {
+  limitIqd: number | null; limitUsd: number | null; paymentDays: number | null; updatedBy: string | null; updatedAt: string | null
+  currencies: { currency: string; balance: number; openOrders: number; overdue: number; oldestDue: string | null; limit: number | null; overLimit: boolean }[]
+}
+export type ApprovalKind = 'purchase_order' | 'supplier_payment'
+export interface Approval {
+  id: string; seq: number; kind: ApprovalKind; documentId: string; number: string; supplierName: string; amount: number; currency: string; baseAmount: number | null; levels: number
+  status: 'submitted' | 'approved' | 'rejected' | 'cancelled'; requestedBy: string | null; requestedAt: string; approvedByMe: boolean
+  decisions: { level: number; decision: 'approved' | 'rejected'; by: string | null; at: string; note: string | null }[]
+}
+export interface ApprovalSummary { waiting: number; waitingValue: { currency: string; total: number }[]; approvedToday: number; rejectedToday: number }
+export interface ApprovalRules { approvers: number; rules: { kind: ApprovalKind; secondLevel: boolean; aboveIqd: number | null; updatedBy: string | null; updatedAt: string | null }[] }
+export interface ProductCostEvent { seq: number; kind: 'set' | 'first_purchase' | 'bill' | 'landed'; quantity: number; oldAverage: number | null; newAverage: number | null; valueChange: number; expenseChange: number; note: string | null; actor: string | null; at: string }
+export interface CostRow { line: number; code: string; productId: string | null; name: string | null; state: 'new' | 'changed' | 'same' | 'unknown' | 'repeated'; quantity: number | null; oldAverage: number | null; newAverage: number | null; valueChange: number }
+export interface StockValue {
+  value: number; withoutCost: number; warehouses: { warehouseId: string; warehouseName: string; products: number; quantity: number; value: number; withoutCost: number }[]
+  products: { warehouseId: string; productId: string; code: string; name: string; unit: string; quantity: number; average: number | null; value: number | null }[]
+}
+/** Purchasing lists come 50 rows at a time, the newest first; `before` is the seq of the last row that is here. */
+export const documentPageSize = 50
+export interface OrderFilter { customerId?: string; q?: string; sellerId?: string; driverId?: string; payment?: string; from?: string; to?: string }
+export interface OrderCounts { total: number; statuses: { status: string; count: number }[]; sellers: { id: string; email: string; count: number }[]; drivers: { id: string; email: string; count: number }[] }
+const orderQuery = (filter: OrderFilter & { status?: string }) => Object.entries(filter).filter(([, v]) => !!v).map(([k, v]) => `&${k}=${encodeURIComponent(v as string)}`).join('')
+const listQuery = (values: Record<string, string | number | boolean | null | undefined>) =>
+  `?limit=${documentPageSize}` + Object.entries(values).filter(([, v]) => v !== undefined && v !== null && v !== '' && v !== false).map(([k, v]) => `&${k}=${encodeURIComponent(String(v))}`).join('')
 export interface PeriodEvent { id: number; year: number; month: number; action: 'closed' | 'reopened'; reason: string; actor: string | null; at: string }
 
 // Accounting (step 5.147): the legal company, dinars for one dollar and the months of a financial year.
@@ -367,6 +499,7 @@ export interface Product {
   minStock?: number | null
   reservedQty?: number | null
   bonusPercent?: number | null   // owner request 2026-12-27: the bonus limit, % of the ordered quantity
+  barcode?: string | null
 }
 export interface ProductDetails {
   specialty: string | null
@@ -378,6 +511,7 @@ export interface ProductDetails {
   available?: boolean
   minStock?: number | null
   bonusPercent?: number | null
+  barcode?: string | null   // null keeps it, an empty text takes it away
 }
 export interface ProductInput {
   code?: string
@@ -1309,6 +1443,7 @@ export interface CreatedOrder {
   total: number
   replayed: boolean
   stockWarnings?: string[] | null
+  creditWarnings?: ('over_limit' | 'overdue')[] | null
 }
 export interface NewOrderInput {
   customerId: string
@@ -1622,6 +1757,14 @@ export const Permissions = {
   finance: ['finance.read', 'finance.post', 'finance.manage'],
   postJournals: ['finance.post'],
   manageFinance: ['finance.manage'],
+  approveFinance: ['finance.approve'],
+  readApprovals: ['finance.approve', 'costs.read'],
+  costs: ['costs.read'],
+  purchasing: ['purchasing.read', 'purchasing.manage', 'purchasing.receive', 'purchasing.bills', 'finance.approve'],
+  managePurchasing: ['purchasing.manage'],
+  receiveGoods: ['purchasing.receive'],
+  supplierBills: ['purchasing.bills'],
+  purchasePrices: ['costs.read', 'purchasing.bills', 'finance.approve'],
 } as const
 
 // Iraq local date (Asia/Baghdad) as YYYY-MM-DD, the server's "today" for visit plans.
@@ -1643,6 +1786,7 @@ export function errorMessage(error: unknown): string {
     case 409:
       if (error.code === 'CUSTOMER_NOT_APPROVED') return t('web.error.customerNotApproved')
       if (error.code === 'DUPLICATE_NAME') return t('web.error.duplicateName')
+      if (error.code === 'DUPLICATE_BARCODE') return t('web.error.duplicateBarcode')
       if (error.code === 'DUPLICATE_CODE') return t('web.error.duplicateCode')
       if (error.code === 'WAREHOUSE_NOT_ALLOWED') return t('web.error.warehouseNotAllowed')
       if (error.code === 'NO_CITY_WAREHOUSE') return t('web.error.noCityWarehouse')
@@ -1664,6 +1808,11 @@ export function errorMessage(error: unknown): string {
       if (error.code === 'NO_EXCHANGE_RATE') return t('web.gl.rateMissing')
       if (error.code === 'ACCOUNT_NOT_ALLOWED') return t('web.error.accountNotAllowed')
       if (error.code === 'ALREADY_REVERSED') return t('web.error.alreadyReversed')
+      if (error.code === 'MORE_THAN_ORDERED') return t('web.error.moreThanOrdered')
+      if (error.code === 'BATCH_REQUIRED') return t('web.error.batchRequired')
+      if (error.code === 'STOCK_GONE') return t('web.error.stockGone')
+      if (error.code === 'INVALID_STATE') return t('web.error.wrongState')
+      if (error.code === 'CONCURRENCY_CONFLICT') return t('web.error.changedMeanwhile')
       return t('web.error.conflict')
     case 429:
       return t('web.error.tooMany')
@@ -1822,10 +1971,11 @@ export class AdminApi {
   writeOffStock = (warehouseId: string, productId: string, quantity: number, reason: 'expired' | 'damaged', note: string | null) =>
     this.post(`/warehouses/${warehouseId}/stock/${productId}/write-off`, { quantity, reason, note })
   setDamagedStock = (warehouseId: string, productId: string, quantity: number) => this.send('PUT', `/warehouses/${warehouseId}/damaged/${productId}`, { quantity })
-  orders = (before?: Order, filter: { status?: string; customerId?: string } = {}) =>
-    this.get<Order[]>(`/orders?limit=50${filter.status ? `&status=${filter.status}` : ''}${filter.customerId ? `&customerId=${filter.customerId}` : ''}${before ? `&before=${encodeURIComponent(before.createdAt)}&beforeId=${before.id}` : ''}`)
-  // The newest 100, for the search of the top bar (the server cannot search orders by text).
-  latestOrders = () => this.get<Order[]>('/orders?limit=100')
+  orders = (before?: Order, filter: OrderFilter & { status?: string } = {}) =>
+    this.get<Order[]>(`/orders?limit=50${orderQuery(filter)}${before ? `&before=${encodeURIComponent(before.createdAt)}&beforeId=${before.id}` : ''}`)
+  // Step 5.168: how many orders of the same filter are in each status, and the people to choose from.
+  orderCounts = (filter: OrderFilter = {}) => this.get<OrderCounts>(`/orders/counts?${orderQuery(filter).slice(1)}`)
+  findOrders = (q: string) => this.get<Order[]>(`/orders?limit=5${orderQuery({ q })}`)
   order = (id: string) => this.get<Order>(`/orders/${id}`)
   // Plan step 5.104: orders delivered short or not delivered in the last N days (warehouse officer: own warehouses; managers: their scope).
   deliveryIssues = (days = 30) => this.get<Order[]>(`/orders/delivery-issues?days=${days}`)
@@ -1884,7 +2034,27 @@ export class AdminApi {
   periodEvents = (year: number) => this.get<PeriodEvent[]>(`/accounting/period-events?year=${year}`)
   accountLedger = (accountId: string, from: string, to: string, after?: number) =>
     this.get<AccountLedger>(`/accounting/ledger?accountId=${accountId}&from=${from}&to=${to}&limit=${ledgerPageSize}${after ? `&after=${after}` : ''}`)
+  receivablesAgeing = () => this.get<Ageing>('/reports/receivables-ageing')
+  profitability = (from: string, to: string, by: ProfitGroup) => this.get<Profitability>(`/reports/profitability?from=${from}&to=${to}&by=${by}`)
+  profitLoss = (from: string, to: string) => this.get<ProfitLoss>(`/reports/profit-loss?from=${from}&to=${to}`)
+  balanceSheet = (day: string) => this.get<BalanceSheet>(`/reports/balance-sheet?day=${day}`)
+  cashFlow = (from: string, to: string) => this.get<CashFlowStatement>(`/reports/cash-flow?from=${from}&to=${to}`)
+  periodClosing = (id: string) => this.get<PeriodClosing>(`/accounting/periods/${id}/closing`)
   trialBalance = (from: string, to: string) => this.get<TrialBalanceReport>(`/reports/trial-balance?from=${from}&to=${to}`)
+  openingPreview = (money: MoneyBalance[]) => this.postJson<OpeningReport>('/accounting/opening/preview', { money })
+  startAccounting = (money: MoneyBalance[]) => this.post('/accounting/opening/start', { money })
+  stopAccounting = (reason: string) => this.post('/accounting/opening/stop', { reason })
+  integrity = () => this.get<Integrity>('/accounting/integrity')
+  expenses = (filter: { from?: string; to?: string; accountId?: string; before?: number }) =>
+    this.get<Expense[]>(`/accounting/expenses?${new URLSearchParams(Object.entries(filter).flatMap(([k, v]) => (v ? [[k, String(v)]] : [])))}`)
+  createExpense = (expense: { id: string; date: string; accountId: string; moneyAccountId: string; amount: number; receiptNumber: string | null; note: string | null }) => this.post('/accounting/expenses', expense)
+  reverseExpense = (id: string, back: { id: string; date: string; reason: string }) => this.post(`/accounting/expenses/${id}/reverse`, back)
+  reconciliations = () => this.get<Reconciliation[]>('/accounting/reconciliations')
+  openStatement = (accountId: string, date: string) => this.get<OpenStatement>(`/accounting/reconciliations/open?accountId=${accountId}&date=${date}`)
+  reconciledLines = (id: string) => this.get<StatementEntry[]>(`/accounting/reconciliations/${id}/lines`)
+  reconcile = (statement: { id: string; accountId: string; date: string; balance: number; note: string | null; lines: { entryId: string; lineNo: number }[] }) => this.post('/accounting/reconciliations', statement)
+  cancelReconciliation = (id: string, reason: string) => this.post(`/accounting/reconciliations/${id}/cancel`, { reason })
+  supplierOpening = (id: string, currency: string, amount: number) => this.send('PUT', `/suppliers/${id}/opening`, { currency, amount })
   moneyAccounts = () => this.get<MoneyAccount[]>('/accounting/money-accounts')
   createMoneyAccount = (account: Pick<MoneyAccount, 'id' | 'kind' | 'name' | 'institution' | 'accountNumber' | 'currency'>) => this.post('/accounting/money-accounts', account)
   updateMoneyAccount = (id: string, account: Pick<MoneyAccount, 'name' | 'institution' | 'accountNumber' | 'isActive'>) => this.send('PUT', `/accounting/money-accounts/${id}`, account)
@@ -1893,6 +2063,43 @@ export class AdminApi {
   moneyTransfers = (before?: number) => this.get<MoneyTransfer[]>(`/accounting/money-transfers?limit=50${before ? `&before=${before}` : ''}`)
   moveMoney = (transfer: { id: string; date: string; fromAccountId: string; toAccountId: string; amountOut: number; amountIn: number; note: string | null }) => this.post('/accounting/money-transfers', transfer)
   moveMoneyBack = (transferId: string, back: { id: string; date: string; reason: string }) => this.post(`/accounting/money-transfers/${transferId}/reverse`, back)
+  purchasingSummary = () => this.get<PurchasingSummary>('/purchasing/summary')
+  purchasingOptions = () => this.get<PurchasingOptions>('/purchasing/options')
+  payables = () => this.get<Payables[]>('/purchasing/payables')
+  suppliers = () => this.get<Supplier[]>('/suppliers')
+  saveSupplier = ({ id, ...rest }: SupplierInput, isNew: boolean) => (isNew ? this.post('/suppliers', { id, ...rest }) : this.send('PUT', `/suppliers/${id}`, rest))
+  supplierStatement = (id: string) => this.get<SupplierLine[]>(`/suppliers/${id}/statement`)
+  purchaseOrders = (filter: { status?: string; supplierId?: string; q?: string } = {}, before?: number) => this.get<PurchaseOrder[]>(`/purchase-orders${listQuery({ ...filter, before })}`)
+  purchaseOrder = (id: string) => this.get<PurchaseOrderDetail>(`/purchase-orders/${id}`)
+  savePurchaseOrder = (order: PurchaseOrderInput) => this.send('PUT', '/purchase-orders', order)
+  setPurchaseStatus = (id: string, status: PurchaseStatus, note: string | null, version: number) => this.post(`/purchase-orders/${id}/status`, { status, note, version })
+  changePurchaseQuantity = (id: string, itemId: string, quantity: number, reason: string) => this.post(`/purchase-orders/${id}/items/${itemId}/quantity`, { quantity, reason })
+  goodsReceipts = (filter: { orderId?: string; supplierId?: string } = {}, before?: number) => this.get<GoodsReceipt[]>(`/goods-receipts${listQuery({ ...filter, before })}`)
+  goodsReceipt = (id: string) => this.get<{ receipt: GoodsReceipt; items: GoodsReceiptItem[] }>(`/goods-receipts/${id}`)
+  receiveGoods = (receipt: GoodsReceiptInput) => this.post('/goods-receipts', receipt)
+  billableGoods = (supplierId: string) => this.get<BillableItem[]>(`/supplier-bills/billable?supplierId=${supplierId}`)
+  supplierBills = (filter: { supplierId?: string; open?: boolean } = {}, before?: number) => this.get<SupplierBill[]>(`/supplier-bills${listQuery({ ...filter, before })}`)
+  supplierBill = (id: string) => this.get<SupplierBillDetail>(`/supplier-bills/${id}`)
+  createSupplierBill = (bill: SupplierBillInput) => this.post('/supplier-bills', bill)
+  supplierPayments = (filter: { supplierId?: string; status?: string } = {}, before?: number) => this.get<SupplierPayment[]>(`/supplier-payments${listQuery({ ...filter, before })}`)
+  createSupplierPayment = (payment: SupplierPaymentInput) => this.post('/supplier-payments', payment)
+  customerCredit = (customerId: string) => this.get<CustomerCredit>(`/customers/${customerId}/credit`)
+  setCustomerCredit = (customerId: string, terms: { limitIqd: number | null; limitUsd: number | null; paymentDays: number | null }) => this.send('PUT', `/customers/${customerId}/credit`, terms)
+  approvals = (filter: { status?: string; kind?: string } = {}, before?: number) => this.get<Approval[]>(`/approvals${listQuery({ ...filter, before })}`)
+  approvalSummary = () => this.get<ApprovalSummary>('/approvals/summary')
+  decideApproval = (id: string, decision: 'approved' | 'rejected', note: string | null) => this.post(`/approvals/${id}/decision`, { decision, note })
+  approvalRules = () => this.get<ApprovalRules>('/approval-rules')
+  setApprovalRule = (kind: ApprovalKind, rule: { secondLevel: boolean; aboveIqd: number | null }) => this.send('PUT', `/approval-rules/${kind}`, rule)
+  decideSupplierPayment = (id: string, status: 'approved' | 'rejected' | 'cancelled', note: string | null) => this.post(`/supplier-payments/${id}/decision`, { status, note })
+  returnableGoods = (receiptId: string) => this.get<ReturnableItem[]>(`/goods-receipts/${receiptId}/returnable`)
+  supplierReturns = (filter: { supplierId?: string } = {}, before?: number) => this.get<SupplierReturn[]>(`/supplier-returns${listQuery({ ...filter, before })}`)
+  supplierReturn = (id: string) => this.get<{ return: SupplierReturn; items: SupplierReturnItem[] }>(`/supplier-returns/${id}`)
+  createSupplierReturn = (goods: SupplierReturnInput) => this.post('/supplier-returns', goods)
+  reversePurchasing = (kind: 'goods-receipts' | 'supplier-bills' | 'supplier-payments' | 'supplier-returns', id: string, back: ReverseInput) => this.post(`/${kind}/${id}/reverse`, back)
+  productCosts = (missing = false) => this.get<ProductCost[]>(`/product-costs${missing ? '?missing=true' : ''}`)
+  productCostEvents = (productId: string) => this.get<ProductCostEvent[]>(`/product-costs/${productId}/events`)
+  setProductCosts = (request: { dryRun: boolean; currency: string; note: string | null; rows: { code: string; cost: number }[] }) => this.postJson<CostRow[]>('/product-costs', request)
+  stockValue = () => this.get<StockValue>('/reports/stock-value')
   glAccounts = () => this.get<GlAccount[]>('/accounting/accounts')
   createGlAccount = (account: { code: string; name: string; parentId: string; isGroup: boolean; currency: string | null }) => this.postJson<{ id: string }>('/accounting/accounts', account)
   updateGlAccount = (id: string, name: string | null, isActive: boolean) => this.send('PUT', `/accounting/accounts/${id}`, { name, isActive })

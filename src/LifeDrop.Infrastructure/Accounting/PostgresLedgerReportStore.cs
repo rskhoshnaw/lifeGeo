@@ -109,6 +109,10 @@ public sealed class PostgresLedgerReportStore(NpgsqlDataSource dataSource) : ILe
         {
             return PeriodResult.OutOfOrder;
         }
+        catch (PostgresException error) when (error.SqlState == "LD104")
+        {
+            return PeriodResult.NoExchangeRate;   // dollars in the books and no rate to write them at
+        }
     }
 
     public Task<IReadOnlyList<PeriodEventDto>> ListPeriodEventsAsync(TenantId tenantId, int year, CancellationToken cancellationToken) => InAsync<IReadOnlyList<PeriodEventDto>>(tenantId, async (transaction, company) =>

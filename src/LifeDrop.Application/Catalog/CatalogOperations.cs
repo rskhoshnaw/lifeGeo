@@ -30,7 +30,9 @@ public sealed record ProductDto(Guid Id, string Code, string Name, string? NameC
     // Only for a product counted in warehouses (then StockQty is the sum of their counted stock): what the open orders (placed, preparing, ready) will take. Null otherwise.
     decimal? ReservedQty = null,
     // Owner request 2026-12-27: the bonus limit as a percentage of the ordered quantity (null = no limit).
-    decimal? BonusPercent = null)
+    decimal? BonusPercent = null,
+    // Plan step 5.168: the barcode on the package.
+    string? Barcode = null)
 {
     // Free stock: not tracked, or more than the open orders will take.
     public bool InStock => StockQty is null || StockQty - (ReservedQty ?? 0) > 0;
@@ -46,7 +48,9 @@ public static class BonusRules
 
 // StockQty is accepted for old clients and ignored: stock lives in the warehouses only (plan step 5.53).
 public sealed record ProductDetailsRequest(string? Specialty, string? Manufacturer, DateOnly? ExpiryDate, decimal? StockQty, string? Notes, string? ScientificName = null, bool? Available = null, decimal? MinStock = null,
-    decimal? BonusPercent = null, bool? TracksExpiry = null);
+    decimal? BonusPercent = null, bool? TracksExpiry = null,
+    // Plan step 5.168. Null keeps what is there, because apps that do not know the barcode send the other details; an empty text takes it away.
+    string? Barcode = null);
 
 // Plan step 5.140c: a product that tracks expiry must come in with its batch and expiry day in a require_batch warehouse.
 public sealed record ExpiryFlagDto(Guid Id, string Code, string Name, bool TracksExpiry);
@@ -82,7 +86,7 @@ public sealed record EffectivePriceDto(Guid ProductId, string Code, string Name,
 
 public sealed record ProductPhoto(string ContentType, byte[] Data);
 
-public enum CatalogResult { Success, Forbidden, NotFound, InvalidData, Conflict, InvalidPrice, DuplicateCode, DuplicateCodeInactive }
+public enum CatalogResult { Success, Forbidden, NotFound, InvalidData, Conflict, InvalidPrice, DuplicateCode, DuplicateCodeInactive, DuplicateBarcode }
 
 // What an amount of money may look like (owner request 2026-11-27): Iraqi dinars have no fraction, dollars have two decimals.
 public static class MoneyRules
@@ -96,7 +100,7 @@ public sealed record ProductPriceRow(ProductDto Product, decimal? CityPrice, Gui
 public sealed record DiscountRow(Guid Id, Guid? ProductId, string Kind, decimal Value, DateTimeOffset CreatedAt);
 public sealed record PricingData(IReadOnlyList<ProductPriceRow> Products, IReadOnlyList<DiscountRow> Discounts);
 
-public enum ProductWriteResult { Success, NotFound, DuplicateCode }
+public enum ProductWriteResult { Success, NotFound, DuplicateCode, DuplicateBarcode }
 
 public interface IProductStore
 {
@@ -113,7 +117,7 @@ public interface IProductStore
     Task<ProductWriteResult> UpdateAsync(TenantId tenantId, UserId actorId, Guid productId, SaveProductRequest product, CancellationToken cancellationToken);
 
     // Specialty, manufacturer, expiry day, stock and note (plan step 4.28); null clears. False when the product does not exist. Audit product.details_changed.
-    Task<bool> SetDetailsAsync(TenantId tenantId, UserId actorId, Guid productId, ProductDetailsRequest details, CancellationToken cancellationToken) =>
+    Task<ProductWriteResult> SetDetailsAsync(TenantId tenantId, UserId actorId, Guid productId, ProductDetailsRequest details, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
     // Plan step 4.40. Set: replaces the photo with a new random key (false = no such product); audit product.photo_changed. Remove: false = no photo. Get: by key, any company.
@@ -249,13 +253,15 @@ public sealed partial class CatalogService(IProductStore store, IPermissionStore
         var manufacturer = Opt(request.Manufacturer);
         var notes = Opt(request.Notes);
         var scientific = Opt(request.ScientificName);
+        var barcode = request.Barcode?.Trim();   // letters and digits of the package, as a scanner reads them
+        if (barcode is { Length: > 0 } && (barcode.Length is < 4 or > 40 || !barcode.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-'))) return CatalogResult.InvalidData;
         if (productId == Guid.Empty || scientific?.Length > MaxScientificNameLength || (specialty is not null && !DoctorSpecialties.Keys.Contains(specialty)) || manufacturer?.Length > MaxManufacturerLength ||
             notes?.Length > MaxNotesLength || request.StockQty is { } qty && !(qty >= 0 && qty <= MaxPrice && decimal.Round(qty, 3) == qty) ||
             request.MinStock is { } min && !(min >= 0 && min <= MaxPrice && decimal.Round(min, 3) == min) ||
             request.BonusPercent is { } bonusPercent && !(bonusPercent >= 0 && bonusPercent <= 100 && decimal.Round(bonusPercent, 2) == bonusPercent))
             return CatalogResult.InvalidData;
-        return await store.SetDetailsAsync(tenantId, actorId, productId, new ProductDetailsRequest(specialty, manufacturer, request.ExpiryDate, request.StockQty, notes, scientific, request.Available, request.MinStock, request.BonusPercent, request.TracksExpiry), cancellationToken)
-            ? CatalogResult.Success : CatalogResult.NotFound;
+        var written = await store.SetDetailsAsync(tenantId, actorId, productId, new ProductDetailsRequest(specialty, manufacturer, request.ExpiryDate, request.StockQty, notes, scientific, request.Available, request.MinStock, request.BonusPercent, request.TracksExpiry, barcode), cancellationToken);
+        return written switch { ProductWriteResult.Success => CatalogResult.Success, ProductWriteResult.DuplicateBarcode => CatalogResult.DuplicateBarcode, _ => CatalogResult.NotFound };
     }
 
     // The warehouse managers decide these two settings (warehouses.manage).

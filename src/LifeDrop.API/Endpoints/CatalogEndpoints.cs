@@ -217,6 +217,7 @@ public static class CatalogEndpoints
         CatalogResult.Conflict => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.Conflict),
         CatalogResult.InvalidPrice => ApiErrors.Problem(StatusCodes.Status400BadRequest, ApiErrors.InvalidPrice),
         CatalogResult.DuplicateCode => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.DuplicateCode),
+        CatalogResult.DuplicateBarcode => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.DuplicateBarcode),
         CatalogResult.DuplicateCodeInactive => ApiErrors.Problem(StatusCodes.Status409Conflict, ApiErrors.DuplicateCodeInactive),
         _ => Results.Forbid()
     };

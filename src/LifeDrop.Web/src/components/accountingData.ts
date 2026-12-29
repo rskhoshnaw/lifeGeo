@@ -1,5 +1,4 @@
 import type { DailyCashRow } from '../api/admin.ts'
-import type { TextKey } from '../i18n.ts'
 
 export interface FlowMonth { month: string; inflow: number; outflow: number }
 
@@ -19,6 +18,3 @@ export function monthlyFlow(rows: DailyCashRow[], months: string[], currency: st
     return { month, inflow: own.reduce((sum, r) => sum + r.received, 0), outflow: own.reduce((sum, r) => sum + r.paidOut, 0) }
   })
 }
-
-/** The rows of the ageing table; their amounts have no API yet. */
-export const ageing: { name: TextKey; kind?: 'total' }[] = [{ name: 'web.soon.age30' }, { name: 'web.soon.age60' }, { name: 'web.soon.ageOver' }, { name: 'web.orders.total', kind: 'total' }]

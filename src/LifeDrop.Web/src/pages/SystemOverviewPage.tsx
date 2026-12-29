@@ -16,10 +16,10 @@ export const flows: { title: TextKey; steps: Step[] }[] = [
     step('web.statement.kind.invoice', 'documents'), step('web.statement.kind.payment', 'payments'), step('web.overview.ledger', 'statements', false),
   ] },
   { title: 'web.overview.flowReturn', steps: [
-    step('web.overview.returnRequest', 'returns'), step('web.overview.returnApproval', 'returns'), step('web.overview.returnGoods', 'returns'), step('web.soon.creditNote', 'returns'), step('web.soon.supplierReturns', 'purchasing', false),
+    step('web.overview.returnRequest', 'returns'), step('web.overview.returnApproval', 'returns'), step('web.overview.returnGoods', 'returns'), step('web.soon.creditNote', 'returns'), step('web.soon.supplierReturns', 'purchasing'),
   ] },
   { title: 'web.overview.flowPurchase', steps: [
-    step('web.shortages.title', 'warehouses'), step('web.soon.docPurchase', 'purchasing', false), step('web.soon.bills', 'purchasing', false), step('web.soon.kind.supplierPayment', 'accounting', false),
+    step('web.shortages.title', 'warehouses'), step('web.soon.docPurchase', 'purchasing'), step('web.soon.bills', 'purchasing'), step('web.soon.kind.supplierPayment', 'accounting'),
   ] },
 ]
 const papers: [TextKey, boolean][] = [

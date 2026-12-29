@@ -255,6 +255,7 @@ function ProductDetails({ admin, product: p, canManage, seesStock, position, onM
   const status = expiryStatus(p.expiryDate)
   const rows: [string, string | null | undefined, string?][] = [
     [t('web.catalog.code'), p.code],
+    [t('web.catalog.barcode'), p.barcode],
     [t('web.catalog.specialty'), p.specialty ? t(`specialty.${p.specialty}` as TextKey) : null],
     [t('web.catalog.manufacturer'), p.manufacturer],
     [t('web.catalog.unit'), unitLabel(p.unit)],
@@ -302,8 +303,8 @@ function ProductDetails({ admin, product: p, canManage, seesStock, position, onM
   )
 }
 
-const exportProducts = (rows: Product[]) => downloadCsv('products.csv', [['code', 'name', 'scientific_name', 'specialty', 'manufacturer', 'unit', 'price', 'currency', 'stock', 'reserved', 'min_stock', 'expiry', 'status'],
-  ...rows.map((p) => [p.code, p.name, p.scientificName, p.specialty, p.manufacturer, p.unit, p.basePrice, p.currency, p.stockQty, p.reservedQty, p.minStock, p.expiryDate?.slice(0, 10), p.status])])
+const exportProducts = (rows: Product[]) => downloadCsv('products.csv', [['code', 'barcode', 'name', 'scientific_name', 'specialty', 'manufacturer', 'unit', 'price', 'currency', 'stock', 'reserved', 'min_stock', 'expiry', 'status'],
+  ...rows.map((p) => [p.code, p.barcode, p.name, p.scientificName, p.specialty, p.manufacturer, p.unit, p.basePrice, p.currency, p.stockQty, p.reservedQty, p.minStock, p.expiryDate?.slice(0, 10), p.status])])
 
 function StockBadge({ product: p }: { product: Product }) {
   if (p.stockQty == null) return null
@@ -356,6 +357,7 @@ function ProductForm({ admin, product, onDone }: { admin: AdminApi; product: Pro
   const [available, setAvailable] = useState(product?.available ?? true)
   const [minStock, setMinStock] = useState(product?.minStock == null ? '' : String(product.minStock))
   const [bonusPercent, setBonusPercent] = useState(product?.bonusPercent == null ? '' : String(product.bonusPercent))
+  const [barcode, setBarcode] = useState(product?.barcode ?? '')
   const [maker, setMaker] = useState(product?.manufacturer ?? '')
   const [expiry, setExpiry] = useState(product?.expiryDate ?? '')
   const [notes, setNotes] = useState(product?.notes ?? '')
@@ -385,7 +387,7 @@ function ProductForm({ admin, product, onDone }: { admin: AdminApi; product: Pro
       else {
         // A new product: when a photo or any detail was filled in, they are saved right after it is created.
         const created = await admin.createProduct({ ...input, code: code.trim() })
-        const extras = photo !== null || specialty !== '' || scientific.trim() !== '' || maker.trim() !== '' || expiry !== '' || notes.trim() !== '' || minStock.trim() !== '' || bonusPercent.trim() !== '' || !available
+        const extras = photo !== null || specialty !== '' || scientific.trim() !== '' || barcode.trim() !== '' || maker.trim() !== '' || expiry !== '' || notes.trim() !== '' || minStock.trim() !== '' || bonusPercent.trim() !== '' || !available
         if (!extras || !created.id) return
         id = created.id
       }
@@ -393,7 +395,7 @@ function ProductForm({ admin, product, onDone }: { admin: AdminApi; product: Pro
       await admin.setProductDetails(id, {
         specialty: specialty || null, manufacturer: maker.trim() || null, expiryDate: expiry || null,
         stockQty: null, notes: notes.trim() || null,   // stock lives in the warehouses only (step 5.53): the server ignores this figure
-        scientificName: scientific.trim() || null,
+        scientificName: scientific.trim() || null, barcode: barcode.trim(),
         available, minStock: minStock.trim() === '' ? null : Number(minStock),
         bonusPercent: bonusPercent.trim() === '' ? null : Number(bonusPercent),
       })
@@ -424,6 +426,7 @@ function ProductForm({ admin, product, onDone }: { admin: AdminApi; product: Pro
         <Field><input aria-label={t('web.catalog.minStock')} type="number" min={0} step="any" className={field} value={minStock} onChange={(e) => setMinStock(e.target.value)} /></Field>
         <Field><input aria-label={t('web.catalog.bonusPercent')} title={t('web.catalog.bonusPercent')} type="number" min={0} max={100} step="0.01" className={field} value={bonusPercent} onChange={(e) => setBonusPercent(e.target.value)} /></Field>
         <Field><input aria-label={t('web.catalog.scientificName')} className={`${field} min-w-56`} maxLength={150} value={scientific} onChange={(e) => setScientific(e.target.value)} /></Field>
+        <Field><input aria-label={t('web.catalog.barcode')} title={t('web.catalog.barcodeHint')} dir="ltr" className={field} pattern="\s*[0-9A-Za-z.\-]{4,40}\s*" maxLength={40} value={barcode} onChange={(e) => setBarcode(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }} /></Field>
         <Field><input aria-label={t('web.catalog.manufacturer')} className={field} maxLength={100} value={maker} onChange={(e) => setMaker(e.target.value)} /></Field>
         <label className="flex items-center gap-1">
           {t('web.catalog.expiry')}

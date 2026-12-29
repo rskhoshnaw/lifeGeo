@@ -4,19 +4,19 @@ import { CustomerPicker } from '../components/CustomerPicker.tsx'
 import { OrderRelated } from '../components/OrderRelated.tsx'
 import { PrintDialog } from '../components/DocumentSheet.tsx'
 import { deliverySheet, invoiceSheet } from '../components/documentData.ts'
-import { iraqDay, iraqTime } from '../components/when.ts'
+import { iraqTime } from '../components/when.ts'
 import { AddButton, Facts, LoadMore, PageHead, Status } from '../components/PageHead.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { Field } from '../components/Field.tsx'
 import { ask, askReason } from '../components/ask.tsx'
-import { EmptyState, LoadState, Skeleton } from '../components/states.tsx'
+import { LoadState, Skeleton } from '../components/states.tsx'
 import { OrderStages } from '../components/OrderStages.tsx'
 import { BulkBar, BulkResultNote, runEach, SelectAll, useSelection, type BulkResult } from '../components/selection.tsx'
 import { downloadCsv } from '../lib/downloadCsv.ts'
 import { DeliveryIssues } from '../components/DeliveryIssues.tsx'
 import { OrdersExport } from '../components/OrdersExport.tsx'
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { AdminApi, can, errorMessage, iraqToday, Permissions, type Customer, type EffectivePrice, type Me, type Order, type Place, type Warehouse } from '../api/admin.ts'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { AdminApi, can, errorMessage, iraqToday, Permissions, type Customer, type EffectivePrice, type Me, type Order, type OrderFilter, type Place, type Warehouse } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
 import { TabPanel, Tabs } from '../components/Tabs.tsx'
 import { useAction, useLoad } from '../components/useLoad.ts'
@@ -25,6 +25,7 @@ import { StockMovements } from '../components/StockMovements.tsx'
 import { ExpiringStock } from '../components/ExpiringStock.tsx'
 import { ExpiryFlags } from '../components/ExpiryFlags.tsx'
 import { StockShortages } from '../components/StockShortages.tsx'
+import { CreditWarning, useCredit } from '../components/CustomerCredit.tsx'
 import { FinalizeOrder } from '../components/FinalizeOrder.tsx'
 import { unitLabel } from './productView.ts'
 
@@ -34,19 +35,8 @@ const discountText = (d: { kind: 'percent' | 'amount'; value: number }) => (d.ki
 const orderStatuses: Order['status'][] = ['placed', 'preparing', 'ready', 'handed_over', 'picked_up', 'on_the_way', 'delivered', 'delivery_failed', 'cancelled']
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 const issues = 'issues'
-export interface OrderFilters { text: string; seller: string; driver: string; payment: string; from: string; to: string }
+interface OrderFilters { text: string; seller: string; driver: string; payment: string; from: string; to: string }
 const noFilters: OrderFilters = { text: '', seller: '', driver: '', payment: '', from: '', to: '' }
-
-/** The filters the server does not have, over the rows that are loaded. The day is the day in Iraq. */
-export function filterOrders(rows: Order[], f: OrderFilters): Order[] {
-  const text = f.text.trim().toLowerCase()
-  return rows.filter((o) => {
-    const day = iraqDay(o.createdAt)
-    return (!text || [o.number, o.customerCode, o.customerName, o.warehouseName, o.createdByEmail, o.driverEmail, o.invoiceNumber?.toString()].some((v) => v?.toLowerCase().includes(text)))
-      && (!f.seller || o.createdByEmail === f.seller) && (!f.driver || o.driverEmail === f.driver) && (!f.payment || (o.invoiceNumber != null && o.paymentStatus === f.payment))
-      && (!f.from || day >= f.from) && (!f.to || day <= f.to)
-  })
-}
 
 type Paper = 'invoice' | 'delivery'
 function PrintOrders({ admin, company, orders, paper, onClose }: { admin: AdminApi; company: string; orders: Order[]; paper: Paper; onClose: () => void }) {
@@ -61,7 +51,7 @@ function PaymentBadge({ order }: { order: Order }) {
 }
 
 // Orders (plan step 2.2, design guide 4.5): the list, one order with its lines and cancel, and a new order. Prices always come from the server; the form shows what the server gives now, and the server
-// sets the final price when the order is placed. The status and the customer are asked from the server; the other filters work on the rows that are loaded, and the page says so.
+// sets the final price when the order is placed. Every filter and the counts of the tabs come from the server and are of all orders (step 5.168).
 // `startNew` opens the form of a new order at once (Quick create); `openId` opens one order (the search of the top bar).
 export function OrdersPage({ admin, me, company = '', startNew = false, openId = null }: { admin: AdminApi; me: Me; company?: string; startNew?: boolean; openId?: string | null }) {
   const [tab, setTab] = useState('')
@@ -70,7 +60,12 @@ export function OrdersPage({ admin, me, company = '', startNew = false, openId =
   const [filtering, setFiltering] = useState(false)
   const status = tab === issues ? '' : tab
   const customerId = customer?.id
-  const first = useLoad(useCallback(() => admin.orders(undefined, { status, customerId }), [admin, status, customerId]))
+  const [q, setQ] = useState('')   // what was typed, asked a moment after the last key
+  useEffect(() => { if (filters.text.trim() === q) return; const wait = setTimeout(() => { setQ(filters.text.trim()); setMore([]); setDone(false) }, 300); return () => clearTimeout(wait) }, [filters.text, q])
+  const { seller, driver, payment, from, to } = filters
+  const filter = useMemo((): OrderFilter => ({ customerId, q, sellerId: seller, driverId: driver, payment, from, to }), [customerId, q, seller, driver, payment, from, to])
+  const first = useLoad(useCallback(() => admin.orders(undefined, { ...filter, status }), [admin, filter, status]))
+  const counts = useLoad(useCallback(() => admin.orderCounts(filter), [admin, filter]))
   const [more, setMore] = useState<Order[]>([])
   const [done, setDone] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -78,16 +73,15 @@ export function OrdersPage({ admin, me, company = '', startNew = false, openId =
   const [placed, setPlaced] = useState<string | null>(null)
   const [creating, setCreating] = useState(startNew)
   const [printing, setPrinting] = useState<{ orders: Order[]; paper: Paper } | null>(null)
-  const loaded = [...(first.data ?? []), ...more]
-  const items = filterOrders(loaded, filters)
+  const items = [...(first.data ?? []), ...more]
   const selection = useSelection(items.map((o) => o.id))
   const chosen = items.filter((o) => selection.has(o.id))
   const cancellable = chosen.filter((o) => mayCancel(o, me))
   const [bulk, setBulk] = useState<BulkResult | null>(null)
   const [busy, setBusy] = useState(false)
-  const people = (of: (o: Order) => string | null | undefined, kept: string) => [...new Set([...loaded.map(of), kept].filter((x): x is string => !!x))].sort()
-  const narrowed = items.length < loaded.length
-  const set = (change: Partial<OrderFilters>) => setFilters({ ...filters, ...change })
+  const filtered = Object.values(filters).some(Boolean) || !!customer
+  const set = (change: Partial<OrderFilters>) => { setFilters({ ...filters, ...change }); if (!('text' in change)) startOver() }
+  const count = (id: string) => (!counts.data ? undefined : id === '' ? counts.data.total : counts.data.statuses.find((x) => x.status === id)?.count ?? 0)
 
   function startOver() {
     setMore([])
@@ -97,7 +91,7 @@ export function OrdersPage({ admin, me, company = '', startNew = false, openId =
   async function loadMore() {
     setBusy(true)
     try {
-      const page = await admin.orders(loaded[loaded.length - 1], { status, customerId })
+      const page = await admin.orders(items[items.length - 1], { ...filter, status })
       setMore([...more, ...page])
       if (page.length < 50) setDone(true)
     } catch (e) {
@@ -109,10 +103,11 @@ export function OrdersPage({ admin, me, company = '', startNew = false, openId =
   const refresh = () => {
     startOver()
     first.reload()
+    counts.reload()
   }
   function clearFilters() {
     setFilters(noFilters)
-    if (customer) startOver()
+    startOver()
     setCustomer(null)
   }
 
@@ -140,7 +135,7 @@ export function OrdersPage({ admin, me, company = '', startNew = false, openId =
         {can(me, ...Permissions.createOrders) && <AddButton label={t('web.orders.new')} onClick={() => { setPlaced(null); setCreating(true) }} />}
       </PageHead>
       <Tabs name="orders" label={t('web.orders.status')} value={tab} onChange={(id) => { setTab(id); startOver() }} items={[
-        { id: '', label: t('web.returns.all') }, ...orderStatuses.map((s) => ({ id: s, label: capital(t(`web.orders.status.${s}` as TextKey)) })), { id: issues, label: t('web.issues.title') },
+        { id: '', label: t('web.returns.all'), count: count('') }, ...orderStatuses.map((s) => ({ id: s, count: count(s), label: capital(t(`web.orders.status.${s}` as TextKey)) })), { id: issues, label: t('web.issues.title') },
       ]} />
       {placed && <p role="status" className="tile text-sm text-green-800">{placed}</p>}
       <BulkResultNote result={bulk} />
@@ -157,23 +152,21 @@ export function OrdersPage({ admin, me, company = '', startNew = false, openId =
             <Field><input type="date" aria-label={t('web.export.from')} value={filters.from} max={filters.to || undefined} onChange={(e) => set({ from: e.target.value })} /></Field>
             <Field><input type="date" aria-label={t('web.export.to')} value={filters.to} min={filters.from || undefined} onChange={(e) => set({ to: e.target.value })} /></Field>
             <button type="button" className="tool-button" aria-expanded={filtering} onClick={() => setFiltering(!filtering)}><ListFilter className="size-4" aria-hidden="true" />{t('web.orders.moreFilters')}</button>
-            {(filtering || customer) && (
+            {(filtering || customer || seller || driver) && (
               <div className="flex basis-full flex-wrap items-end gap-x-4 gap-y-3">
                 {can(me, ...Permissions.customers) && <CustomerPicker admin={admin} value={customer} onChange={(c) => { setCustomer(c); startOver() }} />}
                 <Field><select aria-label={t('web.soon.seller')} value={filters.seller} onChange={(e) => set({ seller: e.target.value })}>
                   <option value="">{t('web.export.any')}</option>
-                  {people((o) => o.createdByEmail, filters.seller).map((x) => <option key={x}>{x}</option>)}
+                  {counts.data?.sellers.map((x) => <option key={x.id} value={x.id}>{x.email}</option>)}
                 </select></Field>
                 <Field><select aria-label={t('web.orders.driver')} value={filters.driver} onChange={(e) => set({ driver: e.target.value })}>
                   <option value="">{t('web.export.any')}</option>
-                  {people((o) => o.driverEmail, filters.driver).map((x) => <option key={x}>{x}</option>)}
+                  {counts.data?.drivers.map((x) => <option key={x.id} value={x.id}>{x.email}</option>)}
                 </select></Field>
               </div>
             )}
           </div>
-          {narrowed && loaded.length >= 50 && !done && <p className="text-sm text-slate-600">{t('web.orders.filterNote', { count: loaded.length })}</p>}
-          <LoadState load={first} empty={t('web.orders.none')} action={customer ? { label: t('web.state.clearFilters'), onClick: clearFilters } : undefined} />
-          {loaded.length > 0 && items.length === 0 && <EmptyState text={t('web.orders.noMatch')} action={{ label: t('web.state.clearFilters'), onClick: clearFilters }} />}
+          <LoadState load={first} empty={t(filtered ? 'web.orders.noMatch' : 'web.orders.none')} action={filtered ? { label: t('web.state.clearFilters'), onClick: clearFilters } : undefined} />
           {items.length > 0 && (
             <div className="table-scroll"><table className="w-full text-start text-sm">
               <thead>
@@ -209,7 +202,7 @@ export function OrdersPage({ admin, me, company = '', startNew = false, openId =
               </tbody>
             </table></div>
           )}
-          {loaded.length > 0 && loaded.length % 50 === 0 && !done && <LoadMore count={loaded.length} busy={busy} onClick={() => void loadMore()} />}
+          {items.length > 0 && items.length % 50 === 0 && !done && <LoadMore count={items.length} busy={busy} onClick={() => void loadMore()} />}
         </TabPanel>
       )}
       <BulkBar count={chosen.length} onClear={selection.clear}>
@@ -218,7 +211,7 @@ export function OrdersPage({ admin, me, company = '', startNew = false, openId =
         {cancellable.length > 0 && <button className="tool-button text-red-700" disabled={busy} onClick={() => void cancelChosen()}>{t('web.bulk.cancelOrders', { count: cancellable.length })}</button>}
       </BulkBar>
       {open && (
-        <FormModal title={t('web.orders.details', { number: loaded.find((o) => o.id === open)?.number ?? '' }).trim()} wide onClose={() => setOpen(null)}>
+        <FormModal title={t('web.orders.details', { number: items.find((o) => o.id === open)?.number ?? '' }).trim()} wide onClose={() => setOpen(null)}>
           <OrderDetails key={open} admin={admin} me={me} orderId={open} onChanged={refresh} onPrint={(order, paper) => setPrinting({ orders: [order], paper })} />
         </FormModal>
       )}
@@ -345,6 +338,7 @@ function OrderDetails({ admin, me, orderId, onChanged, onPrint }: { admin: Admin
               {t(`web.invoice.status.${o.paymentStatus}` as TextKey)} · {t('web.invoice.paid')}: {money(o.paidAmount ?? 0)} · {t('web.invoice.balance')}: {money(o.balance ?? 0)} {o.currency}
             </p>
           )}
+          {can(me, ...Permissions.finalizeOrders) && (o.status === 'placed' || o.status === 'preparing') && <OrderCredit admin={admin} customerId={o.customerId} currency={o.currency} />}
           {can(me, ...Permissions.finalizeOrders) && (o.status === 'placed' || o.status === 'preparing') && <FinalizeOrder key={`${o.id}-${o.finalizedAt ?? ''}`} admin={admin} order={o} onDone={() => { order.reload(); onChanged() }} />}
           <OrderRelated admin={admin} me={me} order={o} />
           {o.delivery?.failureReason && <p className="text-red-700">{t('web.orders.failure', { reason: o.delivery.failureReason })}</p>}
@@ -367,6 +361,11 @@ function OrderDetails({ admin, me, orderId, onChanged, onPrint }: { admin: Admin
       )}
     </div>
   )
+}
+
+/** Before an invoice is made: is the customer over the limit or late? The order itself is counted already. */
+function OrderCredit({ admin, customerId, currency }: { admin: AdminApi; customerId: string; currency: string }) {
+  return <CreditWarning credit={useCredit(admin, customerId).data} currency={currency} />
 }
 
 interface Line {
@@ -397,6 +396,7 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
   const [clientRef, setClientRef] = useState(() => crypto.randomUUID())
   const prices = useLoad(useCallback(() => (customer ? admin.customerPrices(customer, iraqToday()) : Promise.resolve(null)), [admin, customer]))
   const suggestion = useLoad(useCallback(async () => { try { return customer ? await admin.suggestedOrder(customer) : null } catch { return null } }, [admin, customer]))   // step 5.89
+  const credit = useCredit(admin, customer || undefined)
   const action = useAction()
   const priceOf = (id: string): EffectivePrice | undefined => prices.data?.find((p) => p.productId === id)
   const approved = (customers.data ?? []).filter((c) => c.approvalStatus === 'approved')
@@ -431,7 +431,8 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
     )
     if (!created) return
     const placedText = t('web.orders.placed', { number: created.number, total: `${money(created.total)} ${created.currency}` })
-    onPlaced(created.stockWarnings?.length ? `${placedText} ${t('web.orders.stockWarning', { products: created.stockWarnings.join(', ') })}` : placedText)
+    onPlaced([placedText, created.stockWarnings?.length && t('web.orders.stockWarning', { products: created.stockWarnings.join(', ') }),
+      created.creditWarnings?.includes('over_limit') && t('web.credit.placedOver'), created.creditWarnings?.includes('overdue') && t('web.credit.placedLate')].filter(Boolean).join(' '))
     setLines([])
     setNote('')
     setClientRef(crypto.randomUUID())
@@ -523,6 +524,7 @@ export function NewOrderForm({ admin, onPlaced, fixedCustomer }: { admin: AdminA
           <p className="font-semibold">
             {t('web.orders.total')}: {money(total)} {currency}
           </p>
+          <CreditWarning credit={credit.data} currency={currency} more={total} />
           {mixed && <p role="alert" className="text-red-700">{t('web.orders.mixedCurrency')}</p>}
           <Field wide><input aria-label={t('web.orders.note')} maxLength={500} className="w-full rounded border px-2 py-1" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
           <button className="bg-brand-700 px-4 py-2 text-white" disabled={!ready || action.busy} onClick={() => void place()}>

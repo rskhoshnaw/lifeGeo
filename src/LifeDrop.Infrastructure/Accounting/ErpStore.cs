@@ -18,7 +18,13 @@ public abstract class ErpStore(NpgsqlDataSource dataSource)
         { SqlState: "LD105" or "LD107" } => LedgerResult.InvalidData,
         { SqlState: "LD108" } => LedgerResult.AlreadyReversed,
         { SqlState: "LD109" } => LedgerResult.InUse,
-        { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "gl_accounts_code_key" or "money_accounts_name_key" } => LedgerResult.DuplicateCode,
+        { SqlState: "LD110" } => LedgerResult.WrongState,
+        { SqlState: "LD111" } => LedgerResult.VersionConflict,
+        { SqlState: "LD112" } => LedgerResult.MoreThanOrdered,
+        { SqlState: "LD113" } => LedgerResult.BatchRequired,
+        { SqlState: "LD114" } => LedgerResult.StockGone,
+        { SqlState: "LD115" } => LedgerResult.DuplicateCode,
+        { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "gl_accounts_code_key" or "money_accounts_name_key" or "suppliers_name_key" } => LedgerResult.DuplicateCode,
         { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "journal_entries_reverses_key" } => LedgerResult.AlreadyReversed,
         _ => null
     };
@@ -41,6 +47,16 @@ public abstract class ErpStore(NpgsqlDataSource dataSource)
         }
     }
 
+    // One function of the database that makes or changes a document, with its audit line. It answers null when there is no such document.
+    protected async Task<LedgerResult> DoAsync(TenantId tenantId, UserId actorId, string action, Guid target, string sql, CancellationToken cancellationToken, params (string, NpgsqlDbType, object?)[] values) =>
+        (await WriteAsync<bool>(tenantId, async (transaction, company) =>
+        {
+            var command = Command(transaction, sql, tenantId, [P("company", company), P("actor", actorId.Value), .. values]);
+            if (await ScalarAsync(command, cancellationToken) is null) return (LedgerResult.NotFound, false);
+            await AuditAsync(transaction, tenantId, actorId, action, target.ToString(), cancellationToken);
+            return (LedgerResult.Success, true);
+        }, cancellationToken)).Result;
+
     protected async Task<T> ReadAsync<T>(TenantId tenantId, Func<NpgsqlTransaction, Guid, Task<T>> work, CancellationToken cancellationToken)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
@@ -62,6 +78,8 @@ public abstract class ErpStore(NpgsqlDataSource dataSource)
         }
     }
 
+    protected static decimal? Number(NpgsqlDataReader reader, int column) => reader.IsDBNull(column) ? null : reader.GetDecimal(column);
+    protected static DateOnly? Day(NpgsqlDataReader reader, int column) => reader.IsDBNull(column) ? null : reader.GetFieldValue<DateOnly>(column);
     protected static Guid? Id(NpgsqlDataReader reader, int column) => reader.IsDBNull(column) ? null : reader.GetGuid(column);
 
     // One value of one row, or null when there is no row.

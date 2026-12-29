@@ -4,13 +4,15 @@ import { can, iraqToday, journalPageSize, Permissions, type AdminApi, type GlAcc
 import { ask, confirmAction } from '../components/ask.tsx'
 import { Badge } from '../components/Badge.tsx'
 import { Field } from '../components/Field.tsx'
-import { accountLabel, accountTree, takesVoucher, voucherTotals } from '../components/ledger.ts'
+import { accountLabel, accountTree, entryKind, takesVoucher, voucherTotals } from '../components/ledger.ts'
 import { FormModal } from '../components/Modal.tsx'
 import { amount, money } from '../components/money.ts'
 import { AddButton, Card, Facts, LoadMore, PageHead } from '../components/PageHead.tsx'
 import { LoadFailed, LoadState, Skeleton } from '../components/states.tsx'
 import { useAction, useLoad } from '../components/useLoad.ts'
 import { iraqTime } from '../components/when.ts'
+import { journalSheet } from '../components/documentData.ts'
+import { PaperButton } from '../components/PaperButton.tsx'
 import { t, type TextKey } from '../i18n.ts'
 import { moneyProblemKey, parseMoney } from './moneyInput.ts'
 
@@ -80,7 +82,7 @@ export function Journals({ admin, me, startNew = false, page = false }: { admin:
             <tr key={r.id}>
               <td><button className="font-semibold whitespace-nowrap text-brand-800 underline" onClick={() => { setMessage(null); setOpen(r.id) }}><bdi dir="ltr">{r.number}</bdi></button></td>
               <td><bdi dir="ltr" className="whitespace-nowrap">{r.date}</bdi></td><td className="whitespace-nowrap">{money(r.total, 'IQD')}</td><td>{[r.description, r.kind === 'reversal' ? null : r.reference].filter(Boolean).join(' · ') || '—'}</td>
-              <td>{t(`web.gl.kind.${r.kind}`)}</td><td><Links entry={r} /></td>
+              <td>{entryKind(r)}</td><td><Links entry={r} /></td>
             </tr>
           ))}</tbody>
         </table></div>
@@ -128,7 +130,7 @@ export function EntryWindow({ admin, id, mayPost, onOpen, onClose, onReversed }:
       {load.data && entry && (
         <div className="space-y-5 text-sm">
           <Facts items={[
-            [t('web.payments.date'), <bdi key="d" dir="ltr">{entry.date}</bdi>], [t('web.gl.kind'), t(`web.gl.kind.${entry.kind}`)],
+            [t('web.payments.date'), <bdi key="d" dir="ltr">{entry.date}</bdi>], [t('web.gl.kind'), entryKind(entry)],
             [t('web.gl.description'), entry.description], [t('web.gl.reference'), entry.reference],
             [t('web.acc.by'), <span key="b"><bdi dir="ltr">{entry.createdBy ?? '—'}</bdi> · {iraqTime().format(new Date(entry.createdAt))}</span>],
             [t('web.payments.status'), entry.reversedById || entry.reversesId ? <Links key="l" entry={entry} onOpen={onOpen} /> : null],
@@ -146,7 +148,7 @@ export function EntryWindow({ admin, id, mayPost, onOpen, onClose, onReversed }:
             </tbody>
           </table></div>
           {action.error && <p role="alert" className="text-red-700">{action.error}</p>}
-          {mayPost && entry.kind === 'manual' && !entry.reversedById && <button className="tool-button danger-button" disabled={action.busy} onClick={() => void reverse(entry)}>{t('web.gl.reverse')}</button>}
+          <PaperButton admin={admin} sheet={() => journalSheet(load.data!)} />{mayPost && entry.kind === 'manual' && !entry.reversedById && <button className="tool-button danger-button" disabled={action.busy} onClick={() => void reverse(entry)}>{t('web.gl.reverse')}</button>}
         </div>
       )}
     </FormModal>

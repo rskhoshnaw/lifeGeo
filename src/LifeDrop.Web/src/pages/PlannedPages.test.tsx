@@ -1,5 +1,6 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { ProfitReport } from '../components/ReportParts.tsx'
 import App from '../App.tsx'
 import { ApiClient } from '../api/client.ts'
 import { iraqToday } from '../api/admin.ts'
@@ -46,13 +47,8 @@ const disabled = (name: string) => {
 
 const everything = ['customers.read', 'customers.approve', 'payments.read', 'payments.record', 'payments.manage', 'returns.read', 'returns.approve', 'orders.read', 'reports.read', 'warehouses.manage', 'visits.write', 'delivery.work', 'user.manageroles', 'audit.read']
 const pages: [id: string, title: string, dead: string, needs: string[], tooLittle: string[]][] = [
-  ['approvals', 'Approvals', '', ['customers.read', 'customers.approve'], ['customers.read']],
-  ['purchasing', 'Purchasing & suppliers', 'Print / save as PDF', ['warehouses.manage'], ['orders.read']],
   ['accounting', 'Accounting overview', '', ['payments.manage'], ['payments.read']],
-  ['statements', 'Financial statements', 'PDF', ['payments.manage'], ['payments.read']],
   ['documents', 'Documents', 'Send by email', ['payments.manage', 'orders.read'], ['orders.read']],
-  ['advancedReports', 'Advanced reports', 'Excel', ['reports.read'], ['payments.manage']],
-  ['bi', 'Business intelligence', '', ['reports.read'], ['payments.manage']],
   ['mobileField', 'Field desk', '', ['visits.write'], ['reports.read']],
   ['systemSettings', 'System settings', '', ['user.manageroles'], ['payments.manage']],
   ['systemSettings', 'System settings', '', ['finance.read'], ['reports.read']],
@@ -60,7 +56,7 @@ const pages: [id: string, title: string, dead: string, needs: string[], tooLittl
 ]
 
 describe('pages under construction', () => {
-  it.each(pages)('%s: is in the menu with its label and says at the top what does not work', async (id, title, dead, needs) => {
+  it.each(pages.filter(([id]) => id !== 'accounting'))('%s: is in the menu with its label and says at the top what does not work', async (id, title, dead, needs) => {
     const { user, calls } = show(needs)
     await openPage(user, id)
     const heading = main().getByRole('heading', { level: 2, name: title })
@@ -94,61 +90,84 @@ describe('pages under construction', () => {
 })
 
 describe('approvals', () => {
-  it('approves a waiting payment, shows the real sum and leaves the uncounted figures empty', async () => {
+  it('approves a waiting payment, shows the real sum and no counts to a person who may not see them', async () => {
     const payment = { id: 'p1', number: 'PAY-1', customerId: 'c', customerCode: 'C', customerName: 'Shifa', method: 'cash', direction: 'in', amount: 90000, currency: 'IQD', status: 'collected', createdAt: '2026-12-20T08:00:00Z' }
     const { user, calls } = show(['payments.read', 'payments.manage'], { '/payments*': [payment] })
     await openPage(user, 'approvals')
     const waiting = (await main().findByText('Amount waiting')).parentElement!
     expect(await within(waiting).findByText(/90,000/)).toBeInTheDocument()
-    expect(main().getByText('Approved today').parentElement).toHaveTextContent('—')
+    expect(main().queryByText('Approved today')).toBeNull()
     await user.click(await main().findByRole('button', { name: /Approve.*PAY-1/ }))
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Approve' }))
     expect(calls.filter((c) => c.method === 'POST').map((c) => c.path)).toEqual(['/payments/p1/confirm'])
   })
 
-  it('shows the two levels of a kind without a server side, with both answers disabled', async () => {
-    const { user } = show(['customers.read', 'customers.approve'])
+  it('shows a purchase order that waits for the second person with its steps, and refuses it with a reason', async () => {
+    const at = '2026-12-20T08:00:00Z'
+    const request = (id: string, more: object) => ({ id, seq: 1, kind: 'purchase_order', documentId: 'd', number: `PO-${id}`, supplierName: 'Medica', amount: 30, currency: 'USD', baseAmount: 45000, levels: 2, status: 'submitted', requestedBy: 'w@t1', requestedAt: at, approvedByMe: false, decisions: [], ...more })
+    const rows = [request('1', {}), request('2', { approvedByMe: true, decisions: [{ level: 1, decision: 'approved', by: 'm@t1', at, note: null }] })]
+    const { user, calls } = show(['purchasing.read', 'finance.approve', 'finance.manage', 'costs.read'], {
+      '/approvals/summary': { waiting: 2, waitingValue: [], approvedToday: 3, rejectedToday: 1 }, '/approvals?*': rows,
+      '/approval-rules': { approvers: 2, rules: [{ kind: 'purchase_order', secondLevel: true, aboveIqd: 40000, updatedBy: null, updatedAt: null }, { kind: 'supplier_payment', secondLevel: false, aboveIqd: null, updatedBy: null, updatedAt: null }] },
+    })
     await openPage(user, 'approvals')
+    await waitFor(() => expect(main().getByText('Approved today').parentElement).toHaveTextContent('3'))
+    expect(main().getByText('Rejected today').parentElement).toHaveTextContent('1')
+    expect(await main().findByText(/PO-1/)).toBeInTheDocument()
+    expect(main().queryByText(/PO-2/)).toBeNull()   // it waits for somebody else
     await user.click(tab('Purchase orders'))
-    expect(main().getByText('Level 2: finance manager')).toBeInTheDocument()
-    disabled('Approve'); disabled('Reject')
-    expect(within(main().getByRole('table', { name: 'Purchase orders' })).getAllByRole('row')).toHaveLength(2)
+    const table = await main().findByRole('table', { name: 'Purchase orders' })
+    expect(table).toHaveTextContent('You approved it. Another person has to approve it too.')
+    expect(within(table).getAllByRole('button', { name: /^Approve/ })).toHaveLength(1)
+    await user.click(within(table).getByRole('button', { name: 'Reject PO-1' }))
+    const dialog = within(screen.getByRole('dialog'))
+    await user.type(dialog.getByRole('textbox'), 'Too expensive')
+    await user.click(dialog.getByRole('button', { name: 'Reject' }))
+    await waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toEqual([{ method: 'POST', path: '/approvals/1/decision', body: { decision: 'rejected', note: 'Too expensive' } }]))
+
+    await user.click(main().getByRole('button', { name: 'Approval rules' }))
+    const form = within(await screen.findByRole('form', { name: 'Payment to a supplier' }))
+    await user.click(form.getByRole('checkbox', { name: 'A second person must also approve' }))
+    await user.type(form.getByRole('textbox', { name: 'Only above (IQD)' }), '5,000,000')
+    await user.click(form.getByRole('button', { name: 'Save' }))
+    expect(await form.findByText('The rule was saved.')).toBeInTheDocument()
+    expect(calls.filter((c) => c.method === 'PUT')).toEqual([{ method: 'PUT', path: '/approval-rules/supplier_payment', body: { secondLevel: true, aboveIqd: 5000000 } }])
+  })
+
+  it('lets a person who only sees the costs look, without buttons, and not turn on a second level with one approver', async () => {
+    const { user } = show(['costs.read'], { '/approvals/summary': { waiting: 0, waitingValue: [], approvedToday: 0, rejectedToday: 0 }, '/approvals?*': [],
+      '/approval-rules': { approvers: 1, rules: [{ kind: 'purchase_order', secondLevel: false, aboveIqd: null, updatedBy: null, updatedAt: null }] } })
+    await openPage(user, 'approvals')
+    await user.click(tab('Supplier payments'))
+    expect(await main().findByText('Nothing is waiting for you.')).toBeInTheDocument()
+    await user.click(main().getByRole('button', { name: 'Approval rules' }))
+    expect(await screen.findByRole('checkbox')).toBeDisabled()
+    expect(screen.getByRole('note')).toHaveTextContent('at least two people')
   })
 })
 
-describe('purchasing', () => {
-  it('asks the server for nothing, opens a long form as a page with tabs and a short one as a pop-up, neither of which can be saved', async () => {
-    const { user, calls } = show(['warehouses.manage'])
-    await openPage(user, 'purchasing')
-    const before = calls.length
-    for (const name of ['Suppliers', 'Goods receipts', 'Bills and returns', 'Purchase orders']) await user.click(tab(name))
-    await user.click(main().getByRole('button', { name: 'New purchase order' }))
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(main().getByLabelText('Supplier')).toBeDisabled()
-    await user.click(tab('Goods'))
-    disabled('Add line')
-    expect(disabled('Save')).toHaveAccessibleDescription(/Cannot be saved yet/)
-    await user.click(main().getByRole('button', { name: /Back/ }))
-    await user.click(main().getByRole('button', { name: 'New supplier' }))
-    const dialog = screen.getByRole('dialog', { name: 'New supplier' })
-    expect(within(dialog).getByLabelText('Supplier name')).toBeDisabled()
-    expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
-    expect(calls.length).toBe(before)
-  })
-})
+const ageing = { day: '2026-12-28', totals: [{ currency: 'IQD', customers: 1, upTo30: 500, upTo60: 400, over60: 0, total: 900, overdue: 400, count30: 2, count60: 1, countOver: 0 }],
+  rows: [{ customerId: 'c', code: 'C', name: 'Shifa', city: 'Erbil', currency: 'IQD', upTo30: 500, upTo60: 400, over60: 0, total: 900, overdue: 400, oldest: '2026-11-20' }] }
 
 describe('accounting and statements', () => {
-  it('shows real payments and cash, and "—" for every total that is not calculated', async () => {
+  it('shows real payments, cash and debts, and leaves out what this person may not see', async () => {
     const { user } = show(['payments.read', 'payments.manage', 'customers.read', 'reports.read'], {
       '/payments?limit=50': [{ id: 'p1', number: 'PAY-1', customerCode: 'C', customerName: 'Shifa', direction: 'out', amount: 500, currency: 'IQD', status: 'confirmed', createdAt: '2026-12-20T08:00:00Z' }],
-      '/reports/daily-cash*': [{ day: iraqToday(), currency: 'IQD', cashSales: 0, creditSales: 0, received: 700, paidOut: 0 }],
+      '/reports/daily-cash*': [{ day: iraqToday(), currency: 'IQD', cashSales: 0, creditSales: 0, received: 700, paidOut: 0 }], '/reports/receivables-ageing': ageing,
     })
     await openPage(user, 'accounting')
     expect(await main().findByText('PAY-1')).toBeInTheDocument()
     expect(main().getByText(/− /)).toHaveTextContent('500')
-    for (const name of ['Customers owe us', 'Net profit']) expect(main().getByText(name).parentElement).toHaveTextContent('—')
-    await user.click(tab('Cheques'))
-    expect(within(main().getByRole('table', { name: 'Cheques' })).getAllByRole('row')).toHaveLength(2)
+    expect((await main().findByText('Customers owe us')).parentElement).toHaveTextContent('900 IQD')
+    expect(main().queryByText('Net profit')).toBeNull()   // the books are not for this person
+    expect(within(main().getByRole('table', { name: 'Age of debts' })).getAllByRole('row').map((r) => r.textContent!.replace(/[\u2066-\u2069]/g, ''))).toEqual(['AgeIQD', '0–30 days500 IQD (2 invoices)', '31–60 days400 IQD (1 invoices)', 'More than 60 days0 IQD (0 invoices)', 'Total900 IQD', 'Past the agreed days400 IQD'])
+    await user.click(tab('Receivables'))
+    const list = await main().findByRole('table', { name: 'All customers' })
+    expect(list).toHaveTextContent(/Shifa.*900 IQD.*400 IQD.*500.*400.*2026-11-20/)
+    await user.type(main().getByRole('searchbox', { name: 'Search customer, code or city' }), 'zzz')
+    expect(within(list).getAllByRole('row')).toHaveLength(1)
+    expect(main().queryByRole('tab', { name: 'Cheques' })).toBeNull()          // the company has none (step 5.162)
+    expect(main().queryByText('Under construction')).toBeNull()                  // everything on this page works
   })
 
   it('has the vouchers in a tab, a button for a new one, their own places in the menu and in quick create', async () => {
@@ -174,17 +193,28 @@ describe('accounting and statements', () => {
     expect(calls.filter((c) => c.path.startsWith('/accounting/'))).toEqual([])
   })
 
-  it('has every line of a statement empty and sends no request', async () => {
-    const { user, calls } = show(['payments.manage'])
+  it('shows the statements with the sums of the server, a warning, and nothing to a person without the books', async () => {
+    const totals = { netSales: 1500, costOfSales: -1000, grossProfit: 500, expenses: -200, other: 0, netProfit: 300 }
+    const none = { netSales: 0, costOfSales: 0, grossProfit: 0, expenses: 0, other: 0, netProfit: 0 }
+    const row = (systemKey: string, more: object) => ({ accountId: systemKey, code: '1', name: null, systemKey, ...more })
+    const { user } = show(['finance.read'], {
+      '/reports/profit-loss*': { from: '2026-01-01', to: '2026-12-28', beforeFrom: '2025-01-01', beforeTo: '2025-12-28', totals, beforeTotals: none, productsWithoutCost: 2,
+        rows: [row('sales', { section: 'income', amount: 1500, before: 0 }), row('cost_of_goods', { section: 'cost', amount: -1000, before: 0 }), row('rent', { section: 'expense', amount: -200, before: 0 })] },
+      '/reports/balance-sheet*': { day: '2026-12-28', assets: 1000, liabilities: 400, equity: 300, profit: 300, rows: [row('inventory', { type: 'asset', balance: 1000 }), row('payable', { type: 'liability', balance: 400 }), row('capital', { type: 'equity', balance: 300 })] },
+      '/reports/cash-flow*': { from: '2026-01-01', to: '2026-12-28', beforeFrom: '2025-01-01', beforeTo: '2025-12-28', opening: 100, closing: 500, beforeOpening: 0, beforeClosing: 100, rows: [{ part: 'expenses', amount: -200, before: 0 }, { part: 'customers', amount: 600, before: 100 }] },
+    })
     await openPage(user, 'statements')
-    const before = calls.length
-    const table = main().getByRole('table', { name: 'Profit and loss' })
-    const cells = [...table.querySelectorAll('td:not(:first-child)')]
-    expect(cells.length).toBeGreaterThan(10)
-    expect(cells.every((c) => c.textContent === '—')).toBe(true)
+    const lines = (table: HTMLElement) => [...table.querySelectorAll('tbody tr')].map((r) => [...r.children].map((c) => c.textContent!.replace(/[\u2066-\u2069]/g, '')).join(' | '))
+    expect(lines(await main().findByRole('table', { name: 'Profit and loss' }))).toEqual(['Income', 'Sales | 1,500 | 0', 'Net sales | 1,500 | 0', 'Cost of goods sold', 'Cost of goods sold | -1,000 | 0', 'Gross profit | 500 | 0',
+      'Expenses', 'Rent | -200 | 0', 'Total expenses | -200 | 0', 'Net profit | 300 | 0'])
+    expect(main().getByRole('note')).toHaveTextContent('2 products were sold without a known purchase price')
+    expect(main().getByText(/33\.3% of net sales/)).toBeInTheDocument()
     await user.click(tab('Balance sheet'))
-    expect(main().getByRole('table', { name: 'Balance sheet' })).toBeInTheDocument()
-    expect(calls.length).toBe(before)
+    const sheet = lines(await main().findByRole('table', { name: 'Balance sheet' }))
+    expect(sheet).toContain('Total assets | 1,000')
+    expect(sheet.at(-1)).toBe('Total debts and capital | 1,000')
+    await user.click(tab('Cash flow'))
+    expect(lines(await main().findByRole('table', { name: 'Cash flow' }))).toEqual(['Money at the start | 100 | 0', 'From customers | 600 | 100', 'For expenses | -200 | 0', 'Money at the end | 500 | 100'])
   })
 })
 
@@ -205,9 +235,22 @@ describe('printed documents', () => {
     print.mockRestore()
   })
 
+  it('prints the papers of purchasing and accounting for the finance manager', async () => {
+    const entry = { id: 'e1', seq: 4, number: 'JV-2026-00004', kind: 'manual', date: '2026-12-20', description: 'Rent', reference: null, total: 900, createdBy: 'f@t1', createdAt: '2026-12-20T08:00:00Z', reversesId: null, reversedById: null }
+    const { user } = show(['payments.manage', 'finance.read', 'purchasing.read', 'costs.read'], { '/accounting/journals/e1': { entry, lines: [] }, '/accounting/journals?*': [entry], '/purchase-orders?*': [], '/suppliers': [{ id: 's1', name: 'Medica' }], '/suppliers/s1/statement': [{ seq: 1, date: '2026-12-20', kind: 'bill', currency: 'IQD', amount: 700, running: 700, note: null, refId: 'b' }] })
+    await openPage(user, 'documents')
+    await user.click(tab('Journal voucher'))
+    await user.selectOptions(main().getByRole('combobox', { name: 'Journal voucher' }), await main().findByRole('option', { name: /JV-2026-00004 · Rent/ }))
+    expect(await main().findByRole('article', { name: 'Journal voucher JV-2026-00004' })).toHaveTextContent('Sample company')
+    await user.click(tab('Supplier statement'))
+    await user.selectOptions(main().getByRole('combobox', { name: 'Supplier statement' }), await main().findByRole('option', { name: 'Medica' }))
+    expect(await main().findByRole('article', { name: /^Supplier statement/ })).toHaveTextContent('700 IQD')
+  })
+
   it('offers only the papers whose records the user may read', async () => {
     const { user } = show(['orders.read', 'payments.manage'])
     await openPage(user, 'documents')
+    for (const name of ['Purchase order', 'Goods receipt', 'Debit note', 'Journal voucher']) expect(main().queryByRole('tab', { name })).not.toBeInTheDocument()
     expect(main().queryByRole('tab', { name: 'Return credit' })).not.toBeInTheDocument()
     expect(main().getByRole('tab', { name: 'Delivery note' })).toBeInTheDocument()
   })
@@ -217,25 +260,75 @@ const counts = (orders: number, total: number) => ({ visitsPlanned: 0, visitsCom
 const kpis = { from: '', to: '', total: { counts: counts(4, 1000), rates: {} }, users: [], alerts: [] }
 
 describe('advanced reports and business intelligence', () => {
-  it('shows real sales and stock counts, and no cost or value', async () => {
-    const { user } = show(['reports.read', 'warehouses.manage'], { '/reports/kpis*': kpis, '/reports/sales*': { rows: [], total: { id: null, name: null, orders: 0, ordersDelivered: 0, orderTotals: [], returnsApproved: 0, returnTotals: [], netSales: [] } }, '/warehouses/stock': [{ warehouseId: 'w', warehouseName: 'Main', productId: 'x', productCode: 'P', productName: 'Sample', unit: 'box', quantity: 12, counted: true }] })
+  const reports = { '/reports/kpis*': kpis, '/reports/sales*': { rows: [], total: { id: null, name: null, orders: 0, ordersDelivered: 0, orderTotals: [], returnsApproved: 0, returnTotals: [], netSales: [] } }, '/warehouses/stock': [{ warehouseId: 'w', warehouseName: 'Main', productId: 'x', productCode: 'P', productName: 'Sample', unit: 'box', quantity: 12, counted: true }] }
+  const profit = { from: '', to: '', rows: [{ key: 'a', code: 'P', name: 'Sample', orders: 2, quantity: 5, sales: 1000, cost: 750, profit: 250, missing: false }, { key: null, code: null, name: null, orders: 1, quantity: 1, sales: 10, cost: 30, profit: -20, missing: true }],
+    total: { key: null, code: null, name: null, orders: 3, quantity: 6, sales: 1010, cost: 780, profit: 230, missing: true } }
+  const cells = (row: HTMLElement) => within(row).getAllByRole('cell').map((c) => c.textContent!.replace(/[\u2066-\u2069]/g, ''))
+
+  it('shows sales and stock counts, and never asks for cost or profit for who may not see them', async () => {
+    const { user, calls } = show(['reports.read', 'warehouses.manage'], reports)
     await openPage(user, 'advancedReports')
     expect(await main().findByText(/1,000/)).toBeInTheDocument()
+    expect(main().queryByRole('tab', { name: 'Age of debts' })).toBeNull()
     await user.click(tab('Stock value'))
     const row = (await main().findByText('P · Sample')).closest('tr')!
-    expect(within(row).getAllByRole('cell').map((c) => c.textContent).slice(-2)).toEqual(['—', '—'])
     expect(row).toHaveTextContent('12')
+    expect(within(row).getAllByRole('cell')).toHaveLength(4)
+    await user.click(tab('Profit'))
+    expect(main().getByText(/Only the finance manager and the company manager/)).toBeInTheDocument()
+    expect(calls.filter((c) => /profitability|stock-value|ageing/.test(c.path))).toEqual([])
   })
 
-  it('compares the sales of two periods and leaves margin and days to collect out', async () => {
-    const { user } = show(['reports.read'], { '/regions': [], '/reports/kpis*': kpis, '/reports/sales*': { rows: [{ id: 'a', name: 'Erbil', orders: 1, total: [], returns: [], netSales: [{ currency: 'IQD', total: 1000 }] }] } })
+  it('shows value, age of debts and profit to who may, and saves the table for Excel', async () => {
+    const saved: string[] = []
+    const url = vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => { void (blob as Blob).text().then((x) => saved.push(x)); return 'blob:x' })
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const { user, calls } = show(['reports.read', 'warehouses.manage', 'costs.read', 'payments.read'], { ...reports, '/reports/receivables-ageing': ageing, '/reports/stock-value': { value: 1200, withoutCost: 0, warehouses: [], products: [{ warehouseId: 'w', productId: 'x', code: 'P', name: 'Sample', unit: 'box', quantity: 12, average: 100, value: 1200 }] },
+      '/reports/profitability*by=month': { ...profit, by: 'month' }, '/reports/profitability*': profit })
+    await openPage(user, 'advancedReports')
+    expect((await main().findByText('Value of the stock')).parentElement).toHaveTextContent('1,200 IQD')
+    expect(main().getByText('Profit margin').parentElement).toHaveTextContent('22.8%')
+    await user.click(tab('Stock value'))
+    await waitFor(() => expect(cells(main().getByText('P · Sample').closest('tr')!).slice(-2)).toEqual(['100', '1,200']))
+    await user.click(tab('Age of debts'))
+    expect(await main().findByRole('table', { name: 'All customers' })).toBeInTheDocument()
+    expect(main().getByRole('link', { name: 'Shifa' })).toHaveAttribute('href', '#/customer/c')
+    await user.click(main().getByRole('button', { name: 'Excel' }))
+    await waitFor(() => expect(saved[0]).toContain('"Total","900 IQD"'))
+    expect(calls.some((c) => c.path.startsWith('/reports/profitability?'))).toBe(true)
+    url.mockRestore()
+  })
+
+  it('compares two periods; margin and days to collect come from the books of the whole company', async () => {
+    const statement = { rows: [], totals: { netSales: 1000, grossProfit: 250 } }
+    const { user } = show(['reports.read', 'finance.read', 'costs.read'], { '/regions': [{ id: 'r', name: 'North' }], '/reports/kpis*': kpis, '/reports/sales*': { rows: [{ id: 'a', name: 'Erbil', orders: 1, total: [], returns: [], netSales: [{ currency: 'IQD', total: 1000 }] }] },
+      '/reports/profit-loss*': statement, '/reports/balance-sheet*': { rows: [{ systemKey: 'receivable', balance: 700 }, { systemKey: 'undelivered_sales', balance: 700 }] }, '/reports/profitability*': { ...profit } })
     await openPage(user, 'bi')
     expect(await main().findByText('Erbil')).toBeInTheDocument()
     expect(main().getByText('Average order').parentElement).toHaveTextContent('250')
-    expect(main().getByText('Days to collect').parentElement).toHaveTextContent('—')
-    expect(main().getByLabelText('Product line')).toBeDisabled()
+    expect((await main().findByText('Profit margin')).parentElement).toHaveTextContent('25%')
+    expect(main().getByText('Days to collect').parentElement).toHaveTextContent(/^Days to collect0/)   // everything owed is not delivered yet
+  })
+
+  it('builds a free report: the group and the numbers one chooses', async () => {
+    const { user, calls } = show(['reports.read', 'costs.read'], { '/regions': [], '/reports/kpis*': kpis, '/reports/sales*': { rows: [] }, '/report-views': [] })
+    await openPage(user, 'bi')
     await user.click(tab('Report builder'))
-    expect(main().getByLabelText('Group by')).toBeDisabled()
+    await user.selectOptions(main().getByLabelText('Group by'), 'City')
+    expect(calls.some((c) => /profitability.*by=city/.test(c.path))).toBe(true)
+  })
+
+  it('shows only the chosen numbers and marks goods without a purchase price', () => {
+    render(<ProfitReport admin={{ profitability: (from: string, to: string, by: string) => Promise.resolve({ ...profit, from, to, by }) } as never} from="2026-12-01" to="2026-12-28" by="manufacturer" show={['profit', 'margin']} />)
+    return waitFor(() => {
+      const rows = screen.getAllByRole('row')
+      expect(rows[0]).toHaveTextContent('MakerGross profitProfit margin')
+      expect(cells(rows[1]!)).toEqual(['P · Sample', '250', '25%'])
+      expect(cells(rows[2]!)).toEqual(['Not written No purchase price', '-20', '-200%'])
+      expect(cells(rows[3]!)).toEqual(['Total', '230', '22.8%'])
+      expect(screen.getByRole('note')).toHaveTextContent('too high')
+    })
   })
 })
 

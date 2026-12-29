@@ -121,6 +121,22 @@
     <None Include="../../db/migrations/0103_general_ledger.sql" Link="0103_general_ledger.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/migrations/0104_period_closing.sql" Link="0104_period_closing.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/migrations/0105_money_accounts.sql" Link="0105_money_accounts.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0106_suppliers.sql" Link="0106_suppliers.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0107_purchase_orders.sql" Link="0107_purchase_orders.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0108_goods_receipts.sql" Link="0108_goods_receipts.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0109_product_costs.sql" Link="0109_product_costs.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0110_supplier_bills.sql" Link="0110_supplier_bills.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0111_supplier_payments.sql" Link="0111_supplier_payments.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0112_supplier_returns.sql" Link="0112_supplier_returns.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0113_auto_postings.sql" Link="0113_auto_postings.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0114_auto_postings_stock.sql" Link="0114_auto_postings_stock.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0115_start_accounting.sql" Link="0115_start_accounting.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0116_expenses_reconciliation.sql" Link="0116_expenses_reconciliation.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0117_approvals.sql" Link="0117_approvals.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0118_customer_credit.sql" Link="0118_customer_credit.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0119_statements.sql" Link="0119_statements.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0120_profitability.sql" Link="0120_profitability.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0121_product_barcode.sql" Link="0121_product_barcode.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/grants/lifedrop_app_grants.sql" Link="lifedrop_app_grants.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
