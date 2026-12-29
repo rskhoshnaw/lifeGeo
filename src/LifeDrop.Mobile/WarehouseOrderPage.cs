@@ -19,6 +19,7 @@ public sealed class WarehouseOrderPage : ContentPage
     private ChoiceField? _driverPicker;
     private Button? _action;
     private bool _busy;
+    private Guid _askId = Guid.NewGuid();   // the reference of a request for approval, the same when it is sent again
 
     public WarehouseOrderPage(Guid orderId)
     {
@@ -193,6 +194,13 @@ public sealed class WarehouseOrderPage : ContentPage
         {
             await LoadAsync();   // the new status and what the server has
             Show(Texts.Get("app.warehouse.done"));
+            return;
+        }
+        if (result == VisitActionResult.UnbatchedApprovalRequired)
+        {
+            var sent = await ApprovalAsk.SendAsync(this, new NewWorkRequest(_askId, "unbatched_handover", null, OrderId: orderId), result);
+            if (sent == VisitActionResult.Success) _askId = Guid.NewGuid();
+            Show(sent is null ? VisitLifecycle.Describe(result) : sent == VisitActionResult.Success ? Texts.Get("web.work.sent") : VisitLifecycle.Describe(sent.Value));
             return;
         }
         Show(VisitLifecycle.Describe(result));

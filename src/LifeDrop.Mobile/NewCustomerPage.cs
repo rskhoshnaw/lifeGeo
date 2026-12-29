@@ -17,6 +17,7 @@ public sealed class NewCustomerPage : ContentPage
     // Doctor details (plan step 4.27-b): shown only when the type is Doctor.
     private readonly DoctorFieldsView _doctorBox = new() { IsVisible = false };
     private readonly Entry _phone = new() { Keyboard = Keyboard.Telephone, MaxLength = 40 };
+    private readonly Label _phoneTaken = new() { FontSize = 13, IsVisible = false };   // who has this number already; a warning only
     private readonly Editor _address = new() { AutoSize = EditorAutoSizeOption.TextChanges, MaxLength = 300, HeightRequest = 80 };
     private readonly Entry _contactName = new() { MaxLength = 100 };
     // Only the form of the other types: day and hours of the visit, cooperates, Dealer.
@@ -66,12 +67,35 @@ public sealed class NewCustomerPage : ContentPage
         _nameBox = new CaptionedField("app.customer.name", _name);
         _contactBox = new CaptionedField("app.customer.contactName", _contactName);
         _phoneBox = new CaptionedField("app.customer.phone", _phone);
+        _phoneBox.Children.Add(_phoneTaken.Tint("ErrorText"));
+        _phone.TextChanged += (_, _) => _phoneTaken.IsVisible = false;
+        _phone.Unfocused += async (_, _) => await CheckPhoneAsync();
         _addressBox = new CaptionedField("app.customer.address", _address);
         _notesBox = new CaptionedField("app.customer.notes", _notes);
         _cooperatesBox = new CaptionedField("app.customer.cooperates", _cooperates);
         _dealerBox = new CaptionedField("app.customer.dealer", _dealer);
         Content = Ui.WithBottomBar(new ScrollView { Content = _form }, _spinner, _message, _create);
         Layout();
+    }
+
+    private async Task CheckPhoneAsync()
+    {
+        var phone = (_phone.Text ?? "").Trim();
+        if (phone.Length < 7 || TrackingHost.CustomersApi is not { } api) return;
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            var owners = await api.FindPhoneOwnersAsync(phone, cts.Token);
+            if (owners is null || phone != (_phone.Text ?? "").Trim() || (owners.Customers.Count == 0 && owners.Others == 0)) return;
+            var names = owners.Customers.Select(c => $"{c.Code} · {c.Name}").ToList();
+            if (owners.Others > 0) names.Add(Texts.Get("web.customers.phoneTakenOthers", ("count", owners.Others)));
+            _phoneTaken.Text = Texts.Get("web.customers.phoneTaken") + " " + string.Join("، ", names);
+            _phoneTaken.IsVisible = true;
+        }
+        catch (Exception)
+        {
+            // no warning this time
+        }
     }
 
     // The fields in the order of the chosen type: the doctor form as before, the other types as listed at the top of this class.

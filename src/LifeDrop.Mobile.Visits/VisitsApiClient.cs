@@ -54,7 +54,9 @@ public enum VisitActionResult
     // Plan step 5.71: no warehouse serves the city of the customer (or he has no city) and the order names none.
     NoCityWarehouse,
     // Plan step 4.46: the current password given when changing one's own password is wrong.
-    WrongPassword
+    WrongPassword,
+    // Plan step 5.170 on the server, 5.144-14 in the app: somebody else has to agree first (a correction of the stock, goods without a batch).
+    ApprovalRequired, UnbatchedApprovalRequired
 }
 
 // A position from the device, sent as captured (plan step 1.12; the server judges it, PRD §6).

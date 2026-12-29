@@ -1,5 +1,6 @@
 using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Localization;
+using LifeDrop.Mobile.Visits;
 
 namespace LifeDrop.Mobile;
 
@@ -26,6 +27,9 @@ public sealed class MorePage : ContentPage
     {
         _groups.Children.Clear();
         _groups.Children.Add(Who());
+        var approvals = new ContentView { IsVisible = false };
+        _groups.Children.Add(approvals);
+        _ = ShowApprovalsAsync(approvals);
         foreach (var (group, places) in Tabs.Menu.More)
         {
             var rows = places.Select(Row).ToList();
@@ -36,6 +40,25 @@ public sealed class MorePage : ContentPage
                 Spacing = 8,
                 Children = { new Label { Text = Texts.Get("app.menu." + group.ToString().ToLowerInvariant()), FontSize = 13, FontAttributes = FontAttributes.Bold, Margin = new Thickness(4, 0) }.Tint("Muted"), Ui.Rows(rows) },
             });
+        }
+    }
+
+    // "Approvals" only when something waits for this user: to decide, or his own request (plan step 5.144-14). Without internet there is no row.
+    private async Task ShowApprovalsAsync(ContentView holder)
+    {
+        if (TrackingHost.AccountApi is not { } api) return;
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            var (result, rows) = await api.GetWorkRequestsAsync(cts.Token);
+            var waiting = rows.Count(r => r.NeedsMe);
+            if (result != VisitActionResult.Success || waiting == 0) return;
+            holder.Content = Ui.Rows([Ui.MenuRow(Icons.CheckCircle, $"{Texts.Get("web.tab.approvals")} ({waiting})", () => Navigation.PushAsync(new ApprovalsPage()), Tone.Warning)]);
+            holder.IsVisible = true;
+        }
+        catch (Exception)
+        {
+            // no row this time
         }
     }
 

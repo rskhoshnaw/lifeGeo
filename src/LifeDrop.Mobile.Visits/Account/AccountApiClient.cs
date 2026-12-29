@@ -23,6 +23,13 @@ public interface IAccountApiClient
     Task<VisitActionResult> SetChoicesAsync(IReadOnlyList<string> muted, CancellationToken cancellationToken = default) => Task.FromResult(VisitActionResult.ServerError);
     Task<(VisitActionResult Result, IReadOnlyList<MyCommission> Rows)> GetCommissionsAsync(DateOnly month, CancellationToken cancellationToken = default) =>
         Task.FromResult<(VisitActionResult, IReadOnlyList<MyCommission>)>((VisitActionResult.ServerError, Array.Empty<MyCommission>()));
+
+    // Approvals of daily work (plan step 5.144-14): what waits for me and what I asked; asking, deciding, taking back.
+    Task<(VisitActionResult Result, IReadOnlyList<MyWorkRequest> Rows)> GetWorkRequestsAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<(VisitActionResult, IReadOnlyList<MyWorkRequest>)>((VisitActionResult.ServerError, Array.Empty<MyWorkRequest>()));
+    Task<VisitActionResult> AskApprovalAsync(NewWorkRequest request, CancellationToken cancellationToken = default) => Task.FromResult(VisitActionResult.ServerError);
+    Task<VisitActionResult> DecideAsync(Guid id, bool approve, string? note, CancellationToken cancellationToken = default) => Task.FromResult(VisitActionResult.ServerError);
+    Task<VisitActionResult> TakeBackAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(VisitActionResult.ServerError);
 }
 
 public static class PasswordRules
@@ -91,6 +98,27 @@ public sealed class AccountApiClient : IAccountApiClient
         if (result != VisitActionResult.Success) return (result, Array.Empty<MyCommission>());
         return report?.Rows is null ? (VisitActionResult.ServerError, Array.Empty<MyCommission>()) : (result, report.Rows);
     }
+
+    public async Task<(VisitActionResult Result, IReadOnlyList<MyWorkRequest> Rows)> GetWorkRequestsAsync(CancellationToken cancellationToken = default)
+    {
+        var (result, rows) = await _http.CallAsync<List<MyWorkRequest>>(HttpMethod.Get, "/work-approvals?limit=50", null, cancellationToken);
+        if (result != VisitActionResult.Success) return (result, Array.Empty<MyWorkRequest>());
+        if (rows is null || rows.Any(r => r is null || r.Id == Guid.Empty || r.Kind is null || r.Status is null)) return (VisitActionResult.ServerError, Array.Empty<MyWorkRequest>());
+        return (result, rows);
+    }
+
+    public async Task<VisitActionResult> AskApprovalAsync(NewWorkRequest request, CancellationToken cancellationToken = default) =>
+        (await _http.CallAsync<object>(HttpMethod.Post, "/work-approvals", new
+        {
+            id = request.Id, kind = request.Kind, reason = request.Reason, orderId = request.OrderId, warehouseId = request.WarehouseId, productId = request.ProductId,
+            count = request.Counted is { } quantity ? new { quantity } : null
+        }, cancellationToken)).Result;
+
+    public async Task<VisitActionResult> DecideAsync(Guid id, bool approve, string? note, CancellationToken cancellationToken = default) =>
+        (await _http.CallAsync<object>(HttpMethod.Post, $"/work-approvals/{id}/decision", new { decision = approve ? "approved" : "rejected", note }, cancellationToken)).Result;
+
+    public async Task<VisitActionResult> TakeBackAsync(Guid id, CancellationToken cancellationToken = default) =>
+        (await _http.CallAsync<object>(HttpMethod.Post, $"/work-approvals/{id}/cancel", new { }, cancellationToken)).Result;
 
     private sealed record CountDto(int Count);
     private sealed record CommissionsDto(List<MyCommission>? Rows);
