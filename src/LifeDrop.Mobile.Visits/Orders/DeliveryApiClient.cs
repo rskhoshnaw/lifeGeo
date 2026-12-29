@@ -22,7 +22,7 @@ public interface IDeliveryApiClient
     Task<VisitActionResult> PickUpAsync(Guid orderId, PhoneLocation? location, CancellationToken cancellationToken = default);
     Task<VisitActionResult> DepartAsync(Guid orderId, PhoneLocation? location, CancellationToken cancellationToken = default);
     Task<VisitActionResult> DeliverAsync(Guid orderId, string receiverName, string? note, IReadOnlyList<DeliveredLineInput> lines, PhoneLocation? location,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default, string? signature = null);
     Task<VisitActionResult> FailAsync(Guid orderId, string reason, PhoneLocation? location, CancellationToken cancellationToken = default);
 }
 
@@ -62,10 +62,10 @@ public sealed class DeliveryApiClient : IDeliveryApiClient
         (await _http.CallAsync<object>(HttpMethod.Post, $"/deliveries/{orderId}/depart", Body(location) ?? new { }, cancellationToken)).Result;
 
     public async Task<VisitActionResult> DeliverAsync(Guid orderId, string receiverName, string? note, IReadOnlyList<DeliveredLineInput> lines, PhoneLocation? location,
-        CancellationToken cancellationToken = default) =>
+        CancellationToken cancellationToken = default, string? signature = null) =>
         (await _http.CallAsync<object>(HttpMethod.Post, $"/deliveries/{orderId}/deliver", new
         {
-            receiverName, note,
+            receiverName, note, signature,
             lines = lines.Select(l => new { lineNo = l.LineNo, quantity = l.Quantity, reason = l.Reason }).ToList(),
             location = location is null ? null : new { latitude = location.Latitude, longitude = location.Longitude, accuracyMeters = location.AccuracyMeters, isMocked = location.IsMocked }
         }, cancellationToken)).Result;
@@ -92,6 +92,8 @@ public sealed class DeliveryDraft(DeliveryDetail order)
     public DeliveryDetail Order { get; } = order;
     public string? ReceiverName { get; set; }
     public string? Note { get; set; }
+    // The PNG of the signature as base64 (plan step 5.144-10); null = none, the delivery goes without it.
+    public string? Signature { get; set; }
 
     public bool SetQuantity(int lineNo, string? text)
     {
