@@ -23,6 +23,7 @@ public class AppMenuTests
                 var menu = Menu(permissions, hidden);
                 var shown = menu.More.SelectMany(g => g.Places).Concat(menu.Tabs.Select(AppMenu.PlaceOf).OfType<Place>()).ToList();
                 if (!menu.Tabs.Contains(AppTab.More)) shown.AddRange(menu.Shortcuts.Prepend(menu.HomeName!.Value));   // without "More" the first tab, with its "show all" and shortcuts, is the only way
+                if (!menu.Tabs.Contains(AppTab.More)) shown.Add(Place.Notifications);   // and its bell (step 5.144-13)
                 Assert.Equal(Enum.GetValues<Place>().Where(menu.Allows), shown.Order());   // each once, and nothing that is not allowed
                 Assert.InRange(menu.Tabs.Count, 2, 5);
                 Assert.All(menu.HomeLists.Concat(menu.Shortcuts), p => Assert.True(menu.Allows(p)));

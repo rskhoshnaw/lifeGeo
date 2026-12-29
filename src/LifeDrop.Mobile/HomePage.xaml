@@ -12,7 +12,7 @@
             <VerticalStackLayout Spacing="0">
 
                 <!-- Who and which day, on the colour of the header -->
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Padding="16,4,16,60"
+                <Grid x:Name="WhoGrid" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="16,4,16,60"
                       BackgroundColor="{DynamicResource Header}">
                     <Border WidthRequest="44" HeightRequest="44" Padding="0" StrokeThickness="0"
                             StrokeShape="RoundRectangle 22" BackgroundColor="{DynamicResource OnHeader}">

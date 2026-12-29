@@ -83,6 +83,7 @@ public sealed class MyTargetsPage : ContentPage
             }
             if (rows.Count == 0) Show(Texts.Get("app.targets.none"));
             foreach (var row in rows.OrderBy(r => r.ProductCode, StringComparer.Ordinal)) _list.Children.Add(Card(row));
+            await AddCommissionAsync(cts.Token);
         }
         catch (OperationCanceledException)
         {
@@ -92,6 +93,26 @@ public sealed class MyTargetsPage : ContentPage
         {
             _spinner.IsVisible = _spinner.IsRunning = false;
         }
+    }
+
+    // My own commission of the month (plan step 5.144-13), only for whoever may order; nothing when the server does not answer or no rate counts for him.
+    private async Task AddCommissionAsync(CancellationToken cancellationToken)
+    {
+        var month = _month;
+        if (!MyPermissions.Has("orders.create") || TrackingHost.AccountApi is not { } api) return;
+        var (accountResult, account) = await api.GetAccountAsync(cancellationToken);
+        if (accountResult != VisitActionResult.Success || account is null) return;
+        var (result, rows) = await api.GetCommissionsAsync(month, cancellationToken);
+        if (result != VisitActionResult.Success || month != _month) return;   // another month was opened meanwhile
+        var own = NotificationRules.Own(rows, account.Email);
+        if (own.Count == 0) return;
+        var stack = new VerticalStackLayout { Spacing = 6, Children = { new Label { Text = Texts.Get("web.commission.title"), FontSize = 15, FontFamily = "VazirmatnSemibold" } } };
+        foreach (var row in own)
+        {
+            stack.Children.Add(new Label { Text = $"{Number(row.Commission)} {row.Currency}", FontSize = 18, FontFamily = "VazirmatnSemibold" });
+            stack.Children.Add(new Label { Text = $"{Texts.Get(row.Basis == "collected" ? "web.commission.collected" : "web.commission.sales")}: {Number(row.Base)} {row.Currency} · {Number(row.Percent)}%", FontSize = 13 }.Tint("Muted"));
+        }
+        _list.Children.Add(Ui.Card(stack, Ui.Large));
     }
 
     private static string Number(decimal value) => value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
