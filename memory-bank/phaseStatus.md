@@ -381,3 +381,4 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 - 2026-12-29 CI: the database tests run in 4 parallel parts (`scripts/ci/db-test-shard.sh`), job `database-tests` sums them. Recorded owner items 5.179-5.182. Keep the visitors' two-letter map pins (owner).
 - 2026-12-29 5.144-3 (mobile): new design of visit details, visit form, samples and add-to-plan. Android build and unit tests green; NOT seen on any device or emulator. No API change.
 - 2026-12-29 5.144-4 (mobile): new design of product details, order, payment and return. Android build and unit tests green; NOT seen on any device or emulator. No API change.
+- 2026-12-29 5.144-5 (mobile): new design of warehouse orders, delivery and wholesaler orders. Android build and unit tests green; NOT seen on any device or emulator. No API change.

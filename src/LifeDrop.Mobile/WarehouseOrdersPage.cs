@@ -1,3 +1,4 @@
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Visits;
 
@@ -9,7 +10,7 @@ public sealed class WarehouseOrdersPage : ContentPage
 {
     private static readonly string[] Filters = ["", "placed", "preparing", "ready", "handed_over"];
 
-    private readonly Picker _filter = new();
+    private readonly ChoiceChips _filter;
     private readonly CollectionView _list = new() { SelectionMode = SelectionMode.Single };
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
     private readonly Label _message = new() { IsVisible = false };
@@ -18,16 +19,14 @@ public sealed class WarehouseOrdersPage : ContentPage
     {
         FlowDirection = AppLanguage.Direction;
         Title = Texts.Get("app.warehouse.title");
-        _filter.ItemsSource = Filters.Select(f => f == "" ? Texts.Get("app.warehouse.open") : Texts.Get("app.warehouse.status." + f)).ToList();
-        _filter.SelectedIndex = 0;
-        _filter.SelectedIndexChanged += async (_, _) => await LoadAsync();
+        _filter = new ChoiceChips(Filters.Select(f => f == "" ? Texts.Get("app.warehouse.open") : Texts.Get("app.warehouse.status." + f)).ToList(), () => _ = LoadAsync(), wrap: true);
         _list.ItemTemplate = new DataTemplate(() =>
         {
-            var title = new Label { FontAttributes = FontAttributes.Bold };
-            title.SetBinding(Label.TextProperty, nameof(Row.Title));
-            var details = new Label { FontSize = 12 };
-            details.SetBinding(Label.TextProperty, nameof(Row.Details));
-            return new Border { Padding = 10, Margin = new Thickness(0, 0, 0, 6), Content = new VerticalStackLayout { Children = { title, details } } };
+            var host = new ContentView { Padding = new Thickness(0, 0, 0, 8) };
+            host.BindingContextChanged += (_, _) => host.Content = host.BindingContext is Row row
+                ? Ui.WorkCard(null, row.Order.CustomerName, row.Order.Number, row.Order.WarehouseName, Ui.When(row.Order.CreatedAt), Texts.Get("app.warehouse.status." + row.Order.Status), StatusTones.ForOrder(row.Order.Status))
+                : null;
+            return host;
         });
         _list.SelectionChanged += async (_, e) =>
         {
@@ -41,7 +40,7 @@ public sealed class WarehouseOrdersPage : ContentPage
         Content = grid;
     }
 
-    private sealed record Row(WarehouseOrderSummary Order, string Title, string Details);
+    private sealed record Row(WarehouseOrderSummary Order);
 
     protected override async void OnAppearing()
     {
@@ -76,7 +75,7 @@ public sealed class WarehouseOrdersPage : ContentPage
             if (result == VisitActionResult.SessionExpired) AppLanguage.ShowRoot(new MainPage());
             return;
         }
-        _list.ItemsSource = orders.Select(o => new Row(o, $"{o.Number} · {o.CustomerName}", $"{o.WarehouseName} · {Texts.Get("app.warehouse.status." + o.Status)} · {o.CreatedAt.ToLocalTime():yyyy-MM-dd HH:mm}")).ToList();
+        _list.ItemsSource = orders.Select(o => new Row(o)).ToList();
         Show(orders.Count == 0 ? Texts.Get("app.warehouse.none") : null);
     }
 
