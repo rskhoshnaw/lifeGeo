@@ -14,6 +14,7 @@ public sealed class WarehouseOrdersPage : ContentPage
     private readonly CollectionView _list = new() { SelectionMode = SelectionMode.Single };
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
     private readonly Label _message = new() { IsVisible = false };
+    private readonly Button _many = Ui.Secondary("");   // hand several ready orders to one driver (plan step 5.144-12)
 
     public WarehouseOrdersPage()
     {
@@ -34,9 +35,13 @@ public sealed class WarehouseOrdersPage : ContentPage
             _list.SelectedItem = null;
             await Navigation.PushAsync(new WarehouseOrderPage(row.Order.Id));
         };
-        var grid = new Grid { RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star) }, Padding = 12, RowSpacing = 8 };
+        var grid = new Grid { RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto) }, Padding = 12, RowSpacing = 8 };
         grid.Add(new VerticalStackLayout { Spacing = 8, Children = { _filter, _spinner, _message } }, 0, 0);
         grid.Add(_list, 0, 1);
+        _many.Text = Texts.Get("app.handMany.button");
+        _many.IsVisible = false;
+        _many.Clicked += async (_, _) => await Navigation.PushAsync(new HandOverManyPage());
+        grid.Add(_many, 0, 2);
         Content = grid;
     }
 
@@ -75,6 +80,7 @@ public sealed class WarehouseOrdersPage : ContentPage
             if (result == VisitActionResult.SessionExpired) AppLanguage.ShowRoot(new MainPage());
             return;
         }
+        _many.IsVisible = orders.Count(o => o.Status == "ready") > 1;
         _list.ItemsSource = orders.Select(o => new Row(o)).ToList();
         Show(orders.Count == 0 ? Texts.Get("app.warehouse.none") : null);
     }

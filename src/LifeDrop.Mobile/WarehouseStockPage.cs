@@ -31,6 +31,7 @@ public sealed class WarehouseStockPage : ContentPage
             _cards = !_cards;
             Render();
         };
+        _search.AddButton(Icons.BarcodeScanner, Texts.Get("app.scan.button")).Clicked += async (_, _) => await QrScanPage.ScanProductAsync(this, Scanned);
         // Goods between warehouses (step 5.61): list, receive, send.
         ToolbarItems.Add(Ui.HeaderIcon(Icons.SwapHoriz, Texts.Get("app.transfers.open"), () => Navigation.PushAsync(new TransfersPage())));
         Content = new ScrollView { Content = new VerticalStackLayout { Padding = 16, Spacing = 12, Children = { _search, _warehouseHolder, _spinner, _message, _rows } } };
@@ -85,6 +86,13 @@ public sealed class WarehouseStockPage : ContentPage
         }
     }
 
+    // The scanned barcode goes into the search, which shows that product.
+    private void Scanned(string code)
+    {
+        _search.Field.Text = code;
+        Show(_all.Any(i => Barcodes.Matches(i.Barcode, code)) ? null : Texts.Get("app.scan.unknown", ("code", code)));
+    }
+
     private void Render()
     {
         _rows.Children.Clear();
@@ -98,7 +106,7 @@ public sealed class WarehouseStockPage : ContentPage
         }
         var id = _warehouseIds[_warehouse.SelectedIndex];
         var text = (_search.Field.Text ?? "").Trim();
-        var shown = _all.Where(i => i.WarehouseId == id && (text.Length == 0 || i.ProductCode.Contains(text, StringComparison.OrdinalIgnoreCase) || i.ProductName.Contains(text, StringComparison.OrdinalIgnoreCase))).ToList();
+        var shown = _all.Where(i => i.WarehouseId == id && (text.Length == 0 || i.ProductCode.Contains(text, StringComparison.OrdinalIgnoreCase) || i.ProductName.Contains(text, StringComparison.OrdinalIgnoreCase) || Barcodes.Matches(i.Barcode, text))).ToList();
         if (shown.Count == 0) _rows.Children.Add(Ui.Card(Ui.Empty(Texts.Get("app.products.none"))));
         else if (_cards) RenderCards(shown);
         else RenderList(shown);

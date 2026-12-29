@@ -386,3 +386,4 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 - 2026-12-29 5.144-7 (mobile): final code check of the new design, two-line header title, QR scan frame, guide for store screenshots. Screenshots NOT taken; no screen seen.
 - 2026-12-29 5.144-10 (mobile): optional signature of the receiver on delivery (server route since 5.176, migration 0125). Android build and unit tests green; NOT seen on any device. Privacy page does not yet name the signature.
 - 2026-12-29 5.144-11 (mobile): order drafts (the web's `/order-drafts`): save from the order page, list in More and in the customer profile, continue, delete. Android build and unit tests green; NOT seen on any device.
+- 2026-12-29 5.144-12 (mobile): barcode scan (stock, new transfer, order) and hand-over of several ready orders. iOS camera purpose text names barcodes. Android build and unit tests green; NOT seen on any device; iOS not built here.
