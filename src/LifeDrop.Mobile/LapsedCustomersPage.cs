@@ -1,3 +1,4 @@
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Visits;
 
@@ -8,7 +9,8 @@ namespace LifeDrop.Mobile;
 public sealed class LapsedCustomersPage : ContentPage
 {
     private static readonly int[] Days = [30, 60, 90, 180];
-    private readonly Picker _days = new() { ItemsSource = Days.Select(d => d.ToString()).ToList(), SelectedIndex = 0 };
+    private readonly ChoiceChips _days;
+    private int _run;   // a newer choice of days makes an older answer void
     private readonly VerticalStackLayout _list = new() { Spacing = 8 };
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
     private readonly Label _message = new() { IsVisible = false };
@@ -18,15 +20,14 @@ public sealed class LapsedCustomersPage : ContentPage
     {
         FlowDirection = AppLanguage.Direction;
         Title = Texts.Get("app.lapsed.title");
-        _days.Title = Texts.Get("app.lapsed.days");
-        _days.SelectedIndexChanged += async (_, _) => await LoadAsync();
+        _days = new ChoiceChips(Days.Select(d => d.ToString()).ToList(), () => _ = LoadAsync(), wrap: true);
         Content = new ScrollView
         {
             Content = new VerticalStackLayout
             {
                 Padding = 16,
                 Spacing = 12,
-                Children = { new Label { Text = Texts.Get("app.lapsed.note"), FontSize = 12 }, _days, _spinner, _message, _list }
+                Children = { new Label { Text = Texts.Get("app.lapsed.note"), FontSize = 12 }.Tint("Muted"), Ui.Section(Texts.Get("app.lapsed.days")), _days, _spinner, _message, _list }
             }
         };
     }
@@ -48,6 +49,7 @@ public sealed class LapsedCustomersPage : ContentPage
             return;
         }
         var days = Days[Math.Clamp(_days.SelectedIndex, 0, Days.Length - 1)];
+        var run = ++_run;
         _list.Children.Clear();
         _message.IsVisible = false;
         _spinner.IsVisible = _spinner.IsRunning = true;
@@ -55,6 +57,7 @@ public sealed class LapsedCustomersPage : ContentPage
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
             var (result, items) = await api.GetLapsedCustomersAsync(days, cts.Token);
+            if (run != _run) return;
             if (result == VisitActionResult.SessionExpired)
             {
                 AppLanguage.ShowRoot(new MainPage());
@@ -74,11 +77,11 @@ public sealed class LapsedCustomersPage : ContentPage
         }
         catch (OperationCanceledException)
         {
-            Show(Texts.Get("app.timeout"));
+            if (run == _run) Show(Texts.Get("app.timeout"));
         }
         finally
         {
-            _spinner.IsVisible = _spinner.IsRunning = false;
+            if (run == _run) _spinner.IsVisible = _spinner.IsRunning = false;
         }
     }
 
@@ -87,21 +90,20 @@ public sealed class LapsedCustomersPage : ContentPage
         var since = item.LastOrderAt is { } last
             ? Texts.Get("app.lapsed.since", ("days", item.DaysSince.ToString()), ("date", last.ToOffset(TimeSpan.FromHours(3)).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)))
             : Texts.Get("app.lapsed.never", ("days", item.DaysSince.ToString()));
+        var top = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 12 };
+        top.Add(new Label { Text = item.Name, FontSize = 15, FontFamily = "VazirmatnSemibold" });
+        top.Add(Ui.CodeChip(item.Code), 1);
         var stack = new VerticalStackLayout
         {
-            Spacing = 2,
+            Spacing = 4,
             Children =
             {
-                new Label { Text = $"{item.Code} · {item.Name}", FontAttributes = FontAttributes.Bold },
-                new Label { Text = string.Join(" · ", new[] { item.City, item.OwnerEmail }.Where(x => !string.IsNullOrWhiteSpace(x))), FontSize = 12 },
-                new Label { Text = since }
+                top,
+                new Label { Text = string.Join(" · ", new[] { item.City, item.OwnerEmail }.Where(x => !string.IsNullOrWhiteSpace(x))), FontSize = 12 }.Tint("Muted"),
+                new Label { Text = since, FontSize = 13 }.Tint("WarningText")
             }
         };
-        var border = Ui.Card(stack);
-        var tap = new TapGestureRecognizer();
-        tap.Tapped += async (_, _) => await Navigation.PushAsync(new CustomerPage(item.Id, item.Name));
-        border.GestureRecognizers.Add(tap);
-        return border;
+        return Ui.Card(stack, Ui.Large).Named($"{item.Code} {item.Name}, {since}").OnTap(() => Navigation.PushAsync(new CustomerPage(item.Id, item.Name)));
     }
 
     private void Show(string text)

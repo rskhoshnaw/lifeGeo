@@ -1,3 +1,4 @@
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Visits;
 
@@ -18,9 +19,9 @@ public sealed class DrawAreaPage : ContentPage
         _done = done;
         FlowDirection = AppLanguage.Direction;
         Title = Texts.Get("app.area.title");
-        var undo = new Button { Text = Texts.Get("app.area.undo") };
+        var undo = Ui.Secondary(Texts.Get("app.area.undo"));
         undo.Clicked += async (_, _) => await _web.EvaluateJavaScriptAsync("undo()");
-        var clear = new Button { Text = Texts.Get("app.area.clear") };
+        var clear = Ui.Secondary(Texts.Get("app.area.clear"));
         clear.Clicked += async (_, _) => await _web.EvaluateJavaScriptAsync("clearAll()");
         var use = new Button { Text = Texts.Get("app.area.use") };
         use.Clicked += async (_, _) => await UseAsync();
@@ -30,10 +31,16 @@ public sealed class DrawAreaPage : ContentPage
             Padding = 8,
             RowSpacing = 6
         };
-        grid.Add(new Label { Text = Texts.Get("app.area.hint") }, 0, 0);
+        grid.Add(new Label { Text = Texts.Get("app.area.hint"), FontSize = 13 }.Tint("Muted"), 0, 0);
         grid.Add(_web, 0, 1);
         grid.Add(_message, 0, 2);
-        grid.Add(new HorizontalStackLayout { Spacing = 8, Children = { undo, clear, use } }, 0, 3);
+        var buttons = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
+        foreach (var button in new[] { undo, clear, use })
+        {
+            button.Margin = new Thickness(0, 0, 8, 4);
+            buttons.Children.Add(button);
+        }
+        grid.Add(buttons, 0, 3);
         Content = grid;
     }
 

@@ -11,21 +11,21 @@ namespace LifeDrop.Mobile;
 // adds up to three photos (taken now or chosen), and sends it. Below, "My feedback" lists what they sent with its status and the managers' answers. Online only.
 public sealed class FeedbackPage : ContentPage
 {
-    private readonly ChoiceField _kind = new(Texts.Get("app.feedback.kindLabel"));
+    private readonly ChoiceChips _kind;
     private readonly Editor _text = new() { AutoSize = EditorAutoSizeOption.TextChanges, MaxLength = FeedbackRules.MaxBody, HeightRequest = 120 };
-    private readonly SearchBar _customerSearch = new();
+    private readonly SearchRow _customerSearch = new(Texts.Get("app.feedback.customerSearch"));
     private readonly VerticalStackLayout _customerResults = new() { Spacing = 4 };
     private readonly Label _customerLabel = new() { IsVisible = false, FontAttributes = FontAttributes.Bold };
-    private readonly Button _customerClear = new() { IsVisible = false };
-    private readonly Button _take = new();
-    private readonly Button _choose = new();
+    private readonly Button _customerClear = Ui.Secondary("");
+    private readonly Button _take = Ui.Secondary("");
+    private readonly Button _choose = Ui.Secondary("");
     private readonly Label _photosLabel = new() { IsVisible = false };
     private readonly Button _send = new();
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
     private readonly Label _message = new() { IsVisible = false };
-    private readonly VerticalStackLayout _mine = new() { Spacing = 8 };
+    private readonly VerticalStackLayout _mine = new() { Spacing = 12 };
     private readonly Label _mineTitle = new() { FontAttributes = FontAttributes.Bold, FontSize = 18 };
-    private readonly Button _more = new() { IsVisible = false };
+    private readonly Button _more = Ui.Secondary("");
     private readonly List<(byte[] Data, string ContentType)> _photos = new();
     private readonly List<MyFeedback> _items = new();
     private Guid? _customerId;
@@ -35,10 +35,10 @@ public sealed class FeedbackPage : ContentPage
     {
         FlowDirection = AppLanguage.Direction;
         Title = Texts.Get("app.feedback.title");
-        _kind.Items = FeedbackRules.Kinds.Select(k => Texts.Get(FeedbackRules.KindKey(k))).ToList();
+        _kind = new ChoiceChips(FeedbackRules.Kinds.Select(k => Texts.Get(FeedbackRules.KindKey(k))).ToList(), () => { }, wrap: true);
+        _customerClear.IsVisible = _more.IsVisible = false;
         _text.Placeholder = Texts.Get("app.feedback.text");
-        _customerSearch.Placeholder = Texts.Get("app.feedback.customerSearch");
-        _customerSearch.SearchButtonPressed += async (_, _) => await SearchCustomerAsync();
+        _customerSearch.Field.Completed += async (_, _) => await SearchCustomerAsync();
         _customerClear.Text = Texts.Get("app.feedback.customerClear");
         _customerClear.Clicked += (_, _) => SetCustomer(null, null);
         _take.Text = Texts.Get("app.feedback.takePhoto");
@@ -50,20 +50,20 @@ public sealed class FeedbackPage : ContentPage
         _mineTitle.Text = Texts.Get("app.feedback.mine");
         _more.Text = Texts.Get("app.customers.more");
         _more.Clicked += async (_, _) => await LoadMineAsync(more: true);
-        var photoButtons = new HorizontalStackLayout { Spacing = 12, Children = { _take, _choose } };
-        Content = new ScrollView
+        var photoButtons = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
+        _take.Margin = _choose.Margin = new Thickness(0, 0, 8, 4);
+        photoButtons.Children.Add(_take);
+        photoButtons.Children.Add(_choose);
+        var form = Ui.Card(new VerticalStackLayout
         {
-            Content = new VerticalStackLayout
+            Spacing = 12,
+            Children =
             {
-                Padding = 16,
-                Spacing = 12,
-                Children =
-                {
-                    new CaptionedField("app.feedback.kindLabel", _kind), _text, _customerSearch, _customerResults, _customerLabel, _customerClear,
-                    photoButtons, _photosLabel, _send, _spinner, _message, _mineTitle, _mine, _more
-                }
+                Ui.Section(Texts.Get("app.feedback.kindLabel")), _kind, new CaptionedField("app.feedback.text", _text), _customerSearch, _customerResults, _customerLabel, _customerClear,
+                photoButtons, _photosLabel, _send, _spinner, _message
             }
-        };
+        }, Ui.Large);
+        Content = new ScrollView { Content = new VerticalStackLayout { Padding = 16, Spacing = 12, Children = { form, _mineTitle, _mine, _more } } };
     }
 
     protected override async void OnAppearing()
@@ -86,7 +86,7 @@ public sealed class FeedbackPage : ContentPage
     private async Task SearchCustomerAsync()
     {
         var api = TrackingHost.CustomersApi;
-        var text = (_customerSearch.Text ?? "").Trim();
+        var text = (_customerSearch.Field.Text ?? "").Trim();
         if (api is null || text.Length < 2) return;
         _customerResults.Children.Clear();
         try
@@ -102,7 +102,7 @@ public sealed class FeedbackPage : ContentPage
             foreach (var item in items.Take(8))
             {
                 var label = $"{item.Code} · {item.Name}";
-                var button = new Button { Text = label, HorizontalOptions = LayoutOptions.Fill };
+                var button = Ui.Secondary(label);
                 var captured = item;
                 button.Clicked += (_, _) => SetCustomer(captured.Id, label);
                 _customerResults.Children.Add(button);
@@ -176,7 +176,7 @@ public sealed class FeedbackPage : ContentPage
             _text.Text = "";
             _photos.Clear();
             _photosLabel.IsVisible = false;
-            _customerSearch.Text = "";
+            _customerSearch.Field.Text = "";
             SetCustomer(null, null);
             Show(failed == 0 ? Texts.Get("app.feedback.sent") : Texts.Get("app.feedback.sentPhotosFailed", ("failed", failed.ToString(System.Globalization.CultureInfo.InvariantCulture))));
             await LoadMineAsync(more: false);
@@ -230,13 +230,14 @@ public sealed class FeedbackPage : ContentPage
         // Iraq is UTC+3 all year.
         var day = f.CreatedAt.ToOffset(TimeSpan.FromHours(3)).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         var stack = new VerticalStackLayout { Spacing = 4 };
-        stack.Children.Add(new Label { Text = $"{day} · {Texts.Get(FeedbackRules.KindKey(f.Kind))} · {Texts.Get(FeedbackRules.StatusKey(f.Status))}", FontAttributes = FontAttributes.Bold });
+        stack.Children.Add(new Label { Text = $"{day} · {Texts.Get(FeedbackRules.KindKey(f.Kind))}", FontFamily = "VazirmatnSemibold" });
+        stack.Children.Add(Ui.Chip(Texts.Get(FeedbackRules.StatusKey(f.Status)), StatusTones.ForFeedback(f.Status)));
         stack.Children.Add(new Label { Text = f.Body });
         if (f.CustomerCode is not null) stack.Children.Add(new Label { Text = Texts.Get("app.feedback.customerLinked", ("customer", $"{f.CustomerCode} · {f.CustomerName}")), FontSize = 12 });
         if (f.PhotoIds is { Count: > 0 } photos) stack.Children.Add(new Label { Text = Texts.Get("app.feedback.photoCount", ("count", photos.Count.ToString(System.Globalization.CultureInfo.InvariantCulture))), FontSize = 12 });
         foreach (var reply in f.Replies ?? [])
             stack.Children.Add(new Label { Text = Texts.Get("app.feedback.answer", ("who", reply.UserEmail ?? ""), ("text", reply.Body)) }.Tint(Tone.Success));
-        return Ui.Card(stack);
+        return Ui.Card(stack, Ui.Large);
     }
 
     private void SetBusy(bool busy)

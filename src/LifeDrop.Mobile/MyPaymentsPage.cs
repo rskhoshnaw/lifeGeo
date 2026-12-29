@@ -1,3 +1,4 @@
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Visits;
 
@@ -16,11 +17,9 @@ public sealed class MyPaymentsPage : ContentPage
         Title = Texts.Get("app.payment.list.title");
         _list.ItemTemplate = new DataTemplate(() =>
         {
-            var title = new Label { FontAttributes = FontAttributes.Bold };
-            title.SetBinding(Label.TextProperty, nameof(Row.Title));
-            var details = new Label { FontSize = 12 };
-            details.SetBinding(Label.TextProperty, nameof(Row.Details));
-            return new Border { Padding = 10, Margin = new Thickness(0, 0, 0, 6), Content = new VerticalStackLayout { Children = { title, details } } };
+            var host = new ContentView { Padding = new Thickness(0, 0, 0, 8) };
+            host.BindingContextChanged += (_, _) => host.Content = host.BindingContext is Row row ? Card(row.Payment) : null;
+            return host;
         });
         var grid = new Grid { RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star) }, Padding = 12, RowSpacing = 8 };
         grid.Add(new VerticalStackLayout { Spacing = 8, Children = { _spinner, _message } }, 0, 0);
@@ -28,7 +27,25 @@ public sealed class MyPaymentsPage : ContentPage
         Content = grid;
     }
 
-    private sealed record Row(string Title, string Details);
+    private sealed record Row(PaymentSummary Payment);
+
+    private static View Card(PaymentSummary p)
+    {
+        var top = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 12 };
+        top.Add(new Label { Text = p.CustomerName, FontSize = 15, FontFamily = "VazirmatnSemibold" });
+        top.Add(Ui.CodeChip(p.Number), 1);
+        return Ui.Card(new VerticalStackLayout
+        {
+            Spacing = 6,
+            Children =
+            {
+                top,
+                new Label { Text = $"{p.Amount.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} {p.Currency}", FontSize = 18, FontFamily = "VazirmatnSemibold" },
+                new Label { Text = $"{Texts.Get("app.payment.method." + p.Method)} · {p.CreatedAt.ToLocalTime():yyyy-MM-dd HH:mm}", FontSize = 12 }.Tint("Muted"),
+                Ui.Chip(Texts.Get("app.payment.status." + p.Status), StatusTones.ForPayment(p.Status))
+            }
+        }, Ui.Large);
+    }
 
     protected override async void OnAppearing()
     {
@@ -58,8 +75,7 @@ public sealed class MyPaymentsPage : ContentPage
             if (result == VisitActionResult.SessionExpired) AppLanguage.ShowRoot(new MainPage());
             return;
         }
-        _list.ItemsSource = payments.Select(p => new Row($"{p.Number} · {p.CustomerName}",
-            $"{p.Amount.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} {p.Currency} · {Texts.Get("app.payment.method." + p.Method)} · {Texts.Get("app.payment.status." + p.Status)} · {p.CreatedAt.ToLocalTime():yyyy-MM-dd HH:mm}")).ToList();
+        _list.ItemsSource = payments.Select(p => new Row(p)).ToList();
         Show(payments.Count == 0 ? Texts.Get("app.payment.none") : null);
     }
 

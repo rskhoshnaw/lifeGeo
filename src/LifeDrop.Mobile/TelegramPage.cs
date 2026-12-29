@@ -1,3 +1,4 @@
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Visits;
 
@@ -7,10 +8,10 @@ namespace LifeDrop.Mobile;
 // bot only from this user's own Telegram (the link opens the chat; pressing Start finishes it), so a message can never reach a stranger. Online only.
 public sealed class TelegramPage : ContentPage
 {
-    private readonly Label _status = new();
+    private readonly Label _status = new() { FontSize = 16, FontFamily = "VazirmatnSemibold" };
     private readonly Button _connect = new();
-    private readonly Button _disconnect = new() { IsVisible = false };
-    private readonly Button _refresh = new();
+    private readonly Button _disconnect = Ui.Danger("");
+    private readonly Button _refresh = Ui.Secondary("");
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
     private readonly Label _message = new() { IsVisible = false };
 
@@ -18,6 +19,7 @@ public sealed class TelegramPage : ContentPage
     {
         FlowDirection = AppLanguage.Direction;
         Title = Texts.Get("app.telegram.title");
+        _disconnect.IsVisible = false;
         _connect.Text = Texts.Get("app.telegram.connect");
         _connect.Clicked += async (_, _) => await ConnectAsync();
         _disconnect.Text = Texts.Get("app.telegram.disconnect");
@@ -32,8 +34,8 @@ public sealed class TelegramPage : ContentPage
                 Spacing = 12,
                 Children =
                 {
-                    new Label { Text = Texts.Get("app.telegram.hint") },
-                    _status, _connect, _disconnect, _refresh, _spinner, _message
+                    Ui.Card(new VerticalStackLayout { Spacing = 8, Children = { Ui.IconBox(Icons.Send), new Label { Text = Texts.Get("app.telegram.hint"), FontSize = 13 }.Tint("Muted"), _status } }, Ui.Large),
+                    _connect, _disconnect, _refresh, _spinner, _message
                 }
             }
         };

@@ -1,3 +1,4 @@
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Visits;
 
@@ -8,9 +9,9 @@ namespace LifeDrop.Mobile;
 public sealed class CustomerPickPage : ContentPage
 {
     private readonly Action<CustomerListItem> _picked;
-    private readonly SearchBar _search = new();
-    private readonly VerticalStackLayout _results = new() { Spacing = 6 };
-    private readonly Button _more = new() { IsVisible = false };
+    private readonly SearchRow _search = new(Texts.Get("app.customers.search"));
+    private readonly VerticalStackLayout _results = new() { Spacing = 8 };
+    private readonly Button _more = Ui.Secondary("");
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
     private readonly Label _message = new() { IsVisible = false };
     private readonly List<CustomerListItem> _items = new();
@@ -22,8 +23,8 @@ public sealed class CustomerPickPage : ContentPage
         _picked = picked;
         FlowDirection = AppLanguage.Direction;
         Title = Texts.Get("app.products.pickCustomer");
-        _search.Placeholder = Texts.Get("app.customers.search");
-        _search.SearchButtonPressed += async (_, _) => await LoadAsync(more: false);
+        _more.IsVisible = false;
+        _search.Field.Completed += async (_, _) => await LoadAsync(more: false);
         _more.Text = Texts.Get("app.customers.more");
         _more.Clicked += async (_, _) => await LoadAsync(more: true);
         Content = new ScrollView { Content = new VerticalStackLayout { Padding = 16, Spacing = 10, Children = { _search, _spinner, _message, _results, _more } } };
@@ -47,7 +48,7 @@ public sealed class CustomerPickPage : ContentPage
         }
         if (!more)
         {
-            var text = (_search.Text ?? "").Trim();
+            var text = (_search.Field.Text ?? "").Trim();
             if (text.Length == 1)   // the server wants two characters at least
             {
                 Show(Texts.Get("app.customers.searchShort"));
@@ -78,14 +79,17 @@ public sealed class CustomerPickPage : ContentPage
             {
                 _items.Add(item);
                 var captured = item;
-                var button = new Button { Text = $"{item.Code} · {item.Name}" + (string.IsNullOrWhiteSpace(item.Phone) ? "" : $" · {item.Phone}"), HorizontalOptions = LayoutOptions.Fill };
-                button.Clicked += async (_, _) =>
+                var words = new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center, Children = { new Label { Text = item.Name, FontSize = 15, FontFamily = "VazirmatnSemibold" } } };
+                if (!string.IsNullOrWhiteSpace(item.Phone)) words.Children.Add(new Label { Text = "\u200E" + item.Phone + "\u200E", FontSize = 12 }.Tint("Muted"));
+                var row = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 12, MinimumHeightRequest = 36 };
+                row.Add(words);
+                row.Add(Ui.CodeChip(item.Code), 1);
+                _results.Children.Add(Ui.Card(row).Named($"{item.Code} {item.Name} {item.Phone}".Trim()).OnTap(async () =>
                 {
                     var navigation = Navigation;
                     await navigation.PopAsync();   // first close this page, then let the caller open the next one (the other way round the new page was popped and the list came back)
                     _picked(captured);
-                };
-                _results.Children.Add(button);
+                }));
             }
             if (_items.Count == 0) Show(Texts.Get("app.customers.none"));
             _more.IsVisible = page.Count == 50;   // a full page: there may be more

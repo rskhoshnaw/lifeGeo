@@ -214,8 +214,8 @@ public sealed class ReceiveTransferPage : ContentPage
 public sealed class NewTransferPage : ContentPage
 {
     private readonly TransferDraft _draft = new(Guid.NewGuid());
-    private readonly Picker _from = new();
-    private readonly Picker _to = new();
+    private readonly ChoiceField _from = new(Texts.Get("app.transfers.from"));
+    private readonly ChoiceField _to = new(Texts.Get("app.transfers.to"));
     private readonly SearchRow _search = new(Texts.Get("app.products.search"));
     private readonly VerticalStackLayout _rows = new() { Spacing = 12 };
     private readonly Editor _note = new() { MaxLength = 500, HeightRequest = 70 };
@@ -226,17 +226,19 @@ public sealed class NewTransferPage : ContentPage
     private List<(Guid Id, string Name)> _mine = new();
     private List<TransferWarehouse> _destinations = new();
     private List<TransferWarehouse> _targets = new();
-    private bool _filling;
 
     public NewTransferPage()
     {
         FlowDirection = AppLanguage.Direction;
         Title = Texts.Get("app.transfers.new");
         _send.Text = Texts.Get("app.transfers.send");
+        // The first row of both lists is the name of the field, so the warehouses start at 1.
+        _from.Items = [Texts.Get("app.transfers.from")];
+        _to.Items = [Texts.Get("app.transfers.to")];
         _from.SelectedIndexChanged += (_, _) => OnFromChanged();
         _to.SelectedIndexChanged += (_, _) =>
         {
-            _draft.ToWarehouseId = !_filling && _to.SelectedIndex >= 0 && _to.SelectedIndex < _targets.Count ? _targets[_to.SelectedIndex].Id : null;
+            _draft.ToWarehouseId = _to.SelectedIndex > 0 && _to.SelectedIndex <= _targets.Count ? _targets[_to.SelectedIndex - 1].Id : null;
             Refresh();
         };
         _search.Field.TextChanged += (_, _) => Render();
@@ -267,9 +269,13 @@ public sealed class NewTransferPage : ContentPage
             _stock = stock;
             _destinations = destinations.ToList();
             _mine = stock.GroupBy(i => i.WarehouseId).Select(g => (g.Key, g.First().WarehouseName)).ToList();
-            _from.ItemsSource = _mine.Select(w => w.Name).ToList();
+            _from.Items = new[] { Texts.Get("app.transfers.from") }.Concat(_mine.Select(w => w.Name)).ToList();
             if (_mine.Count == 0) Show(Texts.Get("app.stock.none"));
-            else if (_mine.Count == 1) _from.SelectedIndex = 0;
+            else if (_mine.Count == 1)
+            {
+                _from.SelectedIndex = 1;
+                OnFromChanged();
+            }
         }
         catch (OperationCanceledException)
         {
@@ -283,13 +289,13 @@ public sealed class NewTransferPage : ContentPage
 
     private void OnFromChanged()
     {
-        if (_from.SelectedIndex < 0 || _from.SelectedIndex >= _mine.Count) return;
-        var from = _mine[_from.SelectedIndex].Id;
+        if (_from.SelectedIndex <= 0 || _from.SelectedIndex > _mine.Count) return;
+        var from = _mine[_from.SelectedIndex - 1].Id;
         _draft.SetFrom(from, _stock);
-        _filling = true;
         _targets = _destinations.Where(w => w.Id != from).ToList();
-        _to.ItemsSource = _targets.Select(w => $"{w.Code} · {w.Name}" + (string.IsNullOrEmpty(w.CityName) ? "" : $" ({w.CityName})")).ToList();
-        _filling = false;
+        _to.Items = new[] { Texts.Get("app.transfers.to") }.Concat(_targets.Select(w => $"{w.Code} · {w.Name}" + (string.IsNullOrEmpty(w.CityName) ? "" : $" ({w.CityName})"))).ToList();
+        _to.SelectedIndex = 0;
+        _draft.ToWarehouseId = null;
         Render();
         Refresh();
     }

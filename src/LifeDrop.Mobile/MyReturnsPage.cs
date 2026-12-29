@@ -8,8 +8,8 @@ namespace LifeDrop.Mobile;
 // The returns the user wrote (plan step 5.54), newest first, with the decision of the sales manager; a return that still waits can be cancelled. "New return" asks for the customer first.
 public sealed class MyReturnsPage : ContentPage
 {
-    private readonly VerticalStackLayout _list = new() { Spacing = 10 };
-    private readonly Button _more = new() { IsVisible = false };
+    private readonly VerticalStackLayout _list = new() { Spacing = 12 };
+    private readonly Button _more = Ui.Secondary("");
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
     private readonly Label _message = new() { IsVisible = false };
     private readonly List<MyReturn> _items = [];
@@ -20,9 +20,10 @@ public sealed class MyReturnsPage : ContentPage
         Title = Texts.Get("app.return.mineTitle");
         var create = new Button { Text = Texts.Get("app.return.new") };
         create.Clicked += async (_, _) => await Navigation.PushAsync(new CustomerPickPage(async customer => await Navigation.PushAsync(new ReturnPage(customer.Id, customer.Name))));
+        _more.IsVisible = false;
         _more.Text = Texts.Get("app.return.more");
         _more.Clicked += async (_, _) => await LoadAsync(more: true);
-        Content = new ScrollView { Content = new VerticalStackLayout { Padding = 12, Spacing = 10, Children = { create, _spinner, _message, _list, _more } } };
+        Content = Ui.WithBottomBar(new ScrollView { Content = new VerticalStackLayout { Padding = 16, Spacing = 12, Children = { _spinner, _message, _list, _more } } }, create);
     }
 
     protected override async void OnAppearing()
@@ -78,8 +79,8 @@ public sealed class MyReturnsPage : ContentPage
         foreach (var item in _items)
         {
             var captured = item;
-            var stack = new VerticalStackLayout { Spacing = 3, Padding = 12 };
-            stack.Children.Add(new Label { Text = $"{item.Number} · {item.CustomerName}", FontAttributes = FontAttributes.Bold });
+            var stack = new VerticalStackLayout { Spacing = 6 };
+            stack.Children.Add(new Label { Text = $"{item.Number} · {item.CustomerName}", FontSize = 15, FontFamily = "VazirmatnSemibold" });
             stack.Children.Add(Ui.Chip(Texts.Get("app.return.status." + item.Status), StatusTones.ForReturn(item.Status)));
             if (!item.PricesHidden) stack.Children.Add(new Label { Text = $"{item.Total.ToString("#,##0.###", CultureInfo.InvariantCulture)} {item.Currency}", FontSize = 13 });
             stack.Children.Add(new Label { Text = item.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), FontSize = 12 }.Tint("Muted"));
@@ -93,11 +94,11 @@ public sealed class MyReturnsPage : ContentPage
             if (!string.IsNullOrWhiteSpace(item.DecisionNote)) stack.Children.Add(new Label { Text = Texts.Get("app.return.decision", ("text", item.DecisionNote)), FontSize = 12, FontAttributes = FontAttributes.Italic });
             if (item.Status == "requested")
             {
-                var cancel = new Button { Text = Texts.Get("app.return.cancel"), FontSize = 13, HorizontalOptions = LayoutOptions.Center };
+                var cancel = Ui.Danger(Texts.Get("app.return.cancel"));
                 cancel.Clicked += async (_, _) => await CancelAsync(captured);
                 stack.Children.Add(cancel);
             }
-            _list.Children.Add(Ui.Card(stack, 0));
+            _list.Children.Add(Ui.Card(stack, Ui.Large));
         }
     }
 
