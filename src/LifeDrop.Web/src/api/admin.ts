@@ -828,6 +828,7 @@ export interface OrderLine {
   bonusOverLimit?: boolean       // the saved bonus is more than that limit: shown in red
   batchNumber?: string | null    // step 5.101: the batch (دسته) and its expiry day, entered at finalizing
   expiryDate?: string | null
+  photoKey?: string | null   // step 5.172: the product's photo now, shown beside the line in order details
 }
 export interface OrderStep {
   status: string

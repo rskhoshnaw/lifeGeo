@@ -39,7 +39,7 @@ const visit = (id: string, status: string): PlannedVisit => ({ id, userId: 'u1',
 const place = (id: string, kind: Place['kind'], name: string, parentId: string | null = null, status: Place['status'] = 'active', mergedInto: string | null = null, childCount = 0): Place =>
   ({ id, parentId, kind, name, nameCkb: null, nameAr: null, nameEn: null, status, mergedInto, childCount })
 
-const posts = (calls: Call[]) => calls.filter((c) => c.method !== 'GET' && c.path !== '/auth/refresh')
+const posts = (calls: Call[]) => calls.filter((c) => c.method !== 'GET' && c.path !== '/auth/refresh' && c.path !== '/customers/figures')
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -322,7 +322,7 @@ describe('panel management screens', () => {
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Customers' }))
-    await user.click(await screen.findByRole('button', { name: 'Import doctors' }))
+    await user.click(await screen.findByRole('button', { name: 'Import from a file' }))
     const file = new File(['name,city\nDr. Ali,Erbil\n'], 'doctors.csv', { type: 'text/csv' })
     await user.upload(await screen.findByLabelText('Doctor list file (CSV)'), file)
     expect(await screen.findByText('The file is fine: 1 doctors will be added, 0 already exist.')).toBeInTheDocument()
@@ -342,7 +342,7 @@ describe('panel management screens', () => {
     const user = userEvent.setup()
     render(<App api={api} />)
     await user.click(await screen.findByRole('button', { name: 'Customers' }))
-    await user.click(await screen.findByRole('button', { name: 'Import doctors' }))
+    await user.click(await screen.findByRole('button', { name: 'Import from a file' }))
     await user.upload(await screen.findByLabelText('Doctor list file (CSV)'), new File(['name,city\n,Erbil\n'], 'x.csv', { type: 'text/csv' }))
     expect(await screen.findByText('Row 2: name (required)')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Import' })).not.toBeInTheDocument()
@@ -1606,7 +1606,7 @@ describe('panel management screens', () => {
 
 describe('Telegram link (step 3.4)', () => {
   const staff: Me = { id: 's', email: 'sv@t1', roles: ['Supervisor'], permissions: ['customers.read'] }
-  const base = { '/notifications/unread-count': { count: 0 }, '/notifications?limit=200': [] }
+  const base = { '/notifications/unread-count': { count: 0 }, '/notifications?limit=200': [], '/notifications/choices': { muted: [] } }
 
   it('says the channel is off and offers nothing while the company has not turned it on', async () => {
     const { api } = server(staff, { ...base, '/channels': { enabled: false, botUsername: null, telegramLinked: false } })

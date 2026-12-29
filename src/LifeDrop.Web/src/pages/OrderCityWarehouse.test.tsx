@@ -12,7 +12,7 @@ describe('the order form offers the warehouse of the customer\'s city (step 5.67
     const north = { id: 'w1', code: 'W1', name: 'North', status: 'active', kind: 'company', isDefault: true } as Warehouse
     const south = { id: 'w2', code: 'W2', name: 'South', status: 'active', kind: 'company', isDefault: true } as Warehouse
     const warehousesForOrder = vi.fn().mockImplementation(async (customer?: string) => (customer === 'c1' ? [north] : customer === 'c2' ? [south] : []))
-    const admin = { customers, warehousesForOrder, customerPrices: async () => [] } as unknown as AdminApi
+    const admin = { customers, warehousesForOrder, customerPrices: async () => [], orderDrafts: async () => [] } as unknown as AdminApi
     const user = userEvent.setup()
     render(<NewOrderForm admin={admin} onPlaced={() => {}} />)
     const warehouse = await screen.findByRole('combobox', { name: 'Warehouse' })
@@ -32,7 +32,7 @@ describe('the order form offers the warehouse of the customer\'s city (step 5.67
       { id: 'ww1', code: 'WW1', name: 'First wholesaler', status: 'active', kind: 'wholesaler' } as Warehouse,
       { id: 'ww2', code: 'WW2', name: 'Second wholesaler', status: 'active', kind: 'wholesaler' } as Warehouse,
     ]
-    const admin = { customers, warehousesForOrder: async () => [city, ...wholesalers], customerPrices: async () => [] } as unknown as AdminApi
+    const admin = { customers, warehousesForOrder: async () => [city, ...wholesalers], customerPrices: async () => [], orderDrafts: async () => [] } as unknown as AdminApi
     const user = userEvent.setup()
     render(<NewOrderForm admin={admin} onPlaced={() => {}} />)
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Customer' }), 'c1')
@@ -52,7 +52,7 @@ describe('the order form offers the warehouse of the customer\'s city (step 5.67
   it('still shows the first choice when there is only one kind, starting on the one that exists', async () => {
     const customers = vi.fn().mockResolvedValue([{ id: 'c1', code: 'C1', name: 'Shifa', approvalStatus: 'approved' }] as Customer[])
     const only = { id: 'ww1', code: 'WW1', name: 'Only wholesaler', status: 'active', kind: 'wholesaler' } as Warehouse
-    const admin = { customers, warehousesForOrder: async () => [only], customerPrices: async () => [] } as unknown as AdminApi
+    const admin = { customers, warehousesForOrder: async () => [only], customerPrices: async () => [], orderDrafts: async () => [] } as unknown as AdminApi
     const user = userEvent.setup()
     render(<NewOrderForm admin={admin} onPlaced={() => {}} />)
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Customer' }), 'c1')

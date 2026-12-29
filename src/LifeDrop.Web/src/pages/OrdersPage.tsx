@@ -317,6 +317,7 @@ function OrderDetails({ admin, me, orderId, onChanged, onPrint }: { admin: Admin
               {o.items.map((l) => (
                 <tr key={l.lineNo} className="border-b">
                   <td className="py-1">
+                    {l.photoKey && <img src={admin.productPhotoUrl(l.photoKey)} alt="" className="me-2 inline h-9 w-9 rounded border bg-slate-100 object-contain" />}
                     {l.productCode} · {l.productName}
                   </td>
                   <td>

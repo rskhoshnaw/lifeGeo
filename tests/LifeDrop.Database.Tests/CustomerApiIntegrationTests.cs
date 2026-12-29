@@ -7557,6 +7557,7 @@ public class CustomerApiIntegrationTests
                     (@p3, @t1, 'P3', 'Product 3', 'box', 'USD', 10, 'active'), (@p4, @t1, 'P4', 'Product 4', 'box', 'IQD', 500, 'inactive');
                 INSERT INTO city_prices (tenant_id, product_id, city_id, price, valid_from) VALUES (@t1, @p1, @erbil, 1800, '2026-10-01');
                 INSERT INTO customer_discounts (tenant_id, customer_id, kind, value, valid_from) VALUES (@t1, @c1, 'percent', 10, '2026-10-01');
+                INSERT INTO product_photos (product_id, tenant_id, photo_key, content_type, data) VALUES (@p1, @t1, '0123456789abcdef0123456789abcdef', 'image/png', '\x89504e47'::bytea);
                 INSERT INTO visits (id, tenant_id, user_id, customer_id, status, schedule_date, created_at) VALUES
                     (@va, @t1, @ra, @c1, 'InVisit', '2026-10-05', now()), (@vo, @t1, @ra, @c3, 'InVisit', '2026-10-05', now()),
                     (@vb, @t1, @rb, @c2, 'InVisit', '2026-10-05', now());", conn);
@@ -7619,6 +7620,7 @@ public class CustomerApiIntegrationTests
         Assert.Equal(new[] { (1, "P1", 3m, 1800m, 1620m, 4860m), (2, "P2", 2m, 2000m, 1800m, 3600m) },
             order.Items.Select(i => (i.LineNo, i.ProductCode, i.Quantity, i.ListPrice, i.UnitPrice, i.LineTotal)).ToArray());
         Assert.Equal("percent", order.Items[0].Discounts.Single().Kind);
+        Assert.Equal(("0123456789abcdef0123456789abcdef", null), (order.Items[0].PhotoKey, order.Items[1].PhotoKey));   // step 5.172: the product's photo now, shown in order details
 
         // A retry of the same send gives the same order (200); the same reference from another person is refused
         var again = await PlaceOk(Body(c1, w1, clientRef, visitA, (p1, 3m), (p2, 2m)), HttpStatusCode.OK);

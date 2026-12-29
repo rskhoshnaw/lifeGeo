@@ -79,7 +79,9 @@ public sealed record OrderLineDto(int LineNo, Guid ProductId, string ProductCode
     // Owner request 2026-12-27: the product's bonus percentage now (null = no limit); the line is marked when the bonus is over it.
     decimal? BonusPercent = null,
     // Plan step 5.101 (invoices): the batch (دسته) and its expiry day, entered by the warehouse manager at finalizing; null for an order not finalized yet.
-    string? BatchNumber = null, DateOnly? ExpiryDate = null)
+    string? BatchNumber = null, DateOnly? ExpiryDate = null,
+    // The product's photo now (the key of /product-photos/{key}), step 5.172: shown beside the line in order details.
+    string? PhotoKey = null)
 {
     public bool BonusOverLimit => BonusRules.IsOverLimit(Bonus, Quantity, BonusPercent);
 }

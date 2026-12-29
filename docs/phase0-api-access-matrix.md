@@ -1119,3 +1119,18 @@ Work that needs an approval answers 409 `APPROVAL_REQUIRED`. `GET /me` has the a
 | `POST /documents/shares/{id}/close` | who sent it, or who may change the look | A closed link is not opened again. | `documents.link_closed` |
 | `POST /public/document-check` | **public**, 20 a minute per address | The secret is in the body. Answers company, kind, number, day, amount and state of one record; never the customer or the goods. | — |
 | `POST /public/shared-paper` | **public**, 20 a minute per address | The one paper that was sent, until its link is over or closed. | — |
+
+## The rest of the site (steps 5.172-5.176)
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `POST /customers/figures`, `GET /customers/phone-owners` | customers.read / payments.read or payments.record (scoped) | Balance, 90-day purchase, last visit; a duplicate-phone warning by the phone's last 10 digits. | — |
+| `POST /customers/import` | customers.write, whole tenant, not limited to doctors | Any customer type now, not only doctors; same row rules as before (`CustomerCode`/duplicate checks). | `customers.imported` |
+| `POST /products/import` | catalog.manage | Column mapping incl. `pack_size`; price with thousands separators; a bad `min_stock` names the row instead of dropping it silently. | `products.imported` |
+| `GET/PUT/DELETE /order-drafts[/{id}]` | orders.create (one's own scope); every draft is the caller's own | A draft is a JSON body of the order form, at most ~60 KB (`order_drafts.body`). | — |
+| `GET/PUT/DELETE /saved-views[/{id}]` | signed in; every view is the caller's own | A filter set under a name, unique per user+page+name. | — |
+| `GET/PUT /notifications/choices` | signed in; the caller's own | Which notification kinds are muted; a muted kind still lists in the notification page, only the push/Telegram is skipped. | — |
+| `GET /reports/sales-detail` | reports.read (scoped) | Day-by-day, by product, by customer, by invoice; optional region/team/customer-type filters. | — |
+| `GET /commission-rates` | finance.manage or finance.read or targets.manage | Current and future commission rates, one row per seller or "everybody without a rate of his own" (`user_id IS NULL`). | — |
+| `PUT /commission-rates` | finance.manage | A rate only from the 1st of a future or the current month; never edits a month already reported. | `commission.rate_set` |
+| `GET /reports/commissions` | own figures: orders.create scope; everybody's: finance.manage/finance.read/targets.manage | A seller's commission for one month, by `sales` or `collected` basis. | — |

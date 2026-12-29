@@ -784,7 +784,8 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         var lines = new List<OrderLineDto>();
         await using (var items = new NpgsqlCommand("""
             SELECT line_no, product_id, product_code, product_name, unit, quantity, list_price, unit_price, line_total, discounts::text, prepared_quantity, shortage_reason, delivered_quantity, delivery_reason, bonus_quantity,
-                   (SELECT p.bonus_percent FROM products p WHERE p.tenant_id = order_items.tenant_id AND p.id = order_items.product_id), batch_number, expiry_date
+                   (SELECT p.bonus_percent FROM products p WHERE p.tenant_id = order_items.tenant_id AND p.id = order_items.product_id), batch_number, expiry_date,
+                   (SELECT ph.photo_key FROM product_photos ph WHERE ph.tenant_id = order_items.tenant_id AND ph.product_id = order_items.product_id)
             FROM order_items WHERE tenant_id = @tenant AND order_id = @id ORDER BY line_no
             """, connection, transaction))
         {
@@ -798,7 +799,8 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
                     reader.IsDBNull(10) ? null : reader.GetDecimal(10), reader.IsDBNull(11) ? null : reader.GetString(11),
                     reader.IsDBNull(12) ? null : reader.GetDecimal(12), reader.IsDBNull(13) ? null : reader.GetString(13), reader.GetDecimal(14),
                     reader.IsDBNull(15) ? null : reader.GetDecimal(15),
-                    reader.IsDBNull(16) ? null : reader.GetString(16), reader.IsDBNull(17) ? null : reader.GetFieldValue<DateOnly>(17)));
+                    reader.IsDBNull(16) ? null : reader.GetString(16), reader.IsDBNull(17) ? null : reader.GetFieldValue<DateOnly>(17),
+                    reader.IsDBNull(18) ? null : reader.GetString(18)));
         }
         var history = new List<OrderHistoryDto>();
         await using (var steps = new NpgsqlCommand("""
