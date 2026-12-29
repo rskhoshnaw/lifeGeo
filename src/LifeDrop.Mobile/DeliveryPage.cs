@@ -16,6 +16,7 @@ public sealed class DeliveryPage : ContentPage
     private readonly Label _message = new() { IsVisible = false };
     private DeliveryDraft? _draft;
     private Button? _deliver;
+    private bool _signing;   // the signature page is open: coming back from it keeps what was typed here
     private bool _busy;
 
     public DeliveryPage(Guid orderId)
@@ -29,6 +30,11 @@ public sealed class DeliveryPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        if (_signing)
+        {
+            _signing = false;
+            return;
+        }
         await LoadAsync();
     }
 
@@ -154,10 +160,10 @@ public sealed class DeliveryPage : ContentPage
                 receiver.TextChanged += (_, e) => { _draft!.ReceiverName = e.NewTextValue; UpdateDeliver(); };
                 var note = new Entry { Placeholder = Texts.Get("app.delivery.note"), MaxLength = 500 };
                 note.TextChanged += (_, e) => _draft!.Note = e.NewTextValue;
-                _body.Children.Add(Ui.Card(new VerticalStackLayout { Spacing = 12, Children = { new CaptionedField("app.delivery.receiver", receiver), new CaptionedField("app.delivery.note", note) } }, Ui.Large));
+                _body.Children.Add(Ui.Card(new VerticalStackLayout { Spacing = 12, Children = { new CaptionedField("app.delivery.receiver", receiver), new CaptionedField("app.delivery.note", note), SignatureRow() } }, Ui.Large));
                 _deliver = new Button { Text = Texts.Get("app.delivery.deliver"), IsEnabled = false };
                 _deliver.Clicked += async (_, _) => await RunAsync((api, location) =>
-                    api.DeliverAsync(orderId, _draft!.ReceiverName!.Trim(), string.IsNullOrWhiteSpace(_draft.Note) ? null : _draft.Note.Trim(), _draft.Lines, location));
+                    api.DeliverAsync(orderId, _draft!.ReceiverName!.Trim(), string.IsNullOrWhiteSpace(_draft.Note) ? null : _draft.Note.Trim(), _draft.Lines, location, signature: _draft.Signature));
                 _actions.Children.Add(_deliver);
                 AddFail();
                 break;
@@ -169,6 +175,33 @@ public sealed class DeliveryPage : ContentPage
                 break;
         }
         UpdateDeliver();
+    }
+
+    // The receiver may sign (plan step 5.144-10); a delivery without a signature goes as before.
+    private VerticalStackLayout SignatureRow()
+    {
+        var taken = Ui.Chip(Texts.Get("app.delivery.signed"), Tone.Success);
+        var sign = Ui.Secondary(Texts.Get("app.delivery.signature"));
+        var remove = Ui.Danger(Texts.Get("app.delivery.signRemove"));
+        var draft = _draft!;
+        void Show() => taken.IsVisible = remove.IsVisible = draft.Signature is not null;
+        sign.Clicked += async (_, _) =>
+        {
+            if (_busy) return;
+            _signing = true;
+            await Navigation.PushAsync(new SignaturePage(png =>
+            {
+                draft.Signature = Convert.ToBase64String(png);
+                Show();
+            }));
+        };
+        remove.Clicked += (_, _) =>
+        {
+            draft.Signature = null;
+            Show();
+        };
+        Show();
+        return new VerticalStackLayout { Spacing = 8, Children = { sign, taken, remove } };
     }
 
     private void AddStep(string text, Func<IDeliveryApiClient, PhoneLocation?, Task<VisitActionResult>> step)

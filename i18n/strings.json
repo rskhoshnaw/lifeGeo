@@ -18788,5 +18788,10 @@
   "app.customer.tab.details": {"en": "Details", "ckb": "زانیارییەکان", "ar": "البيانات", "fa": "مشخصات", "tr": "Bilgiler"},
   "app.map.showAll": {"en": "Show all customers", "ckb": "هەموو کڕیارەکان پیشان بدە", "ar": "عرض كل العملاء", "fa": "نمایش همهٔ مشتریان", "tr": "Tüm müşterileri göster"},
   "app.map.showMe": {"en": "Show my position", "ckb": "شوێنی من پیشان بدە", "ar": "عرض موقعي", "fa": "نمایش موقعیت من", "tr": "Konumumu göster"},
-  "app.map.closeCard": {"en": "Close", "ckb": "داخستن", "ar": "إغلاق", "fa": "بستن", "tr": "Kapat"}
+  "app.map.closeCard": {"en": "Close", "ckb": "داخستن", "ar": "إغلاق", "fa": "بستن", "tr": "Kapat"},
+  "app.delivery.signature": {"en": "Signature of the receiver (optional)", "ckb": "واژووی وەرگر (ئارەزوومەندانە)", "ar": "توقيع المستلم (اختياري)", "fa": "امضای گیرنده (اختیاری)", "tr": "Teslim alanın imzası (isteğe bağlı)"},
+  "app.delivery.signed": {"en": "Signature taken", "ckb": "واژوو وەرگیرا", "ar": "تم أخذ التوقيع", "fa": "امضا گرفته شد", "tr": "İmza alındı"},
+  "app.delivery.signHint": {"en": "The receiver signs here with a finger.", "ckb": "وەرگر بە پەنجە لێرە واژوو دەکات.", "ar": "يوقّع المستلم هنا بإصبعه.", "fa": "گیرنده اینجا با انگشت امضا می‌کند.", "tr": "Teslim alan kişi burayı parmağıyla imzalar."},
+  "app.delivery.signClear": {"en": "Clear", "ckb": "سڕینەوە", "ar": "مسح", "fa": "پاک کردن", "tr": "Temizle"},
+  "app.delivery.signRemove": {"en": "Remove the signature", "ckb": "لابردنی واژوو", "ar": "إزالة التوقيع", "fa": "برداشتن امضا", "tr": "İmzayı kaldır"}
 }

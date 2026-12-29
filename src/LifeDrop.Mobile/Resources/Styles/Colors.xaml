@@ -163,5 +163,7 @@
     <Color x:Key="CameraShade">#80000000</Color>
     <Color x:Key="LogoBack">#FFFFFF</Color>
     <Color x:Key="SheetShade">#80000000</Color>
+    <!-- The ink of a signature on white paper, the same in every theme: the picture is kept (plan step 5.144-10). -->
+    <Color x:Key="PaperInk">#111827</Color>
     <Color x:Key="OnCamera">#FFFFFF</Color>
 </ResourceDictionary>
