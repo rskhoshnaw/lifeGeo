@@ -146,7 +146,7 @@ public class WorkApprovalTests
         var late = await DraftAsync(300, "USD");
         var third = Guid.NewGuid();
         Assert.Equal(LedgerResult.Success, await desk.CreateAsync(a.Id, a.Sales, new CreateWorkRequest(third, "journal_voucher", null, DraftId: late, Version: 1), None));
-        await shop.SqlAsync($"UPDATE fiscal_periods SET status = 'locked', locked_by = '{a.Finance.Value}', locked_at = now() WHERE '{ErpShop.Today:yyyy-MM-dd}' BETWEEN start_date AND end_date");
+        await shop.SqlAsync($"UPDATE fiscal_periods SET status = 'closed' WHERE '{ErpShop.Today:yyyy-MM-dd}' BETWEEN starts_on AND ends_on");
         Assert.Equal(LedgerResult.PeriodNotOpen, await desk.DecideAsync(a.Id, a.Finance, third, Yes, None));
         Assert.Equal("submitted", await shop.SqlAsync($"SELECT status FROM work_requests WHERE id = '{third}'"));
     }

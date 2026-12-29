@@ -9,6 +9,7 @@ namespace LifeDrop.Infrastructure.Accounting;
 // What the stores of the ERP documents share: one transaction of one tenant with its company, and the refusals of the database (LD101 ...) as results.
 public abstract class ErpStore(NpgsqlDataSource dataSource)
 {
+    protected NpgsqlDataSource Source => dataSource;
     private static LedgerResult? Refusal(PostgresException error) => error switch
     {
         { SqlState: "LD101" } => LedgerResult.PeriodNotOpen,

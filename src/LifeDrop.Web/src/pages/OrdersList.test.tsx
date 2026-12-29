@@ -40,7 +40,7 @@ describe('the list of orders', () => {
 
   it('prints the invoices of the ticked orders, one page each, and takes the copy away afterwards', async () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {})
-    const api = { orderCounts: vi.fn().mockResolvedValue(counts), orders: vi.fn().mockResolvedValue([order(1), order(2), order(3)]), order: (id: string) => Promise.resolve(order(Number(id.slice(1)), { items: [line] as unknown as Order['items'] })), companyCard: () => Promise.resolve({ name: 'Sample Co' }) }
+    const api = { documentTemplates: () => Promise.resolve({ templates: [], mayChange: false }), documentChecks: () => Promise.resolve([]), orderCounts: vi.fn().mockResolvedValue(counts), orders: vi.fn().mockResolvedValue([order(1), order(2), order(3)]), order: (id: string) => Promise.resolve(order(Number(id.slice(1)), { items: [line] as unknown as Order['items'] })), companyCard: () => Promise.resolve({ name: 'Sample Co' }) }
     const user = userEvent.setup()
     render(<OrdersPage admin={api as unknown as AdminApi} me={me} company="T1" />)
     await user.click(await screen.findByRole('checkbox', { name: 'Select O-1' }))

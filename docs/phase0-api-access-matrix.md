@@ -1091,10 +1091,10 @@ No new endpoint: every paper is made from the endpoint of its record, so whoever
 | Endpoint | Permission | Rules | Audit |
 |---|---|---|---|
 | `GET /work-approvals` | signed in; only requests this person sent or may decide | Voucher, order discount, stock correction, goods without a batch. | — |
-| `POST /work-approvals` | whoever may do the work itself | Only when the work needs an approval; the id comes from the client. | `work_approval.asked` |
-| `POST /work-approvals/{id}/decision` | the roles of the rule; without roles the permission that did it until now | Never one's own request. An approval does the work in the same transaction; a request is decided once. | `work_approval.*` |
-| `POST /work-approvals/{id}/cancel` | who sent it | Only while it waits. | `work_approval.cancelled` |
-| `GET /work-approval-rules`, `PUT /work-approval-rules/{kind}` | user.manageroles or system.admin; finance.manage for voucher, discount and start | Everything is off at first, except goods without a batch. Somebody who can approve has to be left. | `work_rule.changed` |
+| `POST /work-approvals` | whoever may do the work itself | Only when the work needs an approval; the id comes from the client. | `approvals.work_asked` |
+| `POST /work-approvals/{id}/decision` | the roles of the rule; without roles the permission that did it until now | Whoever may approve needs no approval for his own work. An approval does the work in the same transaction; a request is decided once. | `approvals.*` |
+| `POST /work-approvals/{id}/cancel` | who sent it | Only while it waits. | `approvals.*` |
+| `GET /work-approval-rules`, `PUT /work-approval-rules/{kind}` | user.manageroles or system.admin; finance.manage for voucher, discount and start | Everything is off at first, except goods without a batch. Somebody who can approve has to be left. | `approvals.work_rule_changed` |
 | `PUT /accounting/planned-start` | as the rule of the start | The first day of a month; the accounting cannot be started for an earlier month. | yes |
 
 Work that needs an approval answers 409 `APPROVAL_REQUIRED`. `GET /me` has the additional list `approves`.
@@ -1106,3 +1106,16 @@ Work that needs an approval answers 409 `APPROVAL_REQUIRED`. `GET /me` has the a
 | `GET /accounting/cheques`, `/sums`, `/{id}` | finance.read | Filter by direction, state (`open`, `overdue`), text; every step of one cheque. | — |
 | `POST /accounting/cheques` | finance.post | Changes no balance. The same paper twice: 409 `DUPLICATE_CODE`. | `cheques.added` |
 | `POST /accounting/cheques/{id}/steps` | finance.post; to clear also payments.manage (received) or finance.approve (given) | The id of a step comes from the client and is done once. Clearing writes a confirmed payment of the customer or a supplier payment. | `cheques.*` |
+
+## Papers: look, QR code, sending (step 5.171)
+
+| Endpoint | Permission | Rules | Audit |
+|---|---|---|---|
+| `GET /documents/templates` | signed in | The look of the papers of one's own company, and whether this person may change it. | — |
+| `PUT /documents/templates/{kind}` | user.manageroles, system.admin or finance.manage | Logo only as PNG, JPEG or WebP (checked by its bytes, at most about 200 KB). | `documents.template_changed` |
+| `POST /documents/checks` | whoever may read the record (sales papers in one's own area; an invoice only with its prices) | The secrets of the QR codes, at most 100 records. The same record keeps its code. | — |
+| `POST /documents/shares` | as above | A link for 1–90 days with a copy of the paper. The secret is answered once, only its hash is kept. | `documents.sent` |
+| `GET /documents/shares` | signed in: one's own; who may change the look: all | Whether each link was opened. | — |
+| `POST /documents/shares/{id}/close` | who sent it, or who may change the look | A closed link is not opened again. | `documents.link_closed` |
+| `POST /public/document-check` | **public**, 20 a minute per address | The secret is in the body. Answers company, kind, number, day, amount and state of one record; never the customer or the goods. | — |
+| `POST /public/shared-paper` | **public**, 20 a minute per address | The one paper that was sent, until its link is over or closed. | — |

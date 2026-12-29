@@ -1,4 +1,4 @@
-import type { CustomerReturn, CustomerStatement, GoodsReceipt, GoodsReceiptItem, JournalDetail, Order, Payment, PurchaseOrderDetail, SupplierLine, SupplierPayment, SupplierReturn, SupplierReturnItem } from '../api/admin.ts'
+import type { CustomerReturn, CustomerStatement, GoodsReceipt, GoodsReceiptItem, JournalDetail, Order, PaperKind, Payment, PurchaseOrderDetail, SupplierLine, SupplierPayment, SupplierReturn, SupplierReturnItem } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
 import { unitLabel } from '../pages/productView.ts'
 import { accountLabel, entryKind } from './ledger.ts'
@@ -23,6 +23,8 @@ export interface DocSheet {
   totals: [string, string][]
   note: string | null
   signatures: string[]
+  source?: { kind: PaperKind; id: string }   // the record behind it, for the QR code and for sending
+  phone?: string | null                     // where to send it, when it is known
 }
 
 const day = (at: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baghdad' }).format(new Date(at))
@@ -37,6 +39,7 @@ export function invoiceSheet(o: Order): DocSheet {
   const gross = o.grossTotal ?? o.items.reduce((sum, l) => sum + l.lineTotal, 0)
   const total = (value: number) => (hidden ? '—' : money(value, o.currency))
   return {
+    source: { kind: 'invoice', id: o.id }, phone: o.delivery?.phone,
     title: t('web.statement.kind.invoice'),
     number: o.invoiceNumber != null ? `${o.invoiceNumber} / ${o.invoiceYear ?? ''}` : o.number,
     date: day(o.finalizedAt ?? o.createdAt),
@@ -59,6 +62,7 @@ export function invoiceSheet(o: Order): DocSheet {
 export function deliverySheet(o: Order): DocSheet {
   const quantity = (value: number | null | undefined) => (value == null ? '—' : amount(value))
   return {
+    source: { kind: 'delivery', id: o.id }, phone: o.delivery?.phone,
     title: t('web.soon.docDelivery'), number: o.number, date: day(o.createdAt),
     ...(o.status === 'cancelled' ? { warning: t('web.soon.cancelledOrder') } : {}),
     party: `${o.customerCode} · ${o.customerName}`,
@@ -72,6 +76,7 @@ export function deliverySheet(o: Order): DocSheet {
 export function paymentSheet(p: Payment): DocSheet {
   const closed = p.status === 'voided' || p.status === 'superseded'
   return {
+    source: { kind: 'payment', id: p.id },
     title: t(p.direction === 'out' ? 'web.soon.refundVoucher' : 'web.soon.receiptVoucher'), number: p.number, date: day(p.createdAt),
     ...(closed || p.status === 'collected' ? { warning: t(`web.payments.status.${p.status}` as TextKey) } : {}),
     party: `${p.customerCode} · ${p.customerName}`,
@@ -85,6 +90,7 @@ export function paymentSheet(p: Payment): DocSheet {
 export function creditSheet(r: CustomerReturn): DocSheet {
   const value = (x: number) => (r.pricesHidden ? '—' : amount(x))
   return {
+    source: { kind: 'credit', id: r.id },
     title: t('web.soon.creditNote'), number: r.number, date: day(r.decidedAt ?? r.createdAt),
     ...(r.status === 'approved' ? {} : { warning: t(`web.returns.status.${r.status}` as TextKey) }),
     party: `${r.customerCode} · ${r.customerName}`,
@@ -95,9 +101,10 @@ export function creditSheet(r: CustomerReturn): DocSheet {
   }
 }
 
-export function statementSheet(customer: { code: string; name: string }, s: CustomerStatement, today: string): DocSheet {
+export function statementSheet(customer: { id?: string; code: string; name: string; phone?: string | null }, s: CustomerStatement, today: string): DocSheet {
   const last = new Map(s.lines.map((l) => [l.currency, l.running]))
   return {
+    ...(customer.id ? { source: { kind: 'statement' as const, id: customer.id } } : {}), phone: customer.phone,
     title: t('web.statement.title'), number: customer.code, date: today, party: `${customer.code} · ${customer.name}`, refs: [],
     columns: [t('web.payments.date'), t('web.payments.note'), t('web.payments.amount'), t('web.statement.balance')],
     rows: s.lines.map((l) => [day(l.at), `${t(`web.statement.kind.${l.kind}` as TextKey)}${l.note ? ` · ${l.note}` : ''}`, money(l.amount, l.currency), money(l.running, l.currency)]),
@@ -114,6 +121,7 @@ const inOut = () => [t('web.soon.preparedBy'), t('web.doc.approvedSign')]
 export function purchaseOrderSheet({ order: o, items }: PurchaseOrderDetail): DocSheet {
   const price = (value: number | null) => (value === null ? '—' : amount(value))
   return {
+    source: { kind: 'order', id: o.id },
     title: t('web.soon.po'), number: o.number, date: o.date, ...(o.status === 'approved' || o.status === 'closed' ? {} : { warning: t(`web.buy.status.${o.status}`) }),
     party: o.supplierName, partyLabel: t('web.soon.supplier'),
     refs: refs([t('web.movements.warehouse'), o.warehouseName], [t('web.soon.expectedDate'), o.expectedDate], [t('web.acc.by'), o.createdBy], [t('web.doc.approvedBy'), o.approvedBy]),
@@ -126,6 +134,7 @@ export function purchaseOrderSheet({ order: o, items }: PurchaseOrderDetail): Do
 /** What came in, without prices: the store keeper and the one who brought it sign. */
 export function receiptSheet({ receipt: r, items }: { receipt: GoodsReceipt; items: GoodsReceiptItem[] }): DocSheet {
   return {
+    source: { kind: 'receipt', id: r.id },
     title: t('web.buy.returnFrom'), number: r.number, date: r.date, ...taken(r), party: r.supplierName, partyLabel: t('web.soon.supplier'),
     refs: refs([t('web.soon.po'), r.orderNumber], [t('web.movements.warehouse'), r.warehouseName], [t('web.soon.supplierNote'), r.deliveryNote], [t('web.acc.by'), r.createdBy]),
     columns: ['#', t('web.orders.product'), t('web.expiring.batch'), t('web.buy.good'), t('web.buy.damaged')],
@@ -137,6 +146,7 @@ export function receiptSheet({ receipt: r, items }: { receipt: GoodsReceipt; ite
 /** The debit note: goods that go back to the supplier, and what he owes us for them. */
 export function debitSheet({ return: r, items }: { return: SupplierReturn; items: SupplierReturnItem[] }): DocSheet {
   return {
+    source: { kind: 'debit', id: r.id },
     title: t('web.doc.debitNote'), number: r.number, date: r.date, ...taken(r), party: r.supplierName, partyLabel: t('web.soon.supplier'),
     refs: refs([t('web.buy.returnFrom'), r.receiptNumber], [t('web.movements.warehouse'), r.warehouseName], [t('web.returns.reason'), t(`web.buy.reason.${r.reason}`)], [t('web.acc.by'), r.createdBy]),
     columns: ['#', t('web.orders.product'), t('web.expiring.batch'), t('web.buy.good'), t('web.buy.damaged'), t('web.orders.unitPrice'), t('web.orders.lineTotal')],
@@ -147,6 +157,7 @@ export function debitSheet({ return: r, items }: { return: SupplierReturn; items
 
 export function supplierPaymentSheet(p: SupplierPayment): DocSheet {
   return {
+    source: { kind: 'supplierPayment', id: p.id },
     title: t('web.doc.supplierPayment'), number: p.number, date: p.date, ...(p.status === 'approved' ? taken(p) : { warning: t(`web.buy.status.${p.status}`) }), party: p.supplierName, partyLabel: t('web.soon.supplier'),
     refs: refs([t('web.acc.by'), p.createdBy], [t('web.doc.approvedBy'), p.status === 'approved' ? p.decidedBy : null]),
     columns: [t('web.soon.fromAccount'), t('web.payments.reference'), t('web.soon.bill'), t('web.payments.amount')],
@@ -156,9 +167,10 @@ export function supplierPaymentSheet(p: SupplierPayment): DocSheet {
   }
 }
 
-export function supplierStatementSheet(name: string, lines: SupplierLine[], today: string): DocSheet {
+export function supplierStatementSheet(name: string, lines: SupplierLine[], today: string, supplierId?: string): DocSheet {
   const last = new Map(lines.map((l) => [l.currency, l.running]))
   return {
+    ...(supplierId ? { source: { kind: 'supplierStatement' as const, id: supplierId } } : {}),
     title: t('web.doc.supplierStatement'), number: '', date: today, party: name, partyLabel: t('web.soon.supplier'), refs: [],
     columns: [t('web.payments.date'), t('web.payments.note'), t('web.payments.amount'), t('web.statement.balance')],
     rows: lines.map((l) => [l.date, `${t(`web.buy.ledger.${l.kind}`)}${l.note ? ` · ${l.note}` : ''}`, money(l.amount, l.currency), money(l.running, l.currency)]),
@@ -168,6 +180,7 @@ export function supplierStatementSheet(name: string, lines: SupplierLine[], toda
 
 export function journalSheet({ entry: e, lines }: JournalDetail): DocSheet {
   return {
+    source: { kind: 'journal', id: e.id },
     title: t('web.doc.journal'), number: e.number, date: e.date, ...taken(e), party: e.description ?? entryKind(e), partyLabel: t('web.gl.description'),
     refs: refs([t('web.gl.kind'), entryKind(e)], [t('web.gl.reference'), e.reference], [t('web.acc.by'), e.createdBy], [t('web.doc.reverses'), e.reversesNumber]),
     columns: [t('web.soon.account'), t('web.soon.debit'), t('web.soon.credit'), t('web.gl.original'), t('web.payments.note')],

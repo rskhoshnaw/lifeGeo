@@ -38,6 +38,8 @@ import { NotificationsPage } from './pages/NotificationsPage.tsx'
 import { FeedbackPage } from './pages/FeedbackPage.tsx'
 import { ApprovalsPage } from './pages/ApprovalsPage.tsx'
 import { PurchasingPage } from './pages/PurchasingPage.tsx'
+import { publicPage } from './components/papers.ts'
+import { PublicPaperPage } from './pages/PublicPaperPage.tsx'
 import { CompanyCode } from './components/PaperButton.tsx'
 import { AccountingPage } from './pages/AccountingPage.tsx'
 import { JournalsPage } from './pages/JournalsPage.tsx'
@@ -81,6 +83,16 @@ function Root({ api }: { api: ApiClient }) {
 
   const [suspended, setSuspended] = useState(false)
   useEffect(() => api.onSuspended(setSuspended), [api])
+
+  const [hash, setHash] = useState(() => window.location.hash)
+  useEffect(() => {
+    const onMove = () => setHash(window.location.hash)
+    window.addEventListener('hashchange', onMove)
+    return () => window.removeEventListener('hashchange', onMove)
+  }, [])
+  // The QR code of a paper and a paper that was sent open for everybody who has the address (step 5.171).
+  const open = publicPage(hash)
+  if (open) return <PublicPaperPage api={api} {...open} />
 
   if (!account) return <LoginPage api={api} onSignedIn={setAccount} />
   if (suspended) return <SuspendedPage onRetry={() => void api.retrySuspended()} onSignOut={() => void api.logout()} />

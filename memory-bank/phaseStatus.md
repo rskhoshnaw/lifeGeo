@@ -369,3 +369,4 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 - 2026-12-29 (web): the cheques tab is hidden (5.162 is not built); the accounting overview is no longer marked "under construction".
 - 2026-12-29 5.170 (DB, API, web): approvals of daily work by a chosen role (voucher, discount, stock correction, goods without a batch) and the start month of the accounting, all in the system settings. Mock data only in the panel; not run on the real server.
 - 2026-12-29 5.162 (DB, API, web): cheques, reopened by the owner; money only when cleared. Mock data only in the panel; not run on the real server.
+- 2026-12-29 5.171 (DB, API, web): own look of the papers with logo, a QR code that tells the state of a paper on a public page, sending as a link that expires and can be closed, list of sent papers. Mock data only in the panel; not run on the real server.

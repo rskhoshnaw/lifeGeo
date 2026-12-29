@@ -111,6 +111,9 @@ GRANT SELECT, INSERT, UPDATE ON work_rules, work_requests TO lifedrop_app;
 GRANT SELECT, INSERT, DELETE ON work_rule_roles TO lifedrop_app;
 GRANT SELECT, INSERT, UPDATE ON cheques TO lifedrop_app;
 GRANT SELECT, INSERT ON cheque_events TO lifedrop_app;
+GRANT SELECT, INSERT, UPDATE ON document_templates TO lifedrop_app;
+GRANT SELECT, INSERT ON document_checks TO lifedrop_app;
+GRANT SELECT, INSERT, UPDATE ON document_shares TO lifedrop_app;
 GRANT SELECT, INSERT ON approval_decisions TO lifedrop_app;
 -- Step 5.164: credit terms of the customers.
 GRANT SELECT, INSERT, UPDATE ON customer_credit_terms TO lifedrop_app;

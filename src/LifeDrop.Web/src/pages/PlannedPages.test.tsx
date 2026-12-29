@@ -48,7 +48,7 @@ const disabled = (name: string) => {
 const everything = ['customers.read', 'customers.approve', 'payments.read', 'payments.record', 'payments.manage', 'returns.read', 'returns.approve', 'orders.read', 'reports.read', 'warehouses.manage', 'visits.write', 'delivery.work', 'user.manageroles', 'audit.read']
 const pages: [id: string, title: string, dead: string, needs: string[], tooLittle: string[]][] = [
   ['accounting', 'Accounting overview', '', ['payments.manage'], ['payments.read']],
-  ['documents', 'Documents', 'Send by email', ['payments.manage', 'orders.read'], ['orders.read']],
+  ['documents', 'Documents', '', ['payments.manage', 'orders.read'], ['orders.read']],
   ['mobileField', 'Field desk', '', ['visits.write'], ['reports.read']],
   ['systemSettings', 'System settings', '', ['user.manageroles'], ['payments.manage']],
   ['systemSettings', 'System settings', '', ['finance.read'], ['reports.read']],
@@ -56,7 +56,7 @@ const pages: [id: string, title: string, dead: string, needs: string[], tooLittl
 ]
 
 describe('pages under construction', () => {
-  it.each(pages.filter(([id]) => id !== 'accounting'))('%s: is in the menu with its label and says at the top what does not work', async (id, title, dead, needs) => {
+  it.each(pages.filter(([id]) => id !== 'accounting' && id !== 'documents'))('%s: is in the menu with its label and says at the top what does not work', async (id, title, dead, needs) => {
     const { user, calls } = show(needs)
     await openPage(user, id)
     const heading = main().getByRole('heading', { level: 2, name: title })

@@ -139,6 +139,7 @@
     <None Include="../../db/migrations/0121_product_barcode.sql" Link="0121_product_barcode.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/migrations/0122_work_approvals.sql" Link="0122_work_approvals.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/migrations/0123_cheques.sql" Link="0123_cheques.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../db/migrations/0124_document_papers.sql" Link="0124_document_papers.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../db/grants/lifedrop_app_grants.sql" Link="lifedrop_app_grants.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

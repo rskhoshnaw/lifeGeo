@@ -354,6 +354,21 @@ export interface NewWorkRequest {
   id: string; kind: WorkRequest['kind']; reason: string | null; orderId?: string; finalize?: { discountPercent: number; lines: FinalizeLine[]; paymentType: 'cash' | 'credit' }; draftId?: string; version?: number
   warehouseId?: string; productId?: string; count?: { quantity: number }; writeOff?: { quantity: number; reason: 'expired' | 'damaged'; note: string | null }
 }
+export type PaperKind = 'invoice' | 'delivery' | 'payment' | 'statement' | 'credit' | 'order' | 'receipt' | 'supplierPayment' | 'supplierStatement' | 'debit' | 'journal'
+export interface DocumentTemplate {
+  kind: 'all' | PaperKind; title: string | null; legalName: string | null; address: string | null; phone: string | null; email: string | null; taxNumber: string | null; footer: string | null; logo: string | null
+  showLogo: boolean | null; showQr: boolean | null; showSignatures: boolean | null
+}
+export type SentChannel = 'whatsapp' | 'email' | 'link'
+interface PaperPair { label: string; value: string }
+export interface SentPaper {
+  title: string; number: string; date: string; warning: string | null; party: string; partyLabel: string | null; refs: PaperPair[]; columns: string[]; rows: string[][]; strong: number[] | null; totals: PaperPair[]; note: string | null; signatures: string[]
+}
+export interface DocumentShare {
+  id: string; seq: number; kind: PaperKind; title: string; number: string; channel: SentChannel; sentTo: string | null; sentBy: string | null; sentAt: string; expiresAt: string; opened: number; lastOpenedAt: string | null; revokedAt: string | null; mine: boolean
+}
+export interface DocumentFacts { company: string; kind: PaperKind; number: string; date: string; currency: string | null; amount: number | null; state: 'valid' | 'waiting' | 'cancelled' }
+export interface OpenedPaper { company: string; kind: PaperKind; paper: SentPaper; letterhead: DocumentTemplate; sentAt: string; now: DocumentFacts | null }
 export type ChequeStatus = 'in_hand' | 'deposited' | 'cleared' | 'bounced' | 'returned' | 'issued' | 'cancelled'
 export interface Cheque {
   id: string; seq: number; number: string; direction: 'received' | 'given'; partyId: string; partyName: string; partyCode: string | null; bank: string; chequeNumber: string; currency: string; amount: number; dueDate: string; status: ChequeStatus
@@ -2124,6 +2139,12 @@ export class AdminApi {
   chequeSums = () => this.get<ChequeSum[]>('/accounting/cheques/sums')
   addCheque = (cheque: { id: string; direction: 'received' | 'given'; partyId: string; bank: string; chequeNumber: string; currency: string; amount: number; dueDate: string; note: string | null }) => this.post('/accounting/cheques', cheque)
   moveCheque = (id: string, step: { id: string; status: ChequeStatus; accountId: string | null; note: string | null }) => this.post(`/accounting/cheques/${id}/steps`, step)
+  documentTemplates = () => this.get<{ templates: DocumentTemplate[]; mayChange: boolean }>('/documents/templates')
+  setDocumentTemplate = (template: DocumentTemplate) => this.send('PUT', `/documents/templates/${template.kind}`, template)
+  documentChecks = (kind: PaperKind, recordIds: string[]) => this.postJson<{ recordId: string; token: string }[]>('/documents/checks', { kind, recordIds })
+  documentShares = (before?: number) => this.get<DocumentShare[]>(`/documents/shares${listQuery({ before })}`)
+  shareDocument = (share: { id: string; kind: PaperKind; recordId: string; channel: SentChannel; sentTo: string | null; days: number; paper: SentPaper }) => this.postJson<{ token: string; expiresAt: string }>('/documents/shares', share)
+  closeDocumentShare = (id: string) => this.post(`/documents/shares/${id}/close`)
   approvalSummary = () => this.get<ApprovalSummary>('/approvals/summary')
   decideApproval = (id: string, decision: 'approved' | 'rejected', note: string | null) => this.post(`/approvals/${id}/decision`, { decision, note })
   approvalRules = () => this.get<ApprovalRules>('/approval-rules')
@@ -2384,6 +2405,14 @@ export class AdminApi {
     })
     if (!response.ok) throw await toError(response)
   }
+}
+
+/** One record or paper behind a secret address, read without signing in (plan step 5.171). Null: there is none, or the link is over. */
+export async function openPublic<T>(api: ApiClient, path: '/public/document-check' | '/public/shared-paper', token: string): Promise<T | null> {
+  const response = await api.postPublic(path, { token })
+  if (response.status === 404) return null
+  if (!response.ok) throw await toError(response)
+  return (await response.json()) as T
 }
 
 async function toError(response: Response): Promise<ApiError> {

@@ -10,7 +10,7 @@ import { AccountingPart } from './AccountingSettings.tsx'
 import { WorkRules } from '../components/WorkRules.tsx'
 import { ShiftSettingsForm } from './AlertsPage.tsx'
 
-const tabs: [string, TextKey][] = [['company', 'web.soon.setCompany'], ['currency', 'web.soon.setCurrency'], ['approvals', 'web.tab.approvals'], ['invoice', 'web.soon.setInvoice'], ['messages', 'web.soon.setMessages'], ['gps', 'web.soon.setGps']]
+const tabs: [string, TextKey][] = [['company', 'web.soon.setCompany'], ['currency', 'web.soon.setCurrency'], ['approvals', 'web.approve.rules'], ['invoice', 'web.soon.setInvoice'], ['messages', 'web.soon.setMessages'], ['gps', 'web.soon.setGps']]
 
 /** Settings of the design that the server cannot keep yet. */
 function DeadSettings({ title, hint, fields, switches = [] }: { title: TextKey; hint: TextKey; fields?: FieldDef[]; switches?: TextKey[] }) {
