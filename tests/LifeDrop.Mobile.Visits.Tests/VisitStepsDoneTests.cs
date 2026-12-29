@@ -1,4 +1,5 @@
 using LifeDrop.Mobile.Visits;
+using Xunit;
 
 namespace LifeDrop.Mobile.Visits.Tests;
 
