@@ -395,7 +395,7 @@ public sealed class CustomersApiClient : ICustomersApiClient
     private sealed record CustomerDto(Guid Id, string? Type, string? Code, string? Name, string? Phone, string? Address, Guid? PlaceId, List<PlacePathItem>? PlacePath,
         string? ContactName = null, string? Phone2 = null, string? Notes = null,
         string? ClinicName = null, string? Specialty = null, bool? Cooperates = null, bool? Dealer = null, string? CustomerClass = null,
-        DateTimeOffset? CreatedAt = null, double? Latitude = null, string? OwnerEmail = null);
+        DateTimeOffset? CreatedAt = null, double? Latitude = null, string? OwnerEmail = null, double? Longitude = null);
     private sealed record OwnerDto(Guid Id, string? Email);
     private sealed record PlaceDto(Guid Id, Guid? ParentId, string? Kind, string? Name, string? NameCkb, string? NameAr, string? NameEn, int ChildCount);
     private sealed record CreatedDto(Guid Id);
