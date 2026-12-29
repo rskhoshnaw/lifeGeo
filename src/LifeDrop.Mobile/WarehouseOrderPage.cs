@@ -1,4 +1,5 @@
 using System.Globalization;
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Visits;
 
@@ -6,23 +7,30 @@ namespace LifeDrop.Mobile;
 
 // One order in the warehouse (plan step 2.3): start preparing, say what was prepared (less than ordered needs a reason), hand it to a driver.
 // The logic is in PreparationDraft (tested). Every step needs the internet; the server checks it.
-public sealed class WarehouseOrderPage(Guid orderId) : ContentPage
+public sealed class WarehouseOrderPage : ContentPage
 {
-    private readonly VerticalStackLayout _body = new() { Spacing = 10, Padding = 16 };
+    private readonly Guid orderId;
+    private readonly VerticalStackLayout _body = new() { Spacing = 12, Padding = 16 };
+    private readonly ContentView _actionHolder = new() { IsVisible = false };
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
     private readonly Label _message = new() { IsVisible = false };
     private PreparationDraft? _draft;
     private IReadOnlyList<DriverItem> _drivers = Array.Empty<DriverItem>();
-    private Picker? _driverPicker;
+    private ChoiceField? _driverPicker;
     private Button? _action;
     private bool _busy;
+
+    public WarehouseOrderPage(Guid orderId)
+    {
+        this.orderId = orderId;
+        FlowDirection = AppLanguage.Direction;
+        Title = Texts.Get("app.warehouse.title");
+        Content = Ui.WithBottomBar(new ScrollView { Content = _body }, _spinner, _message, _actionHolder);
+    }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        FlowDirection = AppLanguage.Direction;
-        Title = Texts.Get("app.warehouse.title");
-        Content = new ScrollView { Content = _body };
         await LoadAsync();
     }
 
@@ -72,19 +80,25 @@ public sealed class WarehouseOrderPage(Guid orderId) : ContentPage
     {
         var order = _draft!.Order;
         _body.Children.Clear();
-        _body.Children.Add(new Label { Text = $"{order.Number} · {order.CustomerName}", FontAttributes = FontAttributes.Bold, FontSize = 20 });
-        _body.Children.Add(new Label { Text = $"{order.WarehouseName} · {Texts.Get("app.warehouse.status." + order.Status)}" });
-        if (!string.IsNullOrWhiteSpace(order.Note)) _body.Children.Add(new Label { Text = order.Note });
-        if (!string.IsNullOrWhiteSpace(order.DriverEmail)) _body.Children.Add(new Label { Text = order.DriverEmail });
+        var top = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 12 };
+        top.Add(new Label { Text = order.CustomerName, FontSize = 20, FontFamily = "VazirmatnSemibold" });
+        top.Add(Ui.CodeChip(order.Number), 1);
+        var header = new VerticalStackLayout { Spacing = 6, Children = { top, new Label { Text = order.WarehouseName, FontSize = 13 }.Tint("Muted"), Ui.Chip(Texts.Get("app.warehouse.status." + order.Status), StatusTones.ForOrder(order.Status)) } };
+        if (!string.IsNullOrWhiteSpace(order.Note)) header.Children.Add(new Label { Text = order.Note });
+        if (!string.IsNullOrWhiteSpace(order.DriverEmail)) header.Children.Add(new Label { Text = order.DriverEmail, FontSize = 13 }.Tint("Muted"));
+        _body.Children.Add(Ui.Card(header, Ui.Large));
+        if (OrderSteps.WarehouseDone(order.Status) is { } done)
+            _body.Children.Add(Ui.Card(Ui.Steps(OrderSteps.Warehouse.Select(s => Texts.Get("app.warehouse.status." + s)).ToList(), done)));
 
         foreach (var line in order.Lines)
         {
-            var box = new VerticalStackLayout { Spacing = 4 };
-            box.Children.Add(new Label { Text = $"{line.Code} · {line.Name}", FontAttributes = FontAttributes.Bold });
+            var box = new VerticalStackLayout { Spacing = 6 };
+            box.Children.Add(new Label { Text = $"{line.Code} · {line.Name}", FontSize = 14, FontFamily = "VazirmatnSemibold" });
             box.Children.Add(new Label { Text = Texts.Get("app.warehouse.ordered", ("quantity", Format(line.Quantity)), ("unit", UnitText.Label(line.Unit))) });
             if (order.Status == "preparing")
             {
-                var quantity = new Entry { Keyboard = Keyboard.Numeric, Placeholder = Format(line.Quantity), WidthRequest = 120, HorizontalOptions = LayoutOptions.Start };
+                var quantity = new Entry { Keyboard = Keyboard.Numeric, Placeholder = Format(line.Quantity) };
+                quantity.Named(line.Name);
                 var reason = new Entry { Placeholder = Texts.Get("app.warehouse.reason"), MaxLength = 300, IsVisible = false };
                 quantity.TextChanged += (_, e) =>
                 {
@@ -102,14 +116,16 @@ public sealed class WarehouseOrderPage(Guid orderId) : ContentPage
                     _draft.SetReason(line.LineNo, e.NewTextValue);
                     UpdateAction();
                 };
-                box.Children.Add(quantity);
-                box.Children.Add(reason);
+                box.Children.Add(new FieldFrame(quantity));
+                var reasonBox = new FieldFrame(reason) { IsVisible = false };
+                reason.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(VisualElement.IsVisible)) reasonBox.IsVisible = reason.IsVisible; };
+                box.Children.Add(reasonBox);
             }
             else if (line.PreparedQuantity is { } prepared)
             {
                 box.Children.Add(new Label { Text = $"{Texts.Get("app.warehouse.prepared")}: {Format(prepared)}{(string.IsNullOrWhiteSpace(line.ShortageReason) ? "" : " (" + line.ShortageReason + ")")}" });
             }
-            _body.Children.Add(box);
+            _body.Children.Add(Ui.Card(box, Ui.Large));
         }
 
         _driverPicker = null;
@@ -128,19 +144,19 @@ public sealed class WarehouseOrderPage(Guid orderId) : ContentPage
                 _body.Children.Add(new Label { Text = Texts.Get("app.warehouse.noDrivers") });
                 break;
             case "ready":
-                _driverPicker = new Picker { Title = Texts.Get("app.warehouse.chooseDriver"), ItemsSource = _drivers.Select(d => d.Name).ToList() };
+                // The first row is "choose the driver", so the drivers start at 1.
+                _driverPicker = new ChoiceField(Texts.Get("app.warehouse.chooseDriver")) { Items = new[] { Texts.Get("app.warehouse.chooseDriver") }.Concat(_drivers.Select(d => d.Name)).ToList() };
                 _driverPicker.SelectedIndexChanged += (_, _) => UpdateAction();
-                _body.Children.Add(_driverPicker);
+                _body.Children.Add(Ui.Card(_driverPicker, Ui.Large));
                 _action = new Button { Text = Texts.Get("app.warehouse.handOver"), IsEnabled = false };
                 _action.Clicked += async (_, _) =>
                 {
-                    if (_driverPicker is { SelectedIndex: >= 0 } picker) await RunAsync(api => api.HandOverAsync(orderId, _drivers[picker.SelectedIndex].Id));
+                    if (_driverPicker is { SelectedIndex: > 0 } picker) await RunAsync(api => api.HandOverAsync(orderId, _drivers[picker.SelectedIndex - 1].Id));
                 };
                 break;
         }
-        if (_action is not null) _body.Children.Add(_action);
-        _body.Children.Add(_spinner);
-        _body.Children.Add(_message);
+        _actionHolder.Content = _action;
+        _actionHolder.IsVisible = _action is not null;
         UpdateAction();
     }
 
@@ -150,7 +166,7 @@ public sealed class WarehouseOrderPage(Guid orderId) : ContentPage
         _action.IsEnabled = !_busy && _draft.Order.Status switch
         {
             "preparing" => _draft.CanMarkReady,
-            "ready" => _driverPicker is { SelectedIndex: >= 0 },
+            "ready" => _driverPicker is { SelectedIndex: > 0 },
             _ => true
         };
         if (_draft.Order.Status == "preparing" && !_draft.CanMarkReady && _draft.Order.Lines.Any(l => _draft.IsShort(l.LineNo))) Show(Texts.Get("app.warehouse.needReason"));
@@ -188,7 +204,6 @@ public sealed class WarehouseOrderPage(Guid orderId) : ContentPage
     private void Fail(VisitActionResult result)
     {
         Show(VisitLifecycle.Describe(result));
-        if (_message.Parent is null) _body.Children.Add(_message);
         if (result == VisitActionResult.SessionExpired) AppLanguage.ShowRoot(new MainPage());
     }
 

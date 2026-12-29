@@ -8,11 +8,11 @@ namespace LifeDrop.Mobile;
 public sealed class WholesalerOrdersPage : ContentPage
 {
     private readonly ChoiceField _wholesaler = new(Texts.Get("app.wholesaler.title"));
-    private readonly VerticalStackLayout _list = new() { Spacing = 8 };
-    private readonly Button _print = new() { IsEnabled = false };
-    private readonly Button _productList = new();
-    private readonly Button _excel = new() { IsEnabled = false };
-    private readonly Button _whatsapp = new() { IsEnabled = false };
+    private readonly VerticalStackLayout _list = new() { Spacing = 12 };
+    private readonly Button _print = Ui.Secondary("");
+    private readonly Button _productList = Ui.Secondary("");
+    private readonly Button _excel = Ui.Secondary("");
+    private readonly Button _whatsapp = Ui.Secondary("");
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
     private readonly Label _message = new() { IsVisible = false };
     private IReadOnlyList<WholesalerItem> _wholesalers = [];
@@ -25,6 +25,7 @@ public sealed class WholesalerOrdersPage : ContentPage
     {
         FlowDirection = AppLanguage.Direction;
         Title = Texts.Get("app.wholesaler.title");
+        _print.IsEnabled = _excel.IsEnabled = _whatsapp.IsEnabled = false;
         _print.Text = Texts.Get("app.wholesaler.print");
         _print.Clicked += (_, _) => PrintList();
         _productList.Text = Texts.Get("app.wholesaler.productList");
@@ -34,7 +35,13 @@ public sealed class WholesalerOrdersPage : ContentPage
         _excel.Clicked += async (_, _) => await ShareFileAsync();
         _whatsapp.Clicked += async (_, _) => await SendWhatsAppAsync();
         _wholesaler.SelectedIndexChanged += async (_, _) => await LoadOrdersAsync();
-        Content = new ScrollView { Content = new VerticalStackLayout { Padding = 12, Spacing = 8, Children = { _wholesaler, _productList, _print, _excel, _whatsapp, _spinner, _message, _list } } };
+        var buttons = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
+        foreach (var button in new[] { _productList, _print, _excel, _whatsapp })
+        {
+            button.Margin = new Thickness(0, 0, 8, 6);
+            buttons.Children.Add(button);
+        }
+        Content = new ScrollView { Content = new VerticalStackLayout { Padding = 16, Spacing = 12, Children = { Ui.Card(new VerticalStackLayout { Spacing = 10, Children = { _wholesaler, buttons } }, Ui.Large), _spinner, _message, _list } } };
     }
 
     protected override async void OnAppearing()
@@ -80,10 +87,17 @@ public sealed class WholesalerOrdersPage : ContentPage
         _whatsapp.IsEnabled = HasData && Chosen is not null;
         _productList.Text = Texts.Get(_showProducts ? "app.wholesaler.showOrders" : "app.wholesaler.productList");
         _list.Children.Clear();
-        if (_showProducts)
+        if (_showProducts && _products.Count > 0)
+        {
+            var rows = new VerticalStackLayout { Spacing = 8 };
             foreach (var p in _products)
-                _list.Children.Add(new Label { Text = $"{p.Name} ({p.Code}) · {UnitText.Label(p.Unit)}{(string.IsNullOrWhiteSpace(p.Manufacturer) ? "" : " · " + p.Manufacturer)}", FontSize = 13 });
-        else
+            {
+                if (rows.Children.Count > 0) rows.Children.Add(Ui.Divider());
+                rows.Children.Add(new Label { Text = $"{p.Name} ({p.Code}) · {UnitText.Label(p.Unit)}{(string.IsNullOrWhiteSpace(p.Manufacturer) ? "" : " · " + p.Manufacturer)}", FontSize = 13 });
+            }
+            _list.Children.Add(Ui.Card(rows, Ui.Large));
+        }
+        else if (!_showProducts)
             foreach (var order in _orders) _list.Children.Add(Card(order));
         Show(!HasData ? Texts.Get("app.wholesaler.none") : null);
     }
@@ -140,15 +154,10 @@ public sealed class WholesalerOrdersPage : ContentPage
         var details = string.Join("\n", new[] { order.WholesalerName, order.Address, order.Phone, $"{order.Total:0.###} {order.Currency}", lines }.Where(s => !string.IsNullOrWhiteSpace(s)));
         var sent = new Button { Text = Texts.Get("app.wholesaler.dispatch") };
         sent.Clicked += async (_, _) => await DispatchAsync(order);
-        return new Border
-        {
-            Padding = 10,
-            Content = new VerticalStackLayout
-            {
-                Spacing = 4,
-                Children = { new Label { Text = $"{order.Number} · {order.CustomerName} · {order.CreatedAt.ToLocalTime():yyyy-MM-dd}", FontAttributes = FontAttributes.Bold }, new Label { Text = details, FontSize = 12 }, sent }
-            }
-        };
+        var top = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 12 };
+        top.Add(new VerticalStackLayout { Spacing = 2, Children = { new Label { Text = order.CustomerName, FontSize = 16, FontFamily = "VazirmatnSemibold" }, new Label { Text = $"{order.CreatedAt.ToLocalTime():yyyy-MM-dd}", FontSize = 13 }.Tint("Muted") } });
+        top.Add(Ui.CodeChip(order.Number), 1);
+        return Ui.Card(new VerticalStackLayout { Spacing = 10, Children = { top, Ui.Divider(), new Label { Text = details, FontSize = 13 }, sent } }, Ui.Large);
     }
 
     private async Task DispatchAsync(WholesalerOrderItem order)
