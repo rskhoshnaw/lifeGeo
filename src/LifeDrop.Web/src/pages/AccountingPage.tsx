@@ -12,22 +12,20 @@ import { FlowChart } from '../components/FlowChart.tsx'
 import { MoneyAccounts } from '../components/MoneyAccounts.tsx'
 import { FormModal } from '../components/Modal.tsx'
 import { money, moneyList } from '../components/money.ts'
-import { AddButton, Status } from '../components/PageHead.tsx'
+import { AddButton, PageHead, Status } from '../components/PageHead.tsx'
 import { AgeingList, AgeingSums } from '../components/ReportParts.tsx'
 import { thisYear } from '../components/BookDates.tsx'
 import { customerFileHash } from './CustomerFilePage.tsx'
-import { Block, EmptyTable, Figures, OpenForm, PlannedForm, PlannedHead, TabbedView } from '../components/Planned.tsx'
-import { forms, type FormDef } from '../components/plannedForms.ts'
+import { Block, Figures, TabbedView } from '../components/Planned.tsx'
 import { useLoad } from '../components/useLoad.ts'
 import { t, type TextKey } from '../i18n.ts'
 import { AccountingState, IntegrityReport, StartAccounting } from '../components/StartAccounting.tsx'
 import { EntryWindow, Journals } from './JournalsPage.tsx'
 import { RecordForm } from './PaymentsPage.tsx'
 
-// The accounting overview (design guide 4.9). Money from customers is real (payments, daily cash, statement of one customer); and so are the journal vouchers, cash boxes, bank accounts and supplier payments; cheques have no server side.
+// The accounting overview (design guide 4.9). Money from customers is real (payments, daily cash, statement of one customer); and so are the journal vouchers, cash boxes, bank accounts and supplier payments. The company has no cheques (step 5.162, not built), so there is no tab for them.
 export function AccountingPage({ admin, me, pages, onOpen, onNewJournal, onLedger }: { admin: AdminApi; me: Me; pages: string[]; onOpen: (id: string) => void; onNewJournal: () => void; onLedger: (accountId: string) => void }) {
   const [tab, setTab] = useState('overview')
-  const [form, setForm] = useState<FormDef | null>(null)
   const [paying, setPaying] = useState(false)
   const [addingExpense, setAddingExpense] = useState(false)
   const [starting, setStarting] = useState(false)
@@ -38,18 +36,17 @@ export function AccountingPage({ admin, me, pages, onOpen, onNewJournal, onLedge
   const payments = pages.includes('payments')
   const cash = pages.includes('cash')
   const receivables = payments && can(me, ...Permissions.customers)
-  if (form && form.sections.length > 1) return <PlannedForm form={form} onClose={() => setForm(null)} />
   if (starting) return <StartAccounting admin={admin} onClose={() => setStarting(false)} onStarted={() => { setStarting(false); setSaved(t('web.start.done')); setTab('compare'); setVersion((v) => v + 1) }} />
   const finance = can(me, ...Permissions.finance)
-  const tabs: [string, TextKey][] = [['overview', 'web.soon.tabOverview'], ...(receivables ? [['receivables', 'web.soon.tabReceivables'] as [string, TextKey]] : []), ['payables', 'web.soon.tabPayables'], ['bank', 'web.soon.tabBank'], ['cheques', 'web.soon.tabCheques'], ...(pages.includes('journals') ? [['journal', 'web.soon.tabJournal'] as [string, TextKey]] : []), ['expenses', 'web.soon.tabExpenses'], ...(finance ? [['compare', 'web.integrity.tab'] as [string, TextKey]] : [])]
+  const tabs: [string, TextKey][] = [['overview', 'web.soon.tabOverview'], ...(receivables ? [['receivables', 'web.soon.tabReceivables'] as [string, TextKey]] : []), ['payables', 'web.soon.tabPayables'], ['bank', 'web.soon.tabBank'], ...(pages.includes('journals') ? [['journal', 'web.soon.tabJournal'] as [string, TextKey]] : []), ['expenses', 'web.soon.tabExpenses'], ...(finance ? [['compare', 'web.integrity.tab'] as [string, TextKey]] : [])]
   return (
     <section className="space-y-6 p-6">
-      <PlannedHead title={t('web.tab.accounting')} missing={t('web.soon.accounting')}>
+      <PageHead title={t('web.tab.accounting')}>
         {payments && can(me, ...Permissions.recordPayments) && <AddButton label={t('web.c360.newPayment')} onClick={() => { setSaved(null); setPaying(true) }} />}
         {can(me, ...Permissions.postJournals) && <AddButton label={t('web.soon.newJournal')} onClick={onNewJournal} />}
         {can(me, ...Permissions.supplierBills) && <AddButton label={t('web.soon.paySupplier')} onClick={() => { setTab('payables'); setPayingSupplier(true) }} />}
         {can(me, ...Permissions.postJournals) && <AddButton label={t('web.soon.newExpense')} onClick={() => { setTab('expenses'); setAddingExpense(true) }} />}
-      </PlannedHead>
+      </PageHead>
       {saved && <p role="status" className="tile text-sm text-green-800">{saved}</p>}
       <TabbedView name="accounting" label={t('web.tab.accounting')} value={tab} onChange={setTab} items={tabs.map(([id, label]) => ({ id, label: t(label) }))}>
         {tab === 'overview' && (
@@ -74,16 +71,10 @@ export function AccountingPage({ admin, me, pages, onOpen, onNewJournal, onLedge
             {cash && <div className="panel p-5"><DailyCash admin={admin} /></div>}
           </>
         )}
-        {tab === 'cheques' && (
-          <Block title={t('web.soon.tabCheques')} hint={t('web.soon.chequesHint')} end={<OpenForm form={forms.cheque} onOpen={setForm} />}>
-            <EmptyTable label={t('web.soon.tabCheques')} columns={['web.soon.chequeNumber', 'web.soon.chequeKind', 'web.soon.party', 'web.soon.bank', 'web.soon.dueDate', 'web.payments.amount', 'web.payments.status']} />
-          </Block>
-        )}
         {tab === 'journal' && <Journals admin={admin} me={me} />}
         {tab === 'compare' && <IntegrityReport key={version} admin={admin} me={me} onEntry={setEntry} />}
         {tab === 'expenses' && <ExpensesPanel admin={admin} me={me} adding={addingExpense} onAdding={setAddingExpense} />}
       </TabbedView>
-      {form && <PlannedForm form={form} onClose={() => setForm(null)} />}
       {entry && <EntryWindow key={entry} admin={admin} id={entry} mayPost={false} onOpen={setEntry} onClose={() => setEntry(null)} onReversed={() => setEntry(null)} />}
       {paying && (
         <FormModal title={t('web.c360.newPayment')} wide onClose={() => setPaying(false)}>

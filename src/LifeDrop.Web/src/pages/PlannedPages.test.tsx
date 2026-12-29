@@ -56,7 +56,7 @@ const pages: [id: string, title: string, dead: string, needs: string[], tooLittl
 ]
 
 describe('pages under construction', () => {
-  it.each(pages)('%s: is in the menu with its label and says at the top what does not work', async (id, title, dead, needs) => {
+  it.each(pages.filter(([id]) => id !== 'accounting'))('%s: is in the menu with its label and says at the top what does not work', async (id, title, dead, needs) => {
     const { user, calls } = show(needs)
     await openPage(user, id)
     const heading = main().getByRole('heading', { level: 2, name: title })
@@ -166,8 +166,8 @@ describe('accounting and statements', () => {
     expect(list).toHaveTextContent(/Shifa.*900 IQD.*400 IQD.*500.*400.*2026-11-20/)
     await user.type(main().getByRole('searchbox', { name: 'Search customer, code or city' }), 'zzz')
     expect(within(list).getAllByRole('row')).toHaveLength(1)
-    await user.click(tab('Cheques'))
-    expect(within(main().getByRole('table', { name: 'Cheques' })).getAllByRole('row')).toHaveLength(2)
+    expect(main().queryByRole('tab', { name: 'Cheques' })).toBeNull()          // the company has none (step 5.162)
+    expect(main().queryByText('Under construction')).toBeNull()                  // everything on this page works
   })
 
   it('has the vouchers in a tab, a button for a new one, their own places in the menu and in quick create', async () => {

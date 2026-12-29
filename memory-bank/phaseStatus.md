@@ -366,3 +366,4 @@ Open decisions: D4 only (Backup delete permission); API host is now per company 
 - 2026-12-28 5.167 (web): A4 papers of purchasing and accounting, print buttons, how documents are numbered. Mock data only in the panel; not run on the real server.
 - 2026-12-28 5.168 (DB, API, web): the server searches, filters and counts all orders; a unique barcode per product. Mock data only in the panel; not run on the real server.
 - 2026-12-28 5.169 (test, load, docs): purchase to profit through the API by each role; load test with accounting on; user guide and the owner's list for the server. Mock data only in the panel; not run on the real server.
+- 2026-12-29 (web): the cheques tab is hidden (5.162 is not built); the accounting overview is no longer marked "under construction".

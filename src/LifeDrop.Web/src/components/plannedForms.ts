@@ -7,14 +7,9 @@ export interface FormDef { title: TextKey; sections: { title: TextKey; fields: F
 const text = (label: TextKey): FieldDef => ({ label })
 const pick = (label: TextKey): FieldDef => ({ label, kind: 'select' })
 const date = (label: TextKey): FieldDef => ({ label, kind: 'date' })
-const money = (label: TextKey): FieldDef => ({ label, kind: 'money' })
-const note: FieldDef = { label: 'web.payments.note', kind: 'note' }
-const currency = pick('web.daily.currency')
-const amount = money('web.payments.amount')
 const short = (title: TextKey, fields: FieldDef[]): FormDef => ({ title, sections: [{ title, fields }] })
 
 export const forms = {
-  cheque: short('web.soon.newCheque', [pick('web.soon.chequeKind'), text('web.soon.party'), text('web.soon.bank'), text('web.soon.chequeNumber'), currency, amount, date('web.soon.dueDate'), note]),
   template: short('web.soon.editTemplate', [text('web.soon.legalName'), text('web.soon.taxNumber'), text('web.wholesaler.phone'), text('web.wholesaler.address'), { label: 'web.soon.footerText', kind: 'note' }]),
   apiKey: short('web.soon.newApiKey', [text('web.soon.integrationName'), pick('web.soon.scopes'), date('web.soon.validUntil')]),
   webhook: short('web.soon.newWebhook', [text('web.soon.integrationName'), text('web.soon.endpoint'), pick('web.soon.events')]),
