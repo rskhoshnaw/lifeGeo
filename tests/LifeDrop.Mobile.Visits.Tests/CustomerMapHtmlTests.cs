@@ -10,7 +10,7 @@ public class CustomerMapHtmlTests
     [Fact]
     public void ThePageHoldsEveryCustomerAsDataAndMarksTheOwnedOnes()
     {
-        var html = CustomerMapHtml.Build([C("Shifa", true), C("Other", false)], 36.19, 44.01, "Open", "Mine", "Others");
+        var html = CustomerMapHtml.Build([C("Shifa", true), C("Other", false)], 36.19, 44.01);
         Assert.Contains("\"name\":\"Shifa\"", html);
         Assert.Contains("\"mine\":true", html);
         Assert.Contains("\"mine\":false", html);
@@ -19,24 +19,23 @@ public class CustomerMapHtmlTests
         Assert.Contains("var me = [36.19,44.01];", html);
     }
 
-    // Plan step 5.96: green for a customer who cooperates, red for one who does not (whoever owns it); the legend says so.
+    // Plan step 5.96: green for a customer who cooperates, red for one who does not (whoever owns it); the app's legend says so.
     [Fact]
     public void CooperatingCustomersAreGreenAndTheOthersRed()
     {
-        var html = CustomerMapHtml.Build([C("Yes", true, cooperates: true), C("No", false)], null, null, "Open", "Mine", "Others", "Cooperates", "Does not cooperate");
+        var html = CustomerMapHtml.Build([C("Yes", true, cooperates: true), C("No", false)], null, null);
         Assert.Contains("\"coop\":true", html);
         Assert.Contains("\"coop\":false", html);
         Assert.Contains("c.coop ? '#16a34a' : '#dc2626'", html);
-        Assert.Contains("\"Cooperates\"", html);
-        Assert.Contains("\"Does not cooperate\"", html);
-        Assert.DoesNotContain("__COOP__", html);
-        Assert.DoesNotContain("__NOCOOP__", html);
+        Assert.Contains("window.location.href = 'lifedrop://customer/' + c.id", html);
+        Assert.Contains("function showAll()", html);
+        Assert.Contains("function showMe()", html);
     }
 
     [Fact]
     public void ANameWithMarkupCannotBreakOutOfThePage()
     {
-        var html = CustomerMapHtml.Build([C("</script><script>alert(1)</script>", true)], null, null, "Open", "Mine", "Others");
+        var html = CustomerMapHtml.Build([C("</script><script>alert(1)</script>", true)], null, null);
         Assert.DoesNotContain("</script><script>alert(1)", html);
         Assert.Contains("var me = null;", html);
     }
@@ -44,7 +43,7 @@ public class CustomerMapHtmlTests
     [Fact]
     public void WithoutAPhonePositionTheMapStartsOnTheOwnCustomers()
     {
-        var html = CustomerMapHtml.Build([C("A", true, 36.0, 44.0), C("B", true, 36.5, 44.5), C("Far", false, 30.0, 40.0)], null, null, "Open", "Mine", "Others");
+        var html = CustomerMapHtml.Build([C("A", true, 36.0, 44.0), C("B", true, 36.5, 44.5), C("Far", false, 30.0, 40.0)], null, null);
         Assert.Contains("setView([36.25, 44.25], 12)", html);
     }
 

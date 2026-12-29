@@ -1,3 +1,4 @@
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Visits;
 
@@ -11,7 +12,7 @@ namespace LifeDrop.Mobile;
 public sealed class NewCustomerPage : ContentPage
 {
     private readonly Entry _name = new() { MaxLength = NewCustomerFlow.MaxNameLength };
-    private readonly ChoiceField _type = new(Texts.Get("app.customer.type")) { Items = NewCustomerFlow.Types.Select(t => DailyPlan.TypeLabel(t.ToLowerInvariant())).ToList(), SelectedIndex = 0 };
+    private readonly ChoiceChips _type;
     private IReadOnlyList<string> _types = NewCustomerFlow.Types;
     // Doctor details (plan step 4.27-b): shown only when the type is Doctor.
     private readonly DoctorFieldsView _doctorBox = new() { IsVisible = false };
@@ -24,8 +25,9 @@ public sealed class NewCustomerPage : ContentPage
     private readonly YesNoView _dealer = new();
     private readonly Editor _notes = new() { AutoSize = EditorAutoSizeOption.TextChanges, MaxLength = 500, HeightRequest = 80 };
     private readonly PlacePickerView _places = new();
-    private readonly Button _locationButton = new();
-    private readonly Label _locationLabel = new() { IsVisible = false };
+    private readonly Button _locationButton = Ui.Secondary("");
+    private readonly Label _locationLabel = new() { FontSize = 13 };
+    private readonly Border _locationBox;
     private readonly Button _create = new();
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
     private readonly Label _message = new() { IsVisible = false };
@@ -38,7 +40,10 @@ public sealed class NewCustomerPage : ContentPage
     private readonly CaptionedField _notesBox;
     private readonly CaptionedField _cooperatesBox;
     private readonly CaptionedField _dealerBox;
-    private readonly Label _placeTitle = new() { FontAttributes = FontAttributes.Bold };
+    private readonly Label _placeTitle = Ui.Section("");
+    // The cards of the form: who, visit and cooperation (or the doctor fields), where, the rest of a doctor.
+    private readonly VerticalStackLayout[] _groups = [new() { Spacing = 12 }, new() { Spacing = 12 }, new() { Spacing = 12 }, new() { Spacing = 12 }];
+    private readonly Border[] _cards;
     private DeviceFix? _fix;
     private bool _placesLoaded;
 
@@ -52,7 +57,9 @@ public sealed class NewCustomerPage : ContentPage
         _notes.Placeholder = Texts.Get("app.customer.notes");
         _locationButton.Text = Texts.Get("app.customer.useLocation");
         _locationButton.Clicked += async (_, _) => await CaptureLocationAsync();
-        _type.SelectedIndexChanged += (_, _) => OnTypeChanged();
+        _type = new ChoiceChips(TypeLabels(NewCustomerFlow.Types), OnTypeChanged, wrap: true);
+        _locationBox = new Border { Padding = 12, StrokeThickness = 0, Content = _locationLabel, IsVisible = false };
+        _cards = _groups.Select(g => Ui.Card(g, Ui.Large)).ToArray();
         _create.Text = Texts.Get("app.customer.create");
         _create.Clicked += async (_, _) => await CreateAsync();
         _typeBox = new CaptionedField("app.customer.type", _type);
@@ -63,7 +70,7 @@ public sealed class NewCustomerPage : ContentPage
         _notesBox = new CaptionedField("app.customer.notes", _notes);
         _cooperatesBox = new CaptionedField("app.customer.cooperates", _cooperates);
         _dealerBox = new CaptionedField("app.customer.dealer", _dealer);
-        Content = new ScrollView { Content = _form };
+        Content = Ui.WithBottomBar(new ScrollView { Content = _form }, _spinner, _message, _create);
         Layout();
     }
 
@@ -78,18 +85,18 @@ public sealed class NewCustomerPage : ContentPage
         _contactName.Placeholder = _contactBox.Caption.Text;
         _placeTitle.Text = Texts.Get(doctor ? "app.customer.place" : "app.customers.place");
         _form.Children.Clear();
-        _form.Children.Add(_typeBox);
-        _form.Children.Add(_nameBox);
-        if (doctor)
+        foreach (var group in _groups) group.Children.Clear();
+        View[][] order = doctor
+            ? [[_typeBox, _nameBox], [_doctorBox], [_phoneBox, _addressBox, _contactBox, _notesBox], [_placeTitle, _places, _locationButton, _locationBox]]
+            : [[_typeBox, _nameBox, _contactBox, _phoneBox], [_when, _cooperatesBox, _dealerBox], [_placeTitle, _places, _addressBox, _notesBox], [_locationButton, _locationBox]];
+        for (var i = 0; i < order.Length; i++)
         {
-            foreach (var view in new View[] { _doctorBox, _phoneBox, _addressBox, _contactBox, _notesBox, _placeTitle, _places }) _form.Children.Add(view);
+            foreach (var view in order[i]) _groups[i].Children.Add(view);
+            _form.Children.Add(_cards[i]);
         }
-        else
-        {
-            foreach (var view in new View[] { _contactBox, _phoneBox, _when, _cooperatesBox, _dealerBox, _placeTitle, _places, _addressBox, _notesBox }) _form.Children.Add(view);
-        }
-        foreach (var view in new View[] { _locationButton, _locationLabel, _create, _spinner, _message }) _form.Children.Add(view);
     }
+
+    private static IReadOnlyList<string> TypeLabels(IEnumerable<string> types) => types.Select(t => DailyPlan.TypeLabel(t.ToLowerInvariant())).ToList();
 
     protected override async void OnAppearing()
     {
@@ -110,8 +117,7 @@ public sealed class NewCustomerPage : ContentPage
             if (permissionsResult == VisitActionResult.Success)
             {
                 _types = NewCustomerFlow.TypesFor(permissions);
-                _type.Items = _types.Select(t => DailyPlan.TypeLabel(t.ToLowerInvariant())).ToList();
-                _type.SelectedIndex = 0;
+                _type.SetItems(TypeLabels(_types));
                 OnTypeChanged();
             }
             await _places.LoadAsync(api, null, cts.Token);
@@ -138,7 +144,10 @@ public sealed class NewCustomerPage : ContentPage
             _locationLabel.Text = result.Fix is { } fix
                 ? Texts.Get("app.customer.locationSet", ("meters", Math.Round(fix.AccuracyMeters).ToString(System.Globalization.CultureInfo.InvariantCulture)))
                 : Texts.Get("app.customer.locationFailed");
-            _locationLabel.IsVisible = true;
+            var (background, ink) = StatusTones.Container(result.Fix is null ? Tone.Warning : Tone.Success);
+            _locationBox.Tint(BackgroundColorProperty, background);
+            _locationLabel.Tint(ink);
+            _locationBox.IsVisible = true;
         }
         finally
         {

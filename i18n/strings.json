@@ -18783,5 +18783,10 @@
   "app.shiftEnd.visits": {"en": "Visits done", "ckb": "سەردانی تەواوبوو", "ar": "الزيارات المنجزة", "fa": "ویزیت انجام‌شده", "tr": "Yapılan ziyaretler"},
   "app.map.stopped": {"en": "The map was closed by the phone. Open it again.", "ckb": "نەخشەکە لەلایەن مۆبایلەکەوە داخرا. دووبارە بیکەرەوە.", "ar": "أغلق الهاتف الخريطة. افتحها مرة أخرى.", "fa": "گوشی نقشه را بست. دوباره باز کنید.", "tr": "Harita telefon tarafından kapatıldı. Yeniden açın."},
   "app.plan.prevDay": {"en": "Previous day", "ckb": "ڕۆژی پێشوو", "ar": "اليوم السابق", "fa": "روز قبل", "tr": "Önceki gün"},
-  "app.plan.nextDay": {"en": "Next day", "ckb": "ڕۆژی دواتر", "ar": "اليوم التالي", "fa": "روز بعد", "tr": "Sonraki gün"}
+  "app.plan.nextDay": {"en": "Next day", "ckb": "ڕۆژی دواتر", "ar": "اليوم التالي", "fa": "روز بعد", "tr": "Sonraki gün"},
+  "app.customer.tab.summary": {"en": "Summary", "ckb": "پوختە", "ar": "ملخص", "fa": "خلاصه", "tr": "Özet"},
+  "app.customer.tab.details": {"en": "Details", "ckb": "زانیارییەکان", "ar": "البيانات", "fa": "مشخصات", "tr": "Bilgiler"},
+  "app.map.showAll": {"en": "Show all customers", "ckb": "هەموو کڕیارەکان پیشان بدە", "ar": "عرض كل العملاء", "fa": "نمایش همهٔ مشتریان", "tr": "Tüm müşterileri göster"},
+  "app.map.showMe": {"en": "Show my position", "ckb": "شوێنی من پیشان بدە", "ar": "عرض موقعي", "fa": "نمایش موقعیت من", "tr": "Konumumu göster"},
+  "app.map.closeCard": {"en": "Close", "ckb": "داخستن", "ar": "إغلاق", "fa": "بستن", "tr": "Kapat"}
 }
