@@ -1,62 +1,166 @@
-﻿<?xml version="1.0" encoding="UTF-8" ?>
-<ResourceDictionary 
+<?xml version="1.0" encoding="UTF-8" ?>
+<ResourceDictionary
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
-    <!-- Pixelo GeoTracking palette — سه تم:
-         روشن  (Light, default): کرمزی #E52B50 / آبی #2A52BE
-         تاریک (Dark):  رنگ‌های روشن‌تر روی پس‌زمینه تاریک — خودکار از AppThemeBinding
-         اقیانوسی (Ocean): رنگ‌های Cyan-Teal — برای تغییر تم، مقادیر ThemeOcean را روی Primary/Secondary کپی کنید.
-         "Magenta" و "MidnightBlue" کلیدهای legacy‌اند؛ برای سازگاری نگه داشته شدند.
-         برای رنگ Android status bar: Platforms\Android\Resources\values\colors.xml -->
+    <!-- Every colour of the app (plan step 5.144). Pages never name a colour or one of the keys below: they use the token without the prefix ("Primary", "Card", "ErrorText")
+         as a DynamicResource (XAML) or with .Tint(...) (code). Themes.cs copies the values of the chosen theme and mode into the tokens, so a page follows a change at once.
+         A new theme = one <theme>Light and one <theme>Dark block here + its id in ThemeChoice.cs + its name in i18n/strings.json. ThemeChoiceTests checks that no token is
+         missing and that every text can be read on its background. Meaning colours (success, warning, error, visit) are the same in every theme.
+         Colours of the Android frame before the app starts: Platforms/Android/Resources/values/colors.xml -->
 
-    <!-- ── روشن / Light (active) ── -->
-    <Color x:Key="Primary">#E52B50</Color>
-    <Color x:Key="PrimaryDark">#FF6B87</Color>
-    <Color x:Key="PrimaryDarkText">#FFD5DA</Color>
-    <Color x:Key="Secondary">#2A52BE</Color>
-    <Color x:Key="SecondaryDarkText">#B5C4FF</Color>
-    <Color x:Key="Tertiary">#0F172A</Color>
+    <!-- BlueLight -->
+    <Color x:Key="BlueLightPrimary">#0F3D91</Color>
+    <Color x:Key="BlueLightOnPrimary">#FFFFFF</Color>
+    <Color x:Key="BlueLightPrimaryContainer">#EEF0FF</Color>
+    <Color x:Key="BlueLightOnPrimaryContainer">#002B73</Color>
+    <Color x:Key="BlueLightHeader">#0F3D91</Color>
+    <Color x:Key="BlueLightOnHeader">#FFFFFF</Color>
+    <Color x:Key="BlueLightHeaderMuted">#C9D6F5</Color>
+    <Color x:Key="BlueLightHeroStart">#0F3D91</Color>
+    <Color x:Key="BlueLightHeroEnd">#002B73</Color>
+    <Color x:Key="BlueLightHeroInk">#0F3D91</Color>
 
-    <!-- ── اقیانوسی / Ocean (swap با Primary/Secondary برای فعال‌سازی) ── -->
-    <Color x:Key="ThemeOceanPrimary">#0891B2</Color>
-    <Color x:Key="ThemeOceanPrimaryDark">#67E8F9</Color>
-    <Color x:Key="ThemeOceanSecondary">#0F766E</Color>
-    <Color x:Key="ThemeOceanSecondaryDark">#5EEAD4</Color>
-    <Color x:Key="ThemeOceanPaper">#F0FDFA</Color>
+    <!-- BlueDark -->
+    <Color x:Key="BlueDarkPrimary">#AEC6FF</Color>
+    <Color x:Key="BlueDarkOnPrimary">#002B73</Color>
+    <Color x:Key="BlueDarkPrimaryContainer">#1B3566</Color>
+    <Color x:Key="BlueDarkOnPrimaryContainer">#D9E2FF</Color>
+    <Color x:Key="BlueDarkHeader">#12213F</Color>
+    <Color x:Key="BlueDarkOnHeader">#FFFFFF</Color>
+    <Color x:Key="BlueDarkHeaderMuted">#B5C4E8</Color>
+    <Color x:Key="BlueDarkHeroStart">#1B3F80</Color>
+    <Color x:Key="BlueDarkHeroEnd">#12213F</Color>
+    <Color x:Key="BlueDarkHeroInk">#0F3D91</Color>
 
-    <Color x:Key="Paper">#F8FAFC</Color>
-    <Color x:Key="White">White</Color>
-    <Color x:Key="Black">Black</Color>
-    <Color x:Key="Magenta">#E52B50</Color>
-    <Color x:Key="MidnightBlue">#0F172A</Color>
-    <Color x:Key="OffBlack">#0F172A</Color>
+    <!-- CrimsonLight -->
+    <Color x:Key="CrimsonLightPrimary">#D11F44</Color>
+    <Color x:Key="CrimsonLightOnPrimary">#FFFFFF</Color>
+    <Color x:Key="CrimsonLightPrimaryContainer">#FFE9ED</Color>
+    <Color x:Key="CrimsonLightOnPrimaryContainer">#8A0F2A</Color>
+    <Color x:Key="CrimsonLightHeader">#D11F44</Color>
+    <Color x:Key="CrimsonLightOnHeader">#FFFFFF</Color>
+    <Color x:Key="CrimsonLightHeaderMuted">#FFE9ED</Color>
+    <Color x:Key="CrimsonLightHeroStart">#D11F44</Color>
+    <Color x:Key="CrimsonLightHeroEnd">#8A0F2A</Color>
+    <Color x:Key="CrimsonLightHeroInk">#B3173A</Color>
 
-    <Color x:Key="Emerald">#10B981</Color>
-    <Color x:Key="Amber">#F59E0B</Color>
+    <!-- CrimsonDark -->
+    <Color x:Key="CrimsonDarkPrimary">#FF8FA3</Color>
+    <Color x:Key="CrimsonDarkOnPrimary">#4A0614</Color>
+    <Color x:Key="CrimsonDarkPrimaryContainer">#47283A</Color>
+    <Color x:Key="CrimsonDarkOnPrimaryContainer">#FFD0D9</Color>
+    <Color x:Key="CrimsonDarkHeader">#2A1620</Color>
+    <Color x:Key="CrimsonDarkOnHeader">#FFFFFF</Color>
+    <Color x:Key="CrimsonDarkHeaderMuted">#F0B8C3</Color>
+    <Color x:Key="CrimsonDarkHeroStart">#7A1B35</Color>
+    <Color x:Key="CrimsonDarkHeroEnd">#35141F</Color>
+    <Color x:Key="CrimsonDarkHeroInk">#8A0F2A</Color>
 
-    <!-- ── خاکستری / Neutrals (cool Slate) ── -->
-    <Color x:Key="Gray100">#F1F5F9</Color>
-    <Color x:Key="Gray200">#E2E8F0</Color>
-    <Color x:Key="Gray300">#CBD5E1</Color>
-    <Color x:Key="Gray400">#94A3B8</Color>
-    <Color x:Key="Gray500">#64748B</Color>
-    <Color x:Key="Gray600">#475569</Color>
-    <Color x:Key="Gray900">#0F172A</Color>
-    <Color x:Key="Gray950">#020617</Color>
+    <!-- PineLight -->
+    <Color x:Key="PineLightPrimary">#1F5143</Color>
+    <Color x:Key="PineLightOnPrimary">#FFFFFF</Color>
+    <Color x:Key="PineLightPrimaryContainer">#D5EAE1</Color>
+    <Color x:Key="PineLightOnPrimaryContainer">#17352C</Color>
+    <Color x:Key="PineLightHeader">#1F5143</Color>
+    <Color x:Key="PineLightOnHeader">#FFFFFF</Color>
+    <Color x:Key="PineLightHeaderMuted">#CFE8DD</Color>
+    <Color x:Key="PineLightHeroStart">#1F5143</Color>
+    <Color x:Key="PineLightHeroEnd">#17352C</Color>
+    <Color x:Key="PineLightHeroInk">#1F5143</Color>
 
-    <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource Primary}"/>
-    <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource Secondary}"/>
-    <SolidColorBrush x:Key="TertiaryBrush" Color="{StaticResource Tertiary}"/>
-    <SolidColorBrush x:Key="WhiteBrush" Color="{StaticResource White}"/>
-    <SolidColorBrush x:Key="BlackBrush" Color="{StaticResource Black}"/>
+    <!-- PineDark -->
+    <Color x:Key="PineDarkPrimary">#8CCBB3</Color>
+    <Color x:Key="PineDarkOnPrimary">#10261F</Color>
+    <Color x:Key="PineDarkPrimaryContainer">#264036</Color>
+    <Color x:Key="PineDarkOnPrimaryContainer">#CFE8DD</Color>
+    <Color x:Key="PineDarkHeader">#16241F</Color>
+    <Color x:Key="PineDarkOnHeader">#FFFFFF</Color>
+    <Color x:Key="PineDarkHeaderMuted">#AFD4C4</Color>
+    <Color x:Key="PineDarkHeroStart">#264F42</Color>
+    <Color x:Key="PineDarkHeroEnd">#16241F</Color>
+    <Color x:Key="PineDarkHeroInk">#1F5143</Color>
 
-    <SolidColorBrush x:Key="Gray100Brush" Color="{StaticResource Gray100}"/>
-    <SolidColorBrush x:Key="Gray200Brush" Color="{StaticResource Gray200}"/>
-    <SolidColorBrush x:Key="Gray300Brush" Color="{StaticResource Gray300}"/>
-    <SolidColorBrush x:Key="Gray400Brush" Color="{StaticResource Gray400}"/>
-    <SolidColorBrush x:Key="Gray500Brush" Color="{StaticResource Gray500}"/>
-    <SolidColorBrush x:Key="Gray600Brush" Color="{StaticResource Gray600}"/>
-    <SolidColorBrush x:Key="Gray900Brush" Color="{StaticResource Gray900}"/>
-    <SolidColorBrush x:Key="Gray950Brush" Color="{StaticResource Gray950}"/>
+    <!-- OceanLight -->
+    <Color x:Key="OceanLightPrimary">#0E7490</Color>
+    <Color x:Key="OceanLightOnPrimary">#FFFFFF</Color>
+    <Color x:Key="OceanLightPrimaryContainer">#D8F4FA</Color>
+    <Color x:Key="OceanLightOnPrimaryContainer">#164E63</Color>
+    <Color x:Key="OceanLightHeader">#0E7490</Color>
+    <Color x:Key="OceanLightOnHeader">#FFFFFF</Color>
+    <Color x:Key="OceanLightHeaderMuted">#D8F4FA</Color>
+    <Color x:Key="OceanLightHeroStart">#0E7490</Color>
+    <Color x:Key="OceanLightHeroEnd">#164E63</Color>
+    <Color x:Key="OceanLightHeroInk">#0B6078</Color>
+
+    <!-- OceanDark -->
+    <Color x:Key="OceanDarkPrimary">#67E8F9</Color>
+    <Color x:Key="OceanDarkOnPrimary">#083344</Color>
+    <Color x:Key="OceanDarkPrimaryContainer">#164E63</Color>
+    <Color x:Key="OceanDarkOnPrimaryContainer">#CFFAFE</Color>
+    <Color x:Key="OceanDarkHeader">#0B2A36</Color>
+    <Color x:Key="OceanDarkOnHeader">#FFFFFF</Color>
+    <Color x:Key="OceanDarkHeaderMuted">#A5DCE8</Color>
+    <Color x:Key="OceanDarkHeroStart">#165A72</Color>
+    <Color x:Key="OceanDarkHeroEnd">#0B2A36</Color>
+    <Color x:Key="OceanDarkHeroInk">#164E63</Color>
+
+    <!-- Light, the same in every theme -->
+    <Color x:Key="LightSurface">#F8FAFC</Color>
+    <Color x:Key="LightCard">#FFFFFF</Color>
+    <Color x:Key="LightCardSoft">#F1F5F9</Color>
+    <Color x:Key="LightOnSurface">#0F172A</Color>
+    <Color x:Key="LightMuted">#5C6B82</Color>
+    <Color x:Key="LightOutline">#E2E8F0</Color>
+    <Color x:Key="LightFieldOutline">#8391A7</Color>
+    <Color x:Key="LightDisabled">#E2E8F0</Color>
+    <Color x:Key="LightOnDisabled">#526079</Color>
+    <Color x:Key="LightSuccess">#10B981</Color>
+    <Color x:Key="LightSuccessContainer">#D1FAE5</Color>
+    <Color x:Key="LightOnSuccessContainer">#065F46</Color>
+    <Color x:Key="LightSuccessText">#047857</Color>
+    <Color x:Key="LightWarning">#F59E0B</Color>
+    <Color x:Key="LightWarningContainer">#FEF3C7</Color>
+    <Color x:Key="LightOnWarningContainer">#92400E</Color>
+    <Color x:Key="LightWarningText">#B45309</Color>
+    <Color x:Key="LightError">#EF4444</Color>
+    <Color x:Key="LightErrorContainer">#FEE2E2</Color>
+    <Color x:Key="LightOnErrorContainer">#991B1B</Color>
+    <Color x:Key="LightErrorText">#DC2626</Color>
+    <Color x:Key="LightHeroActive">#065F46</Color>
+    <Color x:Key="LightVisit">#6366F1</Color>
+    <Color x:Key="LightVisitContainer">#E0E7FF</Color>
+    <Color x:Key="LightOnVisitContainer">#3730A3</Color>
+
+    <!-- Dark, the same in every theme -->
+    <Color x:Key="DarkSurface">#0B1220</Color>
+    <Color x:Key="DarkCard">#162033</Color>
+    <Color x:Key="DarkCardSoft">#1E293B</Color>
+    <Color x:Key="DarkOnSurface">#F1F5F9</Color>
+    <Color x:Key="DarkMuted">#A3B1C6</Color>
+    <Color x:Key="DarkOutline">#2A3850</Color>
+    <Color x:Key="DarkFieldOutline">#6F7F99</Color>
+    <Color x:Key="DarkDisabled">#263349</Color>
+    <Color x:Key="DarkOnDisabled">#A3B1C6</Color>
+    <Color x:Key="DarkSuccess">#10B981</Color>
+    <Color x:Key="DarkSuccessContainer">#064E3B</Color>
+    <Color x:Key="DarkOnSuccessContainer">#A7F3D0</Color>
+    <Color x:Key="DarkSuccessText">#34D399</Color>
+    <Color x:Key="DarkWarning">#F59E0B</Color>
+    <Color x:Key="DarkWarningContainer">#4A2F0B</Color>
+    <Color x:Key="DarkOnWarningContainer">#FDE68A</Color>
+    <Color x:Key="DarkWarningText">#FBBF24</Color>
+    <Color x:Key="DarkError">#EF4444</Color>
+    <Color x:Key="DarkErrorContainer">#5B1A1A</Color>
+    <Color x:Key="DarkOnErrorContainer">#FECACA</Color>
+    <Color x:Key="DarkErrorText">#FCA5A5</Color>
+    <Color x:Key="DarkHeroActive">#064E3B</Color>
+    <Color x:Key="DarkVisit">#6366F1</Color>
+    <Color x:Key="DarkVisitContainer">#312E81</Color>
+    <Color x:Key="DarkOnVisitContainer">#E0E7FF</Color>
+
+    <!-- Over the camera picture, in every theme -->
+    <Color x:Key="CameraShade">#80000000</Color>
+    <Color x:Key="SheetShade">#80000000</Color>
+    <Color x:Key="OnCamera">#FFFFFF</Color>
 </ResourceDictionary>

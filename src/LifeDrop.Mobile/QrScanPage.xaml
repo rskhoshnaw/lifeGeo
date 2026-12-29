@@ -12,8 +12,8 @@
                                        BarcodesDetected="OnBarcodesDetected"
                                        Options="{Binding ScanOptions, Source={x:Reference ScanPage}}" />
 
-        <Grid VerticalOptions="End" Padding="20" BackgroundColor="#80000000">
-            <Label x:Name="HintLabel" TextColor="White" HorizontalOptions="Center" FontSize="14" />
+        <Grid VerticalOptions="End" Padding="20" BackgroundColor="{StaticResource CameraShade}">
+            <Label x:Name="HintLabel" TextColor="{StaticResource OnCamera}" HorizontalOptions="Center" FontSize="14" />
         </Grid>
     </Grid>
 

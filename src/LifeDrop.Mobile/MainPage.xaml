@@ -7,27 +7,28 @@
         <ToolbarItem x:Name="LanguageItem" Clicked="OnLanguageClicked" />
     </ContentPage.ToolbarItems>
 
-    <ScrollView>
+    <ScrollView x:Name="Scroller">
         <VerticalStackLayout Spacing="0">
 
             <!-- Brand Header -->
-            <Grid HeightRequest="220" BackgroundColor="{StaticResource Primary}">
+            <Grid HeightRequest="200" Background="{DynamicResource HeroBrush}">
                 <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="12">
-                    <Border BackgroundColor="White" StrokeThickness="0"
+                    <Border BackgroundColor="{DynamicResource OnHeader}" StrokeThickness="0"
                             HeightRequest="68" WidthRequest="68"
                             HorizontalOptions="Center"
                             StrokeShape="RoundRectangle 34">
-                        <Label Text="●" FontSize="30" TextColor="{StaticResource Primary}"
+                        <Label Text="&#xe0c8;" FontFamily="Icons" FontSize="38" FontAutoScalingEnabled="False" TextColor="{DynamicResource HeroInk}"
+                               AutomationProperties.IsInAccessibleTree="False"
                                VerticalOptions="Center" HorizontalOptions="Center" />
                     </Border>
                     <Label Text="Pixelo GeoTrack" FontSize="26" FontAttributes="Bold"
-                           TextColor="White" HorizontalOptions="Center" />
+                           TextColor="{DynamicResource OnHeader}" HorizontalOptions="Center" />
                 </VerticalStackLayout>
             </Grid>
 
             <!-- Login Form Card -->
             <Border Margin="20,-28,20,0" Padding="20" StrokeThickness="0"
-                    BackgroundColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Gray900}}"
+                    BackgroundColor="{DynamicResource Card}"
                     StrokeShape="RoundRectangle 16">
                 <Border.Shadow>
                     <Shadow Brush="Black" Radius="24" Offset="0,6" Opacity="0.08" />
@@ -40,38 +41,33 @@
 
                     <Grid ColumnDefinitions="*,Auto">
                         <Entry x:Name="TenantEntry" FlowDirection="LeftToRight" Grid.Column="0" />
-                        <Button x:Name="QrScanBtn" Grid.Column="1" Margin="8,0,0,0"
-                                WidthRequest="44" HeightRequest="44" Padding="0"
-                                CornerRadius="8" Clicked="OnQrScanClicked" />
+                        <Button x:Name="QrScanBtn" Grid.Column="1" Margin="8,0,0,0" VerticalOptions="End"
+                                Style="{DynamicResource IconButton}" Clicked="OnQrScanClicked" />
                     </Grid>
 
                     <Entry x:Name="EmailEntry" Keyboard="Email" FlowDirection="LeftToRight" />
                     <Entry x:Name="PasswordEntry" IsPassword="True" FlowDirection="LeftToRight" />
-                    <HorizontalStackLayout Spacing="8">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                         <CheckBox x:Name="RememberCheck" IsChecked="True" VerticalOptions="Center" />
-                        <Label x:Name="RememberLabel" VerticalOptions="Center" />
-                    </HorizontalStackLayout>
+                        <Label x:Name="RememberLabel" Grid.Column="1" FontSize="13" VerticalOptions="Center" />
+                    </Grid>
                     <Entry x:Name="DeviceLabelEntry" />
 
+                    <!-- What happened, beside the button that caused it -->
+                    <Label x:Name="StatusLabel" FontSize="13" TextColor="{DynamicResource Muted}" HorizontalTextAlignment="Center" />
+
                     <Button x:Name="LoginBtn" Clicked="OnLoginClicked"
-                            Margin="0,8,0,0" HeightRequest="48" />
+                            Margin="0,8,0,0" />
 
                     <Button x:Name="RegisterBtn" Clicked="OnRegisterClicked"
-                            BackgroundColor="Transparent"
-                            TextColor="{StaticResource Primary}"
-                            BorderWidth="1" BorderColor="{StaticResource Primary}"
-                            CornerRadius="8" HeightRequest="44" />
+                            Style="{DynamicResource SecondaryButton}" />
 
                 </VerticalStackLayout>
             </Border>
 
-            <Label x:Name="StatusLabel" TextColor="{StaticResource Gray500}"
-                   Margin="20,16,20,0" HorizontalOptions="Center"
-                   HorizontalTextAlignment="Center" />
-
-            <Label x:Name="SupportLabel" FontSize="13" TextColor="{StaticResource Gray500}"
+            <Label x:Name="SupportLabel" FontSize="13" TextColor="{DynamicResource Muted}"
                    Margin="0,24,0,4" HorizontalOptions="Center" />
-            <Label Text="© 2026 Pixelo Design" FontSize="12" TextColor="{StaticResource Gray400}"
+            <Label Text="© 2026 Pixelo Design" FontSize="12" TextColor="{DynamicResource Muted}"
                    Margin="0,0,0,40" HorizontalOptions="Center" />
 
         </VerticalStackLayout>

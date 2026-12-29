@@ -1,3 +1,4 @@
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Visits;
 using System;
@@ -8,7 +9,7 @@ using System.Threading.Tasks;
 namespace LifeDrop.Mobile;
 
 // One row of the plan, already formatted for display.
-public sealed record VisitRow(PlannedVisit Visit, string Customer, string Time, string Details, string Status,
+public sealed record VisitRow(PlannedVisit Visit, int Number, string Customer, string Time, string Details, string Status, Tone Tone,
     bool CanMoveUp, bool CanMoveDown, bool CanPostpone, string MoveUpText, string MoveDownText, string PostponeText);
 
 // Daily plan (plan step 1.10, PRD §5.1): today's visits (Iraq date) from GET /visits. Loading, empty and
@@ -26,9 +27,45 @@ public partial class DailyPlanPage : ContentPage
         RetryBtn.Text = Texts.Get("app.tryAgain");
         AddBtn.Text = Texts.Get("app.plan.add");
         TodayBtn.Text = Texts.Get("app.plan.backToToday");
-        PickDayBtn.Text = Texts.Get("app.plan.pickDay");
+        SemanticProperties.SetHint(PickDayBtn, Texts.Get("app.plan.pickDay"));
+        (PrevBtn.Text, NextBtn.Text) = (Icons.Back, Icons.Forward);
+        PrevBtn.Named(Texts.Get("app.plan.prevDay"));
+        NextBtn.Named(Texts.Get("app.plan.nextDay"));
+        VisitList.ItemTemplate = new DataTemplate(() => new PlanCard(this));
         SelectBtn.Text = Texts.Get("app.plan.select");
         MoveSelectedBtn.Text = Texts.Get("app.plan.moveSelected", ("count", "0"));
+    }
+
+    // One visit of the list: the same card as on the first page, with the work on the plan under it (step 1.23: order and another day).
+    private sealed class PlanCard : Border
+    {
+        private readonly DailyPlanPage _page;
+
+        public PlanCard(DailyPlanPage page)
+        {
+            _page = page;
+            this.Styled("SelectableCard");
+        }
+
+        protected override void OnBindingContextChanged()
+        {
+            base.OnBindingContextChanged();
+            if (BindingContext is not VisitRow row) return;
+            var actions = new HorizontalStackLayout { Spacing = 4 };
+            void Add(bool shown, Button button, EventHandler work)
+            {
+                if (!shown) return;
+                button.Clicked += work;
+                actions.Children.Add(button);
+            }
+            Add(row.CanMoveUp, Ui.IconButton(Icons.ArrowUpward, row.MoveUpText), _page.OnMoveUp);
+            Add(row.CanMoveDown, Ui.IconButton(Icons.ArrowDownward, row.MoveDownText), _page.OnMoveDown);
+            Add(row.CanPostpone, new Button { Text = row.PostponeText }.Styled("TextButton"), _page.OnPostpone);
+            var card = Ui.WorkCard(row.Number.ToString(), row.Customer, row.Visit.CustomerCode, row.Details, row.Time, row.Status, row.Tone, actions.Children.Count > 0 ? actions : null);
+            // The mark of a chosen row is on this frame, so the card inside brings none of its own.
+            card.StrokeThickness = 0;
+            Content = card;
+        }
     }
 
     // "Move several": rows are ticked, then one day is chosen for all of them (a day off or a holiday).
@@ -49,6 +86,7 @@ public partial class DailyPlanPage : ContentPage
     {
         var count = _selecting ? SelectedRows().Count : 0;
         MoveSelectedBtn.IsVisible = _selecting && count > 0;
+        AddBtn.IsVisible = !_selecting;
         MoveSelectedBtn.Text = Texts.Get("app.plan.moveSelected", ("count", count.ToString()));
     }
 
@@ -253,12 +291,16 @@ public partial class DailyPlanPage : ContentPage
         if (plan.Date != default)
         {
             var text = plan.Date.ToString("dddd d MMMM yyyy", Texts.Culture);
-            DateLabel.Text = plan.Selected is null ? Texts.Get("app.plan.today", ("date", text)) : text;
+            PickDayBtn.Text = plan.Selected is null ? Texts.Get("app.plan.today", ("date", text)) : text;
             TodayBtn.IsVisible = plan.Selected is not null;
         }
         VisitList.ItemsSource = plan.Visits.Select((v, i) => ToRow(v, i, plan.Visits.Count)).ToList();
         MessageLabel.Text = plan.Message;
-        MessageLabel.IsVisible = plan.Message is not null;
+        // An empty day says so in the middle of the page; a failure with a kept list stays above that list.
+        var empty = plan.State == DailyPlanState.Empty;
+        VisitList.EmptyView = empty ? Ui.State(Icons.EventNote, plan.Message ?? "") : null;
+        MessageLabel.IsVisible = plan.Message is not null && !empty;
+        SelectBtn.IsVisible = plan.Visits.Count > 0;
         RetryBtn.IsVisible = plan.State == DailyPlanState.Error && plan.Error != PlanLoadStatus.SessionExpired;
 
         if (plan.Error == PlanLoadStatus.SessionExpired) ShowSessionEnded();
@@ -275,7 +317,6 @@ public partial class DailyPlanPage : ContentPage
     private static VisitRow ToRow(PlannedVisit v, int index, int count)
     {
         var customer = string.IsNullOrWhiteSpace(v.CustomerName) ? Texts.Get("app.customer") : v.CustomerName!;
-        if (!string.IsNullOrWhiteSpace(v.CustomerCode)) customer += $" ({v.CustomerCode})";
         var details = DailyPlan.TypeLabel(v.VisitType);
         if (v.Priority == "high") details += " · " + Texts.Get("app.plan.highPriority");
         if (v.IsUnplanned) details += " · " + Texts.Get("app.plan.unplanned");
@@ -284,8 +325,8 @@ public partial class DailyPlanPage : ContentPage
         var outbox = TrackingHost.Outbox;
         var waiting = outbox?.HasPending(v.Id) == true;
         var status = waiting ? VisitLifecycle.LocalStatus(outbox!, v) : v.Status;
-        return new VisitRow(v, customer, v.PlannedTime?.ToString("HH:mm") ?? Texts.Get("app.plan.anyTime"), details,
-            DailyPlan.StatusLabel(status) + (waiting ? " · " + Texts.Get("app.plan.waiting") : ""),
+        return new VisitRow(v, index + 1, customer, v.PlannedTime?.ToString("HH:mm") ?? Texts.Get("app.plan.anyTime"), details,
+            DailyPlan.StatusLabel(status) + (waiting ? " · " + Texts.Get("app.plan.waiting") : ""), StatusTones.ForVisit(status),
             index > 0, index < count - 1, DailyPlan.CanPostpone(v, waiting),
             Texts.Get("app.plan.moveUp") + " " + customer, Texts.Get("app.plan.moveDown") + " " + customer, Texts.Get("app.plan.postpone"));
     }

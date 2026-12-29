@@ -97,7 +97,7 @@ public sealed class LapsedCustomersPage : ContentPage
                 new Label { Text = since }
             }
         };
-        var border = new Border { Padding = 12, StrokeThickness = 1, Stroke = Colors.Gray, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 8 }, Content = stack };
+        var border = Ui.Card(stack);
         var tap = new TapGestureRecognizer();
         tap.Tapped += async (_, _) => await Navigation.PushAsync(new CustomerPage(item.Id, item.Name));
         border.GestureRecognizers.Add(tap);

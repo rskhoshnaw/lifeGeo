@@ -1,3 +1,4 @@
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Visits;
 
@@ -42,11 +43,11 @@ public sealed class ProductDetailPage : ContentPage
         var head = new VerticalStackLayout { Spacing = 4, Padding = new Thickness(16, 14, 16, 4) };
         head.Children.Add(new Label { Text = product.DisplayName(Texts.Language), FontSize = 22, FontAttributes = FontAttributes.Bold });
         if (!string.IsNullOrWhiteSpace(product.ScientificName))
-            head.Children.Add(new Label { Text = product.ScientificName, FontSize = 15, FontAttributes = FontAttributes.Italic, TextColor = Colors.Gray });
+            head.Children.Add(new Label { Text = product.ScientificName, FontSize = 15, FontAttributes = FontAttributes.Italic }.Tint("Muted"));
         if (!product.PricesHidden)
-            head.Children.Add(new Label { Text = $"{ProductsPage.Money(product.BasePrice)} {product.Currency} / {UnitText.Label(product.Unit)}", FontSize = 20, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#E52B50") });
+            head.Children.Add(new Label { Text = $"{ProductsPage.Money(product.BasePrice)} {product.Currency} / {UnitText.Label(product.Unit)}", FontSize = 20, FontAttributes = FontAttributes.Bold }.Tint("Primary"));
         if (!product.Available)
-            head.Children.Add(new Label { Text = Texts.Get("app.products.unavailable"), FontAttributes = FontAttributes.Bold, TextColor = Colors.OrangeRed });
+            head.Children.Add(new Label { Text = Texts.Get("app.products.unavailable"), FontAttributes = FontAttributes.Bold }.Tint(Tone.Error));
 
         var rows = new VerticalStackLayout { Spacing = 0, Padding = new Thickness(16, 8, 16, 24) };
         Row(rows, "web.catalog.code", product.Code);
@@ -57,23 +58,23 @@ public sealed class ProductDetailPage : ContentPage
         {
             var status = product.ExpiryStatusOn(today);
             var text = ProductsPage.Day(expiry) + status switch { ExpiryStatus.Expired => " · " + Texts.Get("app.products.expired"), ExpiryStatus.Soon => " · " + Texts.Get("app.products.expiresSoon"), _ => "" };
-            Row(rows, "web.catalog.expiry", text, status switch { ExpiryStatus.Expired => Colors.Red, ExpiryStatus.Soon => Colors.DarkOrange, _ => null });
+            Row(rows, "web.catalog.expiry", text, status is ExpiryStatus.Expired or ExpiryStatus.Soon ? StatusTones.TextToken(StatusTones.ForExpiry(status)) : null);
         }
         if (product.StockQty is { } qty)
-            Row(rows, "app.products.stockQtyLabel", product.InStock ? ProductsPage.Money(qty) : Texts.Get("app.products.outOfStock"), product.InStock ? null : Colors.Gray);
+            Row(rows, "app.products.stockQtyLabel", product.InStock ? ProductsPage.Money(qty) : Texts.Get("app.products.outOfStock"), product.InStock ? null : "Muted");
         Row(rows, "web.catalog.notes", product.Notes);
 
         return new VerticalStackLayout { Spacing = 0, Children = { ProductsPage.Photo(product, 260), head, rows } };
     }
 
     // One "label: value" line with a thin divider; empty values are left out.
-    private static void Row(VerticalStackLayout host, string labelKey, string? value, Color? color = null)
+    private static void Row(VerticalStackLayout host, string labelKey, string? value, string? token = null)
     {
         if (string.IsNullOrWhiteSpace(value)) return;
         var row = new Grid { ColumnDefinitions = { new ColumnDefinition(new GridLength(1, GridUnitType.Star)), new ColumnDefinition(new GridLength(2, GridUnitType.Star)) }, Padding = new Thickness(0, 10), ColumnSpacing = 10 };
-        row.Add(new Label { Text = Texts.Get(labelKey), TextColor = Colors.Gray, FontSize = 14 }, 0);
-        row.Add(new Label { Text = value, FontSize = 15, TextColor = color ?? Application.Current?.RequestedTheme switch { AppTheme.Dark => Colors.White, _ => Color.FromArgb("#0F172A") } }, 1);
+        row.Add(new Label { Text = Texts.Get(labelKey) }.Tint("Muted"), 0);
+        row.Add(new Label { Text = value, FontSize = 16 }.Tint(token ?? "OnSurface"), 1);
         host.Children.Add(row);
-        host.Children.Add(new BoxView { HeightRequest = 1, Color = Color.FromArgb("#E2E8F0") });
+        host.Children.Add(Ui.Divider());
     }
 }

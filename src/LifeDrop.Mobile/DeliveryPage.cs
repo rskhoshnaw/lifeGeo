@@ -1,3 +1,4 @@
+using LifeDrop.Mobile.Appearance;
 using System.Globalization;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Visits;
@@ -90,7 +91,7 @@ public sealed class DeliveryPage(Guid orderId) : ContentPage
             var box = new VerticalStackLayout { Spacing = 4 };
             box.Children.Add(new Label { Text = $"{line.Code} · {line.Name}", FontAttributes = FontAttributes.Bold });
             box.Children.Add(new Label { Text = Texts.Get("app.delivery.prepared", ("quantity", Format(line.Prepared)), ("unit", UnitText.Label(line.Unit))) });
-            if (line.Bonus > 0) box.Children.Add(new Label { Text = Texts.Get("app.delivery.bonus", ("quantity", Format(line.Bonus)), ("unit", UnitText.Label(line.Unit))), TextColor = Colors.SeaGreen });   // step 5.103: the free units go with it
+            if (line.Bonus > 0) box.Children.Add(new Label { Text = Texts.Get("app.delivery.bonus", ("quantity", Format(line.Bonus)), ("unit", UnitText.Label(line.Unit))) }.Tint(Tone.Success));   // step 5.103: the free units go with it
             if (delivering)
             {
                 var quantity = new Entry { Keyboard = Keyboard.Numeric, Placeholder = Format(line.Prepared), WidthRequest = 120, HorizontalOptions = LayoutOptions.Start };
@@ -164,7 +165,7 @@ public sealed class DeliveryPage(Guid orderId) : ContentPage
 
     private void AddFail()
     {
-        var button = new Button { Text = Texts.Get("app.delivery.fail"), TextColor = Colors.Red };
+        var button = Ui.Danger(Texts.Get("app.delivery.fail"));
         button.Clicked += async (_, _) =>
         {
             var reason = await DisplayPromptAsync(Texts.Get("app.delivery.fail"), Texts.Get("app.delivery.failPrompt"), Texts.Get("app.ok"), Texts.Get("app.cancel"), maxLength: 300);

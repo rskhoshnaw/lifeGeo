@@ -1,3 +1,4 @@
+using LifeDrop.Mobile.Appearance;
 using System.Globalization;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Visits;
@@ -77,12 +78,11 @@ public sealed class MyReturnsPage : ContentPage
         foreach (var item in _items)
         {
             var captured = item;
-            var statusColor = item.Status switch { "approved" => Colors.Green, "rejected" => Colors.Red, "cancelled" => Colors.Gray, _ => Colors.DarkOrange };
             var stack = new VerticalStackLayout { Spacing = 3, Padding = 12 };
             stack.Children.Add(new Label { Text = $"{item.Number} · {item.CustomerName}", FontAttributes = FontAttributes.Bold });
-            stack.Children.Add(new Label { Text = Texts.Get("app.return.status." + item.Status), TextColor = statusColor, FontAttributes = FontAttributes.Bold, FontSize = 13 });
+            stack.Children.Add(Ui.Chip(Texts.Get("app.return.status." + item.Status), StatusTones.ForReturn(item.Status)));
             if (!item.PricesHidden) stack.Children.Add(new Label { Text = $"{item.Total.ToString("#,##0.###", CultureInfo.InvariantCulture)} {item.Currency}", FontSize = 13 });
-            stack.Children.Add(new Label { Text = item.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), FontSize = 12, TextColor = Colors.Gray });
+            stack.Children.Add(new Label { Text = item.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), FontSize = 12 }.Tint("Muted"));
             foreach (var line in item.Lines)
             {
                 var text = $"{line.ProductName} × {line.Quantity.ToString("0.###", CultureInfo.InvariantCulture)} {UnitText.Label(line.Unit)} · {Texts.Get("app.return.reason." + line.Reason)} → {Texts.Get("app.return.dest." + line.Destination)}";
@@ -97,7 +97,7 @@ public sealed class MyReturnsPage : ContentPage
                 cancel.Clicked += async (_, _) => await CancelAsync(captured);
                 stack.Children.Add(cancel);
             }
-            _list.Children.Add(new Border { StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 }, Stroke = Color.FromArgb("#E2E8F0"), StrokeThickness = 1, Content = stack });
+            _list.Children.Add(Ui.Card(stack, 0));
         }
     }
 

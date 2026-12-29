@@ -115,4 +115,15 @@ public class TextsTests
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "i18n", "strings.json"))) dir = dir.Parent;
         return dir?.FullName ?? throw new InvalidOperationException("Repository root not found.");
     }
+
+    // "KPI" in front must not turn the sentence round; the words themselves stay as they are written.
+    [Fact]
+    public void ARightToLeftSentenceThatStartsInLatinStaysRightToLeft()
+    {
+        Assert.Equal("\u200F" + Texts.Raw("ckb", "app.home.kpi"), Texts.Get("ckb", "app.home.kpi"));
+        Assert.Equal("\u200F" + Texts.Raw("fa", "app.always.text"), Texts.Get("fa", "app.always.text"));
+        Assert.Equal(Texts.Raw("ckb", "app.home.plan"), Texts.Get("ckb", "app.home.plan"));
+        Assert.Equal(Texts.Raw("en", "app.home.kpi"), Texts.Get("en", "app.home.kpi"));
+        Assert.Equal("QR", Texts.Get("fa", "app.login.scanQr"));
+    }
 }

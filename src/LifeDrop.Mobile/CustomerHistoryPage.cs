@@ -98,6 +98,6 @@ public sealed class CustomerHistoryPage : ContentPage
             stack.Children.Add(new Label { Text = line, FontAttributes = first ? FontAttributes.Bold : FontAttributes.None });
             first = false;
         }
-        return new Border { Padding = 12, StrokeThickness = 1, Stroke = Colors.Gray, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 8 }, Content = stack };
+        return Ui.Card(stack);
     }
 }

@@ -106,7 +106,7 @@ public sealed class MyTargetsPage : ContentPage
             stack.Children.Add(new ProgressBar { Progress = TargetProgress.Fill(row.Target, row.Actual) });
             stack.Children.Add(new Label { Text = $"{percent}%", FontAttributes = FontAttributes.Bold });
         }
-        return new Border { Padding = 12, StrokeThickness = 1, Stroke = Colors.Gray, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 8 }, Content = stack };
+        return Ui.Card(stack);
     }
 
     private void Show(string text)
