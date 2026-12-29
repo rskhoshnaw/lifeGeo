@@ -11,6 +11,18 @@ public interface IAccountApiClient
     Task<(VisitActionResult Result, MyAccount? Account)> GetAccountAsync(CancellationToken cancellationToken = default);
     // WrongPassword: the current password is not right (nothing changes). On success the user's other sessions end; this one stays.
     Task<VisitActionResult> ChangePasswordAsync(string currentPassword, string newPassword, CancellationToken cancellationToken = default);
+
+    // My messages, what of them comes to the phone, and my commission of a month (plan step 5.144-13).
+    Task<(VisitActionResult Result, IReadOnlyList<MyNotification> Items)> GetNotificationsAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<(VisitActionResult, IReadOnlyList<MyNotification>)>((VisitActionResult.ServerError, Array.Empty<MyNotification>()));
+    Task<int?> CountUnreadAsync(CancellationToken cancellationToken = default) => Task.FromResult<int?>(null);
+    // id null: all of them.
+    Task<VisitActionResult> MarkReadAsync(Guid? id, CancellationToken cancellationToken = default) => Task.FromResult(VisitActionResult.ServerError);
+    Task<(VisitActionResult Result, MyNotificationChoices? Choices)> GetChoicesAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<(VisitActionResult, MyNotificationChoices?)>((VisitActionResult.ServerError, null));
+    Task<VisitActionResult> SetChoicesAsync(IReadOnlyList<string> muted, CancellationToken cancellationToken = default) => Task.FromResult(VisitActionResult.ServerError);
+    Task<(VisitActionResult Result, IReadOnlyList<MyCommission> Rows)> GetCommissionsAsync(DateOnly month, CancellationToken cancellationToken = default) =>
+        Task.FromResult<(VisitActionResult, IReadOnlyList<MyCommission>)>((VisitActionResult.ServerError, Array.Empty<MyCommission>()));
 }
 
 public static class PasswordRules
@@ -46,5 +58,41 @@ public sealed class AccountApiClient : IAccountApiClient
     public async Task<VisitActionResult> ChangePasswordAsync(string currentPassword, string newPassword, CancellationToken cancellationToken = default) =>
         (await _http.CallAsync<object>(HttpMethod.Put, "/me/password", new { currentPassword, newPassword }, cancellationToken)).Result;
 
+    public async Task<(VisitActionResult Result, IReadOnlyList<MyNotification> Items)> GetNotificationsAsync(CancellationToken cancellationToken = default)
+    {
+        var (result, items) = await _http.CallAsync<List<MyNotification>>(HttpMethod.Get, "/notifications?limit=100", null, cancellationToken);
+        if (result != VisitActionResult.Success) return (result, Array.Empty<MyNotification>());
+        if (items is null || items.Any(n => n is null || n.Id == Guid.Empty || n.Kind is null)) return (VisitActionResult.ServerError, Array.Empty<MyNotification>());
+        return (result, items);
+    }
+
+    public async Task<int?> CountUnreadAsync(CancellationToken cancellationToken = default)
+    {
+        var (result, count) = await _http.CallAsync<CountDto>(HttpMethod.Get, "/notifications/unread-count", null, cancellationToken);
+        return result == VisitActionResult.Success ? count?.Count : null;
+    }
+
+    public async Task<VisitActionResult> MarkReadAsync(Guid? id, CancellationToken cancellationToken = default) =>
+        (await _http.CallAsync<object>(HttpMethod.Post, id is null ? "/notifications/read-all" : $"/notifications/{id}/read", null, cancellationToken)).Result;
+
+    public async Task<(VisitActionResult Result, MyNotificationChoices? Choices)> GetChoicesAsync(CancellationToken cancellationToken = default)
+    {
+        var (result, choices) = await _http.CallAsync<MyNotificationChoices>(HttpMethod.Get, "/notifications/choices", null, cancellationToken);
+        if (result != VisitActionResult.Success) return (result, null);
+        return choices?.Muted is null ? (VisitActionResult.ServerError, null) : (result, choices);
+    }
+
+    public async Task<VisitActionResult> SetChoicesAsync(IReadOnlyList<string> muted, CancellationToken cancellationToken = default) =>
+        (await _http.CallAsync<object>(HttpMethod.Put, "/notifications/choices", new { muted }, cancellationToken)).Result;
+
+    public async Task<(VisitActionResult Result, IReadOnlyList<MyCommission> Rows)> GetCommissionsAsync(DateOnly month, CancellationToken cancellationToken = default)
+    {
+        var (result, report) = await _http.CallAsync<CommissionsDto>(HttpMethod.Get, $"/reports/commissions?month={month.ToString("yyyy-MM-01", System.Globalization.CultureInfo.InvariantCulture)}", null, cancellationToken);
+        if (result != VisitActionResult.Success) return (result, Array.Empty<MyCommission>());
+        return report?.Rows is null ? (VisitActionResult.ServerError, Array.Empty<MyCommission>()) : (result, report.Rows);
+    }
+
+    private sealed record CountDto(int Count);
+    private sealed record CommissionsDto(List<MyCommission>? Rows);
     private sealed record MeDto(string? Email, string[]? Roles, string[]? Permissions);
 }

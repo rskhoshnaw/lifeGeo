@@ -4,7 +4,7 @@ namespace LifeDrop.Mobile.Appearance;
 public enum Place
 {
     Plan, NewCustomer, Customers, Map, Products, Order, Payments, Returns, Lapsed, FollowUps, Targets, Kpi, PlanTemplates, Marketing,
-    Warehouse, Stock, Transfers, Deliveries, Wholesaler, Pending, Account, Telegram, Feedback, Drafts,
+    Warehouse, Stock, Transfers, Deliveries, Wholesaler, Pending, Account, Telegram, Feedback, Drafts, Notifications,
 }
 
 public enum AppTab { Home, Customers, Map, Products, Stock, Transfers, Pending, Telegram, Feedback, Account, More }
@@ -55,7 +55,7 @@ public sealed class AppMenu(Func<string, bool> has, IReadOnlySet<string> hiddenM
                 tabs.Add(AppTab.Transfers);
                 tabs.Add(AppTab.Pending);
             }
-            else if (HomeName is Place.Deliveries or Place.Wholesaler && Enum.GetValues<Place>().Where(Allows).All(p => p == HomeName || p == Place.Products || Everybody.Any(t => PlaceOf(t) == p)))
+            else if (HomeName is Place.Deliveries or Place.Wholesaler && Enum.GetValues<Place>().Where(Allows).All(p => p == HomeName || p == Place.Products || p == Place.Notifications || Everybody.Any(t => PlaceOf(t) == p)))
                 return [AppTab.Home, .. Everybody];
             tabs.Add(AppTab.More);
             return tabs;
@@ -78,7 +78,7 @@ public sealed class AppMenu(Func<string, bool> has, IReadOnlySet<string> hiddenM
         (MenuGroup.Work, [Place.Plan, Place.FollowUps, Place.Targets, Place.Kpi, Place.PlanTemplates]),
         (MenuGroup.Sales, [Place.Order, Place.Drafts, Place.Payments, Place.Returns, Place.Lapsed, Place.NewCustomer, Place.Marketing, Place.Products]),
         (MenuGroup.Warehouse, [Place.Warehouse, Place.Stock, Place.Transfers, Place.Deliveries, Place.Wholesaler]),
-        (MenuGroup.Phone, [Place.Pending, Place.Account, Place.Telegram]),
+        (MenuGroup.Phone, [Place.Notifications, Place.Pending, Place.Account, Place.Telegram]),
         (MenuGroup.Help, [Place.Feedback]),
     ];
 

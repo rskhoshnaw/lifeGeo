@@ -84,6 +84,38 @@ public partial class HomePage : ContentPage
 
     private async void OnLanguageClicked(object? sender, EventArgs e) => await AppLanguage.ChooseAsync(this, () => new HomePage(), fromHeader: true);
 
+    // The bell in the header (plan step 5.144-13), with the number of unread messages when the server can be asked.
+    private Button? _bell;
+    private readonly Label _unread = new() { FontSize = 11, FontFamily = "VazirmatnSemibold", IsVisible = false, HorizontalOptions = LayoutOptions.End, VerticalOptions = LayoutOptions.Start, InputTransparent = true };
+
+    private async Task ShowBellAsync()
+    {
+        if (_bell is null)
+        {
+            _bell = Ui.IconButton(Icons.Notifications, Texts.Get("web.notifications.title"));
+            _bell.Tint(Button.TextColorProperty, "OnHeader");
+            _bell.Clicked += async (_, _) => await Navigation.PushAsync(new NotificationsPage());
+            _unread.Tint("OnHeader");
+            WhoGrid.Add(_bell, 2);
+            WhoGrid.Add(_unread, 2);
+        }
+        if (TrackingHost.AccountApi is not { } api) return;
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            var count = await api.CountUnreadAsync(cts.Token);
+            if (count is null) return;
+            _unread.IsVisible = count > 0;
+            _unread.Text = count > 99 ? "99+" : count.ToString();
+            _bell.Text = count > 0 ? Icons.NotificationsActive : Icons.Notifications;
+            _bell.Named(count > 0 ? Texts.Get("web.notifications.unreadBadge", ("count", _unread.Text)) : Texts.Get("web.notifications.title"));
+        }
+        catch (Exception)
+        {
+            // Without the number the bell still opens the list.
+        }
+    }
+
     private void SetBusy(bool isBusy) => ShiftBtn.IsEnabled = Shortcuts.IsEnabled = !isBusy;
 
     protected override async void OnAppearing()
@@ -93,6 +125,7 @@ public partial class HomePage : ContentPage
         DateLabel.Text = IraqTime.Today(TimeProvider.System).ToString("dddd d MMMM", Texts.Culture);
         _ = RefreshPermissionsAsync();
         _ = RefreshCompanyWordingAsync();
+        _ = ShowBellAsync();
         StartClock();
         // Continue a shift that is still open on the server (app restarted).
         var tracker = TrackingHost.GetOrCreate();
