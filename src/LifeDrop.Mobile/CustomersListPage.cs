@@ -134,7 +134,11 @@ public sealed class CustomersListPage : ContentPage
         if (!more)
         {
             var text = (_search.Field.Text ?? "").Trim();
-            if (text.Length == 1) return;   // the server wants two characters at least
+            if (text.Length == 1)   // the server wants two characters at least
+            {
+                Show(Texts.Get("app.customers.searchShort"));
+                return;
+            }
             _filter = new CustomerListFilter(
                 text.Length == 0 ? null : text,
                 _type.SelectedIndex > 0 ? NewCustomerFlow.Types[_type.SelectedIndex - 1] : null,

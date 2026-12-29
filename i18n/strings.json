@@ -9580,11 +9580,18 @@
   "tr": "Müşteriler"
  },
  "app.customers.search": {
-  "en": "Name, code or phone (2+ characters)",
-  "ckb": "ناو، کۆد یان تەلەفۆن (٢+ پیت)",
-  "ar": "الاسم أو الرمز أو الهاتف (حرفان أو أكثر)",
-  "fa": "نام، کد یا تلفن (حداقل ۲ نویسه)",
-  "tr": "Ad, kod veya telefon (2+ karakter)"
+  "en": "Name, code or phone",
+  "ckb": "ناو، کۆد یان تەلەفۆن",
+  "ar": "الاسم أو الرمز أو الهاتف",
+  "fa": "نام، کد یا تلفن",
+  "tr": "Ad, kod veya telefon"
+ },
+ "app.customers.searchShort": {
+  "en": "Write at least 2 characters.",
+  "ckb": "لانیکەم ٢ پیت بنووسە.",
+  "ar": "اكتب حرفين على الأقل.",
+  "fa": "حداقل ۲ حرف بنویسید.",
+  "tr": "En az 2 karakter yazın."
  },
  "app.customers.searchButton": {
   "en": "Search",
@@ -10273,11 +10280,11 @@
   "tr": "Ürünler"
  },
  "app.products.search": {
-  "en": "Search by code or name",
+  "en": "Search code or name",
   "ckb": "گەڕان بە کۆد یان ناو",
   "ar": "بحث بالرمز أو الاسم",
   "fa": "جست‌وجو با کد یا نام",
-  "tr": "Kod veya ada göre ara"
+  "tr": "Kod veya ad ara"
  },
  "app.products.specialty": {
   "en": "Specialty",
