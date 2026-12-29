@@ -10,8 +10,15 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request stops the run of the older one.
+concurrency:
+  group: database-tests-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+# The tests run one by one against one database, which took over ten minutes. They are split into four parts that run side by side, each with its own database.
+# The job "database-tests" at the end is the one answer: green only when the script checks and every part passed and no test was left out.
 jobs:
-  database-tests:
+  scripts:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -32,16 +39,9 @@ jobs:
       TEST_SUPERUSER_DATABASE_URL: "Host=localhost;Port=5432;Database=lifedrop_test_ci;Username=postgres;Password=temp_root;Include Error Detail=true"
       # The older integration tests replay a refresh token at once and expect the session to end; the grace window (plan step 5.21) has its own test.
       Auth__RefreshReplayGraceSeconds: "0"
-      # Raise this when database tests are added; CI fails if fewer tests run.
-      MIN_EXPECTED_TESTS: 210
 
     steps:
     - uses: actions/checkout@v7
-
-    - name: Setup .NET
-      uses: actions/setup-dotnet@v6
-      with:
-        dotnet-version: '10.0.x'
 
     - name: Initialize empty test database
       run: |
@@ -72,40 +72,102 @@ jobs:
         node --check scripts/perf/scenario.mjs
         node --check scripts/perf/load.mjs
 
-    - name: Run all database tests
-      run: |
-        set -euo pipefail
-        dotnet test tests/LifeDrop.Database.Tests/LifeDrop.Database.Tests.csproj \
-          --logger "trx;LogFileName=test_results.trx" \
-          --results-directory tests/LifeDrop.Database.Tests/TestResults
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_PASSWORD: temp_root
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
-    - name: Check test counts (no skipped tests)
-      if: always()
+    env:
+      # Disposable CI-only credentials for the service container above.
+      TEST_DATABASE_URL: "Host=localhost;Port=5432;Database=lifedrop_test_ci;Username=test_user;Password=test_pass;Include Error Detail=true"
+      TEST_SUPERUSER_DATABASE_URL: "Host=localhost;Port=5432;Database=lifedrop_test_ci;Username=postgres;Password=temp_root;Include Error Detail=true"
+      # The older integration tests replay a refresh token at once and expect the session to end; the grace window (plan step 5.21) has its own test.
+      Auth__RefreshReplayGraceSeconds: "0"
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: '10.0.x'
+
+    - name: Initialize empty test database
       run: |
-        python3 - <<'PY'
-        import os
-        import xml.etree.ElementTree as ET
-        path = 'tests/LifeDrop.Database.Tests/TestResults/test_results.trx'
-        if not os.path.exists(path):
-            raise SystemExit('TRX file missing')
-        root = ET.parse(path).getroot()
-        ns = {'t': 'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
-        counters = root.find('.//t:Counters', ns)
-        if counters is None:
-            raise SystemExit('TRX counters missing')
-        result = {key: int(counters.attrib.get(key, '0')) for key in ('total', 'passed', 'failed', 'notExecuted')}
-        print('Database test counts:', result)
-        minimum = int(os.environ['MIN_EXPECTED_TESTS'])
-        if result['total'] < minimum:
-            raise SystemExit(f"Expected at least {minimum} tests, found {result['total']}")
-        if result['failed'] or result['notExecuted'] or result['passed'] != result['total']:
-            raise SystemExit('Every database test must pass; skipped tests are not accepted')
-        PY
+        PGPASSWORD=temp_root psql -h localhost -U postgres -c "CREATE DATABASE lifedrop_test_ci;"
+        PGPASSWORD=temp_root psql -h localhost -U postgres -d lifedrop_test_ci -c "CREATE EXTENSION postgis;"
+        PGPASSWORD=temp_root psql -h localhost -U postgres -c "CREATE USER test_user WITH PASSWORD 'test_pass' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;"
+        PGPASSWORD=temp_root psql -h localhost -U postgres -c "GRANT ALL PRIVILEGES ON DATABASE lifedrop_test_ci TO test_user;"
+        PGPASSWORD=temp_root psql -h localhost -U postgres -d lifedrop_test_ci -c "GRANT ALL ON SCHEMA public TO test_user;"
+
+    - name: Run this part of the database tests
+      run: scripts/ci/db-test-shard.sh ${{ matrix.part }} 4 test-results
 
     - name: Upload test results
       if: always()
       uses: actions/upload-artifact@v7
       with:
-        name: database-test-results
-        path: tests/LifeDrop.Database.Tests/TestResults/test_results.trx
+        name: database-test-results-${{ matrix.part }}
+        path: test-results/
         if-no-files-found: error
+
+  database-tests:
+    needs: [scripts, tests]
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      # Raise this when database tests are added; CI fails if fewer tests run.
+      MIN_EXPECTED_TESTS: 210
+    steps:
+    - name: Download the results of all parts
+      uses: actions/download-artifact@v8
+      with:
+        pattern: database-test-results-*
+        path: test-results
+        merge-multiple: true
+
+    - name: Check test counts (every part passed, no test left out or skipped)
+      env:
+        SCRIPTS_RESULT: ${{ needs.scripts.result }}
+        TESTS_RESULT: ${{ needs.tests.result }}
+      run: |
+        python3 - <<'PY'
+        import glob, os
+        import xml.etree.ElementTree as ET
+        ns = {'t': 'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
+        files = sorted(glob.glob('test-results/*.trx'))
+        listed = {int(open(f).read()) for f in glob.glob('test-results/listed-*.txt')}
+        if len(files) != 4 or len(listed) != 1:
+            raise SystemExit(f'Expected the results of 4 parts of one list of tests, found {len(files)} result files and lists {listed}')
+        result = {key: 0 for key in ('total', 'passed', 'failed', 'notExecuted')}
+        for path in files:
+            counters = ET.parse(path).getroot().find('.//t:Counters', ns)
+            if counters is None:
+                raise SystemExit(f'TRX counters missing in {path}')
+            for key in result:
+                result[key] += int(counters.attrib.get(key, '0'))
+        print('Database test counts:', result, 'listed:', listed)
+        minimum = int(os.environ['MIN_EXPECTED_TESTS'])
+        if result['total'] < minimum:
+            raise SystemExit(f"Expected at least {minimum} tests, found {result['total']}")
+        if result['total'] != listed.pop():
+            raise SystemExit('The parts did not run exactly the listed tests')
+        if result['failed'] or result['notExecuted'] or result['passed'] != result['total']:
+            raise SystemExit('Every database test must pass; skipped tests are not accepted')
+        if os.environ['SCRIPTS_RESULT'] != 'success' or os.environ['TESTS_RESULT'] != 'success':
+            raise SystemExit('A job before this one did not succeed')
+        PY
