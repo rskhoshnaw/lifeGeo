@@ -43,12 +43,19 @@ export function mapStyle(): StyleSpecification {
 // `name` tag) is Kurdish, in the rest of Iraq Arabic: the label is name:ckb when the tile has it, else the local name, else the English one. Other languages use the library's own rules.
 function labelLayers(lang: string): LayerSpecification[] {
   if (lang !== 'ckb') return layers('protomaps', namedFlavor('light'), { lang })
-  const field = ['coalesce', ['get', 'name:ckb'], ['get', 'name'], ['get', 'name:en']]
+  const field = joinable(['coalesce', ['get', 'name:ckb'], ['get', 'name'], ['get', 'name:en']])
   return layers('protomaps', namedFlavor('light'), { lang: 'en' }).map((layer) =>
     layer.type === 'symbol' && layer.layout?.['text-field'] !== undefined && JSON.stringify(layer.layout['text-field']).includes('"name')
       ? { ...layer, layout: { ...layer.layout, 'text-field': field } }
       : layer,
   ) as LayerSpecification[]
+}
+
+// MapLibre joins Arabic-script letters only through the old Unicode presentation forms, and ڵ and ێ have none, so they broke the word apart (plan step 5.181). Each is written as the letter
+// that has the forms plus the small v above it (U+065A), which looks the same and joins. (ڕ has its v below and no such spelling; it stays.)
+const joiningSpellings: [string, string][] = [['ڵ', 'ل\u065A'], ['ێ', 'ی\u065A']]
+function joinable(field: unknown): unknown {
+  return joiningSpellings.reduce((text, [letter, spelling]) => ['join', ['split', text, letter], spelling], ['to-string', field] as unknown)
 }
 
 let protocol: Protocol | null = null

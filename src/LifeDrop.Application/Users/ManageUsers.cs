@@ -23,6 +23,8 @@ public interface IUserAccountStore
     Task<ManageUserResult> ChangeEmailAsync(TenantId tenantId, UserId actorId, UserId targetId, string email, CancellationToken cancellationToken);
     Task<ManageUserResult> SetPasswordAsync(TenantId tenantId, UserId actorId, UserId targetId, string password, CancellationToken cancellationToken);
     Task<ManageUserResult> SetActiveAsync(TenantId tenantId, UserId actorId, UserId targetId, bool active, CancellationToken cancellationToken);
+    // Plan step 5.177: ends the lock after too many wrong passwords. Audit user.login_unlocked.
+    Task<ManageUserResult> UnlockAsync(TenantId tenantId, UserId actorId, UserId targetId, CancellationToken cancellationToken) => throw new NotSupportedException();
     // Plan step 4.37: the city (null clears; audit user.city_changed) and taking one role away (NotFound when the user does not have it; audit user.role_removed).
     // Own password (plan step 4.46): checks the current one, sets the new one, and ends every session of the user except the one making the change (familyId). Audit user.password_changed_self.
     Task<ManageUserResult> ChangeOwnPasswordAsync(TenantId tenantId, UserId userId, Guid keepFamilyId, string currentPassword, string newPassword, CancellationToken cancellationToken) =>
@@ -61,6 +63,13 @@ public sealed class ManageUsers(IUserAccountStore store, IPermissionStore permis
         if (targetId.IsEmpty) return ManageUserResult.InvalidData;
         if (!active && targetId == actorId) return ManageUserResult.Conflict;
         return await store.SetActiveAsync(tenantId, actorId, targetId, active, cancellationToken);
+    }
+
+    public async Task<ManageUserResult> UnlockAsync(TenantId tenantId, UserId actorId, UserId targetId, CancellationToken cancellationToken)
+    {
+        if (!await AllowedAsync(tenantId, actorId, cancellationToken)) return ManageUserResult.Forbidden;
+        if (targetId.IsEmpty) return ManageUserResult.InvalidData;
+        return await store.UnlockAsync(tenantId, actorId, targetId, cancellationToken);
     }
 
     public const int MaxCityLength = 80;

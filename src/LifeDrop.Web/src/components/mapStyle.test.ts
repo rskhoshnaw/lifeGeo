@@ -1,3 +1,4 @@
+import { expression } from '@maplibre/maplibre-gl-style-spec'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 afterEach(() => {
@@ -30,7 +31,10 @@ describe('map style', () => {
     expect(text).toContain('name:ckb')
     // Kurdish falls back to the local name (Kurdish in Kurdistan), then English, never straight to English.
     const place = (style.layers as { id: string; layout?: Record<string, unknown> }[]).find((l) => l.id === 'places_locality')
-    expect(place?.layout?.['text-field']).toEqual(['coalesce', ['get', 'name:ckb'], ['get', 'name'], ['get', 'name:en']])
+    // ڵ and ێ, which MapLibre cannot join, are spelled as a joining letter with a small v above (plan step 5.181).
+    const made = expression.createExpression(place?.layout?.['text-field'], 'layers[0].layout.text-field')
+    expect(made.result).toBe('success')
+    if (made.result === 'success') expect(String(made.value.evaluate({ zoom: 10 }, { type: 'Point', properties: { 'name:ckb': 'گەڵاوێژ' } }))).toBe('گەل\u065Aاوی\u065Aژ')
   })
 
   it('follows another language too', async () => {

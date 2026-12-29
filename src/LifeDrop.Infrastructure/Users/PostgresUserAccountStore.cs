@@ -14,12 +14,16 @@ public sealed class PostgresUserAccountStore(NpgsqlDataSource dataSource) : IUse
             command => command.Parameters.AddWithValue("email", email), endSessions: false, cancellationToken);
 
     public Task<ManageUserResult> SetPasswordAsync(TenantId tenantId, UserId actorId, UserId targetId, string password, CancellationToken cancellationToken) =>
-        ChangeAsync(tenantId, actorId, targetId, "user.password_changed", "UPDATE users SET password_hash = @hash WHERE tenant_id = @tenant AND id = @target",
+        ChangeAsync(tenantId, actorId, targetId, "user.password_changed", "UPDATE users SET password_hash = @hash, login_unlocked_at = now() WHERE tenant_id = @tenant AND id = @target",
             command => command.Parameters.AddWithValue("hash", PasswordHash.Create(password)), endSessions: true, cancellationToken);
 
     public Task<ManageUserResult> SetActiveAsync(TenantId tenantId, UserId actorId, UserId targetId, bool active, CancellationToken cancellationToken) =>
         ChangeAsync(tenantId, actorId, targetId, active ? "user.activated" : "user.deactivated", "UPDATE users SET is_active = @active WHERE tenant_id = @tenant AND id = @target",
             command => command.Parameters.AddWithValue("active", active), endSessions: !active, cancellationToken);
+
+    public Task<ManageUserResult> UnlockAsync(TenantId tenantId, UserId actorId, UserId targetId, CancellationToken cancellationToken) =>
+        ChangeAsync(tenantId, actorId, targetId, "user.login_unlocked", "UPDATE users SET login_unlocked_at = now() WHERE tenant_id = @tenant AND id = @target",
+            _ => { }, endSessions: false, cancellationToken);
 
     public async Task<ManageUserResult> ChangeOwnPasswordAsync(TenantId tenantId, UserId userId, Guid keepFamilyId, string currentPassword, string newPassword, CancellationToken cancellationToken)
     {

@@ -144,6 +144,9 @@ export function UsersPage({ admin, me, startNew = false }: { admin: AdminApi; me
                       {t('web.places.edit')}
                     </button>
                   )}
+                  {canAssign && user.locked && (
+                    <button className="tool-button" disabled={action.busy} onClick={() => void action.run(() => admin.unlockUser(user.id))}>{t('web.users.unlock')}</button>
+                  )}
                   {canAssign && user.id !== me.id && (
                     <button className="tool-button" disabled={action.busy} onClick={() => (user.isActive ? deactivate(user) : void action.run(() => admin.activateUser(user.id)))}>
                       {user.isActive ? t('web.users.deactivate') : t('web.users.activate')}

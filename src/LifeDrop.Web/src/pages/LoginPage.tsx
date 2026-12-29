@@ -14,6 +14,7 @@ const messages: Record<LoginError, TextKey> = {
   device_only: 'web.login.error.device_only',
   suspended: 'web.login.error.suspended',
   too_many_attempts: 'web.login.error.too_many_attempts',
+  locked: 'web.login.error.locked',
   network: 'web.login.error.network',
   server: 'web.login.error.server',
 }

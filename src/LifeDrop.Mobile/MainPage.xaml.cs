@@ -67,6 +67,7 @@ public partial class MainPage : ContentPage
     private static string Describe(AuthStatus status, string? errorCode = null) =>
         status == AuthStatus.Success ? "" :
         errorCode == CompanyAccess.SuspendedCode ? Texts.Get("app.auth.COMPANY_SUSPENDED") :
+        errorCode == CompanyAccess.LockedCode ? Texts.Get("app.auth.ACCOUNT_LOCKED") :
         (status == AuthStatus.DeviceNotApproved && errorCode == "DEVICE_UNKNOWN" ? Texts.Get("app.auth.DeviceUnknown")
          : status == AuthStatus.Conflict && errorCode is "DEVICE_PENDING" or "DEVICE_ALREADY_APPROVED" or "DEVICE_BLOCKED" or "ACCOUNT_INACTIVE" ? Texts.Get("app.auth." + errorCode)
          : Texts.Get("app.auth." + status)) + (status == AuthStatus.LocalStateError && !string.IsNullOrEmpty(errorCode) ? "\n[" + errorCode + "]" : "");
@@ -225,6 +226,7 @@ public partial class MainPage : ContentPage
         Preferences.Set("ApiUrl", config.ApiBaseUrl);
         if (config.SupportPhone is { } phone) Preferences.Set("SupportPhone", phone);
         Preferences.Set("Industry", config.Industry);
+        Preferences.Set("PanelUrl", config.PanelUrl ?? "");   // for the QR code of a document (empty: no button)
         Texts.Profile = config.Industry == "food" ? "food" : "";
         // What the company switched off and its own wording (plan step 4.48); kept for the next run.
         Preferences.Set("HiddenModules", CompanyModules.Serialize(config.HiddenModules));

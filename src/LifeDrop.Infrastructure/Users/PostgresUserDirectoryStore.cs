@@ -1,5 +1,7 @@
 using LifeDrop.Application.Roles;
+using LifeDrop.Application.Auth;
 using LifeDrop.Application.Users;
+using LifeDrop.Infrastructure.Auth;
 using LifeDrop.Domain.Common;
 using Npgsql;
 
@@ -41,7 +43,7 @@ public sealed class PostgresUserDirectoryStore(NpgsqlDataSource dataSource) : IU
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await BeginTenantAsync(connection, tenantId, cancellationToken);
-        await using var command = new NpgsqlCommand("""
+        await using var command = new NpgsqlCommand($$"""
             SELECT u.id, u.email,
                    COALESCE((SELECT array_agg(r.name ORDER BY r.name) FROM user_roles ur JOIN roles r ON r.tenant_id = ur.tenant_id AND r.id = ur.role_id
                              WHERE ur.tenant_id = u.tenant_id AND ur.user_id = u.id), '{}'),
@@ -50,7 +52,8 @@ public sealed class PostgresUserDirectoryStore(NpgsqlDataSource dataSource) : IU
                     WHERE rt.tenant_id = u.tenant_id AND rt.user_id = u.id AND rt.revoked_at IS NULL AND rt.expires_at > now()),
                    u.is_active, u.city,
                    (SELECT d.platform FROM devices d WHERE d.tenant_id = u.tenant_id AND d.user_id = u.id ORDER BY d.registered_at DESC LIMIT 1),
-                   u.phone
+                   u.phone,
+                   u.email IS NOT NULL AND {{LoginLockSql.Failures("u.tenant_id", "sha256(convert_to(lower(u.email), 'UTF8'))", "u.login_unlocked_at")}} >= {{LoginLock.MaxFailures}}
             FROM users u
             LEFT JOIN team_members m ON m.user_id = u.id
             LEFT JOIN teams t ON t.id = m.team_id
@@ -71,7 +74,7 @@ public sealed class PostgresUserDirectoryStore(NpgsqlDataSource dataSource) : IU
                 reader.IsDBNull(3) ? null : reader.GetGuid(3), reader.IsDBNull(4) ? null : reader.GetString(4),
                 reader.IsDBNull(5) ? null : reader.GetGuid(5), reader.GetInt32(6), reader.GetBoolean(7),
                 reader.IsDBNull(8) ? null : reader.GetString(8), reader.IsDBNull(9) ? null : reader.GetString(9),
-                reader.IsDBNull(10) ? null : reader.GetString(10)));
+                reader.IsDBNull(10) ? null : reader.GetString(10), reader.GetBoolean(11)));
         return items;
     }
 

@@ -38,11 +38,14 @@ public static partial class CompanyConfigEndpoints
             // Wording profile of the business: "pharma" (default) or "food" (shops and restaurants instead of pharmacies and doctors).
             // The company's own setting wins; without one the server's default (Company:Industry) is used.
             var industry = (tenantIndustry ?? configuration["Company:Industry"])?.ToLowerInvariant() == "food" ? "food" : "pharma";
+            // The address of the web panel (the origin the server already lets call it, PANEL_ORIGIN): the app builds the check link of a document from it (plan step 5.144-14).
+            var panel = configuration["Cors:AllowedOrigins:0"];
+            var panelUrl = Uri.TryCreate(panel, UriKind.Absolute, out var panelUri) && panelUri.Scheme == Uri.UriSchemeHttps ? panelUri.GetLeftPart(UriPartial.Authority) : null;
             return Results.Ok(new CompanyConfigResponse(tenantCode, name, string.IsNullOrWhiteSpace(apiBaseUrl) ? null : apiBaseUrl.TrimEnd('/'),
-                string.IsNullOrWhiteSpace(supportPhone) ? null : supportPhone, industry, hiddenModules, texts));
+                string.IsNullOrWhiteSpace(supportPhone) ? null : supportPhone, industry, hiddenModules, texts, panelUrl));
         }).ExcludeFromDescription();
     }
 
     // HiddenModules and Texts (plan step 4.48): what the company switched off and its own wording (text key -> language -> text).
-    public sealed record CompanyConfigResponse(string TenantCode, string Name, string? ApiBaseUrl, string? SupportPhone, string Industry, string[] HiddenModules, Dictionary<string, Dictionary<string, string>> Texts);
+    public sealed record CompanyConfigResponse(string TenantCode, string Name, string? ApiBaseUrl, string? SupportPhone, string Industry, string[] HiddenModules, Dictionary<string, Dictionary<string, string>> Texts, string? PanelUrl = null);
 }

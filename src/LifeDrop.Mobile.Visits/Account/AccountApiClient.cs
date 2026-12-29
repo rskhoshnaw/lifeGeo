@@ -30,6 +30,10 @@ public interface IAccountApiClient
     Task<VisitActionResult> AskApprovalAsync(NewWorkRequest request, CancellationToken cancellationToken = default) => Task.FromResult(VisitActionResult.ServerError);
     Task<VisitActionResult> DecideAsync(Guid id, bool approve, string? note, CancellationToken cancellationToken = default) => Task.FromResult(VisitActionResult.ServerError);
     Task<VisitActionResult> TakeBackAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(VisitActionResult.ServerError);
+
+    // The token of the public check page of a document (plan step 5.144-14): kind "delivery" (the order) or "payment".
+    Task<(VisitActionResult Result, string? Token)> GetCheckTokenAsync(string kind, Guid recordId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<(VisitActionResult, string?)>((VisitActionResult.ServerError, null));
 }
 
 public static class PasswordRules
@@ -119,6 +123,16 @@ public sealed class AccountApiClient : IAccountApiClient
 
     public async Task<VisitActionResult> TakeBackAsync(Guid id, CancellationToken cancellationToken = default) =>
         (await _http.CallAsync<object>(HttpMethod.Post, $"/work-approvals/{id}/cancel", new { }, cancellationToken)).Result;
+
+    public async Task<(VisitActionResult Result, string? Token)> GetCheckTokenAsync(string kind, Guid recordId, CancellationToken cancellationToken = default)
+    {
+        var (result, links) = await _http.CallAsync<List<CheckDto>>(HttpMethod.Post, "/documents/checks", new { kind, recordIds = new[] { recordId } }, cancellationToken);
+        if (result != VisitActionResult.Success) return (result, null);
+        var token = links?.FirstOrDefault(l => l is not null && l.RecordId == recordId)?.Token;
+        return string.IsNullOrWhiteSpace(token) ? (VisitActionResult.NotFound, null) : (result, token);
+    }
+
+    private sealed record CheckDto(Guid RecordId, string? Token);
 
     private sealed record CountDto(int Count);
     private sealed record CommissionsDto(List<MyCommission>? Rows);

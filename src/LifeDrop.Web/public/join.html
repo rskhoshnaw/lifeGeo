@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>Pixelo GeoTrack</title>
+<link rel="icon" href="/favicon.png" type="image/png" />
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Tahoma, sans-serif; line-height: 1.7; max-width: 26rem; margin: 0 auto; padding: 2rem 1rem; color: #1e293b; background: #fff; text-align: center; }
+  h1 { font-size: 1.4rem; } code { font-size: 1.4rem; background: #f1f5f9; padding: .2rem .8rem; border-radius: .4rem; }
+  .btn { display: block; background: #b80035; color: #fff; padding: .8rem 1rem; border-radius: .6rem; text-decoration: none; margin: 1.5rem 0; font-weight: 700; }
+  p[lang] { margin: .4rem 0; }
+  @media (prefers-color-scheme: dark) { body { background: #0f172a; color: #e2e8f0; } code { background: #1e293b; } a { color: #93c5fd; } .btn { color: #fff; } }
+</style>
+</head>
+<body>
+<!-- The page behind the invitation link and QR code of a company (plan step 5.179): a normal web link that WhatsApp makes tappable, with a button that opens the app. It carries only the public company code. -->
+<h1>Pixelo GeoTrack</h1>
+<div id="found" hidden>
+  <p><code id="code" dir="ltr"></code></p>
+  <a id="open" class="btn" href="#"><span lang="ckb" dir="rtl">کردنەوە لە ئەپ</span><br /><span lang="ar" dir="rtl">فتح في التطبيق</span><br /><span lang="en">Open in the app</span></a>
+  <p lang="ckb" dir="rtl">ئەگەر ئەپەکەت نییە، دایبەزێنە و ئەم کۆدی کۆمپانیایە بنووسە.</p>
+  <p lang="ar" dir="rtl">إذا لم يكن التطبيق مثبتاً، ثبّته ثم اكتب رمز الشركة هذا.</p>
+  <p lang="fa" dir="rtl">اگر اپ را ندارید، نصبش کنید و همین کد شرکت را بنویسید.</p>
+  <p lang="tr">Uygulama yoksa yükleyin ve bu şirket kodunu yazın.</p>
+  <p lang="en">No app yet? Install it and type this company code.</p>
+</div>
+<p id="bad" hidden>This link names no company. Ask your company for a new link.</p>
+<p><a id="panel" href="/">Web panel</a></p>
+<script>
+  var code = (new URLSearchParams(location.search).get('company') || '').trim().toLowerCase()
+  if (/^[a-z0-9][a-z0-9_-]{1,39}$/.test(code)) {
+    document.getElementById('code').textContent = code
+    document.getElementById('open').href = 'lifedrop://join/' + code
+    document.getElementById('panel').href = '/?company=' + code
+    document.getElementById('found').hidden = false
+  } else document.getElementById('bad').hidden = false
+</script>
+</body>
+</html>

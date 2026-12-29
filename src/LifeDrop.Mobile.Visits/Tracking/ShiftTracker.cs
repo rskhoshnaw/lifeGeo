@@ -93,7 +93,7 @@ public sealed class ShiftTracker
                 // The server cannot be reached (no data during or right after a phone call, a weak network): a shift this phone knows is open goes on, the points wait in the queue.
                 if (status is ShiftCallStatus.NetworkError or ShiftCallStatus.ServerError && State == ShiftState.Off && _queue.ShiftOpen && _queue.ShiftId is { } id)
                 {
-                    Shift = new ShiftInfo(id, Guid.Empty, _clock.GetUtcNow(), null);
+                    Shift = new ShiftInfo(id, Guid.Empty, _queue.ShiftStartedAt ?? _clock.GetUtcNow(), null);
                     State = ShiftState.On;
                 }
             }
@@ -215,7 +215,7 @@ public sealed class ShiftTracker
 
     private void TurnOn(ShiftInfo shift)
     {
-        _queue.SetShift(shift.Id);
+        _queue.SetShift(shift.Id, shift.StartedAt);
         Shift = shift;
         State = ShiftState.On;
     }

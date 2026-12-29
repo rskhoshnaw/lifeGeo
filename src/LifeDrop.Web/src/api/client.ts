@@ -13,7 +13,7 @@ export interface TokenResponse {
   refreshExpiresAt: string
 }
 
-export type LoginError = 'invalid_credentials' | 'device_only' | 'suspended' | 'too_many_attempts' | 'network' | 'server'
+export type LoginError = 'invalid_credentials' | 'device_only' | 'suspended' | 'locked' | 'too_many_attempts' | 'network' | 'server'
 
 export class LoginFailed extends Error {
   readonly reason: LoginError
@@ -43,13 +43,15 @@ export interface CompanyProfile {
   texts: Record<string, Partial<Record<'ckb' | 'ar' | 'en' | 'tr' | 'fa', string>>>
 }
 
-async function isSuspended(response: Response): Promise<boolean> {
+async function problemCode(response: Response): Promise<string | undefined> {
   try {
-    return ((await response.clone().json()) as { code?: string }).code === 'COMPANY_SUSPENDED'
+    return ((await response.clone().json()) as { code?: string }).code
   } catch {
-    return false
+    return undefined
   }
 }
+
+const isSuspended = async (response: Response) => (await problemCode(response)) === 'COMPANY_SUSPENDED'
 
 /** online: null before the first answer. at: when the server last answered. */
 export interface Connection { online: boolean | null; at: number | null }
@@ -125,7 +127,7 @@ export class ApiClient {
     if (response.status === 401 || response.status === 400) throw new LoginFailed('invalid_credentials')
     // Field roles must sign in from their approved phone (device binding); the panel has no device.
     if (response.status === 403) throw new LoginFailed((await isSuspended(response)) ? 'suspended' : 'device_only')
-    if (response.status === 429) throw new LoginFailed('too_many_attempts')
+    if (response.status === 429) throw new LoginFailed((await problemCode(response)) === 'ACCOUNT_LOCKED' ? 'locked' : 'too_many_attempts')
     if (!response.ok) throw new LoginFailed('server')
     const tokens = (await response.json()) as TokenResponse
     const account = { tenantCode, email }

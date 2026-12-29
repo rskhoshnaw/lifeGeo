@@ -4,6 +4,7 @@ namespace LifeDrop.Mobile.Auth;
 public static class CompanyAccess
 {
     public const string SuspendedCode = "COMPANY_SUSPENDED";
+    public const string LockedCode = "ACCOUNT_LOCKED";   // too many wrong passwords (plan step 5.177)
     public static event Action? Suspended;
 
     // Remembered until the server lets the company in again, also over a restart of the app: no position is recorded meanwhile (plan step 5.122). The app

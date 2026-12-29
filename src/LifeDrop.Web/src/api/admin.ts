@@ -22,6 +22,7 @@ export interface UserSummary {
   regionId: string | null
   activeSessions: number
   isActive: boolean
+  locked?: boolean
   city?: string | null
   phoneType?: string | null
   // Plan step 5.22: the mobile number of the staff member (WhatsApp link).
@@ -1937,6 +1938,7 @@ export class AdminApi {
   changeUserEmail = (userId: string, email: string) => this.send('PUT', `/users/${userId}/email`, { email })
   setUserPassword = (userId: string, password: string) => this.send('PUT', `/users/${userId}/password`, { password })
   deactivateUser = (userId: string) => this.post(`/users/${userId}/deactivate`)
+  unlockUser = (userId: string) => this.post(`/users/${userId}/unlock`)
   activateUser = (userId: string) => this.post(`/users/${userId}/activate`)
   customers = (after?: Customer, archived = false, search = '', filters?: CustomerFilters) =>
     this.get<Customer[]>(

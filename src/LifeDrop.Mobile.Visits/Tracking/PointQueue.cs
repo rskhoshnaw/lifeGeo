@@ -21,6 +21,7 @@ public sealed class PointQueue
     private readonly HashSet<Guid> _sending = new();
     private Guid? _shiftId;
     private bool _shiftOpen;
+    private DateTimeOffset? _startedAt;
     private int _accepted, _rejected, _dropped;
 
     public PointQueue(IDurableStore? store = null)
@@ -39,6 +40,12 @@ public sealed class PointQueue
     public bool ShiftOpen
     {
         get { lock (_gate) return _shiftOpen && _shiftId is not null; }
+    }
+
+    // When that shift started, as the server said (plan step 5.180): the clock of a shift continued without the server counts from here. Null: an older file.
+    public DateTimeOffset? ShiftStartedAt
+    {
+        get { lock (_gate) return _startedAt; }
     }
 
     public void CloseShift()
@@ -65,15 +72,16 @@ public sealed class PointQueue
     }
 
     // A different shift starts: points of the earlier one that could not be uploaded are dropped and counted.
-    public void SetShift(Guid shiftId)
+    public void SetShift(Guid shiftId, DateTimeOffset? startedAt = null)
     {
         lock (_gate)
         {
             if (_shiftId == shiftId)
             {
-                if (!_shiftOpen)
+                if (!_shiftOpen || (startedAt is not null && startedAt != _startedAt))
                 {
                     _shiftOpen = true;
+                    _startedAt = startedAt ?? _startedAt;
                     Save();
                 }
                 return;
@@ -82,6 +90,7 @@ public sealed class PointQueue
             _points.Clear();
             _sending.Clear();
             _shiftId = shiftId;
+            _startedAt = startedAt;
             _shiftOpen = true;
             _accepted = _rejected = 0;
             Save();
@@ -136,7 +145,7 @@ public sealed class PointQueue
 
     private void Save()
     {
-        _store?.Write(Key, JsonSerializer.Serialize(new Snapshot(_shiftId, _points, _accepted, _rejected, _dropped, _shiftOpen), Json));
+        _store?.Write(Key, JsonSerializer.Serialize(new Snapshot(_shiftId, _points, _accepted, _rejected, _dropped, _shiftOpen, _startedAt), Json));
     }
 
     private void Load()
@@ -149,6 +158,7 @@ public sealed class PointQueue
             if (snapshot is null) return;
             _shiftId = snapshot.ShiftId;
             _shiftOpen = snapshot.ShiftOpen ?? false;   // a file from an older version does not say: nothing is resumed from it
+            _startedAt = snapshot.StartedAt;
             _points.AddRange(snapshot.Points ?? []);
             (_accepted, _rejected, _dropped) = (snapshot.Accepted, snapshot.Rejected, snapshot.Dropped);
         }
@@ -158,5 +168,5 @@ public sealed class PointQueue
         }
     }
 
-    private sealed record Snapshot(Guid? ShiftId, List<TrackedPoint>? Points, int Accepted, int Rejected, int Dropped, bool? ShiftOpen = null);
+    private sealed record Snapshot(Guid? ShiftId, List<TrackedPoint>? Points, int Accepted, int Rejected, int Dropped, bool? ShiftOpen = null, DateTimeOffset? StartedAt = null);
 }
