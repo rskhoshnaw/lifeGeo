@@ -108,7 +108,7 @@ public sealed class AppNavigation : NavigationPage
     {
 #if ANDROID
         if (page is null || GetTitleView(page) is not null) return;
-        var title = new Label { FontSize = 19, FontFamily = "VazirmatnSemibold", FontAutoScalingEnabled = false, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation, FlowDirection = AppLanguage.Direction }.Tint("OnHeader");
+        var title = new Label { FontSize = 19, FontFamily = "VazirmatnSemibold", FontAutoScalingEnabled = false, VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.WordWrap, MaxLines = 2, FlowDirection = AppLanguage.Direction }.Tint("OnHeader");
         title.SetBinding(Label.TextProperty, new Binding(nameof(Title), source: page));
         SetTitleView(page, title);
 #endif
