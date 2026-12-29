@@ -77,6 +77,7 @@ public class WorkApprovalTests
         Assert.Equal(LedgerResult.WrongState, await Ask(Guid.NewGuid(), 25));   // one at a time
         Assert.Equal(1L, await CountAsync(shop, "SELECT count(*) FROM work_requests"));
         Assert.Equal(0m, await shop.SqlAsync($"SELECT discount_percent FROM orders WHERE id = '{order}'"));
+        Assert.Equal(false, await shop.SqlAsync($"SELECT close_work_request('{a.Id.Value}', '{id}', 'approved', NULL, '{a.Sales.Value}')"));   // the database asks again who decides
         var row = Assert.Single(await RowsAsync(shop, a.Finance));
         Assert.Equal((20m, 40000m, "IQD", "Good customer", true, false), (row.Percent, row.Amount, row.Currency, row.Reason, row.MayDecide, row.Mine));
         Assert.Equal((true, false), (Assert.Single(await RowsAsync(shop, a.Sales)).Mine, (await RowsAsync(shop, a.Sales)).Single().MayDecide));

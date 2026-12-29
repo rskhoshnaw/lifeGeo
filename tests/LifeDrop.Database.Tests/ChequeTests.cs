@@ -50,6 +50,8 @@ public class ChequeTests
         Assert.All(await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => StepAsync(shop, paper.Id, "cleared", bank, id: step))), r => Assert.Equal(LedgerResult.Success, r));
         Assert.Equal(LedgerResult.WrongState, await StepAsync(shop, paper.Id, "cleared", bank));
         Assert.Equal((5000m, 5000m, 0m, 1L), (await OwesAsync(shop), await shop.CashAsync("TBI"), await shop.CashAsync("Box"), await shop.SqlAsync("SELECT count(*) FROM payments")));
+        // Also past the program: money that came in is only taken back by its payment.
+        Assert.Equal("LD110", (await Assert.ThrowsAsync<Npgsql.PostgresException>(() => shop.SqlAsync($"SELECT move_cheque(tenant_id, company_id, gen_random_uuid(), id, 'bounced', NULL, NULL, NULL, '{shop.A.Finance.Value}') FROM cheques WHERE id = '{paper.Id}'"))).SqlState);
         cheque = await OneAsync(shop, paper.Id);
         Assert.Equal(("cleared", "TBI", true, 0), (cheque.Status, cheque.AccountName, cheque.PaymentNumber!.StartsWith("P-"), cheque.Next.Count));
         await shop.ReconcileAsync();
