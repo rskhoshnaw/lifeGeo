@@ -73,8 +73,14 @@ public static class DoctorOptions
     public static readonly IReadOnlyList<string> Classes = ["A+", "A", "B", "C"];
 }
 
+public sealed record PhoneOwner(Guid Id, string Code, string Name);
+// Others: customers outside the user's area with that number; their names are not told.
+public sealed record PhoneOwners(IReadOnlyList<PhoneOwner> Customers, int Others);
+
 public interface ICustomersApiClient
 {
+    // Who has this phone number already (plan step 5.144-14, the server since 5.169): a warning while a customer is written. Null: not known.
+    Task<PhoneOwners?> FindPhoneOwnersAsync(string phone, CancellationToken cancellationToken = default) => Task.FromResult<PhoneOwners?>(null);
     Task<(VisitActionResult Result, CustomerProfile? Customer)> GetCustomerAsync(Guid customerId, CancellationToken cancellationToken = default);
     // The people whose customers a manager may look at (those the user may track); empty for others. Used for the owner filter of the customer list.
     Task<IReadOnlyList<(Guid Id, string Name)>> GetOwnersAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<(Guid, string)>>(Array.Empty<(Guid, string)>());
@@ -222,6 +228,12 @@ public sealed class CustomersApiClient : ICustomersApiClient
         var (result, items) = await CallAsync<List<LapsedCustomerItem>>(HttpMethod.Get, $"/customers/lapsed?days={days}", null, cancellationToken);
         if (result != VisitActionResult.Success) return (result, Array.Empty<LapsedCustomerItem>());
         return items is null || items.Any(i => i is null || i.Id == Guid.Empty || string.IsNullOrWhiteSpace(i.Code)) ? (VisitActionResult.ServerError, Array.Empty<LapsedCustomerItem>()) : (result, items);
+    }
+
+    public async Task<PhoneOwners?> FindPhoneOwnersAsync(string phone, CancellationToken cancellationToken = default)
+    {
+        var (result, owners) = await CallAsync<PhoneOwners>(HttpMethod.Get, $"/customers/phone-owners?phone={Uri.EscapeDataString(phone)}", null, cancellationToken);
+        return result == VisitActionResult.Success && owners?.Customers is not null ? owners : null;
     }
 
     public async Task<(VisitActionResult Result, IReadOnlyList<MyTargetRow> Rows)> GetMyTargetsAsync(string month, CancellationToken cancellationToken = default)

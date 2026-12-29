@@ -19,6 +19,7 @@ public sealed class WarehouseStockPage : ContentPage
     private List<Guid> _warehouseIds = new();
     private bool _cards = true;   // photos in two columns (default) or the plain list
     private readonly Button _viewButton;
+    private readonly Dictionary<(Guid, Guid, decimal), Guid> _asked = new();   // the reference of a request, the same when it is sent again
 
     public WarehouseStockPage()
     {
@@ -183,6 +184,16 @@ public sealed class WarehouseStockPage : ContentPage
             if (result == VisitActionResult.SessionExpired)
             {
                 AppLanguage.ShowRoot(new MainPage());
+                return;
+            }
+            if (result == VisitActionResult.ApprovalRequired)
+            {
+                // The manager switched approvals of stock corrections on: the count is sent to whoever approves; the stock changes then.
+                var key = (item.WarehouseId, item.ProductId, quantity);
+                if (!_asked.TryGetValue(key, out var requestId)) _asked[key] = requestId = Guid.NewGuid();
+                var sent = await ApprovalAsk.SendAsync(this, new NewWorkRequest(requestId, "stock_correction", null, WarehouseId: item.WarehouseId, ProductId: item.ProductId, Counted: quantity), result);
+                if (sent == VisitActionResult.Success) _asked.Remove(key);
+                if (sent is { } answer) Show(answer == VisitActionResult.Success ? Texts.Get("web.work.sent") : VisitLifecycle.Describe(answer));
                 return;
             }
             if (result != VisitActionResult.Success)
