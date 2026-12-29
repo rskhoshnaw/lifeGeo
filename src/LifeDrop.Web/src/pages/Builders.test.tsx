@@ -154,14 +154,14 @@ describe('companies screen (step 3.1)', () => {
     await screen.findByText('Acme')
     expect(within(screen.getByText('Platform').closest('tr')!).queryByRole('button', { name: 'Invite' })).not.toBeInTheDocument()
     await user.click(within(screen.getByText('Acme').closest('tr')!).getByRole('button', { name: 'Invite' }))
-    expect(screen.getByText('lifedrop://join/acme')).toBeInTheDocument()
+    expect(screen.getByText(`${window.location.origin}/join.html?company=acme`)).toBeInTheDocument()
     expect(screen.getByText(`${window.location.origin}/?company=acme`)).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /QR code of the app link of company acme/ }).querySelector('svg')).not.toBeNull()
     await user.click(screen.getAllByRole('button', { name: 'Copy' })[1]!)
-    expect(await navigator.clipboard.readText()).toBe('lifedrop://join/acme')
+    expect(await navigator.clipboard.readText()).toBe(`${window.location.origin}/join.html?company=acme`)
     expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument()
     await user.click(within(screen.getByText('Acme').closest('tr')!).getByRole('button', { name: 'Invite' }))
-    expect(screen.queryByText('lifedrop://join/acme')).not.toBeInTheDocument()   // closes again
+    expect(screen.queryByText(`${window.location.origin}/join.html?company=acme`)).not.toBeInTheDocument()   // closes again
   })
 
   it('creates, switches off and reads another company with a reason', async () => {

@@ -1,10 +1,11 @@
-import { appLink, companyFromSearch, panelLink, qrSvg } from './inviteLinks.ts'
+import { appLink, joinLink, companyFromSearch, panelLink, qrSvg } from './inviteLinks.ts'
 
 describe('company invitation links (step 4.7)', () => {
   it('builds the panel and app links from the company code only', () => {
     expect(panelLink('https://panel.example.com/', 'acme')).toBe('https://panel.example.com/?company=acme')
     expect(appLink('acme')).toBe('lifedrop://join/acme')
     expect(appLink('a b')).toBe('lifedrop://join/a%20b')   // never breaks the link
+    expect(joinLink('https://panel.example.com/', 'acme')).toBe('https://panel.example.com/join.html?company=acme')
   })
 
   it('reads the company from a panel link and refuses what cannot be a code', () => {

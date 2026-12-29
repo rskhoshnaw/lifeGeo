@@ -7,7 +7,7 @@ import { AdminApi, companyModules, type Tenant, type TenantAuditEntry } from '..
 import { formatWording, parseWording } from '../components/companyProfile.ts'
 import { t } from '../i18n.ts'
 import { useAction, useLoad } from '../components/useLoad.ts'
-import { appLink, panelLink, qrSvg } from '../components/inviteLinks.ts'
+import { joinLink, panelLink, qrSvg } from '../components/inviteLinks.ts'
 
 const emptyTenant = { code: '', name: '', managerEmail: '', managerPassword: '' }
 const when = (iso: string) => new Date(iso).toISOString().replace('T', ' ').slice(0, 16)
@@ -218,7 +218,7 @@ export function PlatformPage({ admin }: { admin: AdminApi }) {
 // The links of one company: the panel link (opens the sign-in with the code filled) and the app link, which is also shown as a QR code.
 function InviteCard({ code }: { code: string }) {
   const panel = panelLink(window.location.origin, code)
-  const app = appLink(code)
+  const app = joinLink(window.location.origin, code)
   const [copied, setCopied] = useState('')
   const copy = (text: string) => void navigator.clipboard?.writeText(text).then(() => setCopied(text), () => {})
   return (
