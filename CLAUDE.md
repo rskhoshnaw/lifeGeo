@@ -19,7 +19,7 @@
 - Reply to the owner in Persian, short. Times in Iraq local time (Asia/Baghdad).
 - Branch `claude/jolly-bardeen-5q93e2`; after a merge reset it to `origin/main`. Open the PR yourself; the owner merges.
 - Do not subscribe to PR events or schedule check-ins (saves credit); the owner reports a red CI.
-- One PR per plan step, with tests, a short mutation check of the new rule, and in the same PR: the plan row,
+- One PR at the end of all the work (owner, 2026-12-29), not one per step. Each plan step comes with tests, a short mutation check of the new rule, and in the same PR: the plan row,
   `docs/phase0-api-access-matrix.md` (API changes) and one log line in `memory-bank/phaseStatus.md`.
 - Commit trailer and other conventions: see `memory-bank/activeContext.md`.
 

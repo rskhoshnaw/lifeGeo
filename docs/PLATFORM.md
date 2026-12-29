@@ -13,6 +13,6 @@ The Companies tab has an **Invite** button for each company (not for the platfor
 | Link | Form | Use |
 |---|---|---|
 | Panel | `https://<panel address>/?company=<code>` | opens the sign-in with the company code filled (still editable) |
-| App | `lifedrop://join/<code>` (this is the text in the QR code) | in the app, paste it into the company field: the code is taken out of it (`CompanyJoinLink`) |
+| App | `https://<panel address>/join.html?company=<code>` (this is the text in the QR code; tappable in WhatsApp, its button opens `lifedrop://join/<code>`, step 5.179) | in the app, paste it into the company field: the code is taken out of it (`CompanyJoinLink`) |
 
 Built in step 4.7 (final part): Android intent filter for `lifedrop://join/<code>` (`[IntentFilter]` on `MainActivity`, handled in `OnCreate`/`OnNewIntent`) and in-app QR scanner (`QrScanPage` with `ZXing.Net.MAUI.Controls`). Needs a real phone to verify.
