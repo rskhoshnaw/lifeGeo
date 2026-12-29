@@ -10,13 +10,13 @@ public sealed class ReturnPage : ContentPage
 {
     private readonly ReturnDraft _draft;
     private readonly string? _customerName;
-    private readonly Picker _warehouse = new();
-    private readonly Picker _order = new();
+    private readonly ChoiceField _warehouse = new(Texts.Get("app.return.warehouse"));
+    private readonly ChoiceField _order = new(Texts.Get("app.return.order"));
     private IReadOnlyList<ReturnableOrder> _orders = [];
     private IReadOnlyList<PricedProduct> _catalogue = [];
     private readonly List<(byte[] Data, string ContentType)> _photos = [];
     private readonly Label _photosLabel = new() { IsVisible = false, FontSize = 12 };
-    private readonly SearchBar _search = new();
+    private readonly SearchRow _search = new(Texts.Get("app.return.search"));
     private readonly VerticalStackLayout _rows = new() { Spacing = 8 };
     private readonly Editor _note = new() { AutoSize = EditorAutoSizeOption.TextChanges, MaxLength = 500, HeightRequest = 70 };
     private readonly Button _send = new() { IsEnabled = false };
@@ -31,33 +31,40 @@ public sealed class ReturnPage : ContentPage
         _customerName = customerName;
         FlowDirection = AppLanguage.Direction;
         Title = Texts.Get("app.return.title");
-        _warehouse.Title = Texts.Get("app.return.warehouse");
+        _warehouse.Items = [Texts.Get("app.return.warehouse")];
+        // The first row is the name of the field, so the warehouses start at 1.
         _warehouse.SelectedIndexChanged += (_, _) =>
         {
-            _draft.WarehouseId = _warehouse.SelectedIndex >= 0 && _warehouse.SelectedIndex < _draft.Warehouses.Count ? _draft.Warehouses[_warehouse.SelectedIndex].Id : null;
+            _draft.WarehouseId = _warehouse.SelectedIndex > 0 && _warehouse.SelectedIndex <= _draft.Warehouses.Count ? _draft.Warehouses[_warehouse.SelectedIndex - 1].Id : null;
             Refresh();
         };
-        _order.Title = Texts.Get("app.return.order");
+        _order.Items = [Texts.Get("app.return.noOrder")];
         _order.SelectedIndexChanged += async (_, _) => await OnOrderChosenAsync();
-        var take = new Button { Text = Texts.Get("app.return.photoTake"), FontSize = 13 };
+        var take = Ui.Secondary(Texts.Get("app.return.photoTake"));
         take.Clicked += async (_, _) => await AddPhotoAsync(capture: true);
-        var pick = new Button { Text = Texts.Get("app.return.photoPick"), FontSize = 13 };
+        var pick = Ui.Secondary(Texts.Get("app.return.photoPick"));
         pick.Clicked += async (_, _) => await AddPhotoAsync(capture: false);
-        _search.Placeholder = Texts.Get("app.return.search");
-        _search.TextChanged += (_, _) => Filter();
+        _search.Field.TextChanged += (_, _) => Filter();
         _note.Placeholder = Texts.Get("app.return.note");
         _note.TextChanged += (_, _) => _draft.Note = _note.Text;
         _send.Text = Texts.Get("app.return.send");
         _send.Clicked += async (_, _) => await SendAsync();
-        Content = new ScrollView
+        var photos = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
+        take.Margin = pick.Margin = new Thickness(0, 0, 8, 4);
+        photos.Children.Add(take);
+        photos.Children.Add(pick);
+        var body = new VerticalStackLayout
         {
-            Content = new VerticalStackLayout
+            Padding = 16,
+            Spacing = 12,
+            Children =
             {
-                Padding = 12,
-                Spacing = 8,
-                Children = { new Label { Text = _customerName ?? "", FontAttributes = FontAttributes.Bold, FontSize = 18 }, _order, _warehouse, _search, _spinner, _message, _rows, new HorizontalStackLayout { Spacing = 8, HorizontalOptions = LayoutOptions.Center, Children = { take, pick } }, _photosLabel, _note, _send }
+                Ui.Card(new VerticalStackLayout { Spacing = 10, Children = { new Label { Text = _customerName ?? "", FontSize = 18, FontFamily = "VazirmatnSemibold" }, _order, _warehouse } }, Ui.Large),
+                _search, _rows,
+                Ui.Card(new VerticalStackLayout { Spacing = 10, Children = { photos, _photosLabel, new CaptionedField("app.return.note", _note) } }, Ui.Large)
             }
         };
+        Content = Ui.WithBottomBar(new ScrollView { Content = body }, _spinner, _message, _send);
     }
 
     protected override async void OnAppearing()
@@ -86,8 +93,8 @@ public sealed class ReturnPage : ContentPage
                 return;
             }
             _draft.Load(warehouses);
-            _warehouse.ItemsSource = warehouses.Select(w => $"{w.Code} · {w.Name}").ToList();
-            if (_draft.WarehouseId is { } id) _warehouse.SelectedIndex = warehouses.ToList().FindIndex(w => w.Id == id);
+            _warehouse.Items = new[] { Texts.Get("app.return.warehouse") }.Concat(warehouses.Select(w => $"{w.Code} · {w.Name}")).ToList();
+            if (_draft.WarehouseId is { } id) _warehouse.SelectedIndex = warehouses.ToList().FindIndex(w => w.Id == id) + 1;
             _catalogue = products;
             // The delivered orders of the customer: goods may come back against one (its prices, no more than was delivered); a failure here only leaves "no order".
             if (TrackingHost.ReturnsApi is { } returnsApi)
@@ -95,7 +102,7 @@ public sealed class ReturnPage : ContentPage
                 var (orderResult, orders) = await returnsApi.ListDeliveredOrdersAsync(_draft.CustomerId, cts.Token);
                 if (orderResult == VisitActionResult.Success) _orders = orders;
             }
-            _order.ItemsSource = new[] { Texts.Get("app.return.noOrder") }.Concat(_orders.Select(o => $"{o.Number} · {o.CreatedAt.ToLocalTime():yyyy-MM-dd}")).ToList();
+            _order.Items = new[] { Texts.Get("app.return.noOrder") }.Concat(_orders.Select(o => $"{o.Number} · {o.CreatedAt.ToLocalTime():yyyy-MM-dd}")).ToList();
             _order.SelectedIndex = 0;
             ShowCatalogue();
         }
@@ -130,9 +137,9 @@ public sealed class ReturnPage : ContentPage
             _draft.SetDestination(productId, ReturnDraft.Destinations[destination.SelectedIndex]);
             Refresh();
         };
-        details.Children.Add(reason);
-        details.Children.Add(destination);
-        var quantity = new Entry { Keyboard = Keyboard.Numeric, WidthRequest = 90, Placeholder = Texts.Get("app.return.quantity"), HorizontalTextAlignment = TextAlignment.Center };
+        details.Children.Add(new CaptionedField("app.return.reason", reason));
+        details.Children.Add(new CaptionedField("app.return.destination", destination));
+        var quantity = new Entry { Keyboard = Keyboard.Numeric, Placeholder = Texts.Get("app.return.quantity"), HorizontalTextAlignment = TextAlignment.Center };
         quantity.TextChanged += (_, e) =>
         {
             if (!_draft.SetQuantity(productId, e.NewTextValue))
@@ -151,10 +158,8 @@ public sealed class ReturnPage : ContentPage
             Refresh();
         };
         var title = $"{code} · {name}";
-        var head = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 8 };
-        head.Add(new VerticalStackLayout { Children = { new Label { Text = title, FontAttributes = FontAttributes.Bold }, new Label { Text = hint is null ? UnitText.Label(unit) : $"{UnitText.Label(unit)} · {hint}", FontSize = 12 }.Tint("Muted") } }, 0);
-        head.Add(quantity, 1);
-        var row = new VerticalStackLayout { Spacing = 4, Children = { head, details } };
+        var words = new VerticalStackLayout { Spacing = 2, Children = { new Label { Text = title, FontSize = 14, FontFamily = "VazirmatnSemibold" }, new Label { Text = hint is null ? UnitText.Label(unit) : $"{UnitText.Label(unit)} · {hint}", FontSize = 12 }.Tint("Muted") } };
+        var row = Ui.Card(new VerticalStackLayout { Spacing = 8, Children = { words, new FieldFrame(quantity), details } }, Ui.Medium);
         _byProduct[productId] = (row, title);
         _rows.Children.Add(row);
     }
@@ -191,8 +196,8 @@ public sealed class ReturnPage : ContentPage
             var (result, lines) = await api.GetOrderLinesAsync(chosen.Id, cts.Token);
             if (result != VisitActionResult.Success)
             {
+                BackToNoOrder();
                 Show(result == VisitActionResult.ServerError ? Texts.Get("app.return.orderFailed") : VisitLifecycle.Describe(result));
-                _order.SelectedIndex = 0;
                 return;
             }
             _rows.Children.Clear();
@@ -203,13 +208,22 @@ public sealed class ReturnPage : ContentPage
         }
         catch (OperationCanceledException)
         {
+            BackToNoOrder();
             Show(Texts.Get("app.timeout"));
-            _order.SelectedIndex = 0;
         }
         finally
         {
             _spinner.IsVisible = _spinner.IsRunning = false;
         }
+    }
+
+    // The lines of the chosen order could not be read: the page is as before an order was chosen.
+    private void BackToNoOrder()
+    {
+        _order.SelectedIndex = 0;
+        _draft.ChooseOrder(null);
+        ShowCatalogue();
+        Refresh();
     }
 
     private async Task AddPhotoAsync(bool capture)
@@ -237,7 +251,7 @@ public sealed class ReturnPage : ContentPage
 
     private void Filter()
     {
-        var text = (_search.Text ?? "").Trim();
+        var text = (_search.Field.Text ?? "").Trim();
         foreach (var (row, title) in _byProduct.Values) row.IsVisible = text.Length == 0 || title.Contains(text, StringComparison.OrdinalIgnoreCase);
     }
 
