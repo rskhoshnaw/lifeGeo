@@ -9,7 +9,7 @@ import { WhatsAppState } from './SystemSettingsPage.tsx'
 
 // Where a file can be brought in or taken out today; each opens its own page, where the same permissions apply.
 const exchange: { page: string; text: TextKey }[] = [
-  { page: 'customers', text: 'web.soon.exCustomers' }, { page: 'places', text: 'web.soon.exPlaces' }, { page: 'orders', text: 'web.soon.exOrders' }, { page: 'reports', text: 'web.soon.exReports' },
+  { page: 'customers', text: 'web.soon.exCustomers' }, { page: 'catalog', text: 'web.soon.importProducts' }, { page: 'places', text: 'web.soon.exPlaces' }, { page: 'orders', text: 'web.soon.exOrders' }, { page: 'reports', text: 'web.soon.exReports' },
 ]
 
 // Integrations (design guide 4.28), under Settings (owner rule 2026-12-28). Real today: the WhatsApp state, the phones that send a position now, and the pages with a CSV import or export.
@@ -37,7 +37,7 @@ export function IntegrationsPage({ admin, me, pages, onOpen }: { admin: AdminApi
         </Block>
         <Block title={t('web.soon.files')} hint={t('web.soon.filesHint')}>
           <ul className="space-y-2">{files.map((x) => <li key={x.page} className="tile flex items-center justify-between gap-3 text-sm"><span>{t(x.text)}</span><button className="tool-button shrink-0" onClick={() => onOpen(x.page)}>{t(`web.tab.${x.page}` as TextKey)}</button></li>)}</ul>
-          <NotYet labels={[t('web.soon.importProducts'), t('web.soon.importBalances')]} />
+          <NotYet labels={[t('web.soon.importBalances')]} />
         </Block>
       </div>
       <Block title={t('web.soon.apiKeys')} hint={t('web.soon.apiKeysHint')} end={<div className="flex flex-wrap gap-2 text-sm"><OpenForm form={forms.apiKey} onOpen={setForm} /><OpenForm form={forms.webhook} onOpen={setForm} /></div>}>

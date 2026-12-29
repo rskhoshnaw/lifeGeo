@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { AlarmClock, Banknote, CircleCheck, CircleX, Download, FlaskConical, ListChecks, ShoppingCart, Truck, Undo2, UserPlus, Wallet, type LucideIcon } from 'lucide-react'
-import { AdminApi, errorMessage, iraqToday, type KpiReport, type KpiRow, type Region, type Team } from '../api/admin.ts'
+import { AdminApi, errorMessage, iraqToday, type KpiReport, type KpiRow, type Me, type Region, type Team } from '../api/admin.ts'
 import { sumMoney } from '../components/dashboardData.ts'
 import { downloadText } from '../components/download.ts'
 import { Field } from '../components/Field.tsx'
@@ -9,6 +9,8 @@ import { KpiCompareView } from '../components/KpiCompareView.tsx'
 import { NewCustomersReportView } from '../components/NewCustomersReport.tsx'
 import { Card, PageHead } from '../components/PageHead.tsx'
 import { kpiCsv } from '../components/reportCsv.ts'
+import { Commissions } from '../components/Commissions.tsx'
+import { SalesDetailReport } from '../components/SalesDetailReport.tsx'
 import { SalesByPlace } from '../components/SalesByPlace.tsx'
 import { SavedReports } from '../components/SavedReports.tsx'
 import { TabPanel, Tabs } from '../components/Tabs.tsx'
@@ -19,7 +21,7 @@ import { VisitImpactReport } from '../components/VisitImpactReport.tsx'
 import { VisitListReport } from '../components/VisitListReport.tsx'
 import { t, type TextKey } from '../i18n.ts'
 
-type View = 'overview' | 'sales' | 'visits' | 'team' | 'compare' | 'saved'
+type View = 'overview' | 'sales' | 'visits' | 'team' | 'compare' | 'saved' | 'commission'
 const customerTypes = ['Pharmacy', 'Doctor', 'Wholesaler']
 const typeName = (type: string) => t(`app.type.${type.toLowerCase()}` as TextKey)
 const percent = (value: number | null) => (value === null ? t('web.reports.noValue') : `${value}%`)
@@ -31,7 +33,7 @@ const monthStart = () => `${iraqToday().slice(0, 8)}01`
 // Reports and KPIs (plan step 2.12, PRD §10): a day range (Iraq days), region, team and customer type; the total, a row per user, and alerts by kind. Every number is a
 // numerator over a denominator written in docs/KPI.md; nothing to measure shows "—", never 0 %. The download is the same table as a CSV file.
 // The parts are tabs (step 5.144). A part loads when it is opened first and then stays, so its own filters are kept while the reader moves between the tabs.
-export function ReportsPage({ admin }: { admin: AdminApi }) {
+export function ReportsPage({ admin, me }: { admin: AdminApi; me: Me }) {
   const [from, setFrom] = useState(monthStart())
   const [to, setTo] = useState(iraqToday())
   const [region, setRegion] = useState('')
@@ -94,10 +96,11 @@ export function ReportsPage({ admin }: { admin: AdminApi }) {
         { id: 'sales', label: t('web.nav.sales') },
         { id: 'visits', label: t('web.tab.visits') },
         { id: 'team', label: t('web.reports.team') },
+        { id: 'commission', label: t('web.commission.title') },
         { id: 'compare', label: t('web.reports.viewCompare') },
         { id: 'saved', label: t('web.saved.title') },
       ]} />
-      {view !== 'compare' && (
+      {view !== 'compare' && view !== 'commission' && (
         <div className="toolbar">
           <Field><input type="date" aria-label={t('web.reports.from')} max={to} value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} /></Field>
           <Field><input type="date" aria-label={t('web.reports.to')} min={from} max={iraqToday()} value={to} onChange={(e) => e.target.value && setTo(e.target.value)} /></Field>
@@ -123,7 +126,8 @@ export function ReportsPage({ admin }: { admin: AdminApi }) {
         </div>
       )}
       {part('overview', report && <Overview report={report} />)}
-      {part('sales', <SalesByPlace admin={admin} filter={filter} />)}
+      {part('sales', <><SalesByPlace admin={admin} filter={filter} /><SalesDetailReport admin={admin} filter={filter} /></>)}
+      {part('commission', <Commissions admin={admin} me={me} />, false)}
       {part('visits', (
         <>
           <VisitListReport admin={admin} users={people} filter={filter} />

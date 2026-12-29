@@ -6,6 +6,7 @@ import { t, type TextKey } from '../i18n.ts'
 import { CustomerLocationMap } from './CustomerLocationMap.tsx'
 import { Field } from './customerParts.tsx'
 import { typeLabel } from './customerText.ts'
+import { PhoneOwners } from './PhoneOwners.tsx'
 import { PlaceCascade } from './PlaceCascade.tsx'
 import { TabPanel, Tabs } from './Tabs.tsx'
 import { WhatsAppConsent } from './WhatsAppConsent.tsx'
@@ -148,6 +149,7 @@ export function CustomerDetailsEditor({ admin, customer, canMove = true, onClose
           <div className="grid gap-4 sm:grid-cols-2">
             {text('phone', 'web.customers.phone', 40)}
             {text('phone2', 'web.customers.phone2', 40)}
+            <div className="space-y-2 empty:hidden sm:col-span-2"><PhoneOwners admin={admin} phone={contact.phone} except={customer.id} /><PhoneOwners admin={admin} phone={contact.phone2} except={customer.id} /></div>
             {text('contactName', 'web.customers.contactName', 100, 'sm:col-span-2')}
             {text('address', 'web.customers.address', 300, 'sm:col-span-2')}
             {text('notes', 'web.customers.notes', 500, 'sm:col-span-2')}

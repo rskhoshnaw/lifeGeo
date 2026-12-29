@@ -46,7 +46,9 @@ public sealed record WarehouseStockDto(Guid WarehouseId, string WarehouseCode, s
     // The product photo (the key of /product-photos/{key}); the app shows the stock as cards with photos.
     string? PhotoKey = null,
     // Plan step 5.56: damaged and expired goods held apart in this warehouse (not part of Quantity).
-    decimal Damaged = 0);
+    decimal Damaged = 0,
+    // The barcode of the product, so a scanner finds it in the stock (step 5.176).
+    string? Barcode = null);
 
 // Plan step 5.140b: a count that adds stock may name the batch and its expiry day; the warehouse's intake policy decides whether they are required.
 public sealed record SetStockRequest(decimal? Quantity, string? BatchNumber = null, DateOnly? ExpiryDate = null);
@@ -77,7 +79,9 @@ public sealed record OrderLineDto(int LineNo, Guid ProductId, string ProductCode
     // Owner request 2026-12-27: the product's bonus percentage now (null = no limit); the line is marked when the bonus is over it.
     decimal? BonusPercent = null,
     // Plan step 5.101 (invoices): the batch (دسته) and its expiry day, entered by the warehouse manager at finalizing; null for an order not finalized yet.
-    string? BatchNumber = null, DateOnly? ExpiryDate = null)
+    string? BatchNumber = null, DateOnly? ExpiryDate = null,
+    // The product's photo now (the key of /product-photos/{key}), step 5.172: shown beside the line in order details.
+    string? PhotoKey = null)
 {
     public bool BonusOverLimit => BonusRules.IsOverLimit(Bonus, Quantity, BonusPercent);
 }
@@ -142,7 +146,9 @@ public enum OrderResult { Success, Forbidden, NotFound, InvalidData, CurrencyMis
 public sealed record DeliveryLocation(double? Latitude, double? Longitude, double? AccuracyMeters = null, bool IsMocked = false);
 public sealed record DeliveryStepRequest(DeliveryLocation? Location = null);
 public sealed record DeliveredLineRequest(int? LineNo, decimal? Quantity, string? Reason = null);
-public sealed record DeliverRequest(string? ReceiverName, string? Note, IReadOnlyList<DeliveredLineRequest>? Lines, DeliveryLocation? Location = null);
+public sealed record DeliverRequest(string? ReceiverName, string? Note, IReadOnlyList<DeliveredLineRequest>? Lines, DeliveryLocation? Location = null,
+    // Plan step 5.176: the signature of the receiver, a PNG of at most 100 KB as base64. Optional; an app that does not know it delivers as before.
+    string? Signature = null);
 public sealed record FailDeliveryRequest(string? Reason, DeliveryLocation? Location = null);
 
 // Warehouse work (plan step 2.3). Quantity: what was really prepared (0 up to the ordered quantity); Reason: needed when it is less.
@@ -238,7 +244,8 @@ public interface IOrderStore
     Task<OrderDto?> GetForDriverAsync(TenantId tenantId, UserId actorId, Guid orderId, CancellationToken cancellationToken);
     Task<OrderResult> DriverStepAsync(TenantId tenantId, UserId actorId, Guid orderId, string step, DeliveryLocation? location, CancellationToken cancellationToken);
     Task<OrderResult> DeliverAsync(TenantId tenantId, UserId actorId, Guid orderId, string receiverName, string? note, IReadOnlyList<DeliveredLineRequest> lines,
-        DeliveryLocation? location, CancellationToken cancellationToken);
+        DeliveryLocation? location, CancellationToken cancellationToken, byte[]? signature = null);
+    Task<byte[]?> SignatureAsync(TenantId tenantId, Guid orderId, CancellationToken cancellationToken);
     Task<OrderResult> FailDeliveryAsync(TenantId tenantId, UserId actorId, Guid orderId, string reason, DeliveryLocation? location, CancellationToken cancellationToken);
 
     // Used by the visit report: "order placed" needs a real order of that visit.
@@ -730,8 +737,28 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
             return OrderResult.InvalidData;
         var location = CheckLocation(request.Location, out var problem);
         if (problem is not null) return problem.Value;
+        if (!IsSignature(request.Signature, out var signature)) return OrderResult.InvalidData;
         return await store.DeliverAsync(tenantId, actorId, orderId, receiver, note,
-            lines.Select(l => l with { Reason = string.IsNullOrWhiteSpace(l.Reason) ? null : l.Reason.Trim() }).ToList(), location, cancellationToken);
+            lines.Select(l => l with { Reason = string.IsNullOrWhiteSpace(l.Reason) ? null : l.Reason.Trim() }).ToList(), location, cancellationToken, signature);
+    }
+
+    private static bool IsSignature(string? text, out byte[]? image)
+    {
+        image = null;
+        if (string.IsNullOrEmpty(text)) return true;
+        var data = new byte[100_000];
+        if (text.Length > 140_000 || !Convert.TryFromBase64String(text, data, out var length) || length < 60 || CatalogService.PhotoTypeOf(data.AsSpan(0, length)) != "image/png") return false;
+        image = data[..length];
+        return true;
+    }
+
+    // Read like the order itself: whoever may open it, and the driver who delivered it.
+    public async Task<(OrderResult Result, byte[]? Image)> SignatureAsync(TenantId tenantId, UserId actorId, Guid orderId, CancellationToken cancellationToken)
+    {
+        var (result, _) = await GetAsync(tenantId, actorId, orderId, cancellationToken);
+        if (result != OrderResult.Success) (result, _) = await GetForDriverAsync(tenantId, actorId, orderId, cancellationToken);
+        if (result != OrderResult.Success) return (result, null);
+        return await store.SignatureAsync(tenantId, orderId, cancellationToken) is { } image ? (OrderResult.Success, image) : (OrderResult.NotFound, null);
     }
 
     public async Task<OrderResult> FailDeliveryAsync(TenantId tenantId, UserId actorId, Guid orderId, FailDeliveryRequest request, CancellationToken cancellationToken)

@@ -14,7 +14,9 @@ namespace LifeDrop.Application.Customers;
 // (the sales manager) may import, and never a role that cannot see doctors.
 public sealed record DoctorImportRow(string? Name, string? ClinicName = null, string? Specialty = null, bool? Cooperates = null, bool? Dealer = null, string? CustomerClass = null,
     string? Phone = null, string? Phone2 = null, string? City = null, string? Neighbourhood = null, string? Street = null, string? Address = null, double? Latitude = null,
-    double? Longitude = null, string? Notes = null, string? VisitorEmail = null);
+    double? Longitude = null, string? Notes = null, string? VisitorEmail = null,
+    // Plan step 5.172, only read by POST /customers/import: the type (default Pharmacy) and the code; without a code the next C-0001 is given.
+    string? Type = null, string? Code = null);
 
 public sealed record ImportDoctorsRequest(IReadOnlyList<DoctorImportRow>? Rows, bool? DryRun = null);
 
@@ -40,7 +42,7 @@ public sealed class DoctorImport(IDoctorImportStore store, IPermissionStore perm
 {
     public const int MaxRows = 500;
 
-    public async Task<(DoctorImportOutcome Outcome, ImportDoctorsResult? Result)> ImportAsync(TenantId tenantId, UserId actorId, ImportDoctorsRequest request, CancellationToken cancellationToken)
+    public async Task<(DoctorImportOutcome Outcome, ImportDoctorsResult? Result)> ImportAsync(TenantId tenantId, UserId actorId, ImportDoctorsRequest request, CancellationToken cancellationToken, bool anyType = false)
     {
         ArgumentNullException.ThrowIfNull(request);
         var scope = tenantId.IsEmpty || actorId.IsEmpty ? null : await permissions.GetAccessScopeAsync(tenantId, actorId, PermissionKeys.CustomersWrite, cancellationToken);
@@ -49,7 +51,9 @@ public sealed class DoctorImport(IDoctorImportStore store, IPermissionStore perm
 
         var errors = new List<DoctorImportError>();
         var cleaned = new List<DoctorImportRow>(request.Rows.Count);
-        for (var i = 0; i < request.Rows.Count; i++) cleaned.Add(Clean(request.Rows[i], i + 1, errors));
+        for (var i = 0; i < request.Rows.Count; i++) cleaned.Add(Typed(Clean(request.Rows[i], i + 1, errors), request.Rows[i], i + 1, anyType, errors));
+        foreach (var same in cleaned.Select((r, i) => (r.Code, Row: i + 1)).Where(r => r.Code is not null).GroupBy(r => r.Code!.ToLowerInvariant()).Where(g => g.Count() > 1))
+            errors.AddRange(same.Skip(1).Select(r => new DoctorImportError(r.Row, "code", "twice")));
 
         var emails = cleaned.Select(r => r.VisitorEmail).Where(e => e is not null).Select(e => e!).Distinct().ToList();
         IReadOnlyDictionary<string, (Guid UserId, Guid? RegionId)> users = emails.Count == 0
@@ -71,6 +75,19 @@ public sealed class DoctorImport(IDoctorImportStore store, IPermissionStore perm
         if (errors.Count > 0) return (DoctorImportOutcome.Success, new ImportDoctorsResult(0, 0, errors, dryRun));
         var (created, duplicates) = await store.ImportAsync(tenantId, actorId, rows, dryRun, cancellationToken);
         return (DoctorImportOutcome.Success, new ImportDoctorsResult(created, duplicates, Array.Empty<DoctorImportError>(), dryRun));
+    }
+
+    public static readonly string[] Types = ["Pharmacy", "Doctor", "Wholesaler", "MedicalAssistant"];
+
+    // The type and the code of the row, for a list of customers of every type; a doctor list has only doctors and gives the codes itself.
+    private static DoctorImportRow Typed(DoctorImportRow clean, DoctorImportRow given, int number, bool anyType, List<DoctorImportError> errors)
+    {
+        if (!anyType) return clean;
+        var type = Text(given.Type) is { } text ? Types.FirstOrDefault(t => string.Equals(t, text, StringComparison.OrdinalIgnoreCase)) : Types[0];
+        if (type is null) errors.Add(new DoctorImportError(number, "type", "invalid"));
+        var code = Text(given.Code);
+        if (code?.Length > 50) errors.Add(new DoctorImportError(number, "code", "too_long"));
+        return clean with { Type = type, Code = code };
     }
 
     private static string? Text(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

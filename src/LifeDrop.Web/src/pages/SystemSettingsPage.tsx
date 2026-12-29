@@ -33,7 +33,7 @@ export function WhatsAppState({ admin, me }: { admin: AdminApi; me: Me }) {
 }
 
 // System settings (design guide 4.18), apart from "my account" (owner rule 2026-12-28). Real today: the company, the exchange rate and the financial year (step 5.147), who approves what (step 5.170), the WhatsApp state and the shift alerts.
-export function SystemSettingsPage({ admin, me, company }: { admin: AdminApi; me: Me; company: string }) {
+export function SystemSettingsPage({ admin, me, company, onOpen }: { admin: AdminApi; me: Me; company: string; onOpen?: (id: string) => void }) {
   const [tab, setTab] = useState('company')
   const card = useLoad(useCallback(() => admin.companyCard(company), [admin, company]))
   return (
@@ -56,7 +56,11 @@ export function SystemSettingsPage({ admin, me, company }: { admin: AdminApi; me
           </>
         )}
         {tab === 'approvals' && <WorkRules admin={admin} me={me} />}
-        {tab === 'invoice' && <DeadSettings title="web.soon.setInvoice" hint="web.soon.setInvoiceHint" fields={[{ label: 'web.soon.pattern' }, { label: 'web.soon.nextNumber' }, { label: 'web.soon.barcodeKind', kind: 'select' }, { label: 'web.soon.footerText' }]} />}
+        {tab === 'invoice' && (
+          <Block title={t('web.soon.setInvoice')} hint={t('web.settings.papersHint')}>
+            {onOpen && <div><button className="tool-button" onClick={() => onOpen('documents')}>{t('web.tab.documents')}</button></div>}
+          </Block>
+        )}
         {tab === 'messages' && (
           <>
             <Block title="WhatsApp" hint={t('web.soon.waHint')}><div><WhatsAppState admin={admin} me={me} /></div></Block>

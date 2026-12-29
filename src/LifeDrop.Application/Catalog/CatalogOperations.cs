@@ -32,7 +32,9 @@ public sealed record ProductDto(Guid Id, string Code, string Name, string? NameC
     // Owner request 2026-12-27: the bonus limit as a percentage of the ordered quantity (null = no limit).
     decimal? BonusPercent = null,
     // Plan step 5.168: the barcode on the package.
-    string? Barcode = null)
+    string? Barcode = null,
+    // Plan step 5.172: what is in one unit, as it stands on the package ("100 ml", "20 tablets").
+    string? PackSize = null)
 {
     // Free stock: not tracked, or more than the open orders will take.
     public bool InStock => StockQty is null || StockQty - (ReservedQty ?? 0) > 0;
@@ -50,7 +52,9 @@ public static class BonusRules
 public sealed record ProductDetailsRequest(string? Specialty, string? Manufacturer, DateOnly? ExpiryDate, decimal? StockQty, string? Notes, string? ScientificName = null, bool? Available = null, decimal? MinStock = null,
     decimal? BonusPercent = null, bool? TracksExpiry = null,
     // Plan step 5.168. Null keeps what is there, because apps that do not know the barcode send the other details; an empty text takes it away.
-    string? Barcode = null);
+    string? Barcode = null,
+    // Plan step 5.172: as the barcode, null keeps what is there and an empty text takes it away.
+    string? PackSize = null);
 
 // Plan step 5.140c: a product that tracks expiry must come in with its batch and expiry day in a require_batch warehouse.
 public sealed record ExpiryFlagDto(Guid Id, string Code, string Name, bool TracksExpiry);
@@ -171,6 +175,8 @@ public sealed partial class CatalogService(IProductStore store, IPermissionStore
 
     [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9._-]*$")]
     private static partial Regex CodePattern();
+    internal static bool IsCode(string code) => CodePattern().IsMatch(code);
+    internal static bool IsBarcode(string barcode) => barcode.Length is >= 4 and <= 40 && barcode.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-');
 
     public async Task<(CatalogResult Result, IReadOnlyList<ProductDto> Items)> ListAsync(TenantId tenantId, UserId actorId, bool includeInactive, string? query,
         CancellationToken cancellationToken)
@@ -212,6 +218,7 @@ public sealed partial class CatalogService(IProductStore store, IPermissionStore
     public const int MaxManufacturerLength = 100;
     public const int MaxScientificNameLength = 150;
     public const int MaxNotesLength = 500;
+    public const int MaxPackSizeLength = 60;
     public const int MaxPhotoBytes = 1_048_576;
 
     // JPEG, PNG or WEBP by the first bytes (the header the phone sent is not trusted); up to 1 MB. InvalidData otherwise.
@@ -254,13 +261,15 @@ public sealed partial class CatalogService(IProductStore store, IPermissionStore
         var notes = Opt(request.Notes);
         var scientific = Opt(request.ScientificName);
         var barcode = request.Barcode?.Trim();   // letters and digits of the package, as a scanner reads them
-        if (barcode is { Length: > 0 } && (barcode.Length is < 4 or > 40 || !barcode.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-'))) return CatalogResult.InvalidData;
+        if (barcode is { Length: > 0 } && !IsBarcode(barcode)) return CatalogResult.InvalidData;
+        var pack = request.PackSize?.Trim();
+        if (pack?.Length > MaxPackSizeLength) return CatalogResult.InvalidData;
         if (productId == Guid.Empty || scientific?.Length > MaxScientificNameLength || (specialty is not null && !DoctorSpecialties.Keys.Contains(specialty)) || manufacturer?.Length > MaxManufacturerLength ||
             notes?.Length > MaxNotesLength || request.StockQty is { } qty && !(qty >= 0 && qty <= MaxPrice && decimal.Round(qty, 3) == qty) ||
             request.MinStock is { } min && !(min >= 0 && min <= MaxPrice && decimal.Round(min, 3) == min) ||
             request.BonusPercent is { } bonusPercent && !(bonusPercent >= 0 && bonusPercent <= 100 && decimal.Round(bonusPercent, 2) == bonusPercent))
             return CatalogResult.InvalidData;
-        var written = await store.SetDetailsAsync(tenantId, actorId, productId, new ProductDetailsRequest(specialty, manufacturer, request.ExpiryDate, request.StockQty, notes, scientific, request.Available, request.MinStock, request.BonusPercent, request.TracksExpiry, barcode), cancellationToken);
+        var written = await store.SetDetailsAsync(tenantId, actorId, productId, new ProductDetailsRequest(specialty, manufacturer, request.ExpiryDate, request.StockQty, notes, scientific, request.Available, request.MinStock, request.BonusPercent, request.TracksExpiry, barcode, pack), cancellationToken);
         return written switch { ProductWriteResult.Success => CatalogResult.Success, ProductWriteResult.DuplicateBarcode => CatalogResult.DuplicateBarcode, _ => CatalogResult.NotFound };
     }
 

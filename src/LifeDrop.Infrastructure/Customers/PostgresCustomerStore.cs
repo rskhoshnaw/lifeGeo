@@ -173,6 +173,8 @@ public sealed class PostgresCustomerStore(NpgsqlDataSource dataSource) : ICustom
         if (!string.IsNullOrWhiteSpace(filter?.CustomerClass)) sql += "\nAND customer_class = @fClass";
         if (filter?.HasLocation is not null) sql += filter.HasLocation == true ? "\nAND geom IS NOT NULL" : "\nAND geom IS NULL";
         if (filter?.Dealer is not null) sql += "\nAND COALESCE(is_dealer, false) = @fDealer";
+        // Plan step 5.172: owes something in one of the two currencies; the endpoint asks for the right to see payments.
+        if (filter?.Owes is { } owes) sql += $"\nAND {(owes ? "" : "NOT ")}EXISTS (SELECT 1 FROM customer_ledger l WHERE l.tenant_id = customers.tenant_id AND l.customer_id = customers.id GROUP BY l.currency HAVING sum(l.amount) > 0)";
         if (cursorCreatedAt.HasValue && cursorId.HasValue)
         {
             sql += "\nAND ((created_at > @cursorDate) OR (created_at = @cursorDate AND id > @cursorId))";

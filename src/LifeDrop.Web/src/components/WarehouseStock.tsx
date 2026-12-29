@@ -4,6 +4,8 @@ import { Field } from './Field.tsx'
 import { FormModal } from './Modal.tsx'
 import { useCallback, useMemo, useState } from 'react'
 import { AdminApi, type WarehouseStockRow } from '../api/admin.ts'
+import { Share } from './PageHead.tsx'
+import { ScanButton } from './ScanButton.tsx'
 import { expiryStatus } from '../pages/productView.ts'
 import { t } from '../i18n.ts'
 import { useAction, useLoad } from './useLoad.ts'
@@ -83,8 +85,10 @@ function DamagedControls({ admin, r, canEdit, onChanged }: { admin: AdminApi; r:
   )
 }
 
-export function WarehouseStock({ admin, canEdit }: { admin: AdminApi; canEdit: boolean }) {
+export function WarehouseStock({ admin, canEdit, seesValue = false }: { admin: AdminApi; canEdit: boolean; seesValue?: boolean }) {
   const stock = useLoad(useCallback(() => admin.warehouseStock(), [admin]))
+  // What the goods cost (step 5.172), only for who may see costs; the stock itself is shown without it.
+  const value = useLoad(useCallback(() => (seesValue ? admin.stockValue().catch(() => null) : Promise.resolve(null)), [admin, seesValue])).data
   const action = useAction(stock.reload)
   const [open, setOpen] = useState<string | null>(null)
   const [drafts, setDrafts] = useState<Record<string, string>>({})
@@ -140,7 +144,7 @@ export function WarehouseStock({ admin, canEdit }: { admin: AdminApi; canEdit: b
   if (!stock.data) return null
   const current = warehouses.find((w) => w.id === open)
   const q = find.trim().toLowerCase()
-  const shownRows = (current?.rows ?? []).filter((r) => (!q || r.productCode.toLowerCase().includes(q) || r.productName.toLowerCase().includes(q)) && (!onlyOpen || !r.counted))
+  const shownRows = (current?.rows ?? []).filter((r) => (!q || r.productCode.toLowerCase().includes(q) || r.productName.toLowerCase().includes(q) || r.barcode?.toLowerCase() === q) && (!onlyOpen || !r.counted))
 
   // One warehouse, in place of the list: its products are counted here.
   if (current) return (
@@ -156,6 +160,7 @@ export function WarehouseStock({ admin, canEdit }: { admin: AdminApi; canEdit: b
       )}
       <div className="toolbar">
         <Field><input aria-label={t('web.catalog.search')} className="rounded border px-2 py-1" value={find} onChange={(e) => setFind(e.target.value)} /></Field>
+        <ScanButton onCode={setFind} />
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} />
           {t('web.stock.onlyNotCounted')}
@@ -246,7 +251,8 @@ export function WarehouseStock({ admin, canEdit }: { admin: AdminApi; canEdit: b
   if (warehouses.length === 0) return <p className="text-sm text-slate-600">{t('web.stock.none')}</p>
   return (
     <div className="space-y-5 text-sm">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className={`grid grid-cols-2 gap-3 ${value ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
+        {value && card(t('web.stock.value'), `${number(value.value)} IQD`)}
         {card(t('web.stock.units'), number(warehouses.reduce((sum, w) => sum + w.units, 0)))}
         {card(t('web.stock.empty'), number(warehouses.reduce((sum, w) => sum + w.empty, 0)))}
         {card(t('web.stock.low'), String(low.length), low.length > 0 ? 'text-amber-800' : '')}
@@ -263,6 +269,7 @@ export function WarehouseStock({ admin, canEdit }: { admin: AdminApi; canEdit: b
                   <th>{t('web.stock.counted')}</th>
                   <th>{t('web.stock.units')}</th>
                   <th>{t('web.stock.empty')}</th>
+                  {value && <th>{t('web.stock.value')}</th>}
                   <th />
                 </tr>
               </thead>
@@ -274,6 +281,7 @@ export function WarehouseStock({ admin, canEdit }: { admin: AdminApi; canEdit: b
                     <td>{w.counted} / {w.rows.length}</td>
                     <td>{number(w.units)}</td>
                     <td>{w.empty}</td>
+                    {value && <td className="whitespace-nowrap"><bdi dir="ltr">{number(value.warehouses.find((x) => x.warehouseId === w.id)?.value ?? 0)}</bdi></td>}
                     <td className="text-end">
                       <button className="rounded border px-2 py-1" aria-label={t('web.stock.open', { name: w.name })} onClick={() => setOpen(w.id)}>
                         {t(canEdit ? 'web.stock.edit' : 'web.stock.view')}
@@ -284,6 +292,7 @@ export function WarehouseStock({ admin, canEdit }: { admin: AdminApi; canEdit: b
               </tbody>
             </table></div>
           )}
+          {value && value.withoutCost > 0 && <p role="note" className="text-xs text-slate-600">{t('web.stock.valueMissing', { count: value.withoutCost })}</p>}
           {products.length > 0 && warehouses.length > 0 && (
             <div className="table-scroll"><table className="w-full text-start">
               <thead>
@@ -312,7 +321,7 @@ export function WarehouseStock({ admin, canEdit }: { admin: AdminApi; canEdit: b
                 <strong className="text-amber-800">{t('web.stock.low')}</strong>
                 <ul tabIndex={0} aria-label={t('web.stock.low')} className="mt-2 max-h-80 divide-y overflow-y-auto">
                   {low.map((r) => (
-                    <li key={`${r.warehouseId}:${r.productId}`} className="py-2">{r.warehouseName}: {r.productCode} · {r.productName} — {number(r.quantity)} {unitLabel(r.unit)}</li>
+                    <li key={`${r.warehouseId}:${r.productId}`} className="py-2">{r.warehouseName}: {r.productCode} · {r.productName} — {number(r.quantity)} {unitLabel(r.unit)}<span className="block text-xs text-slate-600">{t('web.stock.minimum', { count: number(r.minStock!) })}</span><Share value={r.quantity} of={r.minStock!} /></li>
                   ))}
                 </ul>
               </div>

@@ -5,10 +5,10 @@ import { Shell } from './Shell.tsx'
 const page = (id: string, label: string, visible = true) => ({ id, label, visible })
 const items = [page('home', 'Home'), page('payments', 'Payments'), page('cash', 'Daily cash'), page('returns', 'Returns'), page('orders', 'Orders'), page('users', 'Users', false), page('account', 'My account')]
 
-function show(current = 'home', kiosk = false) {
+function show(current = 'home', kiosk = false, customItems = items) {
   const onSelect = vi.fn()
   render(
-    <Shell items={items} current={current} onSelect={onSelect} notifications={{ id: 'notifications', label: 'Notifications', count: 0 }} email="m@t1" company="T1" onSignOut={() => {}} kiosk={kiosk}>
+    <Shell items={customItems} current={current} onSelect={onSelect} notifications={{ id: 'notifications', label: 'Notifications', count: 0 }} email="m@t1" company="T1" onSignOut={() => {}} kiosk={kiosk}>
       content
     </Shell>,
   )
@@ -60,6 +60,14 @@ describe('Shell', () => {
     await user.keyboard('{ArrowDown}{Enter}')
     expect(onSelect).toHaveBeenCalledWith('cash')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('opens the dashboard page directly, no submenu, even when overview has several pages (owner request)', async () => {
+    const { onSelect, user } = show('home', false, [...items, page('alerts', 'Alerts'), page('approvals', 'Approvals')])
+    const dashboard = screen.getByRole('button', { name: 'Dashboard' })
+    expect(dashboard).not.toHaveAttribute('aria-expanded')
+    await user.click(dashboard)
+    expect(onSelect).toHaveBeenCalledWith('home')
   })
 
   it('gives a screen account no menu and no page search', async () => {

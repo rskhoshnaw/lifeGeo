@@ -117,6 +117,7 @@ public sealed class PostgresChannelStore(NpgsqlDataSource dataSource) : IChannel
             JOIN user_channels uc ON uc.tenant_id = n.tenant_id AND uc.user_id = n.user_id AND uc.channel = 'telegram'
             LEFT JOIN customers c ON c.tenant_id = n.tenant_id AND c.id::text = n.entity_id
             WHERE n.channel_sent_at IS NULL AND n.created_at >= now() - @age
+              AND NOT EXISTS (SELECT 1 FROM notification_mutes m WHERE m.tenant_id = n.tenant_id AND m.user_id = n.user_id AND m.kind = n.kind)
             ORDER BY n.created_at, n.id
             LIMIT @limit
             """, connection, transaction);

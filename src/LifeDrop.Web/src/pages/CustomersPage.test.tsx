@@ -12,7 +12,8 @@ const segment = (id: string, s: string) => ({ id, code: id, name: id, city: null
 function fake(over: Record<string, unknown> = {}) {
   return {
     customers: vi.fn(async () => [customer]), customer: vi.fn(async () => ({ ...customer, id: 'new', code: 'N-1', name: 'New Pharmacy' })), customerApprovals: vi.fn(async () => []), users: vi.fn(async () => []), places: vi.fn(async () => []), provinces: vi.fn(async () => []), mapCustomers: vi.fn(async () => []),
-    customerSegments: vi.fn(async () => [segment('a', 'A'), segment('b', 'C'), segment('c', 'none'), segment('d', 'none')]), lapsedCustomers: vi.fn(async () => []), createCustomer: vi.fn(async () => 'new'), whatsAppConsent: vi.fn(async () => ({ optIn: false, at: null })), ...over,
+    customerSegments: vi.fn(async () => [segment('a', 'A'), segment('b', 'C'), segment('c', 'none'), segment('d', 'none')]), lapsedCustomers: vi.fn(async () => []), createCustomer: vi.fn(async () => 'new'), whatsAppConsent: vi.fn(async () => ({ optIn: false, at: null })),
+    savedViews: vi.fn(async () => []), customerFigures: vi.fn(async () => []), ...over,
   }
 }
 const show = (admin: ReturnType<typeof fake>, me: Me, props = {}) => render(<CustomersPage admin={admin as unknown as AdminApi} me={me} {...props} />)

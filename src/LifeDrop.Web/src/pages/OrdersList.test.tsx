@@ -19,7 +19,7 @@ describe('the list of orders', () => {
     const orders = vi.fn((before?: Order) => Promise.resolve(before ? [order(51)] : page))
     const orderCounts = vi.fn().mockResolvedValue(counts)
     const user = userEvent.setup()
-    render(<OrdersPage admin={{ orders, orderCounts } as unknown as AdminApi} me={me} />)
+    render(<OrdersPage admin={{ orders, orderCounts, savedViews: async () => [], orderDrafts: async () => [] } as unknown as AdminApi} me={me} />)
     await screen.findByText('O-1')
     expect(screen.getByRole('tab', { name: /^All/ })).toHaveTextContent('73')        // not the 50 that are loaded
     expect(screen.getByRole('tab', { name: /^Ready/ })).toHaveTextContent('0')
@@ -40,7 +40,7 @@ describe('the list of orders', () => {
 
   it('prints the invoices of the ticked orders, one page each, and takes the copy away afterwards', async () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {})
-    const api = { documentTemplates: () => Promise.resolve({ templates: [], mayChange: false }), documentChecks: () => Promise.resolve([]), orderCounts: vi.fn().mockResolvedValue(counts), orders: vi.fn().mockResolvedValue([order(1), order(2), order(3)]), order: (id: string) => Promise.resolve(order(Number(id.slice(1)), { items: [line] as unknown as Order['items'] })), companyCard: () => Promise.resolve({ name: 'Sample Co' }) }
+    const api = { documentTemplates: () => Promise.resolve({ templates: [], mayChange: false }), documentChecks: () => Promise.resolve([]), orderCounts: vi.fn().mockResolvedValue(counts), orders: vi.fn().mockResolvedValue([order(1), order(2), order(3)]), order: (id: string) => Promise.resolve(order(Number(id.slice(1)), { items: [line] as unknown as Order['items'] })), companyCard: () => Promise.resolve({ name: 'Sample Co' }), savedViews: async () => [], orderDrafts: async () => [] }
     const user = userEvent.setup()
     render(<OrdersPage admin={api as unknown as AdminApi} me={me} company="T1" />)
     await user.click(await screen.findByRole('checkbox', { name: 'Select O-1' }))

@@ -9,11 +9,11 @@ const typeKey = (type: string) => (type === 'MedicalAssistant' ? 'medical_assist
 
 // The filters of the customer list (plan step 5.28): type, place, owner, who added it, the days it was added, specialty, class, position, dealer and cooperates.
 // Every change is sent up at once, so the list follows the filters; `users` may be empty (a caller who cannot list users has no owner filters).
-export function CustomerFilterBar({ admin, users, filters, onChange }: { admin: AdminApi; users: UserSummary[]; filters: CustomerFilters; onChange: (filters: CustomerFilters) => void }) {
+export function CustomerFilterBar({ admin, users, filters, onChange, money = false }: { admin: AdminApi; users: UserSummary[]; filters: CustomerFilters; onChange: (filters: CustomerFilters) => void; money?: boolean }) {
   const [path, setPath] = useState<string[]>([])
   const provinces = useLoad(useCallback(() => admin.provinces().catch(() => []), [admin])).data ?? []   // a caller who cannot read them simply has no province filter
   const set = (patch: Partial<CustomerFilters>) => onChange({ ...filters, ...patch })
-  const yesNo = (name: 'hasLocation' | 'dealer' | 'cooperates', any: TextKey) => (
+  const yesNo = (name: 'hasLocation' | 'dealer' | 'cooperates' | 'owes', any: TextKey) => (
     <Field><select aria-label={t(any)} className="rounded border px-2 py-1" value={filters[name] ?? ''} onChange={(e) => set({ [name]: e.target.value as 'yes' | 'no' | '' })}>
       <option value="">{t(any)}</option>
       <option value="yes">{t('web.customers.yes')}</option>
@@ -83,6 +83,7 @@ export function CustomerFilterBar({ admin, users, filters, onChange }: { admin: 
         {yesNo('hasLocation', 'web.customers.locationAny')}
         {yesNo('dealer', 'web.customers.dealerAny')}
         {yesNo('cooperates', 'web.customers.cooperatesAny')}
+        {money && yesNo('owes', 'web.customers.owesAny')}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <PlaceCascade

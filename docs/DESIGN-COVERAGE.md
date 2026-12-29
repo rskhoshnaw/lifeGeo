@@ -123,8 +123,7 @@
 | ثبت، ویرایش و لغو رکوردها | 🟡 سفارش، محصول، مشتری، پرداخت، مرجوعی، کاربر سند حسابداری، تأمین‌کننده و خرید هست | `components/Modal.tsx` (`FormModal`)، `components/CustomerDetailsEditor.tsx` | لازم: تأمین‌کننده، خرید |
 | جستجو و فیلتر | ✅ همهٔ فهرست‌های اصلی فیلتر دارند؛ فیلترهای سفارش از سرور است | `pages/OrdersPage.tsx`، `components/CustomerFilterBar.tsx`، `pages/CatalogPage.tsx` | موجود: `GET /orders`، `GET /orders/counts` |
 | کار گروهی روی ردیف‌ها | 🟡 مشتری: مالک و اولویت؛ سفارش: لغو، چاپ و CSV؛ پرداخت: تأیید؛ محصول: CSV | `components/selection.tsx` | موجود: `PUT /customers/owner`، `PUT /customers/priority`. لازم: endpoint گروهی و سپردن به راننده |
-| بررسی فرم | 🟡 خطای هر فیلد زیر خودش و خطای سرور بالای فرم می‌آید و کد تکراری پیام روشن دارد. هشدار تلفن تکراری و هشدار اعتبار نیست | `api/admin.ts` (`DUPLICATE_CODE`)، `pages/moneyInput.ts` | لازم: بررسی تلفن تکراری، سقف اعتبار |
-| گردش تأیید بر اساس سقف | 🟡 تأیید یک‌مرحله‌ای با دسترسی هست. سقف مبلغ و مرحلهٔ دوم نیست | `components/ApprovalQueue.tsx`، `pages/DashboardPage.test.tsx` | لازم: سقف‌ها و زنجیرهٔ دو مرحله‌ای |
+| بررسی فرم | 🟡 خطای هر فیلد زیر خودش و خطای سرور بالای فرم می‌آید و کد تکراری پیام روشن دارد. هشدار اعتبار نیست؛ هشدار تلفن تکراری با ۵.۱۷۲ ساخته شد (`GET /customers/phone-owners`) | `api/admin.ts` (`DUPLICATE_CODE`)، `pages/moneyInput.ts` | لازم: سقف اعتبار |
 | میان‌برهای صفحه‌کلید | ✅ `Ctrl+K`، و `G` سپس یک حرف برای ۱۷ صفحه (حرف کنار نام صفحه در Ctrl+K نوشته شده) | `components/nav.ts` (`pageKeys`)، `components/Shell.tsx`، `components/Shell.test.tsx` | — |
 | خروجی، ورود و چاپ | 🟡 خروجی CSV، ورود مکان و پزشک، چاپ پنج سند، گزارش ویزیت و سفارش مذخر هست. فایل `.xlsx` و ورود محصول نیست | `components/csv.ts`، `components/OrdersExport.tsx`، `components/DoctorImport.tsx`، `components/VisitListReport.tsx` (`printVisits`)، `pages/WholesalerPage.tsx` | موجود: `GET /orders/export`، `POST /places/import`، `POST /customers/import-doctors`. لازم: ورود محصول |
 
@@ -135,13 +134,10 @@
 | جزء | وضعیت | مدرک | API موجود یا لازم |
 |---|---|---|---|
 | فاکتور فروش | 🟡 چاپ می‌شود؛ مالیات و شمارهٔ مالیاتی ندارد | `components/documentData.ts` (`invoiceSheet`) | موجود: `GET /orders/{orderId}` (`invoiceNumber`). لازم: مالیات و شمارهٔ مالیاتی |
-| رسید تحویل | 🟡 چاپ می‌شود؛ امضای دیجیتال ندارد | `components/documentData.ts` (`deliverySheet`) | موجود: `delivery` در `GET /orders/{orderId}`. لازم: امضا |
-| سفارش خرید و رسید کالا | 🟡 ثبت و دیدن هست؛ چاپ نیست (۵.۱۶۷) | `components/PurchaseOrders.tsx`، `components/GoodsReceipts.tsx` | لازم: همه |
+| رسید تحویل | 🟡 چاپ می‌شود؛ امضای گرفته‌شده (۵.۱۷۶) در جزئیات سفارش دیده می‌شود، هنوز روی برگهٔ چاپی نیست | `components/documentData.ts` (`deliverySheet`) | موجود: `delivery` در `GET /orders/{orderId}`. لازم: امضا روی برگهٔ چاپی |
 | سند پرداخت و سند حسابداری | ✅ سند پرداخت و سند حسابداری چاپ می‌شوند (۵.۱۶۷) | `components/documentData.ts` (`paymentSheet`، `supplierPaymentSheet`، `journalSheet`) | موجود: `GET /payments/{paymentId}`، `GET /accounting/journals/{id}` |
-| صورتحساب مشتری و تأمین‌کننده | 🟡 صورتحساب مشتری چاپ می‌شود؛ تأمین‌کننده نیست | `components/documentData.ts` (`statementSheet`) | موجود: `GET /customers/{customerId}/statement`. لازم: تأمین‌کننده |
 | برگ بستانکاری و بدهکاری | 🟡 برگ بستانکاری چاپ می‌شود، از صفحهٔ مرجوعی هم؛ برگ بدهکاری نیست | `components/documentData.ts` (`creditSheet`) | موجود: `GET /returns/{returnId}`. لازم: برگ بدهکاری |
-| سربرگ و مشخصات شرکت | 🟡 نام شرکت هست؛ نشانی و شمارهٔ مالیاتی نیست | `components/DocumentSheet.tsx` | لازم: نشانی، شمارهٔ مالیاتی، تلفن و ایمیل شرکت |
-| کد QR | ✅ روی هر سند چاپی؛ صفحهٔ عمومی بررسی سند (۵.۱۷۱) و لینک دعوت شرکت | `components/papers.ts`، `pages/PublicPaperPage.tsx`، `components/inviteLinks.ts` | موجود: `POST /documents/checks`، `POST /public/document-check` |
+| سربرگ، قالب سند و کد QR | ✅ روی هر سند چاپی؛ صفحهٔ عمومی بررسی سند (۵.۱۷۱) و لینک دعوت شرکت | `components/papers.ts`، `pages/PublicPaperPage.tsx`، `components/inviteLinks.ts` | موجود: `POST /documents/checks`، `POST /public/document-check` |
 | بخش طرف حساب و مرجع | ✅ کد، نام و شمارهٔ مرجع؛ نشانی و تلفن مشتری در فاکتور و رسید تحویل | `components/documentData.ts` | موجود: `delivery` در `GET /orders/{orderId}` |
 | جدول قلم‌ها با USD، IQD و دوگانه | 🟡 جدول هست، با همان یک ارز سفارش | `components/documentData.ts` | لازم: نرخ ارز |
 | جای امضا و مهر | ✅ | `components/DocumentSheet.tsx` | — |

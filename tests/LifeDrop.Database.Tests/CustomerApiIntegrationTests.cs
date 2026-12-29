@@ -223,7 +223,8 @@ public class CustomerApiIntegrationTests
                 var m122 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0122_work_approvals.sql"));
                 var m123 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0123_cheques.sql"));
                 var m124 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0124_document_papers.sql"));
-                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92 + m93 + m94 + m95 + m96 + m97 + m98 + m99 + m100 + m102 + m103 + m104 + m105 + m106 + m107 + m108 + m109 + m110 + m111 + m112 + m113 + m114 + m115 + m116 + m117 + m118 + m119 + m120 + m121 + m122 + m123 + m124;
+                var m125 = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "0125_site_rest.sql"));
+                migrations = m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26 + m27 + m28 + m29 + m30 + m31 + m32 + m33 + m34 + m35 + m36 + m37 + m38 + m39 + m40 + m41 + m42 + m43 + m44 + m45 + m46 + m47 + m48 + m49 + m50 + m51 + m52 + m53 + m54 + m55 + m56 + m57 + m58 + m59 + m60 + m61 + m62 + m63 + m64 + m65 + m66 + m67 + m68 + m69 + m70 + m71 + m72 + m73 + m74 + m75 + m76 + m77 + m78 + m79 + m80 + m81 + m82 + m83 + m84 + m85 + m86 + m87 + m88 + m89 + m90 + m91 + m92 + m93 + m94 + m95 + m96 + m97 + m98 + m99 + m100 + m102 + m103 + m104 + m105 + m106 + m107 + m108 + m109 + m110 + m111 + m112 + m113 + m114 + m115 + m116 + m117 + m118 + m119 + m120 + m121 + m122 + m123 + m124 + m125;
             }
 
             await using (var cmd = new NpgsqlCommand(migrations, migrationConnection))
@@ -7556,6 +7557,7 @@ public class CustomerApiIntegrationTests
                     (@p3, @t1, 'P3', 'Product 3', 'box', 'USD', 10, 'active'), (@p4, @t1, 'P4', 'Product 4', 'box', 'IQD', 500, 'inactive');
                 INSERT INTO city_prices (tenant_id, product_id, city_id, price, valid_from) VALUES (@t1, @p1, @erbil, 1800, '2026-10-01');
                 INSERT INTO customer_discounts (tenant_id, customer_id, kind, value, valid_from) VALUES (@t1, @c1, 'percent', 10, '2026-10-01');
+                INSERT INTO product_photos (product_id, tenant_id, photo_key, content_type, data) VALUES (@p1, @t1, '0123456789abcdef0123456789abcdef', 'image/png', '\x89504e47'::bytea);
                 INSERT INTO visits (id, tenant_id, user_id, customer_id, status, schedule_date, created_at) VALUES
                     (@va, @t1, @ra, @c1, 'InVisit', '2026-10-05', now()), (@vo, @t1, @ra, @c3, 'InVisit', '2026-10-05', now()),
                     (@vb, @t1, @rb, @c2, 'InVisit', '2026-10-05', now());", conn);
@@ -7618,6 +7620,7 @@ public class CustomerApiIntegrationTests
         Assert.Equal(new[] { (1, "P1", 3m, 1800m, 1620m, 4860m), (2, "P2", 2m, 2000m, 1800m, 3600m) },
             order.Items.Select(i => (i.LineNo, i.ProductCode, i.Quantity, i.ListPrice, i.UnitPrice, i.LineTotal)).ToArray());
         Assert.Equal("percent", order.Items[0].Discounts.Single().Kind);
+        Assert.Equal(("0123456789abcdef0123456789abcdef", null), (order.Items[0].PhotoKey, order.Items[1].PhotoKey));   // step 5.172: the product's photo now, shown in order details
 
         // A retry of the same send gives the same order (200); the same reference from another person is refused
         var again = await PlaceOk(Body(c1, w1, clientRef, visitA, (p1, 3m), (p2, 2m)), HttpStatusCode.OK);

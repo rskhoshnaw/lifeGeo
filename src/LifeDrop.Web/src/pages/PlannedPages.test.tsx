@@ -56,7 +56,7 @@ const pages: [id: string, title: string, dead: string, needs: string[], tooLittl
 ]
 
 describe('pages under construction', () => {
-  it.each(pages.filter(([id]) => id !== 'accounting' && id !== 'documents'))('%s: is in the menu with its label and says at the top what does not work', async (id, title, dead, needs) => {
+  it.each(pages.filter(([id]) => id !== 'accounting' && id !== 'documents' && id !== 'mobileField'))('%s: is in the menu with its label and says at the top what does not work', async (id, title, dead, needs) => {
     const { user, calls } = show(needs)
     await openPage(user, id)
     const heading = main().getByRole('heading', { level: 2, name: title })
@@ -333,14 +333,21 @@ describe('advanced reports and business intelligence', () => {
 })
 
 describe('field desk', () => {
-  it('gives the driver the open deliveries with call and directions, and no working signature', async () => {
+  it('gives the driver the open deliveries with call and directions, and hands one over with a signature (step 5.176)', async () => {
     const order = { id: 'o1', number: 'ORD-1', customerName: 'Shifa', total: 100, currency: 'IQD', status: 'on_the_way', createdAt: '2026-12-20T08:00:00Z' }
-    const { user } = show(['delivery.work'], { '/deliveries?limit=50': [order], '/deliveries/o1': { ...order, pricesHidden: true, delivery: { address: 'Street 1', phone: '0750', latitude: 36.1, longitude: 44 } } })
+    const item = { lineNo: 1, productId: 'p', productCode: 'P-1', productName: 'Sample', unit: 'box', quantity: 2, listPrice: 50, unitPrice: 50, lineTotal: 100, discounts: [] }
+    const { user, calls } = show(['delivery.work'], { '/deliveries?limit=50': [order], '/deliveries/o1': { ...order, pricesHidden: true, items: [item], delivery: { address: 'Street 1', phone: '0750', latitude: 36.1, longitude: 44 } } })
     await openPage(user, 'mobileField')
     expect(await main().findByRole('link', { name: 'Call' })).toHaveAttribute('href', 'tel:0750')
     expect(main().getByRole('link', { name: 'Directions' })).toHaveAttribute('href', expect.stringContaining('destination=36.1,44'))
     expect(main().queryByText(/100/)).not.toBeInTheDocument()
-    disabled("Customer's signature")
+    await user.click(main().getByRole('button', { name: 'Delivered' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByRole('img', { name: 'Box to sign in' })).toBeInTheDocument()   // the signature itself needs a real canvas, not available in jsdom
+    await user.type(within(dialog).getByLabelText('Name of the person who received'), 'Ali')
+    await user.click(within(dialog).getByRole('button', { name: 'Delivered' }))
+    await waitFor(() => expect(calls.some((c) => c.path === '/deliveries/o1/deliver')).toBe(true))
+    expect(calls.find((c) => c.path === '/deliveries/o1/deliver')!.body).toMatchObject({ receiverName: 'Ali', signature: null, lines: [{ lineNo: 1, quantity: 2, reason: null }] })
     expect(main().queryByRole('tab', { name: 'Seller' })).not.toBeInTheDocument()
   })
 

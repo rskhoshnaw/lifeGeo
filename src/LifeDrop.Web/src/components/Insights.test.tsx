@@ -35,6 +35,7 @@ describe('a suggested order (step 5.89)', () => {
       customers: async () => [{ id: 'c1', code: 'C-1', name: 'Azadi', approvalStatus: 'approved' }],
       warehousesForOrder: async () => [{ id: 'w1', code: 'W1', name: 'Store', isDefault: true }],
       customerPrices: async () => [price('p1', 'P1'), price('p2', 'P2'), price('p4', 'P4', false)],
+      orderDrafts: async () => [],
       suggestedOrder: vi.fn().mockResolvedValue({
         lastOrderAt: '2026-10-01T08:00:00Z',
         lastOrder: [{ productId: 'p1', code: 'P1', name: 'First', unit: 'box', quantity: 5, orders: 1 }, { productId: 'p2', code: 'P2', name: 'Second', unit: 'box', quantity: 2, orders: 1 }, { productId: 'p3', code: 'P3', name: 'Unpriced', unit: 'box', quantity: 1, orders: 1 }],

@@ -131,7 +131,7 @@ function Statement({ admin, id, name }: { admin: AdminApi; id: string; name: str
   return (
     <>
       <LoadState load={list} empty={t('web.buy.noStatement')} />
-      {list.data && list.data.length > 0 && <div className="flex justify-end"><PaperButton admin={admin} sheet={() => supplierStatementSheet(name, list.data!, iraqToday())} /></div>}
+      {list.data && list.data.length > 0 && <div className="flex justify-end"><PaperButton admin={admin} sheet={() => supplierStatementSheet(name, list.data!, iraqToday(), id)} /></div>}
       {list.data && list.data.length > 0 && (
         <div className="table-scroll"><table className="w-full text-start text-sm" aria-label={t('web.buy.statement')}>
           <thead><tr><th>{t('web.payments.date')}</th><th>{t('web.gl.kind')}</th><th>{t('web.payments.amount')}</th><th>{t('web.statement.balance')}</th><th>{t('web.payments.note')}</th></tr></thead>
