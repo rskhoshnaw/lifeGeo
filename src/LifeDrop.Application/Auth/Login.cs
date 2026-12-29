@@ -10,6 +10,16 @@ public sealed record LoginIdentity(TenantId TenantId, UserId UserId, bool Requir
 // password, or a good refresh token), so a stranger learns nothing; nothing is revoked, so turning the company on again lets everybody continue.
 public sealed class CompanySuspendedException : Exception;
 
+// Plan step 5.177: after MaxFailures wrong passwords within Minutes the address is refused, whatever password comes, until the oldest of them is that old.
+// The same for an address that has no account, so a stranger learns nothing about who exists.
+public static class LoginLock
+{
+    public const int MaxFailures = 5;
+    public const int Minutes = 15;
+}
+
+public sealed class AccountLockedException : Exception;
+
 public interface ILoginStore
 {
     Task<LoginIdentity?> AuthenticateAsync(LoginRequest request, CancellationToken cancellationToken);

@@ -1,3 +1,4 @@
+using LifeDrop.Application.Auth;
 using LifeDrop.Application.Users;
 using LifeDrop.Domain.Common;
 using LifeDrop.Infrastructure.Auth;
@@ -31,7 +32,7 @@ public class UserAccountStoreTests
             builder.SearchPath = $"{schema},public";
             await using var dataSource = NpgsqlDataSource.Create(builder.ConnectionString);
             await using var connection = await dataSource.OpenConnectionAsync();
-            foreach (var file in new[] { "0001_role_assignment.sql", "0002_login.sql", "0003_sessions_devices.sql", "0052_user_city.sql", "0068_user_phone.sql" })
+            foreach (var file in new[] { "0001_role_assignment.sql", "0002_login.sql", "0003_sessions_devices.sql", "0052_user_city.sql", "0068_user_phone.sql", "0126_login_lock.sql" })
                 await using (var migrate = new NpgsqlCommand(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, file)), connection))
                     await migrate.ExecuteNonQueryAsync();
 
@@ -129,8 +130,24 @@ public class UserAccountStoreTests
             Assert.Equal(ManageUserResult.NotFound, await store.ChangeOwnPasswordAsync(t, new UserId(Guid.NewGuid()), keep, "x", "brand-new-password-3", CancellationToken.None));
             Assert.Equal(1L, await Count(connection, "SELECT count(*) FROM refresh_tokens WHERE user_id = @id AND revoked_at IS NULL", otherActor));   // another company's sessions untouched
 
+            // Plan step 5.177: five wrong passwords lock the address, a right one included; an unknown address is locked the same way; a manager's unlock ends it.
+            var login = new PostgresLoginStore(dataSource);
+            var email = await Text(connection, "SELECT email FROM users WHERE id = @id", rep);
+            var right = new LoginRequest("a", email, "brand-new-password-2");
+            for (var i = 0; i < LoginLock.MaxFailures; i++) Assert.Null(await login.AuthenticateAsync(right with { Password = "wrong" }, CancellationToken.None));
+            await Assert.ThrowsAsync<AccountLockedException>(() => login.AuthenticateAsync(right, CancellationToken.None));
+            var stranger = right with { Email = "nobody@example.test" };
+            for (var i = 0; i < LoginLock.MaxFailures; i++) Assert.Null(await login.AuthenticateAsync(stranger, CancellationToken.None));
+            await Assert.ThrowsAsync<AccountLockedException>(() => login.AuthenticateAsync(stranger, CancellationToken.None));
+            Assert.Equal(ManageUserResult.NotFound, await store.UnlockAsync(t, a, new UserId(otherActor), CancellationToken.None));
+            Assert.Equal(ManageUserResult.Done, await store.UnlockAsync(t, a, new UserId(rep), CancellationToken.None));
+            Assert.NotNull(await login.AuthenticateAsync(right, CancellationToken.None));
+            // A successful sign-in starts the count again.
+            for (var i = 0; i < LoginLock.MaxFailures - 1; i++) Assert.Null(await login.AuthenticateAsync(right with { Password = "wrong" }, CancellationToken.None));
+            Assert.NotNull(await login.AuthenticateAsync(right, CancellationToken.None));
+
             // One audit row per success and none for refusals.
-            Assert.Equal(new[] { "user.activated", "user.city_changed", "user.city_changed", "user.deactivated", "user.email_changed", "user.password_changed", "user.password_changed_self", "user.phone_changed", "user.phone_changed", "user.role_removed" }, await Actions(connection, rep));
+            Assert.Equal(new[] { "user.activated", "user.city_changed", "user.city_changed", "user.deactivated", "user.email_changed", "user.login_unlocked", "user.password_changed", "user.password_changed_self", "user.phone_changed", "user.phone_changed", "user.role_removed" }, await Actions(connection, rep));
             Assert.Equal(0L, await Count(connection, "SELECT count(*) FROM audit_logs WHERE entity_id = @id::text", otherActor));
         }
         finally

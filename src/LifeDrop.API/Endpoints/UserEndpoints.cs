@@ -112,6 +112,16 @@ public static class UserEndpoints
             .WithName("RemoveUserRole").WithTags("Users").Produces(204)
             .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(429).ProducesProblem(503);
 
+        app.MapPost("/users/{id:guid}/unlock", async (Guid id, HttpContext context, ManageUsers manage,
+            DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
+        {
+            if (securityState.IsInsecureDbRole) return Unavailable();
+            if (!TryReadActor(context, out var tenantId, out var actorId)) return Results.Forbid();
+            return ToResult(await manage.UnlockAsync(tenantId, actorId, new UserId(id), cancellationToken));
+        }).RequireAuthorization()
+            .WithName("UnlockUserLogin").WithTags("Users").Produces(204)
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(429).ProducesProblem(503);
+
         app.MapPost("/users/{id:guid}/deactivate", async (Guid id, HttpContext context, ManageUsers manage,
             DatabaseSecurityState securityState, CancellationToken cancellationToken) =>
         {

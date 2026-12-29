@@ -47,10 +47,26 @@ public sealed class PostgresLoginStore(NpgsqlDataSource dataSource) : ILoginStor
             }
         }
 
+        var emailDigest = SHA256.HashData(Encoding.UTF8.GetBytes(request.Email));
+        if (tenantId.HasValue)
+        {
+            // One attempt at a time for one address, so parallel guesses cannot all pass the count.
+            await using (var serialize = new NpgsqlCommand("SELECT pg_advisory_xact_lock(hashtextextended(@key, 0))", connection, transaction))
+            {
+                serialize.Parameters.AddWithValue("key", "login:" + tenantId.Value + ":" + Convert.ToHexString(emailDigest));
+                await serialize.ExecuteNonQueryAsync(cancellationToken);
+            }
+            await using var count = new NpgsqlCommand("SELECT " + LoginLockSql.Failures("@tenant", "@digest", "(SELECT login_unlocked_at FROM users WHERE tenant_id = @tenant AND id = @user)"), connection, transaction);
+            count.Parameters.AddWithValue("tenant", tenantId.Value);
+            count.Parameters.AddWithValue("digest", emailDigest);
+            count.Parameters.AddWithValue("user", NpgsqlTypes.NpgsqlDbType.Uuid, (object?)userId ?? DBNull.Value);
+            // A refused attempt is not written down: it would keep the lock for ever.
+            if ((long)(await count.ExecuteScalarAsync(cancellationToken))! >= LoginLock.MaxFailures) throw new AccountLockedException();
+        }
+
         var valid = PasswordHash.Verify(request.Password, storedHash ?? DummyHash);
         var proven = tenantId.HasValue && userId.HasValue && storedHash is not null && valid;
         var authenticated = proven && companyActive;
-        var emailDigest = SHA256.HashData(Encoding.UTF8.GetBytes(request.Email));
         const string auditSql = """
             INSERT INTO auth_login_audit
                 (id, tenant_code, email_sha256, tenant_id, user_id, succeeded)

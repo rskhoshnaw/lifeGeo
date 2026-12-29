@@ -3,8 +3,9 @@
 -- NOSUPERUSER NOBYPASSRLS so tenant RLS applies. DeploymentRehearsalTests applies this same
 -- file (with a temporary role name) and exercises every endpoint group through it.
 -- audit_logs: SELECT/INSERT only; the append-only trigger also blocks UPDATE/DELETE/TRUNCATE.
+-- auth_login_audit: read to count recent wrong passwords (plan step 5.177).
 GRANT SELECT ON
-    tenants, users, roles, role_permissions, user_roles, devices, refresh_tokens,
+    auth_login_audit, tenants, users, roles, role_permissions, user_roles, devices, refresh_tokens,
     customers, audit_logs, visits, regions, teams, team_members, visit_reports, visit_location_events, visit_status_history, shifts, tracking_points, customer_visit_windows, places, notifications, products, city_prices, customer_discounts, warehouses, order_counters, invoice_counters, orders, order_items, warehouse_staff, order_status_history, payment_counters, payments, sample_counters, sample_distributions, visit_report_details, follow_ups, alerts, shift_summaries, payment_history, push_tokens, platform_audit_logs, saved_reports, report_runs, form_fields, visit_custom_answers
 TO lifedrop_app;
 

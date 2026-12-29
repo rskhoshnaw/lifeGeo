@@ -71,6 +71,8 @@ public sealed class AuthApiClient : IAuthApiClient
             return response.StatusCode switch
             {
                 HttpStatusCode.Unauthorized => AuthResult<RegisteredDevice>.InvalidCredentials(401),
+                HttpStatusCode.TooManyRequests when (await TryReadErrorAsync(response, cancellationToken))?.Code == CompanyAccess.LockedCode =>
+                    new AuthResult<RegisteredDevice>(AuthStatus.Forbidden, ErrorCode: CompanyAccess.LockedCode, HttpStatusCode: 429),
                 HttpStatusCode.Conflict => AuthResult<RegisteredDevice>.Conflict("Device already registered or conflict occurred.", conflictCode),
                 HttpStatusCode.BadRequest => AuthResult<RegisteredDevice>.BadRequest("Invalid device registration request."),
                 _ => AuthResult<RegisteredDevice>.NetworkOrServerError($"Server responded with status code {(int)response.StatusCode}", (int)response.StatusCode, NetworkFailure.Http((int)response.StatusCode))
@@ -144,6 +146,8 @@ public sealed class AuthApiClient : IAuthApiClient
             {
                 HttpStatusCode.Unauthorized => AuthResult<AuthTokens>.InvalidCredentials(401),
                 HttpStatusCode.BadRequest => AuthResult<AuthTokens>.BadRequest("Invalid login request."),
+                HttpStatusCode.TooManyRequests when (await TryReadErrorAsync(response, cancellationToken))?.Code == CompanyAccess.LockedCode =>
+                    new AuthResult<AuthTokens>(AuthStatus.Forbidden, ErrorCode: CompanyAccess.LockedCode, HttpStatusCode: 429),
                 _ => AuthResult<AuthTokens>.NetworkOrServerError($"Server responded with status code {(int)response.StatusCode}", (int)response.StatusCode, NetworkFailure.Http((int)response.StatusCode))
             };
         }

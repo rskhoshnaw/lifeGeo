@@ -413,6 +413,7 @@ public partial class Program
             try { identity = await login.ExecuteAsync(request, cancellationToken); }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (CompanySuspendedException) { return ApiErrors.Problem(StatusCodes.Status403Forbidden, ApiErrors.CompanySuspended); }
+            catch (AccountLockedException) { return ApiErrors.Problem(StatusCodes.Status429TooManyRequests, ApiErrors.AccountLocked); }
             if (identity is null) return Results.Unauthorized();
             Guid? deviceId = null;
             if (identity.RequiresDeviceBinding || request.DeviceId.HasValue)
@@ -445,6 +446,7 @@ public partial class Program
             SessionTokens? rotated;
             try { rotated = await sessions.RotateAsync(request, cancellationToken); }
             catch (CompanySuspendedException) { return ApiErrors.Problem(StatusCodes.Status403Forbidden, ApiErrors.CompanySuspended); }
+            catch (AccountLockedException) { return ApiErrors.Problem(StatusCodes.Status429TooManyRequests, ApiErrors.AccountLocked); }
             if (rotated is null) return Results.Unauthorized();
             var (accessToken, expiresAt) = CreateAccessToken(rotated.Identity);
             return Results.Ok(new TokenResponse(accessToken, rotated.RefreshToken, "Bearer",
@@ -481,6 +483,7 @@ public partial class Program
             }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (CompanySuspendedException) { return ApiErrors.Problem(StatusCodes.Status403Forbidden, ApiErrors.CompanySuspended); }
+            catch (AccountLockedException) { return ApiErrors.Problem(StatusCodes.Status429TooManyRequests, ApiErrors.AccountLocked); }
             if (identity is null) return Results.Unauthorized();
             var device = await devices.RegisterAsync(identity.TenantId, identity.UserId,
                 request, cancellationToken);
