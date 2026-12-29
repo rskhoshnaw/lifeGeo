@@ -1,3 +1,4 @@
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Auth;
 using LifeDrop.Mobile.Auth.Models;
 using LifeDrop.Mobile.Localization;
@@ -16,16 +17,22 @@ public sealed class SuspendedPage : ContentPage
     {
         Title = Texts.Get("app.suspended.title");
         _retry.Clicked += OnRetry;
-        Content = new VerticalStackLayout
+        var warning = Ui.IconBox(Icons.Warning, Tone.Warning, 72);
+        warning.HorizontalOptions = LayoutOptions.Center;
+        Content = new ScrollView
         {
-            Padding = 24,
-            Spacing = 16,
             VerticalOptions = LayoutOptions.Center,
-            Children =
+            Content = new VerticalStackLayout
             {
-                new Label { Text = Texts.Get("app.suspended.title"), FontSize = 22, HorizontalTextAlignment = TextAlignment.Center },
-                new Label { Text = Texts.Get("app.suspended.text"), HorizontalTextAlignment = TextAlignment.Center },
-                _retry,
+                Padding = 24,
+                Spacing = 16,
+                Children =
+                {
+                    warning,
+                    new Label { Text = Texts.Get("app.suspended.title"), FontSize = 22, FontFamily = "VazirmatnSemibold", HorizontalTextAlignment = TextAlignment.Center },
+                    new Label { Text = Texts.Get("app.suspended.text"), HorizontalTextAlignment = TextAlignment.Center },
+                    _retry,
+                },
             },
         };
     }

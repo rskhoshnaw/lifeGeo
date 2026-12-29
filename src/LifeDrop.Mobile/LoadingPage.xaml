@@ -3,6 +3,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="LifeDrop.Mobile.LoadingPage">
     <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center">
+        <Border BackgroundColor="{DynamicResource LogoBack}" StrokeThickness="0" HeightRequest="88" WidthRequest="88" Margin="0,0,0,16" StrokeShape="RoundRectangle 24">
+            <Image Source="logo.png" WidthRequest="70" HeightRequest="70" AutomationProperties.IsInAccessibleTree="False" />
+        </Border>
         <ActivityIndicator IsRunning="True" />
         <Label x:Name="LoadingLabel" HorizontalTextAlignment="Center" Margin="0,10,0,0" />
     </VerticalStackLayout>

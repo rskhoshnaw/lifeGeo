@@ -1,3 +1,4 @@
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Visits;
 
@@ -10,7 +11,7 @@ public sealed class CustomFieldsPage : ContentPage
     private readonly Guid _visitId;
     private readonly string? _customerName;
     private readonly string _visitType;
-    private readonly VerticalStackLayout _fieldsLayout = new() { Spacing = 10 };
+    private readonly VerticalStackLayout _fieldsLayout = new() { Spacing = 12 };
     private readonly Button _save = new() { IsEnabled = false, IsVisible = false };
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
     private readonly Label _message = new() { IsVisible = false };
@@ -27,15 +28,13 @@ public sealed class CustomFieldsPage : ContentPage
         Title = Texts.Get("app.custom.title");
         _save.Text = Texts.Get("app.custom.save");
         _save.Clicked += async (_, _) => await SaveAsync();
-        Content = new ScrollView
+        var body = new VerticalStackLayout
         {
-            Content = new VerticalStackLayout
-            {
-                Padding = 16,
-                Spacing = 10,
-                Children = { new Label { Text = customerName ?? "", FontAttributes = FontAttributes.Bold, FontSize = 18 }, _fieldsLayout, _save, _spinner, _message }
-            }
+            Padding = 16,
+            Spacing = 12,
+            Children = { Ui.Card(new Label { Text = customerName ?? "", FontSize = 18, FontFamily = "VazirmatnSemibold" }, Ui.Large), _fieldsLayout }
         };
+        Content = Ui.WithBottomBar(new ScrollView { Content = body }, _spinner, _message, _save);
     }
 
     protected override async void OnAppearing()
@@ -82,24 +81,26 @@ public sealed class CustomFieldsPage : ContentPage
         foreach (var field in fields)
         {
             var title = field.LabelFor(Texts.Language) + (field.IsRequired ? $" ({Texts.Get("app.custom.required")})" : "");
-            _fieldsLayout.Children.Add(new Label { Text = title, FontAttributes = FontAttributes.Bold });
+            var box = new VerticalStackLayout { Spacing = 8, Children = { new Label { Text = title, FontSize = 14, FontFamily = "VazirmatnSemibold" } } };
             var current = draft.Get(field.Id);
             switch (field.Type)
             {
                 case "choice":
                 {
-                    var picker = new Picker { Title = choose, ItemsSource = field.Options.ToList() };
-                    if (current is not null) picker.SelectedIndex = field.Options.ToList().IndexOf(current);
-                    picker.SelectedIndexChanged += (_, _) => { draft.Set(field.Id, picker.SelectedIndex >= 0 ? field.Options[picker.SelectedIndex] : null); Refresh(); };
-                    _fieldsLayout.Children.Add(picker);
+                    // The first row is "choose", so the options start at 1.
+                    var options = field.Options.ToList();
+                    var choice = new ChoiceField(title) { Items = new[] { choose }.Concat(options).ToList() };
+                    choice.SelectedIndex = current is null ? 0 : options.IndexOf(current) + 1;
+                    choice.SelectedIndexChanged += (_, _) => { draft.Set(field.Id, choice.SelectedIndex > 0 ? options[choice.SelectedIndex - 1] : null); Refresh(); };
+                    box.Children.Add(choice);
                     break;
                 }
                 case "yes_no":
                 {
-                    var picker = new Picker { Title = choose, ItemsSource = new List<string> { yes, no } };
-                    picker.SelectedIndex = current switch { "true" => 0, "false" => 1, _ => -1 };
-                    picker.SelectedIndexChanged += (_, _) => { draft.Set(field.Id, picker.SelectedIndex switch { 0 => "true", 1 => "false", _ => null }); Refresh(); };
-                    _fieldsLayout.Children.Add(picker);
+                    ChoiceChips? chips = null;
+                    chips = new ChoiceChips([yes, no], () => { draft.Set(field.Id, chips!.SelectedIndex == 0 ? "true" : "false"); Refresh(); }, wrap: true);
+                    chips.Select(current switch { "true" => 0, "false" => 1, _ => -1 });
+                    box.Children.Add(chips);
                     break;
                 }
                 default:
@@ -111,11 +112,13 @@ public sealed class CustomFieldsPage : ContentPage
                         Keyboard = field.Type == "number" ? Keyboard.Numeric : Keyboard.Default,
                         Placeholder = field.Type == "date" ? Texts.Get("app.custom.date") : ""
                     };
+                    entry.Named(title);
                     entry.TextChanged += (_, e) => { draft.Set(field.Id, e.NewTextValue); Refresh(); };
-                    _fieldsLayout.Children.Add(entry);
+                    box.Children.Add(new FieldFrame(entry));
                     break;
                 }
             }
+            _fieldsLayout.Children.Add(Ui.Card(box, Ui.Large));
         }
         _save.IsVisible = true;
         Refresh();

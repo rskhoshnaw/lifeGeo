@@ -1,3 +1,4 @@
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Visits;
 
@@ -13,7 +14,7 @@ public sealed class MarketingPage : ContentPage
     private readonly ChoiceField _type = new(Texts.Get("app.customer.type"));
     private readonly Editor _ownText = new() { AutoSize = EditorAutoSizeOption.TextChanges, MaxLength = 1000, HeightRequest = 100 };
     private readonly Button _create = new();
-    private readonly VerticalStackLayout _list = new() { Spacing = 8 };
+    private readonly VerticalStackLayout _list = new() { Spacing = 12 };
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
     private readonly Label _message = new() { IsVisible = false };
     private IReadOnlyList<MarketingTemplateItem> _templates = [];
@@ -29,7 +30,12 @@ public sealed class MarketingPage : ContentPage
         _create.Text = Texts.Get("app.marketing.create");
         _create.Clicked += async (_, _) => await CreateAsync();
         _type.Items = Types.Select(t => t == "" ? Texts.Get("app.marketing.allTypes") : t).ToList();
-        Content = new ScrollView { Content = new VerticalStackLayout { Padding = 12, Spacing = 8, Children = { _name, _template, _ownText, _type, _create, _spinner, _message, _list } } };
+        var form = Ui.Card(new VerticalStackLayout
+        {
+            Spacing = 12,
+            Children = { new CaptionedField("app.marketing.name", _name), _template, new CaptionedField("app.marketing.ownText", _ownText), _type, _create }
+        }, Ui.Large);
+        Content = new ScrollView { Content = new VerticalStackLayout { Padding = 16, Spacing = 12, Children = { form, _spinner, _message, _list } } };
     }
 
     protected override async void OnAppearing()
@@ -58,18 +64,14 @@ public sealed class MarketingPage : ContentPage
         _list.Children.Clear();
         foreach (var campaign in _campaigns.Where(c => c.Delivery != "api"))   // the server sends the api campaigns; they are followed in the panel
         {
-            var open = new Button { Text = Texts.Get("app.marketing.queue") };
+            var open = Ui.Secondary(Texts.Get("app.marketing.queue"));
             var id = campaign.Id;
             open.Clicked += async (_, _) => await Navigation.PushAsync(new MarketingQueuePage(id));
-            _list.Children.Add(new Border
+            _list.Children.Add(Ui.Card(new VerticalStackLayout
             {
-                Padding = 10,
-                Content = new VerticalStackLayout
-                {
-                    Spacing = 4,
-                    Children = { new Label { Text = campaign.Name, FontAttributes = FontAttributes.Bold }, new Label { Text = Texts.Get("app.marketing.counts", ("queued", campaign.Queued.ToString()), ("sent", campaign.Sent.ToString()), ("skipped", campaign.Skipped.ToString())), FontSize = 12 }, open }
-                }
-            });
+                Spacing = 8,
+                Children = { new Label { Text = campaign.Name, FontSize = 16, FontFamily = "VazirmatnSemibold" }, new Label { Text = Texts.Get("app.marketing.counts", ("queued", campaign.Queued.ToString()), ("sent", campaign.Sent.ToString()), ("skipped", campaign.Skipped.ToString())), FontSize = 12 }.Tint("Muted"), open }
+            }, Ui.Large));
         }
         Show(_templates.Count == 0 ? Texts.Get("app.marketing.noTemplates") : _campaigns.Count == 0 ? Texts.Get("app.marketing.noCampaigns") : null);
     }

@@ -1,3 +1,4 @@
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Offline;
 using LifeDrop.Mobile.Visits;
@@ -18,11 +19,9 @@ public sealed class PendingWorkPage : ContentPage
         Title = Texts.Get("app.pending.title");
         _list.ItemTemplate = new DataTemplate(() =>
         {
-            var title = new Label { FontAttributes = FontAttributes.Bold };
-            title.SetBinding(Label.TextProperty, nameof(Row.Title));
-            var details = new Label { FontSize = 12 };
-            details.SetBinding(Label.TextProperty, nameof(Row.Details));
-            return new Border { Padding = 10, Margin = new Thickness(0, 0, 0, 6), Content = new VerticalStackLayout { Children = { title, details } } };
+            var host = new ContentView { Padding = new Thickness(0, 0, 0, 8) };
+            host.BindingContextChanged += (_, _) => host.Content = host.BindingContext is Row row ? Card(row) : null;
+            return host;
         });
         _list.SelectionChanged += async (_, e) =>
         {
@@ -44,7 +43,18 @@ public sealed class PendingWorkPage : ContentPage
         Content = grid;
     }
 
-    private sealed record Row(WorkItem Item, string Title, string Details);
+    private sealed record Row(WorkItem Item, string Title, string State, Tone Tone, string Time);
+
+    private static View Card(Row row) => Ui.Card(new VerticalStackLayout
+    {
+        Spacing = 6,
+        Children =
+        {
+            new Label { Text = row.Title, FontSize = 15, FontFamily = "VazirmatnSemibold" },
+            new Label { Text = row.State, FontSize = 13 }.Tint(row.Tone),
+            new Label { Text = row.Time, FontSize = 12 }.Tint("Muted")
+        }
+    }, Ui.Large);
 
     protected override void OnAppearing()
     {
@@ -61,7 +71,7 @@ public sealed class PendingWorkPage : ContentPage
                 SyncState.Rejected => $"{Texts.Get("app.pending.needsAttention")}: {VisitLifecycle.Describe(i.Answer ?? VisitActionResult.InvalidData)}",
                 SyncState.Accepted => Texts.Get("app.pending.accepted"),
                 _ => Texts.Get("app.pending.waiting")
-            } + $" · {i.CreatedAt.ToLocalTime():yyyy-MM-dd HH:mm}")).ToList();
+            }, i.State switch { SyncState.Rejected => Tone.Error, SyncState.Accepted => Tone.Success, _ => Tone.Warning }, $"{i.CreatedAt.ToLocalTime():yyyy-MM-dd HH:mm}")).ToList();
         _message.Text = items.Count == 0 ? Texts.Get("app.pending.none") : null;
         _message.IsVisible = items.Count == 0;
     }

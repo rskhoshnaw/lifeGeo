@@ -23,6 +23,6 @@ public sealed class DayPickerPage : ContentPage
             await Navigation.PopAsync();
             await picked(day);
         };
-        Content = new VerticalStackLayout { Padding = 16, Spacing = 16, Children = { new Label { Text = title, FontAttributes = FontAttributes.Bold, FontSize = 18 }, picker, ok } };
+        Content = new ScrollView { Content = new VerticalStackLayout { Padding = 16, Spacing = 16, Children = { Ui.Card(new VerticalStackLayout { Spacing = 12, Children = { Ui.Section(title), new FieldFrame(picker) } }, Ui.Large), ok } } };
     }
 }

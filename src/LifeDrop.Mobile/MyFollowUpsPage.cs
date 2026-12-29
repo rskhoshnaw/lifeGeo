@@ -1,3 +1,4 @@
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Offline;
 using LifeDrop.Mobile.Visits;
@@ -19,11 +20,9 @@ public sealed class MyFollowUpsPage : ContentPage
         Title = Texts.Get("app.followup.title");
         _list.ItemTemplate = new DataTemplate(() =>
         {
-            var title = new Label { FontAttributes = FontAttributes.Bold };
-            title.SetBinding(Label.TextProperty, nameof(Row.Title));
-            var details = new Label { FontSize = 12 };
-            details.SetBinding(Label.TextProperty, nameof(Row.Details));
-            return new Border { Padding = 10, Margin = new Thickness(0, 0, 0, 6), Content = new VerticalStackLayout { Children = { title, details } } };
+            var host = new ContentView { Padding = new Thickness(0, 0, 0, 8) };
+            host.BindingContextChanged += (_, _) => host.Content = host.BindingContext is Row row ? Card(row.Item) : null;
+            return host;
         });
         _list.SelectionChanged += async (_, e) =>
         {
@@ -37,7 +36,24 @@ public sealed class MyFollowUpsPage : ContentPage
         Content = grid;
     }
 
-    private sealed record Row(FollowUpSummary Item, string Title, string Details);
+    private sealed record Row(FollowUpSummary Item);
+
+    private static View Card(FollowUpSummary f)
+    {
+        var chips = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap };
+        var status = Ui.Chip(Texts.Get("app.followup.status." + f.Status) + (f.IsOverdue ? " · " + Texts.Get("app.followup.overdue") : ""), StatusTones.ForFollowUp(f.Status, f.IsOverdue));
+        chips.Children.Add(status);
+        return Ui.Card(new VerticalStackLayout
+        {
+            Spacing = 6,
+            Children =
+            {
+                new Label { Text = f.Subject, FontSize = 16, FontFamily = "VazirmatnSemibold" },
+                new Label { Text = $"{f.CustomerName} · {f.DueDate:yyyy-MM-dd}", FontSize = 13 }.Tint("Muted"),
+                chips
+            }
+        }, Ui.Large);
+    }
 
     protected override async void OnAppearing()
     {
@@ -72,8 +88,7 @@ public sealed class MyFollowUpsPage : ContentPage
             if (result == VisitActionResult.SessionExpired) AppLanguage.ShowRoot(new MainPage());
             return;
         }
-        _list.ItemsSource = items.Where(f => !_kept.Contains(f.Id)).Select(f => new Row(f, $"{(f.IsOverdue ? "⚠ " : "")}{f.Subject}",
-            $"{f.CustomerName} · {f.DueDate:yyyy-MM-dd} · {Texts.Get("app.followup.status." + f.Status)}{(f.IsOverdue ? " · " + Texts.Get("app.followup.overdue") : "")}")).ToList();
+        _list.ItemsSource = items.Where(f => !_kept.Contains(f.Id)).Select(f => new Row(f)).ToList();
         Show(items.Count == 0 ? Texts.Get("app.followup.none") : null);
     }
 

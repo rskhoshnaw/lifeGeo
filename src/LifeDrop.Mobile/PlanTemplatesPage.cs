@@ -1,3 +1,4 @@
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Visits;
 
@@ -11,7 +12,7 @@ public sealed class PlanTemplatesPage : ContentPage
     private readonly ChoiceField _week = new(Texts.Get("app.planTemplates.week"));
     private readonly ChoiceField _weeks = new(Texts.Get("app.planTemplates.weeks"));
     private readonly Button _save = new();
-    private readonly VerticalStackLayout _list = new() { Spacing = 8 };
+    private readonly VerticalStackLayout _list = new() { Spacing = 12 };
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
     private readonly Label _message = new() { IsVisible = false };
     private bool _busy;
@@ -26,13 +27,15 @@ public sealed class PlanTemplatesPage : ContentPage
         _weeks.Items = Enumerable.Range(1, 8).Select(n => n.ToString()).ToList();
         _weeks.SelectedIndex = 3;   // four weeks
         _save.Clicked += async (_, _) => await SaveAsync();
+        var form = Ui.Card(new VerticalStackLayout { Spacing = 12, Children = { new CaptionedField("app.planTemplates.name", _name), _week, _save } }, Ui.Large);
+        var apply = Ui.Card(new VerticalStackLayout { Spacing = 8, Children = { Ui.Section(Texts.Get("app.planTemplates.weeks")), _weeks } }, Ui.Large);
         Content = new ScrollView
         {
             Content = new VerticalStackLayout
             {
-                Padding = 12,
-                Spacing = 8,
-                Children = { new Label { Text = Texts.Get("app.planTemplates.hint") }, _name, _week, _save, new Label { Text = Texts.Get("app.planTemplates.weeks") }, _weeks, _spinner, _message, _list }
+                Padding = 16,
+                Spacing = 12,
+                Children = { new Label { Text = Texts.Get("app.planTemplates.hint"), FontSize = 13 }.Tint("Muted"), form, apply, _spinner, _message, _list }
             }
         };
     }
@@ -66,23 +69,18 @@ public sealed class PlanTemplatesPage : ContentPage
             var id = template.Id;
             var apply = new Button { Text = Texts.Get("app.planTemplates.apply") };
             apply.Clicked += async (_, _) => await ApplyAsync(id);
-            var delete = new Button { Text = Texts.Get("app.planTemplates.delete") };
+            var delete = Ui.Danger(Texts.Get("app.planTemplates.delete"));
             delete.Clicked += async (_, _) => await DeleteAsync(id);
-            _list.Children.Add(new Border
+            _list.Children.Add(Ui.Card(new VerticalStackLayout
             {
-                Padding = 10,
-                Content = new VerticalStackLayout
+                Spacing = 8,
+                Children =
                 {
-                    Spacing = 4,
-                    Children =
-                    {
-                        new Label { Text = template.Name, FontAttributes = FontAttributes.Bold },
-                        new Label { Text = Texts.Get("app.planTemplates.counts", ("customers", template.Customers.ToString()), ("days", template.Days.ToString())), FontSize = 12 },
-                        apply,
-                        delete
-                    }
+                    new Label { Text = template.Name, FontSize = 16, FontFamily = "VazirmatnSemibold" },
+                    new Label { Text = Texts.Get("app.planTemplates.counts", ("customers", template.Customers.ToString()), ("days", template.Days.ToString())), FontSize = 12 }.Tint("Muted"),
+                    Ui.Pair(apply, delete)
                 }
-            });
+            }, Ui.Large));
         }
         Show(templates.Count == 0 ? Texts.Get("app.planTemplates.none") : null);
     }

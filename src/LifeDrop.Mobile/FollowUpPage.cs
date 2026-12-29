@@ -31,21 +31,17 @@ public sealed class FollowUpPage : ContentPage
         _due.DateSelected += (_, e) => { _draft.DueDate = e.NewDate is { } day ? DateOnly.FromDateTime(day) : null; Refresh(); };
         _save.Text = Texts.Get("app.followup.save");
         _save.Clicked += async (_, _) => await SaveAsync();
-        Content = new ScrollView
+        var body = new VerticalStackLayout
         {
-            Content = new VerticalStackLayout
+            Padding = 16,
+            Spacing = 12,
+            Children =
             {
-                Padding = 16,
-                Spacing = 10,
-                Children =
-                {
-                    new Label { Text = customerName ?? "", FontAttributes = FontAttributes.Bold, FontSize = 18 },
-                    _subject,
-                    new Label { Text = Texts.Get("app.followup.due") },
-                    _due, _save, _spinner, _message
-                }
+                Ui.Card(new Label { Text = customerName ?? "", FontSize = 18, FontFamily = "VazirmatnSemibold" }, Ui.Large),
+                Ui.Card(new VerticalStackLayout { Spacing = 12, Children = { new CaptionedField("app.followup.subject", _subject), new CaptionedField("app.followup.due", _due) } }, Ui.Large)
             }
         };
+        Content = Ui.WithBottomBar(new ScrollView { Content = body }, _spinner, _message, _save);
     }
 
     private void Refresh() => _save.IsEnabled = !_busy && _draft.CanSave(Today);

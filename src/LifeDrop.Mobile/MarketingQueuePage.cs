@@ -1,3 +1,4 @@
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Visits;
 
@@ -7,17 +8,19 @@ namespace LifeDrop.Mobile;
 // the next chat opens only after a pause (MarketingPacing), because many messages in a row from one personal number can get it banned. Nothing is sent by the app or the server.
 public sealed class MarketingQueuePage(Guid campaignId) : ContentPage
 {
-    private readonly Label _count = new() { FontAttributes = FontAttributes.Bold };
-    private readonly Label _customer = new() { FontSize = 18, FontAttributes = FontAttributes.Bold };
+    private readonly Label _count = new() { FontSize = 16, FontFamily = "VazirmatnSemibold" };
+    private readonly Label _customer = new() { FontSize = 18, FontFamily = "VazirmatnSemibold" };
     private readonly Label _phone = new();
     private readonly Label _text = new();
     private readonly Label _wait = new() { IsVisible = false };
     private readonly Button _open = new();
-    private readonly Button _sent = new() { IsEnabled = false };
-    private readonly Button _skip = new();
+    private readonly Button _sent = Ui.Secondary("");
+    private readonly Button _skip = Ui.Secondary("");
+    private readonly VerticalStackLayout _buttons = new() { Spacing = 8, IsVisible = false };
+    private Border? _customerCard;
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
     private readonly Label _message = new() { IsVisible = false };
-    private readonly VerticalStackLayout _card = new() { Spacing = 8, IsVisible = false };
+    private readonly VerticalStackLayout _card = new() { Spacing = 8 };
     private readonly List<MarketingMessageItem> _queue = [];
     private DateTimeOffset? _lastSent;
     private bool _opened, _busy;
@@ -33,6 +36,7 @@ public sealed class MarketingQueuePage(Guid campaignId) : ContentPage
         _skip.Text = Texts.Get("app.marketing.skip");
         if (Content is null)
         {
+            _sent.IsEnabled = false;
             _open.Clicked += async (_, _) => await OpenChatAsync();
             _sent.Clicked += async (_, _) => await HandleAsync(sent: true);
             _skip.Clicked += async (_, _) => await HandleAsync(sent: false);
@@ -40,10 +44,12 @@ public sealed class MarketingQueuePage(Guid campaignId) : ContentPage
             _card.Children.Add(_phone);
             _card.Children.Add(_text);
             _card.Children.Add(_wait);
-            _card.Children.Add(_open);
-            _card.Children.Add(_sent);
-            _card.Children.Add(_skip);
-            Content = new ScrollView { Content = new VerticalStackLayout { Padding = 12, Spacing = 10, Children = { _count, new Label { Text = Texts.Get("app.marketing.pause") }, _spinner, _message, _card } } };
+            _customerCard = Ui.Card(_card, Ui.Large);
+            _customerCard.IsVisible = false;
+            _buttons.Children.Add(_open);
+            _buttons.Children.Add(Ui.Pair(_sent, _skip));
+            var body = new VerticalStackLayout { Padding = 16, Spacing = 12, Children = { _count, new Label { Text = Texts.Get("app.marketing.pause"), FontSize = 12 }.Tint("Muted"), _customerCard } };
+            Content = Ui.WithBottomBar(new ScrollView { Content = body }, _spinner, _message, _buttons);
             _timer = Dispatcher.CreateTimer();
             _timer.Interval = TimeSpan.FromSeconds(1);
             _timer.Tick += (_, _) => RefreshButtons();
@@ -81,7 +87,8 @@ public sealed class MarketingQueuePage(Guid campaignId) : ContentPage
     private void Render()
     {
         _count.Text = Texts.Get("app.marketing.left", ("count", _queue.Count.ToString()));
-        _card.IsVisible = _queue.Count > 0;
+        _buttons.IsVisible = _queue.Count > 0;
+        if (_customerCard is not null) _customerCard.IsVisible = _queue.Count > 0;
         Show(_queue.Count == 0 ? Texts.Get("app.marketing.done") : null);
         if (_queue.Count > 0)
         {

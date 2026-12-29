@@ -1,3 +1,4 @@
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Visits;
 
@@ -7,10 +8,10 @@ namespace LifeDrop.Mobile;
 // this one. Read only; the managers set the targets in the panel. Online only.
 public sealed class MyTargetsPage : ContentPage
 {
-    private readonly Button _previous = new() { Text = "◀", WidthRequest = 56 };
-    private readonly Button _next = new() { Text = "▶", WidthRequest = 56 };
-    private readonly Label _monthLabel = new() { FontAttributes = FontAttributes.Bold, FontSize = 18, VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.Center };
-    private readonly VerticalStackLayout _list = new() { Spacing = 8 };
+    private readonly Button _previous = Ui.Secondary("◀");
+    private readonly Button _next = Ui.Secondary("▶");
+    private readonly Label _monthLabel = new() { FontSize = 18, FontFamily = "VazirmatnSemibold", VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.Center };
+    private readonly VerticalStackLayout _list = new() { Spacing = 12 };
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
     private readonly Label _message = new() { IsVisible = false };
     private DateOnly _month = TargetProgress.FirstOfMonth(IraqTime.Today(TimeProvider.System));
@@ -32,7 +33,7 @@ public sealed class MyTargetsPage : ContentPage
             {
                 Padding = 16,
                 Spacing = 12,
-                Children = { bar, new Label { Text = Texts.Get("app.targets.note"), FontSize = 12 }, _spinner, _message, _list }
+                Children = { Ui.Card(bar), new Label { Text = Texts.Get("app.targets.note"), FontSize = 12 }.Tint("Muted"), _spinner, _message, _list }
             }
         };
     }
@@ -97,16 +98,16 @@ public sealed class MyTargetsPage : ContentPage
 
     private static Border Card(MyTargetRow row)
     {
-        var stack = new VerticalStackLayout { Spacing = 4 };
-        stack.Children.Add(new Label { Text = $"{row.ProductCode} · {row.ProductName}", FontAttributes = FontAttributes.Bold });
+        var stack = new VerticalStackLayout { Spacing = 6 };
+        stack.Children.Add(new Label { Text = $"{row.ProductCode} · {row.ProductName}", FontSize = 15, FontFamily = "VazirmatnSemibold" });
         stack.Children.Add(new Label { Text = row.Target is { } target ? Texts.Get("app.targets.target", ("value", Number(target)), ("unit", UnitText.Label(row.Unit))) : Texts.Get("app.targets.noTarget") });
         stack.Children.Add(new Label { Text = Texts.Get("app.targets.delivered", ("value", Number(row.Actual)), ("unit", UnitText.Label(row.Unit))) });
         if (TargetProgress.Percent(row.Target, row.Actual) is { } percent)
         {
             stack.Children.Add(new ProgressBar { Progress = TargetProgress.Fill(row.Target, row.Actual) });
-            stack.Children.Add(new Label { Text = $"{percent}%", FontAttributes = FontAttributes.Bold });
+            stack.Children.Add(new Label { Text = $"{percent}%", FontSize = 18, FontFamily = "VazirmatnSemibold" });
         }
-        return Ui.Card(stack);
+        return Ui.Card(stack, Ui.Large);
     }
 
     private void Show(string text)

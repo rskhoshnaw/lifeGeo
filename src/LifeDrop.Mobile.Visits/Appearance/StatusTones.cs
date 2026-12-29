@@ -41,6 +41,24 @@ public static class StatusTones
         _ => Tone.Neutral,
     };
 
+    // Money a visitor recorded: confirmed by the finance manager, taken back (voided, superseded), or still waiting.
+    public static Tone ForPayment(string? status) => status switch
+    {
+        "confirmed" => Tone.Success,
+        "voided" or "superseded" => Tone.Neutral,
+        _ => Tone.Warning,
+    };
+
+    // An open follow-up: late, being worked on, or waiting.
+    public static Tone ForFollowUp(string? status, bool overdue) => overdue ? Tone.Error : status == "in_progress" ? Tone.Visit : Tone.Warning;
+
+    public static Tone ForFeedback(string? status) => status switch
+    {
+        "done" => Tone.Success,
+        "in_review" => Tone.Visit,
+        _ => Tone.Warning,
+    };
+
     // A KPI against an earlier period: true = better, false = worse, null = cannot be compared.
     public static Tone ForChange(bool? better) => better switch { true => Tone.Success, false => Tone.Error, null => Tone.Neutral };
 
