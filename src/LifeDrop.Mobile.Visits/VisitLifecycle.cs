@@ -76,6 +76,9 @@ public sealed class VisitLifecycle
         return status;
     }
 
+    // How many of the four steps of a visit (start trip, arrive, check in, report) are behind; null for a visit that left that line (failed, cancelled).
+    public static int? StepsDone(string status) => Rank(status) is var rank && rank >= 0 ? rank : null;
+
     private static int Rank(string status) => status switch
     {
         "Planned" => 0, "EnRoute" => 1, "Arrived" => 2, "InVisit" => 3, "Completed" => 4, _ => -1

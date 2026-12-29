@@ -12,9 +12,9 @@ public sealed class VisitFormPage : ContentPage
     private readonly string? _customerName;
     private readonly string _visitType;
     private readonly VisitDetailsDraft _draft;
-    private readonly Picker _purpose = new();
-    private readonly Picker _currency = new();
-    private readonly CollectionView _products = new() { SelectionMode = SelectionMode.Multiple, HeightRequest = 180 };
+    private readonly ChoiceChips _purpose;
+    private readonly ChoiceChips _currency;
+    private readonly CollectionView _products = new() { SelectionMode = SelectionMode.Multiple, HeightRequest = 240 };
     private readonly Button _save = new() { IsEnabled = false };
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
     private readonly Label _message = new() { IsVisible = false };
@@ -30,17 +30,21 @@ public sealed class VisitFormPage : ContentPage
         _draft = new VisitDetailsDraft(visitType);
         FlowDirection = AppLanguage.Direction;
         Title = Texts.Get("app.form.title");
-        _purpose.Title = Texts.Get("app.form.purpose");
-        _purpose.ItemsSource = VisitDetailsDraft.Purposes.Select(p => Texts.Get("app.form.purpose." + p)).ToList();
-        _purpose.SelectedIndexChanged += (_, _) => { _draft.Purpose = _purpose.SelectedIndex >= 0 ? VisitDetailsDraft.Purposes[_purpose.SelectedIndex] : null; Refresh(); };
-        _currency.ItemsSource = VisitDetailsDraft.Currencies.ToList();
-        _currency.SelectedIndex = 0;
-        _currency.SelectedIndexChanged += (_, _) => _draft.Currency = VisitDetailsDraft.Currencies[Math.Max(0, _currency.SelectedIndex)];
+        // Nothing is chosen at first.
+        _purpose = new ChoiceChips(VisitDetailsDraft.Purposes.Select(p => Texts.Get("app.form.purpose." + p)).ToList(), () =>
+        {
+            _draft.Purpose = VisitDetailsDraft.Purposes[_purpose!.SelectedIndex];
+            Refresh();
+        }, wrap: true);
+        _purpose.Select(-1);
+        _currency = new ChoiceChips(VisitDetailsDraft.Currencies.ToList(), () => _draft.Currency = VisitDetailsDraft.Currencies[Math.Max(0, _currency!.SelectedIndex)], wrap: true);
         _products.ItemTemplate = new DataTemplate(() =>
         {
-            var label = new Label { Padding = 6 };
+            var label = new Label { FontSize = 14, VerticalOptions = LayoutOptions.Center };
             label.SetBinding(Label.TextProperty, ".");
-            return label;
+            var card = new Border { Content = label, Padding = new Thickness(12, 10), MinimumHeightRequest = 48 }.Styled("SelectableCard");
+            card.Margin = new Thickness(0, 0, 0, 8);
+            return card;
         });
         _products.SelectionChanged += (_, _) =>
         {
@@ -55,50 +59,53 @@ public sealed class VisitFormPage : ContentPage
         _save.Text = Texts.Get("app.form.save");
         _save.Clicked += async (_, _) => await SaveAsync();
 
-        Entry Field(string key, Action<string?> set, Keyboard? keyboard = null, int max = 100)
+        View Field(string key, Action<string?> set, Keyboard? keyboard = null, int max = 100)
         {
             var entry = new Entry { Placeholder = Texts.Get(key), MaxLength = max, Keyboard = keyboard ?? Keyboard.Default };
             entry.TextChanged += (_, e) => { set(e.NewTextValue); Refresh(); };
-            return entry;
+            return new CaptionedField(key, entry);
         }
 
         var layout = new VerticalStackLayout
         {
             Padding = 16,
-            Spacing = 10,
+            Spacing = 12,
             Children =
             {
-                new Label { Text = customerName ?? "", FontAttributes = FontAttributes.Bold, FontSize = 18 },
-                _purpose,
-                Field("app.form.personMet", v => _draft.PersonMet = v),
-                Field("app.form.personRole", v => _draft.PersonRole = v),
-                new Label { Text = Texts.Get("app.form.products"), FontAttributes = FontAttributes.Bold },
-                _products,
-                Field("app.form.needs", v => _draft.Needs = v, max: 1000)
+                Ui.Card(new Label { Text = customerName ?? "", FontSize = 18, FontFamily = "VazirmatnSemibold" }, Ui.Large),
+                Ui.Group(Texts.Get("app.form.purpose"), _purpose, Field("app.form.personMet", v => _draft.PersonMet = v), Field("app.form.personRole", v => _draft.PersonRole = v)),
+                Ui.Group(Texts.Get("app.form.products"), _products, Field("app.form.needs", v => _draft.Needs = v, max: 1000))
             }
         };
+        // The fields of the visit's type.
+        var typed = new List<View>();
         if (_draft.IsDoctor && Texts.Profile != "food")   // medical details do not apply to a food distributor
         {
-            layout.Children.Add(Field("app.form.specialty", v => _draft.Specialty = v));
-            layout.Children.Add(Field("app.form.dailyPatients", v => _draft.DailyPatientsText = v, Keyboard.Numeric));
+            typed.Add(Field("app.form.specialty", v => _draft.Specialty = v));
+            typed.Add(Field("app.form.dailyPatients", v => _draft.DailyPatientsText = v, Keyboard.Numeric));
         }
         if (_draft.IsPharmacy)
         {
-            layout.Children.Add(_currency);
-            layout.Children.Add(Field("app.form.monthlySales", v => _draft.MonthlySalesText = v, Keyboard.Numeric));
-            layout.Children.Add(Field("app.form.competitors", v => _draft.Competitors = v, max: 500));
+            typed.Add(_currency);
+            typed.Add(Field("app.form.monthlySales", v => _draft.MonthlySalesText = v, Keyboard.Numeric));
+            typed.Add(Field("app.form.competitors", v => _draft.Competitors = v, max: 500));
         }
         if (_draft.IsWholesaler)
         {
-            layout.Children.Add(_currency);
-            layout.Children.Add(Field("app.form.monthlyVolume", v => _draft.MonthlyVolumeText = v, Keyboard.Numeric));
-            layout.Children.Add(Field("app.form.paymentTerms", v => _draft.PaymentTerms = v, max: 500));
+            typed.Add(_currency);
+            typed.Add(Field("app.form.monthlyVolume", v => _draft.MonthlyVolumeText = v, Keyboard.Numeric));
+            typed.Add(Field("app.form.paymentTerms", v => _draft.PaymentTerms = v, max: 500));
         }
-        layout.Children.Add(Field("app.form.note", v => _draft.Note = v, max: 1000));
-        layout.Children.Add(_save);
-        layout.Children.Add(_spinner);
-        layout.Children.Add(_message);
-        Content = new ScrollView { Content = layout };
+        typed.Add(Field("app.form.note", v => _draft.Note = v, max: 1000));
+        layout.Children.Add(Ui.Card(Stack(typed), Ui.Large));
+        Content = Ui.WithBottomBar(new ScrollView { Content = layout }, _spinner, _message, _save);
+    }
+
+    private static VerticalStackLayout Stack(IEnumerable<View> views)
+    {
+        var stack = new VerticalStackLayout { Spacing = 12 };
+        foreach (var view in views) stack.Children.Add(view);
+        return stack;
     }
 
     protected override async void OnAppearing()
