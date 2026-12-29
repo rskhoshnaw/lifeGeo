@@ -28,31 +28,41 @@ public sealed class AccountPage : ContentPage
         _version.Text = Texts.Get("app.account.version", ("version", AppInfo.VersionString));
         _change.Text = Texts.Get("app.account.change");
         _change.Clicked += async (_, _) => await ChangeAsync();
-        Content = new ScrollView
+        var logo = new Image { Source = "logo.png", WidthRequest = 56, HeightRequest = 56, VerticalOptions = LayoutOptions.Center };
+        AutomationProperties.SetIsInAccessibleTree(logo, false);
+        var who = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 12 };
+        who.Add(new VerticalStackLayout { Spacing = 4, Children = { _who, _roles, _company, new Label { Text = "Pixelo GeoTrack", FontSize = 12, FontAttributes = FontAttributes.Bold, FlowDirection = FlowDirection.LeftToRight, HorizontalOptions = LayoutOptions.Start }, _version } });
+        // White behind the logo: its blue does not show on a dark card.
+        who.Add(new Border { WidthRequest = 72, HeightRequest = 72, Padding = 0, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 16 }, VerticalOptions = LayoutOptions.Start, Content = logo }.Tint(BackgroundColorProperty, "LogoBack"), 1);
+        var page = new VerticalStackLayout
         {
-            Content = new VerticalStackLayout
+            Padding = 16,
+            Spacing = 16,
+            Children =
             {
-                Padding = 16,
-                Spacing = 16,
-                Children =
+                Ui.Card(who, Ui.Large),
+                Ui.Card(new ThemePicker(), Ui.Large),
+                Ui.Card(new VerticalStackLayout
                 {
-                    Ui.Card(new VerticalStackLayout { Spacing = 4, Children = { _who, _roles, _company, _version } }, Ui.Large),
-                    Ui.Card(new ThemePicker(), Ui.Large),
-                    Ui.Card(new VerticalStackLayout
+                    Spacing = 12,
+                    Children =
                     {
-                        Spacing = 12,
-                        Children =
-                        {
-                            new Label { Text = Texts.Get("app.account.passwordTitle"), FontAttributes = FontAttributes.Bold, FontSize = 16 },
-                            new CaptionedField("app.account.current", _current),
-                            Captioned(Texts.Get("app.account.new", ("min", PasswordRules.MinLength)), _new),
-                            new CaptionedField("app.account.repeat", _repeat),
-                            _change, _spinner, _message
-                        }
-                    }, Ui.Large)
-                }
+                        new Label { Text = Texts.Get("app.account.passwordTitle"), FontAttributes = FontAttributes.Bold, FontSize = 16 },
+                        new CaptionedField("app.account.current", _current),
+                        Captioned(Texts.Get("app.account.new", ("min", PasswordRules.MinLength)), _new),
+                        new CaptionedField("app.account.repeat", _repeat),
+                        _change, _spinner, _message
+                    }
+                }, Ui.Large)
             }
         };
+        // A role whose bar has no "More" finds the language, the help and the way out here.
+        if (!Tabs.Menu.Tabs.Contains(AppTab.More))
+        {
+            page.Children.Insert(1, Ui.Rows([SignOut.LanguageRow(this), SignOut.SupportRow()]));
+            page.Children.Add(new SignOut(this, page));
+        }
+        Content = new ScrollView { Content = page };
     }
 
     private static CaptionedField Captioned(string text, View field)

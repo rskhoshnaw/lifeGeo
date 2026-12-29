@@ -64,7 +64,7 @@ public sealed class ChoicePage : ContentPage
 // SelectedIndexChanged fires only when the user picks another row, never when the code sets the index.
 public sealed class ChoiceField : ContentView
 {
-    private readonly Label _text = new() { VerticalOptions = LayoutOptions.Center, LineBreakMode = LineBreakMode.TailTruncation };
+    private readonly Label _text = new() { VerticalOptions = LayoutOptions.Center };
     private readonly string _title;
     private IReadOnlyList<string> _items = [];
     private int _selected;

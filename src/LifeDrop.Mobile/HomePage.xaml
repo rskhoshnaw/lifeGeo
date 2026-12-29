@@ -20,8 +20,7 @@
                                TextColor="{DynamicResource HeroInk}" HorizontalOptions="Center" VerticalOptions="Center" />
                     </Border>
                     <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
-                        <Label x:Name="WhoLabel" FontSize="17" FontAttributes="Bold" TextColor="{DynamicResource OnHeader}"
-                               LineBreakMode="TailTruncation" />
+                        <Label x:Name="WhoLabel" FontSize="17" FontAttributes="Bold" TextColor="{DynamicResource OnHeader}" />
                         <Label x:Name="DateLabel" FontSize="13" TextColor="{DynamicResource HeaderMuted}" />
                     </VerticalStackLayout>
                 </Grid>
@@ -41,9 +40,9 @@
                                        TextColor="{DynamicResource OnHeader}" />
                             </Grid>
                             <VerticalStackLayout x:Name="ElapsedBox" IsVisible="False">
-                                <Label x:Name="ElapsedCaption" FontSize="12" TextColor="{DynamicResource HeaderMuted}" />
-                                <Label x:Name="ElapsedLabel" FontSize="34" FontAttributes="Bold" FlowDirection="LeftToRight"
-                                       HorizontalOptions="Start" TextColor="{DynamicResource OnHeader}" />
+                                <Label x:Name="ElapsedCaption" FontSize="13" HorizontalOptions="Center" TextColor="{DynamicResource HeaderMuted}" />
+                                <Label x:Name="ElapsedLabel" FontSize="44" FontAttributes="Bold" FlowDirection="LeftToRight"
+                                       HorizontalOptions="Center" HorizontalTextAlignment="Center" TextColor="{DynamicResource OnHeader}" />
                             </VerticalStackLayout>
                             <Button x:Name="ShiftBtn" Style="{DynamicResource HeroButton}" Clicked="OnShiftClicked" />
                             <Label x:Name="ShiftNote" FontSize="12" TextColor="{DynamicResource HeaderMuted}" />

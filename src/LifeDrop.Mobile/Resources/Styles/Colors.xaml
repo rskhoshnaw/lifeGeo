@@ -161,6 +161,7 @@
 
     <!-- Over the camera picture, in every theme -->
     <Color x:Key="CameraShade">#80000000</Color>
+    <Color x:Key="LogoBack">#FFFFFF</Color>
     <Color x:Key="SheetShade">#80000000</Color>
     <Color x:Key="OnCamera">#FFFFFF</Color>
 </ResourceDictionary>

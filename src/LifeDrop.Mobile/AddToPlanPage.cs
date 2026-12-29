@@ -147,7 +147,7 @@ public sealed class AddToPlanPage : ContentPage
         var today = IraqTime.Today(TimeProvider.System);
         var days = new[] { today }.Concat(DailyPlan.PostponeChoices(today)).ToList();
         var labels = days.Select(d => d.ToString("dddd d MMMM", Texts.Culture)).ToArray();
-        var picked = await DisplayActionSheetAsync(Texts.Get("app.add.title"), Texts.Get("app.cancel"), null, labels);
+        var picked = await this.PickAsync(Texts.Get("app.add.title"), Texts.Get("app.cancel"), labels);
         var index = picked is null ? -1 : Array.IndexOf(labels, picked);
         if (index < 0) return;
         _day = days[index];

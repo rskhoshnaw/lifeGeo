@@ -168,7 +168,7 @@ public sealed class DeliveryPage(Guid orderId) : ContentPage
         var button = Ui.Danger(Texts.Get("app.delivery.fail"));
         button.Clicked += async (_, _) =>
         {
-            var reason = await DisplayPromptAsync(Texts.Get("app.delivery.fail"), Texts.Get("app.delivery.failPrompt"), Texts.Get("app.ok"), Texts.Get("app.cancel"), maxLength: 300);
+            var reason = await this.WriteAsync(Texts.Get("app.delivery.fail"), Texts.Get("app.delivery.failPrompt"), 300);
             if (string.IsNullOrWhiteSpace(reason)) return;
             await RunAsync((api, location) => api.FailAsync(orderId, reason.Trim(), location));
         };

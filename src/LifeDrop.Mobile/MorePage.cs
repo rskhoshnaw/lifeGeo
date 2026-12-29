@@ -1,13 +1,5 @@
 using LifeDrop.Mobile.Appearance;
-using LifeDrop.Mobile.Auth;
-using LifeDrop.Mobile.Auth.Models;
 using LifeDrop.Mobile.Localization;
-using LifeDrop.Mobile.Tracking;
-using LifeDrop.Mobile.Visits;
-
-#if ANDROID
-using LifeDrop.Mobile.Auth.Android;
-#endif
 
 namespace LifeDrop.Mobile;
 
@@ -15,15 +7,12 @@ namespace LifeDrop.Mobile;
 public sealed class MorePage : ContentPage
 {
     private readonly VerticalStackLayout _groups = new() { Spacing = 20 };
-    private readonly Button _logout = Ui.Danger(Texts.Get("app.home.logout"));
-    private readonly MessageBar _message = new();
 
     public MorePage()
     {
         FlowDirection = AppLanguage.Direction;
         Title = Texts.Get("app.tab.more");
-        _logout.Clicked += async (_, _) => await LogoutAsync();
-        Content = new ScrollView { Content = new VerticalStackLayout { Padding = 16, Spacing = 20, Children = { _groups, _message, _logout } } };
+        Content = new ScrollView { Content = new VerticalStackLayout { Padding = 16, Spacing = 20, Children = { _groups, new SignOut(this, _groups) } } };
         Render();
     }
 
@@ -40,8 +29,8 @@ public sealed class MorePage : ContentPage
         foreach (var (group, places) in Tabs.Menu.More)
         {
             var rows = places.Select(Row).ToList();
-            if (group == MenuGroup.Phone) rows.Add(Ui.MenuRow(Icons.Language, Texts.Get("app.language"), () => AppLanguage.ChooseAsync(this, () => new HomePage()), end: new Label { Text = AppLanguage.CurrentName, FontSize = 13 }.Tint("Muted")));
-            if (group == MenuGroup.Help) rows.Add(Support());
+            if (group == MenuGroup.Phone) rows.Add(SignOut.LanguageRow(this));
+            if (group == MenuGroup.Help) rows.Add(SignOut.SupportRow());
             _groups.Children.Add(new VerticalStackLayout
             {
                 Spacing = 8,
@@ -65,83 +54,5 @@ public sealed class MorePage : ContentPage
         var email = Preferences.Get("LastEmail", "");
         var row = Ui.MenuRow(Icons.Person, email, () => Places.OpenAsync(Place.Account, Navigation));
         return Ui.Card(row, 0);
-    }
-
-    private static View Support()
-    {
-        var phone = new Label { Text = AppConfig.SupportPhone, FontSize = 13, FlowDirection = FlowDirection.LeftToRight }.Tint("Muted");
-        return Ui.MenuRow(Icons.SupportAgent, Texts.Get("app.menu.supportWhatsApp"), () => WhatsAppUi.OpenAsync(AppConfig.SupportPhone), Tone.Success, phone);
-    }
-
-    private void SetBusy(bool isBusy) => _logout.IsEnabled = _groups.IsEnabled = !isBusy;
-
-    private async Task LogoutAsync()
-    {
-        // Steps or points not yet sent are lost at logout; say so first.
-        var unsent = (TrackingHost.Outbox?.Counts is { } c ? c.Local + c.Sent : 0) + (TrackingHost.Tracker?.QueuedPoints ?? 0);
-        var question = unsent > 0
-            ? Texts.Get("app.home.logoutUnsent", ("count", unsent))
-            : Texts.Get("app.home.logoutQuestion");
-        bool confirm = await DisplayAlertAsync(Texts.Get("app.home.logout"), question, Texts.Get("app.yes"), Texts.Get("app.no"));
-        if (!confirm) return;
-
-        SetBusy(true);
-        // An open shift is ended before logout; tracking never continues without a signed-in user.
-        if (TrackingHost.Tracker is { State: ShiftState.On } tracker)
-        {
-            using var endCts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-            try { await tracker.EndAsync(endCts.Token); } catch (OperationCanceledException) { }
-        }
-        HomePage.StopTrackingService();
-        await PushHost.RemoveAsync();   // the server stops pushing to this phone for this user
-        TrackingHost.Reset();
-        _message.Show(Texts.Get("app.home.loggingOut"), Tone.Neutral);
-
-        try
-        {
-            var url = Preferences.Get("ApiUrl", "");
-            if (string.IsNullOrEmpty(url))
-            {
-                _message.Show(Texts.Get("app.home.urlMissing"), Tone.Neutral);
-                SetBusy(false);
-                return;
-            }
-
-            var client = new HttpClient { BaseAddress = new Uri(url) };
-            var apiClient = new AuthApiClient(client);
-
-#if ANDROID
-            var store = new AndroidSecureCredentialStore(Android.App.Application.Context);
-#elif IOS
-            ISecureCredentialStore store = new IosSecureCredentialStore();
-#else
-            ISecureCredentialStore store = null!;
-#endif
-            var coord = new LogoutCoordinator(apiClient, store);
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-
-            var result = await coord.LogoutAsync(cts.Token);
-            if (result.Status == AuthStatus.Success)
-            {
-                // Return to login screen
-                AppLanguage.ShowRoot(new MainPage());
-            }
-            else
-            {
-                _message.Show(Texts.Get("app.home.logoutFailed"), Tone.Neutral);
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            _message.Show(Texts.Get("app.timeout"), Tone.Neutral);
-        }
-        catch
-        {
-            _message.Show(Texts.Get("app.home.logoutFailed"), Tone.Neutral);
-        }
-        finally
-        {
-            SetBusy(false);
-        }
     }
 }

@@ -114,7 +114,7 @@ public sealed class TransfersPage : ContentPage
     {
         var api = TrackingHost.TransfersApi;
         if (api is null) return;
-        var note = await DisplayPromptAsync(Texts.Get("app.transfers.cancel"), Texts.Get("app.transfers.cancelNote"), Texts.Get("app.ok"), Texts.Get("app.cancel"));
+        var note = await this.WriteAsync(Texts.Get("app.transfers.cancel"), Texts.Get("app.transfers.cancelNote"));
         if (note is null) return;
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         var result = await api.CancelAsync(t.Id, string.IsNullOrWhiteSpace(note) ? null : note.Trim(), cts.Token);
@@ -195,7 +195,7 @@ public sealed class ReceiveTransferPage : ContentPage
             var result = await api.ReceiveAsync(_transfer.Id, _draft.Lines(), string.IsNullOrWhiteSpace(_note.Text) ? null : _note.Text.Trim(), cts.Token);
             if (result == VisitActionResult.SessionExpired) { AppLanguage.ShowRoot(new MainPage()); return; }
             if (result != VisitActionResult.Success) { _message.Text = VisitLifecycle.Describe(result); _message.IsVisible = true; return; }
-            await DisplayAlertAsync(Texts.Get("app.transfers.title"), Texts.Get("app.transfers.received", ("number", _transfer.Number)), Texts.Get("app.ok"));
+            await this.TellAsync(Texts.Get("app.transfers.title"), Texts.Get("app.transfers.received", ("number", _transfer.Number)), Icons.CheckCircle);
             await Navigation.PopAsync();
         }
         catch (OperationCanceledException)
@@ -339,7 +339,7 @@ public sealed class NewTransferPage : ContentPage
             var (result, number) = await api.CreateAsync(_draft.FromWarehouseId!.Value, _draft.ToWarehouseId!.Value, _draft.ClientRef, string.IsNullOrWhiteSpace(_note.Text) ? null : _note.Text.Trim(), _draft.Lines(), cts.Token);
             if (result == VisitActionResult.SessionExpired) { AppLanguage.ShowRoot(new MainPage()); return; }
             if (result != VisitActionResult.Success) { Show(result == VisitActionResult.Conflict ? Texts.Get("app.transfers.tooMuch") : VisitLifecycle.Describe(result)); return; }
-            await DisplayAlertAsync(Texts.Get("app.transfers.title"), Texts.Get("app.transfers.sent", ("number", number ?? "")), Texts.Get("app.ok"));
+            await this.TellAsync(Texts.Get("app.transfers.title"), Texts.Get("app.transfers.sent", ("number", number ?? "")), Icons.CheckCircle);
             await Navigation.PopAsync();
         }
         catch (OperationCanceledException)

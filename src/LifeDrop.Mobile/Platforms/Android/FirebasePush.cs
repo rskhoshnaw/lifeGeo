@@ -59,7 +59,7 @@ public sealed class LifeDropMessagingService : FirebaseMessagingService
         var open = new Intent(this, typeof(MainActivity)).AddFlags(ActivityFlags.ClearTop | ActivityFlags.SingleTop);
         var pending = PendingIntent.GetActivity(this, 0, open, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent);
         var notification = builder
-            .SetContentTitle("LifeDrop")
+            .SetContentTitle("Pixelo GeoTrack")
             .SetContentText(text)
             .SetSmallIcon(Android.Resource.Drawable.IcDialogInfo)
             .SetContentIntent(pending)

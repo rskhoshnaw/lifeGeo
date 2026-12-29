@@ -258,7 +258,7 @@ public sealed class OrderPage : ContentPage
     private async void OnShortageClicked(object? sender, EventArgs e)
     {
         if ((sender as BindableObject)?.BindingContext is not OrderRow row || TrackingHost.OrdersApi is not { } api) return;
-        if (!await DisplayAlertAsync(Texts.Get("app.order.shortage"), Texts.Get("app.order.shortageConfirm", ("product", row.Title), ("customer", _customerName ?? "")), Texts.Get("app.yes"), Texts.Get("app.cancel"))) return;
+        if (!await this.AskAsync(Texts.Get("app.order.shortage"), Texts.Get("app.order.shortageConfirm", ("product", row.Title), ("customer", _customerName ?? "")), Texts.Get("app.yes"), Texts.Get("app.cancel"))) return;
         VisitActionResult result;
         try
         {
@@ -274,7 +274,7 @@ public sealed class OrderPage : ContentPage
             AppLanguage.ShowRoot(new MainPage());
             return;
         }
-        await DisplayAlertAsync(Texts.Get("app.order.shortage"), result == VisitActionResult.Success ? Texts.Get("app.order.shortageSent") : VisitLifecycle.Describe(result), Texts.Get("app.ok"));
+        await this.TellAsync(Texts.Get("app.order.shortage"), result == VisitActionResult.Success ? Texts.Get("app.order.shortageSent") : VisitLifecycle.Describe(result));
     }
 
     private void OnQuantityChanged(object? sender, TextChangedEventArgs e)
@@ -318,7 +318,7 @@ public sealed class OrderPage : ContentPage
         {
             queue.Enqueue(WorkKind.Order, $"{Texts.Get("app.order.title")}: {_customerName}", _draft.ToPayload(), null);
             _draft.Queued = true;
-            await DisplayAlertAsync(Texts.Get("app.order.title"), Texts.Get("app.offline.saved"), Texts.Get("app.ok"));
+            await this.TellAsync(Texts.Get("app.order.title"), Texts.Get("app.offline.saved"), Icons.CheckCircle);
             await Navigation.PopAsync();
             return;
         }
@@ -329,7 +329,7 @@ public sealed class OrderPage : ContentPage
             return;
         }
         var order = _draft.Placed!;
-        await DisplayAlertAsync(Texts.Get("app.order.title"), order.PricesHidden ? Texts.Get("app.order.placedNoPrice", ("number", order.Number)) : Texts.Get("app.order.placed", ("number", order.Number), ("total", Format(order.Total)), ("currency", order.Currency)) + (order.StockWarnings is { Count: > 0 } warn ? "\n" + Texts.Get("app.order.stockWarning", ("products", string.Join(", ", warn))) : ""), Texts.Get("app.ok"));
+        await this.TellAsync(Texts.Get("app.order.title"), order.PricesHidden ? Texts.Get("app.order.placedNoPrice", ("number", order.Number)) : Texts.Get("app.order.placed", ("number", order.Number), ("total", Format(order.Total)), ("currency", order.Currency)) + (order.StockWarnings is { Count: > 0 } warn ? "\n" + Texts.Get("app.order.stockWarning", ("products", string.Join(", ", warn))) : ""), Icons.CheckCircle);
         await Navigation.PopAsync();
     }
 

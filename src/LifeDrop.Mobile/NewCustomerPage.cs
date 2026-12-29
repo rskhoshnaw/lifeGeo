@@ -201,7 +201,7 @@ public sealed class NewCustomerPage : ContentPage
 
         if (outcome.Complete)
         {
-            await DisplayAlertAsync(Texts.Get("app.customer.new"), Texts.Get("app.customer.created", ("code", outcome.Code ?? "")), Texts.Get("app.ok"));
+            await this.TellAsync(Texts.Get("app.customer.new"), Texts.Get("app.customer.created", ("code", outcome.Code ?? "")), Icons.CheckCircle);
             await Navigation.PopAsync();
             return;
         }
@@ -212,7 +212,7 @@ public sealed class NewCustomerPage : ContentPage
         if (outcome.Location is not null and not VisitActionResult.Success) notes.Add(Texts.Get("app.customer.partialLocation", ("code", outcome.Code ?? "")));
         if (outcome.Contact is not null and not VisitActionResult.Success) notes.Add(Texts.Get("app.customer.partialContact", ("code", outcome.Code ?? "")));
         if (outcome.Windows is not null and not VisitActionResult.Success) notes.Add(Texts.Get("app.customer.partialWindows", ("code", outcome.Code ?? "")));
-        await DisplayAlertAsync(Texts.Get("app.customer.new"), string.Join("\n\n", notes), Texts.Get("app.ok"));
+        await this.TellAsync(Texts.Get("app.customer.new"), string.Join("\n\n", notes));
         Navigation.InsertPageBefore(new CustomerPage(customerId, _name.Text?.Trim()), this);
         await Navigation.PopAsync();
     }

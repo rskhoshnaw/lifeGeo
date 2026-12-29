@@ -190,7 +190,7 @@ public sealed class CustomersListPage : ContentPage
     private Border Card(CustomerListItem item)
     {
         var glyph = item.Type.ToLowerInvariant() switch { "pharmacy" => Icons.Medication, "doctor" => Icons.Person, "wholesaler" => Icons.Warehouse, _ => Icons.Storefront };
-        var words = new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center, Children = { new Label { Text = item.Name, FontSize = 16, FontFamily = "VazirmatnSemibold", MaxLines = 2, LineBreakMode = LineBreakMode.TailTruncation } } };
+        var words = new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center, Children = { new Label { Text = item.Name, FontSize = 16, FontFamily = "VazirmatnSemibold" } } };
         words.Children.Add(new Label { Text = DailyPlan.TypeLabel(item.Type.ToLowerInvariant()) + (string.IsNullOrWhiteSpace(item.OwnerEmail) ? "" : " · " + item.OwnerEmail), FontSize = 13 }.Tint("Muted"));
         var top = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 12 };
         top.Add(Ui.IconBox(glyph, size: 44));

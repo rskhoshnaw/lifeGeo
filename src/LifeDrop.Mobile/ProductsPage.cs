@@ -143,12 +143,9 @@ public sealed class ProductsPage : ContentPage
     private View Card(ProductItem product, DateOnly today, IReadOnlyList<ProductItem> shown, int index)
     {
         var lines = new VerticalStackLayout { Spacing = 3, Padding = new Thickness(10, 8, 10, 10) };
-        lines.Children.Add(new Label { Text = product.DisplayName(Texts.Language), FontAttributes = FontAttributes.Bold, FontSize = 14, MaxLines = 2, LineBreakMode = LineBreakMode.TailTruncation });
-        lines.Children.Add(new Label
-        {
-            Text = string.IsNullOrWhiteSpace(product.ScientificName) ? " " : product.ScientificName,   // a blank line keeps the cards of one row the same height
-            FontSize = 12, FontAttributes = FontAttributes.Italic, MaxLines = 1, LineBreakMode = LineBreakMode.TailTruncation
-        }.Tint("Muted"));
+        lines.Children.Add(new Label { Text = product.DisplayName(Texts.Language), FontAttributes = FontAttributes.Bold, FontSize = 14 });
+        if (!string.IsNullOrWhiteSpace(product.ScientificName))
+            lines.Children.Add(new Label { Text = product.ScientificName, FontSize = 12 }.Tint("Muted"));
         if (product.ExpiryDate is { } expiry)
         {
             var status = product.ExpiryStatusOn(today);
@@ -158,13 +155,12 @@ public sealed class ProductsPage : ContentPage
                 FontSize = 12
             }.Tint(StatusTones.ForExpiry(status)));
         }
-        else lines.Children.Add(new Label { Text = " ", FontSize = 12 });
-        lines.Children.Add(new Label
-        {
-            Text = product.PricesHidden ? " " : $"{Money(product.BasePrice)} {product.Currency}",
-            FontSize = 16, FontAttributes = FontAttributes.Bold
-        }.Tint("Primary"));
-        var card = new VerticalStackLayout { Spacing = 0, Children = { Photo(product, 130), lines } };
+        // The words take the lines they need; the prices of one row stand at the same height, at the bottom.
+        var card = new Grid { RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto) } };
+        card.Add(Photo(product, 130));
+        card.Add(lines, 0, 1);
+        if (!product.PricesHidden)
+            card.Add(new Label { Text = $"{Money(product.BasePrice)} {product.Currency}", FontSize = 16, FontAttributes = FontAttributes.Bold, Margin = new Thickness(10, 0, 10, 10) }.Tint("Primary"), 0, 2);
         var border = new Border
         {
             Padding = 0,
@@ -181,9 +177,9 @@ public sealed class ProductsPage : ContentPage
     private View Line(ProductItem product, DateOnly today, IReadOnlyList<ProductItem> shown, int index)
     {
         var text = new VerticalStackLayout { Spacing = 1, VerticalOptions = LayoutOptions.Center };
-        text.Children.Add(new Label { Text = product.DisplayName(Texts.Language), FontAttributes = FontAttributes.Bold, FontSize = 14, MaxLines = 1, LineBreakMode = LineBreakMode.TailTruncation });
+        text.Children.Add(new Label { Text = product.DisplayName(Texts.Language), FontAttributes = FontAttributes.Bold, FontSize = 14 });
         if (!string.IsNullOrWhiteSpace(product.ScientificName))
-            text.Children.Add(new Label { Text = product.ScientificName, FontSize = 12, FontAttributes = FontAttributes.Italic, MaxLines = 1, LineBreakMode = LineBreakMode.TailTruncation }.Tint("Muted"));
+            text.Children.Add(new Label { Text = product.ScientificName, FontSize = 12 }.Tint("Muted"));
         if (product.ExpiryDate is { } expiry)
         {
             var status = product.ExpiryStatusOn(today);

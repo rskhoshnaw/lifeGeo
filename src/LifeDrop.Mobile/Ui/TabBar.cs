@@ -4,7 +4,7 @@ using Microsoft.Maui.Controls.Shapes;
 
 namespace LifeDrop.Mobile;
 
-// The bar at the bottom of a tab (put on every page by Styles.xaml, visible only where the page is a tab): the chosen tab has a filled pill and bold text, "More" the number of items waiting on the phone.
+// The bar at the bottom of a tab (put on every page by Styles.xaml, visible only where the page is a tab): the chosen tab has a filled pill and bold text, "On the phone" (or "More") the number of items waiting.
 public sealed class TabBar : ContentView
 {
     public TabBar()
@@ -55,7 +55,7 @@ public sealed class TabBar : ContentView
         };
         if (chosen) pill.Tint(BackgroundColorProperty, "Primary");
         var icon = new Grid { HorizontalOptions = LayoutOptions.Center, Children = { pill } };
-        var waiting = tab == AppTab.More ? Tabs.Waiting : 0;
+        var waiting = tab == (Tabs.Menu.Tabs.Contains(AppTab.Pending) ? AppTab.Pending : AppTab.More) ? Tabs.Waiting : 0;
         if (waiting > 0) icon.Add(Badge(waiting));
         var item = new VerticalStackLayout
         {
@@ -64,7 +64,7 @@ public sealed class TabBar : ContentView
             {
                 icon,
                 // Five words must fit side by side, also with a large system font: they do not grow with it.
-                new Label { Text = text, FontSize = 12, FontAutoScalingEnabled = false, HorizontalTextAlignment = TextAlignment.Center, LineBreakMode = LineBreakMode.TailTruncation, FontAttributes = chosen ? FontAttributes.Bold : FontAttributes.None }
+                new Label { Text = text, FontSize = 12, FontAutoScalingEnabled = false, HorizontalTextAlignment = TextAlignment.Center, LineBreakMode = LineBreakMode.WordWrap, MaxLines = 2, FontAttributes = chosen ? FontAttributes.Bold : FontAttributes.None }
                     .Tint(chosen ? "Primary" : "Muted"),
             },
         };

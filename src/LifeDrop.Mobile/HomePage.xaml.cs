@@ -17,6 +17,7 @@ public partial class HomePage : ContentPage
     private const int Shown = 5;   // rows of a list on this page; "show all" opens the whole one
 
     private DailyPlan? _plan;
+    private PlanProgress? _progress;
     private bool _loading, _again;
     private IDispatcherTimer? _clock;
 
@@ -44,37 +45,44 @@ public partial class HomePage : ContentPage
         {
             var (glyph, text) = Places.Face(place);
             Shortcuts.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            // Fixed size like the names of the tabs: a big font would break a word in the middle in a quarter of the width.
             var tile = new VerticalStackLayout
             {
                 Spacing = 6,
-                Children = { Ui.IconBox(glyph, size: 52), new Label { Text = text, FontSize = 12, HorizontalTextAlignment = TextAlignment.Center, MaxLines = 3, LineBreakMode = LineBreakMode.TailTruncation } },
+                Children = { Ui.IconBox(glyph, size: 52), new Label { Text = text, FontSize = 12, FontAutoScalingEnabled = false, HorizontalTextAlignment = TextAlignment.Center } },
             };
             ((View)tile.Children[0]).HorizontalOptions = LayoutOptions.Center;
             Shortcuts.Add(tile.Named(text).OnTap(() => Places.OpenAsync(place, Navigation)), Shortcuts.ColumnDefinitions.Count - 1);
         }
     }
 
+    // Asked every time the page opens. After a sign-in nothing is kept yet: with a weak connection it is asked a few times more, so a driver does not stay with the tabs of everybody.
     private async Task RefreshPermissionsAsync()
     {
-        if (TrackingHost.CustomersApi is not { } api) return;
-        var before = string.Join(',', Tabs.Menu.HomeLists);
-        try
+        TrackingHost.GetOrCreate();   // right after a sign-in there is no client yet, and without one the permissions would never be asked for
+        for (var attempt = 1; ; attempt++)
         {
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            var (result, permissions) = await api.GetMyPermissionsAsync(cts.Token);
-            if (result == VisitActionResult.Success) MyPermissions.Save(permissions);
+            var before = string.Join(',', Tabs.Menu.HomeLists);
+            try
+            {
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                if (TrackingHost.CustomersApi is { } api && await api.GetMyPermissionsAsync(cts.Token) is { Result: VisitActionResult.Success } answer) MyPermissions.Save(answer.Permissions);
+            }
+            catch (OperationCanceledException)
+            {
+                // The kept list stays.
+            }
+            if (Tabs.TabOf(this) is null) return;   // signed out, or another language, meanwhile
+            Tabs.Asked = true;
+            RenderMenu();
+            Tabs.Refresh();
+            if (string.Join(',', Tabs.Menu.HomeLists) != before) await LoadWorkAsync();
+            if (MyPermissions.Known || attempt == 4) return;
+            await Task.Delay(TimeSpan.FromSeconds(5 * attempt));
         }
-        catch (OperationCanceledException)
-        {
-            // The kept list stays.
-        }
-        Tabs.Asked = true;
-        RenderMenu();
-        Tabs.Refresh();
-        if (string.Join(',', Tabs.Menu.HomeLists) != before) await LoadWorkAsync();
     }
 
-    private async void OnLanguageClicked(object? sender, EventArgs e) => await AppLanguage.ChooseAsync(this, () => new HomePage());
+    private async void OnLanguageClicked(object? sender, EventArgs e) => await AppLanguage.ChooseAsync(this, () => new HomePage(), fromHeader: true);
 
     private void SetBusy(bool isBusy) => ShiftBtn.IsEnabled = Shortcuts.IsEnabled = !isBusy;
 
@@ -159,7 +167,6 @@ public partial class HomePage : ContentPage
         SetBusy(true);
         try
         {
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             if (tracker.State == ShiftState.Off)
             {
                 if (!await EnsureTrackingPermissionsAsync())
@@ -171,13 +178,15 @@ public partial class HomePage : ContentPage
                 await AskBatteryExemptionAsync();
                 // A shift that could not be followed does not start (owner request 2026-11-05, plan step 5.17).
                 if (!await GateAllowsShiftAsync()) return;
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));   // counted from the answer of the user, not from the question
                 var status = await tracker.StartAsync(cts.Token);
                 if (status == ShiftCallStatus.Success) StartTrackingService();
                 else ShowShiftError(status);
             }
             else
             {
-                if (!await DisplayAlertAsync(Texts.Get("app.home.endShift"), Texts.Get("app.home.endShiftQuestion"), Texts.Get("app.home.endShift"), Texts.Get("app.cancel"))) return;
+                if (!await this.EndShiftAsync(ElapsedLabel.Text[..^3], _progress)) return;
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
                 var status = await tracker.EndAsync(cts.Token);
                 if (status == ShiftCallStatus.Success) StopTrackingService();
                 else ShowShiftError(status);
@@ -205,6 +214,7 @@ public partial class HomePage : ContentPage
         RenderElapsed();
         ShiftStatusLabel.Text = on ? Texts.Get("app.home.shiftOn", ("time", tracker!.Shift!.StartedAt.ToOffset(TimeSpan.FromHours(3)).ToString("HH:mm"))) : Texts.Get("app.home.shiftOff");
         ShiftBtn.Text = Texts.Get(on ? "app.home.endShift" : "app.home.startShift");
+        ShiftBtn.ImageSource = new FontImageSource { Glyph = on ? Icons.Stop : Icons.PlayArrow, FontFamily = Icons.Font, Size = 22 }.Tint(FontImageSource.ColorProperty, "HeroInk");
         if (tracker is not null && (on || tracker.QueuedPoints > 0))
         {
             // The four states are shown separately (plan step 1.14).
@@ -264,7 +274,7 @@ public partial class HomePage : ContentPage
         if (missing.Count == 0) return true;
         ShiftDetailLabel.Text = Texts.Get("app.gate.blocked") + "\n" + MissingList(missing);
         ShiftDetailLabel.IsVisible = true;
-        if (await DisplayAlertAsync(Texts.Get("app.gate.title"), Texts.Get("app.gate.text") + "\n\n" + MissingList(missing), Texts.Get("app.gate.openSettings"), Texts.Get("app.gate.close")))
+        if (await this.AskAsync(Texts.Get("app.gate.title"), Texts.Get("app.gate.text") + "\n\n" + MissingList(missing), Texts.Get("app.gate.openSettings"), Texts.Get("app.gate.close"), Icons.LocationDisabled))
             AppInfo.Current.ShowSettingsUI();
         return false;
     }
@@ -329,7 +339,7 @@ public partial class HomePage : ContentPage
         var today = DateTime.UtcNow.ToString("yyyy-MM-dd");
         if (Preferences.Get("BatteryAskedOn", "") == today) return;
         Preferences.Set("BatteryAskedOn", today);
-        if (await DisplayAlertAsync(Texts.Get("app.battery.title"), Texts.Get("app.battery.text"), Texts.Get("app.battery.allow"), Texts.Get("app.cancel")))
+        if (await this.AskAsync(Texts.Get("app.battery.title"), Texts.Get("app.battery.text"), Texts.Get("app.battery.allow"), Texts.Get("app.cancel"), Icons.BatteryAlert))
             BatteryOptimization.RequestExemption(context);
 #else
         await Task.CompletedTask;
@@ -430,13 +440,14 @@ public partial class HomePage : ContentPage
         }
         if (_plan.Error == PlanLoadStatus.SessionExpired) return SessionEnded();
         var visits = _plan.Visits;
+        _progress = null;
         if (visits.Count == 0)
             return Part(Place.Plan, [Ui.Card(_plan.State == DailyPlanState.Error ? Ui.Failed(_plan.Message ?? "", LoadWorkAsync) : Ui.State(Icons.EventNote, _plan.Message ?? ""))]);
 
         var outbox = TrackingHost.Outbox;
         bool Waits(PlannedVisit v) => outbox?.HasPending(v.Id) == true;
         var statuses = visits.Select(v => Waits(v) ? VisitLifecycle.LocalStatus(outbox!, v) : v.Status).ToList();
-        var progress = PlanProgress.Of(statuses);
+        var progress = _progress = PlanProgress.Of(statuses);
         var rows = new List<View> { ProgressCard(progress) };
         if (_plan.Message is { } message) rows.Add(new Label { Text = message, FontSize = 13 }.Tint(Tone.Warning));
         if (progress.Left.Count == 0) rows.Add(Ui.Card(Ui.State(Icons.TaskAlt, Texts.Get("app.today.allDone"))));

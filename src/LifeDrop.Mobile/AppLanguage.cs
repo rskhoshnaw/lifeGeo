@@ -37,9 +37,9 @@ public static class AppLanguage
 #endif
     }
 
-    public static async Task ChooseAsync(Page from, Func<Page> rebuild)
+    public static async Task ChooseAsync(Page from, Func<Page> rebuild, bool fromHeader = false)
     {
-        var picked = await SheetPage.ChooseAsync(from, Texts.Get("app.language"), Texts.Languages.Select(l => l.Name).ToList(), Texts.Languages.ToList().FindIndex(l => l.Code == Texts.Language));
+        var picked = await Dialogs.ChooseAsync(from, Texts.Get("app.language"), Texts.Languages.Select(l => l.Name).ToList(), Texts.Languages.ToList().FindIndex(l => l.Code == Texts.Language), fromHeader);
         if (picked is not { } index || Texts.Languages[index].Code is not { } code || code == Texts.Language) return;
         Texts.Language = code;
         Preferences.Set(PreferenceKey, code);

@@ -43,7 +43,7 @@ public sealed class ProductDetailPage : ContentPage
         var head = new VerticalStackLayout { Spacing = 4, Padding = new Thickness(16, 14, 16, 4) };
         head.Children.Add(new Label { Text = product.DisplayName(Texts.Language), FontSize = 22, FontAttributes = FontAttributes.Bold });
         if (!string.IsNullOrWhiteSpace(product.ScientificName))
-            head.Children.Add(new Label { Text = product.ScientificName, FontSize = 15, FontAttributes = FontAttributes.Italic }.Tint("Muted"));
+            head.Children.Add(new Label { Text = product.ScientificName, FontSize = 15 }.Tint("Muted"));
         if (!product.PricesHidden)
             head.Children.Add(new Label { Text = $"{ProductsPage.Money(product.BasePrice)} {product.Currency} / {UnitText.Label(product.Unit)}", FontSize = 20, FontAttributes = FontAttributes.Bold }.Tint("Primary"));
         if (!product.Available)

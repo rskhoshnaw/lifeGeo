@@ -22,6 +22,7 @@ public class AppMenuTests
             {
                 var menu = Menu(permissions, hidden);
                 var shown = menu.More.SelectMany(g => g.Places).Concat(menu.Tabs.Select(AppMenu.PlaceOf).OfType<Place>()).ToList();
+                if (!menu.Tabs.Contains(AppTab.More)) shown.AddRange(menu.Shortcuts.Prepend(menu.HomeName!.Value));   // without "More" the first tab, with its "show all" and shortcuts, is the only way
                 Assert.Equal(Enum.GetValues<Place>().Where(menu.Allows), shown.Order());   // each once, and nothing that is not allowed
                 Assert.InRange(menu.Tabs.Count, 2, 5);
                 Assert.All(menu.HomeLists.Concat(menu.Shortcuts), p => Assert.True(menu.Allows(p)));
@@ -34,9 +35,13 @@ public class AppMenuTests
     {
         Assert.Equal([AppTab.Home, AppTab.Customers, AppTab.Map, AppTab.Products, AppTab.More], Menu(Seller).Tabs);
         Assert.Equal([AppTab.Home, AppTab.Customers, AppTab.Map, AppTab.More], Menu(Seller, "catalog").Tabs);
-        Assert.Equal([AppTab.Home, AppTab.Stock, AppTab.Transfers, AppTab.More], Menu(["warehouse.work"]).Tabs);
-        Assert.Equal([AppTab.Home, AppTab.More], Menu(["delivery.work"]).Tabs);
-        Assert.Equal([AppTab.Home, AppTab.More], Menu(["wholesaler.work"]).Tabs);
+        Assert.Equal([AppTab.Home, AppTab.Stock, AppTab.Transfers, AppTab.Pending, AppTab.More], Menu(["warehouse.work"]).Tabs);
+        Assert.Equal([AppTab.Home, AppTab.Pending, AppTab.Telegram, AppTab.Feedback, AppTab.Account], Menu(["delivery.work"]).Tabs);
+        Assert.Equal([AppTab.Home, AppTab.Pending, AppTab.Telegram, AppTab.Feedback, AppTab.Account], Menu(["wholesaler.work"]).Tabs);
+        Assert.Contains(AppTab.More, Menu(["delivery.work", "wholesaler.work"]).Tabs);   // more work than the bar can hold
+        Assert.Equal([Place.Products], Menu(["delivery.work"]).Shortcuts);
+        Assert.Empty(Menu(["warehouse.work"]).Shortcuts);
+        Assert.Equal([AppTab.Home, AppTab.More], Menu([], "catalog").Tabs);   // nothing known yet
     }
 
     [Fact]

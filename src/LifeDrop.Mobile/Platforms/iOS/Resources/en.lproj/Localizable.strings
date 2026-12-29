@@ -1,12 +1,12 @@
 "push_customer_profile_changed" = "A customer in your area was changed.";
 "push_customer_location_changed" = "The location of a customer in your area was changed.";
-"push_tracking_stopped" = "Location tracking has stopped. Open LifeDrop to continue your shift.";
+"push_tracking_stopped" = "Location tracking has stopped. Open Pixelo GeoTrack to continue your shift.";
 "push_feedback_new" = "You have new feedback to read.";
 "push_feedback_reply" = "A manager answered your feedback.";
-"push_customer_owner_changed" = "Customers were given to you. Open LifeDrop to see them.";
+"push_customer_owner_changed" = "Customers were given to you. Open Pixelo GeoTrack to see them.";
 "push_team_shift_stopped" = "A member of your team has stopped sending their position.";
 "push_return_new" = "A return is waiting for your approval.";
-"push_return_decided" = "Your return has been decided. Open LifeDrop to see it.";
-"push_transfer_sent" = "Goods are on the way to your warehouse. Open LifeDrop to confirm them when they arrive.";
+"push_return_decided" = "Your return has been decided. Open Pixelo GeoTrack to see it.";
+"push_transfer_sent" = "Goods are on the way to your warehouse. Open Pixelo GeoTrack to confirm them when they arrive.";
 "push_transfer_received" = "The goods you sent have been received.";
 "push_transfer_cancelled" = "A transfer that was coming to your warehouse was cancelled.";

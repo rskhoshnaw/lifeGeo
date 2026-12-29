@@ -165,7 +165,7 @@ public static class Ui
                 Content = new Label { Text = number, FontSize = 14, FontAttributes = FontAttributes.Bold, FontAutoScalingEnabled = false, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center }.Tint("OnPrimary"),
             }.Tint(VisualElement.BackgroundColorProperty, "Primary"));
         else top.Add(IconBox(Icons.Package2));
-        var words = new VerticalStackLayout { Spacing = 2, Children = { new Label { Text = name, FontSize = 16, FontFamily = "VazirmatnSemibold", MaxLines = 2, LineBreakMode = LineBreakMode.TailTruncation } } };
+        var words = new VerticalStackLayout { Spacing = 2, Children = { new Label { Text = name, FontSize = 16, FontFamily = "VazirmatnSemibold" } } };
         if (details.Length > 0) words.Children.Add(new Label { Text = details, FontSize = 13 }.Tint("Muted"));
         top.Add(words, 1);
         if (!string.IsNullOrWhiteSpace(code)) top.Add(CodeChip(code), 2);

@@ -130,7 +130,7 @@ public sealed class WarehouseStockPage : ContentPage
             var (quantity, save) = Controls(item);
             var product = new ProductItem(item.ProductId, item.ProductCode, item.ProductName, null, null, null, item.Unit, "", 0m, null, null, item.ExpiryDate, item.Quantity, item.Quantity > 0, null, item.PhotoKey, true);
             var info = new VerticalStackLayout { Spacing = 4, Padding = new Thickness(12, 10, 12, 12) };
-            info.Children.Add(new Label { Text = item.ProductName, FontFamily = "VazirmatnSemibold", FontSize = 14, MaxLines = 2, LineBreakMode = LineBreakMode.TailTruncation });
+            info.Children.Add(new Label { Text = item.ProductName, FontFamily = "VazirmatnSemibold", FontSize = 14 });
             info.Children.Add(new Label { Text = Under(item), FontSize = 12 }.Tint("Muted"));
             if (item.ExpiryDate is { } expiry && product.ExpiryStatusOn(today) is ExpiryStatus.Expired or ExpiryStatus.Soon)
                 info.Children.Add(new Label { Text = ProductsPage.Day(expiry), FontSize = 12 }.Tint(StatusTones.ForExpiry(product.ExpiryStatusOn(today))));
