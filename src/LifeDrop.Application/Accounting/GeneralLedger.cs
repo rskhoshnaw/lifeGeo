@@ -33,7 +33,7 @@ public sealed record PostedJournalDto(Guid Id, string Number);
 // Before: the Seq of the last entry already read; the list is ordered by day, then by the order of posting.
 public sealed record JournalFilter(DateOnly? From, DateOnly? To, string? Query, long? Before, int Limit);
 
-public enum LedgerResult { Success, Forbidden, NotFound, InvalidData, DuplicateCode, VersionConflict, NotBalanced, PeriodNotOpen, NoExchangeRate, AccountNotAllowed, AlreadyReversed, InUse, WrongState, MoreThanOrdered, BatchRequired, StockGone }
+public enum LedgerResult { Success, Forbidden, NotFound, InvalidData, DuplicateCode, VersionConflict, NotBalanced, PeriodNotOpen, NoExchangeRate, AccountNotAllowed, AlreadyReversed, InUse, WrongState, MoreThanOrdered, BatchRequired, StockGone, ApprovalRequired }
 
 public interface IGeneralLedgerStore
 {
@@ -46,7 +46,7 @@ public interface IGeneralLedgerStore
     Task<(LedgerResult Result, int Version)> SaveDraftAsync(TenantId tenantId, UserId actorId, SaveJournalDraftRequest draft, CancellationToken cancellationToken);
     Task<bool> DeleteDraftAsync(TenantId tenantId, UserId actorId, Guid draftId, CancellationToken cancellationToken);
     // A draft that was posted already gives the entry it became, so a repeated request makes no second one.
-    Task<(LedgerResult Result, PostedJournalDto? Entry)> PostDraftAsync(TenantId tenantId, UserId actorId, Guid draftId, int version, CancellationToken cancellationToken);
+    Task<(LedgerResult Result, PostedJournalDto? Entry)> PostDraftAsync(TenantId tenantId, UserId actorId, Guid draftId, int version, CancellationToken cancellationToken, WorkApproval? approval = null);
     Task<IReadOnlyList<JournalEntryDto>> ListEntriesAsync(TenantId tenantId, JournalFilter filter, CancellationToken cancellationToken);
     Task<JournalDetailDto?> GetEntryAsync(TenantId tenantId, Guid entryId, CancellationToken cancellationToken);
     Task<(LedgerResult Result, PostedJournalDto? Entry)> ReverseAsync(TenantId tenantId, UserId actorId, Guid entryId, DateOnly date, string reason, CancellationToken cancellationToken);

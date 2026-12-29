@@ -74,7 +74,9 @@ internal sealed record ErpShop(MigratedSchema Db, NpgsqlDataSource App, ErpCompa
     {
         Assert.Equal(OrderResult.Success, await Orders.StartPreparingAsync(A.Id, Goods.Worker, order, None));
         Assert.Equal(OrderResult.Success, await Orders.MarkReadyAsync(A.Id, Goods.Worker, order, [new PreparedLineRequest(1, quantity)], None));
-        Assert.Equal(OrderResult.Success, await Orders.HandOverAsync(A.Id, Goods.Worker, order, Driver.Value, None, approveUnbatched: true));
+        // Goods without a batch: the sales manager has let this order go (step 5.170).
+        await SqlAsync($"INSERT INTO work_requests (id, tenant_id, company_id, kind, order_id, title, payload, status, requested_by, decided_by, decided_at) SELECT gen_random_uuid(), '{A.Id.Value}', id, 'unbatched_handover', '{order}', 'Order', '{{}}', 'approved', '{Goods.Worker.Value}', '{A.Sales.Value}', now() FROM companies WHERE tenant_id = '{A.Id.Value}' LIMIT 1");
+        Assert.Equal(OrderResult.Success, await Orders.HandOverAsync(A.Id, Goods.Worker, order, Driver.Value, None));
         foreach (var step in new[] { "pickup", "depart" }) Assert.Equal(OrderResult.Success, await Orders.DriverStepAsync(A.Id, Driver, order, step, null, None));
     }
     public Task<OrderResult> DeliverAsync(Guid order, decimal quantity) => Orders.DeliverAsync(A.Id, Driver, order, "Ali", null, [new DeliveredLineRequest(1, quantity, "Less")], null, None);

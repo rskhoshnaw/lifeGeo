@@ -98,7 +98,7 @@ public sealed class PostgresPaymentStore(NpgsqlDataSource dataSource) : IPayment
         return reader.GetGuid(0) != payment.CustomerId || reader.GetString(1) == "cancelled" || reader.GetString(2) != payment.Currency ? PaymentResult.InvalidData : PaymentResult.Success;
     }
 
-    private static async Task<CreatedPaymentDto> InsertAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, TenantId tenantId, UserId actorId, NewPayment payment, string status,
+    internal static async Task<CreatedPaymentDto> InsertAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, TenantId tenantId, UserId actorId, NewPayment payment, string status,
         Guid? replaces, CancellationToken cancellationToken)
     {
         long number;

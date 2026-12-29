@@ -214,7 +214,7 @@ function SignedIn({ api, account }: { api: ApiClient; account: Account }) {
   const money = can(me, ...Permissions.managePayments, ...Permissions.reports)
   const tabs: typeof ready = [
     ...ready,
-    { id: 'approvals', label: t('web.tab.approvals'), visible: roles.includes('manager') || Boolean(me && can(me, ...Permissions.readApprovals)) },
+    { id: 'approvals', label: t('web.tab.approvals'), visible: roles.includes('manager') || can(me, ...Permissions.readApprovals, ...Permissions.postJournals, ...Permissions.finalizeOrders, ...Permissions.warehouseWork) || (me?.approves?.length ?? 0) > 0 },
     { id: 'accounting', label: t('web.tab.accounting'), visible: shows('payments') && money },
     { id: 'statements', label: t('web.tab.statements'), visible: can(me, ...Permissions.finance) },
     { id: 'documents', label: t('web.tab.documents'), visible: shows('payments') && money },

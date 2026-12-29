@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
-import { can, Permissions, type AdminApi, type Integrity, type Me, type OpeningReport } from '../api/admin.ts'
+import { approves, can, Permissions, type AdminApi, type Integrity, type Me, type OpeningReport } from '../api/admin.ts'
 import { t, type TextKey } from '../i18n.ts'
 import { ask, confirmAction } from './ask.tsx'
 import { Badge } from './Badge.tsx'
@@ -28,7 +28,7 @@ export function AccountingState({ admin, me, onPrepare, onCompare }: { admin: Ad
       </div>
       <span className="flex flex-wrap gap-2">
         <button type="button" className="tool-button" onClick={onCompare}>{t('web.integrity.title')}</button>
-        {!postingEnabled && can(me, ...Permissions.manageFinance) && <button type="button" className="tool-button bg-brand-700" onClick={onPrepare}>{t('web.start.open')}</button>}
+        {!postingEnabled && (can(me, ...Permissions.manageFinance) || approves(me, 'accounting_start')) && <button type="button" className="tool-button bg-brand-700" onClick={onPrepare}>{t('web.start.open')}</button>}
       </span>
     </div>
   )

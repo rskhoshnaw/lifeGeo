@@ -38,6 +38,8 @@ public static class ApiErrors
     public const string CurrencyMismatch = "CURRENCY_MISMATCH";
     public const string OutOfStock = "OUT_OF_STOCK";
     public const string UnbatchedApprovalRequired = "UNBATCHED_APPROVAL_REQUIRED";
+    // Step 5.170: the owner asks for an approval of this work; send it to POST /work-approvals.
+    public const string ApprovalRequired = "APPROVAL_REQUIRED";
     // Plan step 5.142b: an order is handed over only after it was finalized (its invoice is in the customer's account).
     public const string NotFinalized = "NOT_FINALIZED";
     // A transfer asks for more goods than the sending warehouse holds (plan step 5.60).

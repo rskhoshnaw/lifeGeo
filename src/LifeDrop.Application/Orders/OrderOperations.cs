@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using LifeDrop.Application.Accounting;
 using LifeDrop.Application.Catalog;
 using LifeDrop.Application.Customers;
 using LifeDrop.Application.Roles;
@@ -135,7 +136,7 @@ public sealed record CreatedOrderDto(Guid Id, string Number, string Currency, de
     IReadOnlyList<string>? CreditWarnings = null);
 
 // OutOfStock (plan step 4.41): a product whose stock is tracked has less than the order asks for; nothing is taken.
-public enum OrderResult { Success, Forbidden, NotFound, InvalidData, CurrencyMismatch, CustomerNotApproved, Conflict, GpsMocked, OutOfStock, WarehouseNotAllowed, NoCityWarehouse, UnbatchedApprovalRequired, NotFinalized }
+public enum OrderResult { Success, Forbidden, NotFound, InvalidData, CurrencyMismatch, CustomerNotApproved, Conflict, GpsMocked, OutOfStock, WarehouseNotAllowed, NoCityWarehouse, UnbatchedApprovalRequired, NotFinalized, ApprovalRequired }
 
 // Delivery (plan step 2.4). Location: what the phone knows about where it is (all optional; a fake position is refused).
 public sealed record DeliveryLocation(double? Latitude, double? Longitude, double? AccuracyMeters = null, bool IsMocked = false);
@@ -190,10 +191,11 @@ public interface IOrderStore
     Task<IReadOnlyList<ExpiringBatchDto>> ListExpiringAsync(TenantId tenantId, Guid? onlyStaffOf, int days, CancellationToken cancellationToken);
     Task<IReadOnlyList<DailyCashRowDto>> DailyCashAsync(TenantId tenantId, DateOnly from, DateOnly to, CancellationToken cancellationToken);
     // Sets the quantity (an upsert). NotFound: no such active warehouse or product, or (with onlyStaffOf) the user does not work in that warehouse. Audit warehouse.stock_set.
-    Task<OrderResult> SetStockAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, decimal quantity, Guid? onlyStaffOf, CancellationToken cancellationToken, string? batchNumber = null, DateOnly? expiryDate = null);
+    Task<OrderResult> SetStockAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, decimal quantity, Guid? onlyStaffOf, CancellationToken cancellationToken, string? batchNumber = null, DateOnly? expiryDate = null,
+        WorkApproval? approval = null, decimal? countedFrom = null);   // step 5.170: countedFrom = the stock when it was counted; the approval adds the difference to what is there now
     // Plan step 5.56. Write-off: sellable stock -> damaged/expired goods of the warehouse (NotFound: no such warehouse/product/stock, or not the user's warehouse; Conflict: more than the stock; audit
     // warehouse.write_off). Set: the damaged/expired figure after the goods were thrown away (an upsert; audit warehouse.damaged_set).
-    Task<OrderResult> WriteOffAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, decimal quantity, string reason, string? note, Guid? onlyStaffOf, CancellationToken cancellationToken) =>
+    Task<OrderResult> WriteOffAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, decimal quantity, string reason, string? note, Guid? onlyStaffOf, CancellationToken cancellationToken, WorkApproval? approval = null) =>
         throw new NotSupportedException();
     Task<OrderResult> SetDamagedAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, decimal quantity, Guid? onlyStaffOf, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
@@ -224,7 +226,7 @@ public interface IOrderStore
     // Conflict: the order is in another status. InvalidData: the lines do not match, a quantity is out of range or a reason is missing, or the driver is not a driver.
     Task<OrderResult> StartPreparingAsync(TenantId tenantId, UserId actorId, Guid orderId, CancellationToken cancellationToken);
     // Plan step 5.103. NotFound: no such order; Conflict: not placed or preparing any more; InvalidData: the lines are not exactly the lines of the order.
-    Task<OrderResult> FinalizeAsync(TenantId tenantId, UserId actorId, Guid orderId, decimal discountPercent, IReadOnlyList<FinalizeLineRequest> lines, string? paymentType, CancellationToken cancellationToken) => throw new NotSupportedException();
+    Task<OrderResult> FinalizeAsync(TenantId tenantId, UserId actorId, Guid orderId, decimal discountPercent, IReadOnlyList<FinalizeLineRequest> lines, string? paymentType, CancellationToken cancellationToken, WorkApproval? approval = null) => throw new NotSupportedException();
     Task<OrderResult> MarkReadyAsync(TenantId tenantId, UserId actorId, Guid orderId, IReadOnlyList<PreparedLineRequest> lines, CancellationToken cancellationToken);
     Task<OrderResult> HandOverAsync(TenantId tenantId, UserId actorId, Guid orderId, Guid driverId, CancellationToken cancellationToken, bool approveUnbatched = false);
 
@@ -374,12 +376,36 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
         if (tenantId.IsEmpty || actorId.IsEmpty) return OrderResult.Forbidden;
         var manager = await ScopeAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken) is not null || await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseCentral, cancellationToken) is not null;   // step 5.102: the central officer too
         if (!manager && await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseWork, cancellationToken) is null) return OrderResult.Forbidden;
-        if (warehouseId == Guid.Empty || productId == Guid.Empty || request.Quantity is not { } quantity || quantity < 0 || quantity > MaxStock || decimal.Round(quantity, 3) != quantity) return OrderResult.InvalidData;
+        if (warehouseId == Guid.Empty || productId == Guid.Empty || Clean(request) is not { } count) return OrderResult.InvalidData;
+        return await store.SetStockAsync(tenantId, actorId, warehouseId, productId, count.Quantity!.Value, manager ? null : actorId.Value, cancellationToken, count.BatchNumber, count.ExpiryDate);
+    }
+
+    // The checks of a count, a write-off and a finalizing, also for a request that waits for an approval (step 5.170). Null: not valid.
+    public static SetStockRequest? Clean(SetStockRequest? request)
+    {
+        if (request?.Quantity is not { } quantity || quantity < 0 || quantity > MaxStock || decimal.Round(quantity, 3) != quantity) return null;
         var batch = string.IsNullOrWhiteSpace(request.BatchNumber) ? null : request.BatchNumber.Trim();
-        if (batch is not null && batch.Length > 40) return OrderResult.InvalidData;
         // A batch and its expiry day come together.
-        if ((batch is null) != (request.ExpiryDate is null)) return OrderResult.InvalidData;
-        return await store.SetStockAsync(tenantId, actorId, warehouseId, productId, quantity, manager ? null : actorId.Value, cancellationToken, batch, request.ExpiryDate);
+        return batch?.Length > 40 || (batch is null) != (request.ExpiryDate is null) ? null : request with { BatchNumber = batch };
+    }
+
+    public static WriteOffRequest? Clean(WriteOffRequest? request)
+    {
+        if (request?.Quantity is not { } quantity || quantity <= 0 || quantity > MaxStock || decimal.Round(quantity, 3) != quantity || request.Reason is not ("expired" or "damaged")) return null;
+        var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
+        return note?.Length > 300 ? null : request with { Note = note };
+    }
+
+    public static FinalizeOrderRequest? Clean(FinalizeOrderRequest? request)
+    {
+        var lines = request?.Lines;
+        if (request?.DiscountPercent is not { } percent || percent < 0 || percent > 100 || decimal.Round(percent, 2) != percent ||
+            lines is null || lines.Count is 0 or > MaxLines || lines.Any(l => l.LineNo is null or < 1 || l.Bonus is null or < 0 or > MaxQuantity || decimal.Round(l.Bonus.Value, 3) != l.Bonus ||
+                l.BatchNumber is null || l.BatchNumber.Trim().Length is 0 or > 40 || l.ExpiryDate is null) ||
+            request.PaymentType is not null && request.PaymentType is not ("cash" or "credit") ||
+            lines.Select(l => l.LineNo).Distinct().Count() != lines.Count) return null;
+        // The batch is kept trimmed; the other checks are above.
+        return request with { Lines = lines.Select(l => new FinalizeLineRequest(l.LineNo, l.Bonus, l.BatchNumber!.Trim(), l.ExpiryDate)).ToList() };
     }
 
     public async Task<OrderResult> WriteOffAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, WriteOffRequest request, CancellationToken cancellationToken)
@@ -388,10 +414,8 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
         if (tenantId.IsEmpty || actorId.IsEmpty) return OrderResult.Forbidden;
         var manager = await ScopeAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken) is not null || await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseCentral, cancellationToken) is not null;   // step 5.102: the central officer too
         if (!manager && await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseWork, cancellationToken) is null) return OrderResult.Forbidden;
-        var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
-        if (warehouseId == Guid.Empty || productId == Guid.Empty || request.Quantity is not { } quantity || quantity <= 0 || quantity > MaxStock || decimal.Round(quantity, 3) != quantity ||
-            request.Reason is not ("expired" or "damaged") || note?.Length > 300) return OrderResult.InvalidData;
-        return await store.WriteOffAsync(tenantId, actorId, warehouseId, productId, quantity, request.Reason, note, manager ? null : actorId.Value, cancellationToken);
+        if (warehouseId == Guid.Empty || productId == Guid.Empty || Clean(request) is not { } off) return OrderResult.InvalidData;
+        return await store.WriteOffAsync(tenantId, actorId, warehouseId, productId, off.Quantity!.Value, off.Reason!, off.Note, manager ? null : actorId.Value, cancellationToken);
     }
 
     public async Task<OrderResult> SetDamagedAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, SetStockRequest request, CancellationToken cancellationToken)
@@ -635,16 +659,8 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
     public async Task<OrderResult> FinalizeAsync(TenantId tenantId, UserId actorId, Guid orderId, FinalizeOrderRequest? request, CancellationToken cancellationToken)
     {
         if (tenantId.IsEmpty || actorId.IsEmpty || await ScopeAsync(tenantId, actorId, PermissionKeys.OrdersFinalize, cancellationToken) is null) return OrderResult.Forbidden;
-        var lines = request?.Lines;
-        if (orderId == Guid.Empty || request?.DiscountPercent is not { } percent || percent < 0 || percent > 100 || decimal.Round(percent, 2) != percent ||
-            lines is null || lines.Count is 0 or > MaxLines || lines.Any(l => l.LineNo is null or < 1 || l.Bonus is null or < 0 or > MaxQuantity || decimal.Round(l.Bonus.Value, 3) != l.Bonus ||
-                l.BatchNumber is null || l.BatchNumber.Trim().Length is 0 or > 40 || l.ExpiryDate is null) ||
-            request.PaymentType is not null && request.PaymentType is not ("cash" or "credit") ||
-            lines.Select(l => l.LineNo).Distinct().Count() != lines.Count)
-            return OrderResult.InvalidData;
-        // The batch is kept trimmed; the other checks are above.
-        var cleanLines = lines.Select(l => new FinalizeLineRequest(l.LineNo, l.Bonus, l.BatchNumber!.Trim(), l.ExpiryDate)).ToList();
-        return await store.FinalizeAsync(tenantId, actorId, orderId, percent, cleanLines, request.PaymentType, cancellationToken);
+        if (orderId == Guid.Empty || Clean(request) is not { } clean) return OrderResult.InvalidData;
+        return await store.FinalizeAsync(tenantId, actorId, orderId, clean.DiscountPercent!.Value, clean.Lines!, clean.PaymentType, cancellationToken);
     }
 
     public async Task<OrderResult> StartPreparingAsync(TenantId tenantId, UserId actorId, Guid orderId, CancellationToken cancellationToken)
@@ -669,10 +685,8 @@ public sealed class OrderService(IOrderStore store, IProductStore products, IPer
     {
         if (await ScopeAsync(tenantId, actorId, PermissionKeys.WarehouseWork, cancellationToken) is null) return OrderResult.Forbidden;
         if (orderId == Guid.Empty || request.DriverId is null || request.DriverId == Guid.Empty) return OrderResult.InvalidData;
-        var approve = request.ApproveUnbatched == true;
-        if (approve && await ScopeAsync(tenantId, actorId, PermissionKeys.WarehousesManage, cancellationToken) is null
-            && await ScopeAsync(tenantId, actorId, PermissionKeys.OrdersAnyWarehouse, cancellationToken) is null) return OrderResult.Forbidden;
-        return await store.HandOverAsync(tenantId, actorId, orderId, request.DriverId.Value, cancellationToken, approve);
+        // Who may let goods without a batch go is chosen in the system settings (step 5.170); the store asks, also for an approval that was given before.
+        return await store.HandOverAsync(tenantId, actorId, orderId, request.DriverId.Value, cancellationToken, request.ApproveUnbatched == true);
     }
 
     // ---- Delivery by the driver (plan step 2.4): needs delivery.work and only the orders assigned to the user ----

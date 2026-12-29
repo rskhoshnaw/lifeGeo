@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using LifeDrop.Application.Accounting;
 using LifeDrop.Application.Catalog;
 using LifeDrop.Application.Orders;
 using LifeDrop.Application.Roles;
 using LifeDrop.Domain.Common;
+using LifeDrop.Infrastructure.Accounting;
 using LifeDrop.Infrastructure.Stock;
 using Npgsql;
 using NpgsqlTypes;
@@ -467,7 +469,8 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         return items;
     }
 
-    public async Task<OrderResult> SetStockAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, decimal quantity, Guid? onlyStaffOf, CancellationToken cancellationToken, string? batchNumber = null, DateOnly? expiryDate = null)
+    public async Task<OrderResult> SetStockAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, decimal quantity, Guid? onlyStaffOf, CancellationToken cancellationToken, string? batchNumber = null, DateOnly? expiryDate = null,
+        WorkApproval? approval = null, decimal? countedFrom = null)
     {
         // A count is never negative (the application layer refuses it too); stock_move would only clamp it, so it is refused here.
         if (quantity < 0) return OrderResult.InvalidData;
@@ -507,6 +510,14 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
             lockRow.Parameters.AddWithValue("product", productId);
             current = (decimal)(await lockRow.ExecuteScalarAsync(cancellationToken))!;
         }
+        // Step 5.170: a correction of the stock may need an approval. What was sold or received since the count stays: only the difference that was found is added.
+        if (approval is null && quantity != current && await WorkRequests.NeedsAsync(transaction, tenantId, "stock_correction", null, actorId, cancellationToken)) return OrderResult.ApprovalRequired;
+        if (approval is not null)
+        {
+            if (!await WorkRequests.ApproveAsync(transaction, tenantId, approval, cancellationToken)) return OrderResult.Conflict;
+            quantity = current + quantity - (countedFrom ?? current);
+            if (quantity < 0) return OrderResult.Conflict;
+        }
         // Plan step 5.140b: a warehouse with the require_batch policy takes in a product that tracks expiry only with its batch and expiry day.
         if (quantity > current)
         {
@@ -526,7 +537,7 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         return OrderResult.Success;
     }
 
-    public async Task<OrderResult> WriteOffAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, decimal quantity, string reason, string? note, Guid? onlyStaffOf, CancellationToken cancellationToken)
+    public async Task<OrderResult> WriteOffAsync(TenantId tenantId, UserId actorId, Guid warehouseId, Guid productId, decimal quantity, string reason, string? note, Guid? onlyStaffOf, CancellationToken cancellationToken, WorkApproval? approval = null)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await BeginAsync(connection, tenantId, actorId, cancellationToken);
@@ -547,6 +558,8 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
             current = found;
         }
         if (quantity > current) return OrderResult.Conflict;
+        if (approval is null ? await WorkRequests.NeedsAsync(transaction, tenantId, "stock_correction", null, actorId, cancellationToken) : !await WorkRequests.ApproveAsync(transaction, tenantId, approval, cancellationToken))
+            return approval is null ? OrderResult.ApprovalRequired : OrderResult.Conflict;
         // Plan step 5.132: the goods leave the counted stock first-expiry-first; "damaged" is kind damage, "expired" is kind writeoff.
         await StockMoves.MoveAsync(connection, transaction, tenantId, actorId, warehouseId, productId, -quantity,
             reason == "damaged" ? StockMoves.Kind.Damage : StockMoves.Kind.Writeoff, create: false, refType: "writeoff", refId: null, batch: null, expiry: null, note: note, cancellationToken);
@@ -1175,16 +1188,16 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
     }
 
     // Plan step 5.103. Not tied to a warehouse: the people with orders.finalize work for the whole company.
-    public async Task<OrderResult> FinalizeAsync(TenantId tenantId, UserId actorId, Guid orderId, decimal discountPercent, IReadOnlyList<FinalizeLineRequest> lines, string? paymentType, CancellationToken cancellationToken)
+    public async Task<OrderResult> FinalizeAsync(TenantId tenantId, UserId actorId, Guid orderId, decimal discountPercent, IReadOnlyList<FinalizeLineRequest> lines, string? paymentType, CancellationToken cancellationToken, WorkApproval? approval = null)
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await BeginAsync(connection, tenantId, actorId, cancellationToken);
         string status, currency;
-        decimal gross;
+        decimal gross, agreed;
         long? existingNumber;
         int? existingYear;
         Guid warehouseId;
-        await using (var find = new NpgsqlCommand("SELECT status, currency, coalesce(gross_total, total), invoice_number, invoice_year, warehouse_id FROM orders WHERE tenant_id = @tenant AND id = @id FOR UPDATE", connection, transaction))
+        await using (var find = new NpgsqlCommand("SELECT status, currency, coalesce(gross_total, total), invoice_number, invoice_year, warehouse_id, CASE WHEN finalized_at IS NOT NULL THEN discount_percent ELSE 0 END FROM orders WHERE tenant_id = @tenant AND id = @id FOR UPDATE", connection, transaction))
         {
             find.Parameters.AddWithValue("tenant", tenantId.Value);
             find.Parameters.AddWithValue("id", orderId);
@@ -1194,8 +1207,12 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
             existingNumber = reader.IsDBNull(3) ? null : reader.GetInt64(3);
             existingYear = reader.IsDBNull(4) ? null : reader.GetInt32(4);
             warehouseId = reader.GetGuid(5);
+            agreed = reader.GetDecimal(6);
         }
         if (status is not ("placed" or "preparing")) return OrderResult.Conflict;
+        // Step 5.170: a discount that is higher than the one the order has already may need an approval.
+        if (approval is not null ? !await WorkRequests.ApproveAsync(transaction, tenantId, approval, cancellationToken) : discountPercent > agreed && await WorkRequests.NeedsAsync(transaction, tenantId, "order_discount", discountPercent, actorId, cancellationToken))
+            return approval is null ? OrderResult.ApprovalRequired : OrderResult.Conflict;
         var lineNos = new List<int>();
         await using (var read = new NpgsqlCommand("SELECT line_no FROM order_items WHERE tenant_id = @tenant AND order_id = @id", connection, transaction))
         {
@@ -1327,6 +1344,7 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         await using var transaction = await BeginAsync(connection, tenantId, actorId, cancellationToken);
         var status = await LockForWarehouseAsync(connection, transaction, tenantId, actorId, orderId, cancellationToken);
         if (status is null) return OrderResult.NotFound;
+        if (approveUnbatched && !await WorkRequests.MayApproveAsync(transaction, tenantId, "unbatched_handover", actorId, cancellationToken)) return OrderResult.Forbidden;
         if (status != "ready") return OrderResult.Conflict;
         // Plan step 5.142b: the order is finalized (its invoice is in the account) before it leaves the warehouse.
         await using (var finalized = new NpgsqlCommand("SELECT finalized_at IS NOT NULL FROM orders WHERE tenant_id = @tenant AND id = @id", connection, transaction))
@@ -1350,7 +1368,16 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
             var dated = await DatedQuantityAsync(connection, transaction, tenantId, orderWarehouse, product, cancellationToken);
             if (quantity > dated) unbatched.Add(product);
         }
-        if (unbatched.Count > 0 && !approveUnbatched) return OrderResult.UnbatchedApprovalRequired;
+        var approvedBy = approveUnbatched ? actorId.Value : (Guid?)null;
+        if (unbatched.Count > 0 && approvedBy is null)
+        {
+            // Step 5.170: or somebody who may approve it did so in the queue.
+            await using var given = new NpgsqlCommand("SELECT decided_by FROM work_requests WHERE tenant_id = @tenant AND order_id = @id AND kind = 'unbatched_handover' AND status = 'approved' ORDER BY seq DESC LIMIT 1", connection, transaction);
+            given.Parameters.AddWithValue("tenant", tenantId.Value);
+            given.Parameters.AddWithValue("id", orderId);
+            approvedBy = await given.ExecuteScalarAsync(cancellationToken) as Guid?;
+            if (approvedBy is null) return OrderResult.UnbatchedApprovalRequired;
+        }
         await using (var update = new NpgsqlCommand("UPDATE orders SET status = 'handed_over', stock_left_warehouse = true, driver_id = @driver WHERE tenant_id = @tenant AND id = @id", connection, transaction))
         {
             update.Parameters.AddWithValue("driver", driverId);
@@ -1362,7 +1389,7 @@ public sealed class PostgresOrderStore(NpgsqlDataSource dataSource) : IOrderStor
         // Plan step 5.132: the goods leave earliest-expiry-first (stock_move); the history names the order.
         foreach (var (product, quantity) in issued)
         {
-            var note = unbatched.Contains(product) ? $"unbatched stock approved by {actorId.Value}" : null;
+            var note = unbatched.Contains(product) ? $"unbatched stock approved by {approvedBy}" : null;
             await StockMoves.MoveAsync(connection, transaction, tenantId, actorId, orderWarehouse, product, -quantity, StockMoves.Kind.Issue, create: false,
                 refType: "order", refId: orderId, batch: null, expiry: null, note: note, cancellationToken);
         }

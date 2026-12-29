@@ -111,7 +111,7 @@ public sealed class PostgresGeneralLedgerStore(NpgsqlDataSource dataSource) : Er
         (await RowsAsync(Command(transaction, $"SELECT id, number FROM journal_entries WHERE tenant_id = @tenant AND {column} = @value", tenantId, ("value", NpgsqlDbType.Uuid, value)),
             r => new PostedJournalDto(r.GetGuid(0), r.GetString(1)), cancellationToken)).SingleOrDefault();
 
-    public Task<(LedgerResult Result, PostedJournalDto? Entry)> PostDraftAsync(TenantId tenantId, UserId actorId, Guid draftId, int version, CancellationToken cancellationToken) =>
+    public Task<(LedgerResult Result, PostedJournalDto? Entry)> PostDraftAsync(TenantId tenantId, UserId actorId, Guid draftId, int version, CancellationToken cancellationToken, WorkApproval? approval = null) =>
         WriteAsync<PostedJournalDto>(tenantId, async (transaction, company) =>
         {
             // A second request waits here for the first one and then finds the draft gone and the entry made.
@@ -120,6 +120,16 @@ public sealed class PostgresGeneralLedgerStore(NpgsqlDataSource dataSource) : Er
             if (drafts.Count == 0) return await PostedAsync(transaction, tenantId, "draft_id", draftId, cancellationToken) is { } before ? (LedgerResult.Success, before) : (LedgerResult.NotFound, null);
             if (drafts[0].Version != version) return (LedgerResult.VersionConflict, null);
             if (!await AccountsAreGoodAsync(transaction, tenantId, company, drafts[0].Lines, cancellationToken)) return (LedgerResult.AccountNotAllowed, null);
+            // Step 5.170: a voucher may need an approval.
+            if (approval is not null)
+            {
+                if (!await WorkRequests.ApproveAsync(transaction, tenantId, approval, cancellationToken)) return (LedgerResult.WrongState, null);
+            }
+            else
+            {
+                var total = await ScalarAsync(Command(transaction, "SELECT journal_draft_total(@tenant, @id)", tenantId, P("id", draftId)), cancellationToken) as decimal?;
+                if (await WorkRequests.NeedsAsync(transaction, tenantId, "journal_voucher", total, actorId, cancellationToken)) return (LedgerResult.ApprovalRequired, null);
+            }
             await using (var post = Command(transaction, "SELECT post_journal(@tenant, company_id, 'manual', entry_date, description, reference, @actor, id, lines) FROM journal_drafts WHERE tenant_id = @tenant AND id = @id",
                 tenantId, ("id", NpgsqlDbType.Uuid, draftId), ("actor", NpgsqlDbType.Uuid, actorId.Value)))
                 await post.ExecuteNonQueryAsync(cancellationToken);

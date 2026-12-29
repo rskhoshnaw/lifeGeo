@@ -166,7 +166,7 @@ describe('accounting and statements', () => {
     expect(list).toHaveTextContent(/Shifa.*900 IQD.*400 IQD.*500.*400.*2026-11-20/)
     await user.type(main().getByRole('searchbox', { name: 'Search customer, code or city' }), 'zzz')
     expect(within(list).getAllByRole('row')).toHaveLength(1)
-    expect(main().queryByRole('tab', { name: 'Cheques' })).toBeNull()          // the company has none (step 5.162)
+    expect(main().getByRole('tab', { name: 'Cheques' })).toBeInTheDocument()  // step 5.162
     expect(main().queryByText('Under construction')).toBeNull()                  // everything on this page works
   })
 

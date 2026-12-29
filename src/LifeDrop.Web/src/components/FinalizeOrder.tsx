@@ -4,6 +4,7 @@ import { AdminApi, type Order } from '../api/admin.ts'
 import { t } from '../i18n.ts'
 import { bonusOverLimit, unitLabel } from '../pages/productView.ts'
 import { useAction } from './useLoad.ts'
+import { SendForApproval } from './WorkApprovals.tsx'
 
 // Checking and finalizing an order (plan steps 5.101 and 5.103), while it is placed or preparing: the visitor's note (where he asks for a bonus or a discount) is shown,
 // the manager fixes the bonus (free units) of each line, its batch (دسته) and expiry day, the payment type and a percentage off the whole order. The server computes the net total
@@ -15,6 +16,7 @@ export function FinalizeOrder({ admin, order, onDone }: { admin: AdminApi; order
   const [percent, setPercent] = useState(String(order.discountPercent ?? 0))
   const [payment, setPayment] = useState<'cash' | 'credit'>(order.paymentType ?? 'credit')
   const action = useAction(onDone)
+  const lines = () => order.items.map((l) => ({ lineNo: l.lineNo, bonus: Number(bonus[l.lineNo]), batchNumber: (batch[l.lineNo] ?? '').trim(), expiryDate: expiry[l.lineNo] ?? '' }))
   const over = (l: Order['items'][number]) => bonusOverLimit(Number(bonus[l.lineNo] ?? 0), l.quantity, l.bonusPercent)
   const valid =
     order.items.every((l) => Number.isFinite(Number(bonus[l.lineNo])) && Number(bonus[l.lineNo]) >= 0 && (batch[l.lineNo] ?? '').trim() !== '' && (expiry[l.lineNo] ?? '') !== '') &&
@@ -87,19 +89,11 @@ export function FinalizeOrder({ admin, order, onDone }: { admin: AdminApi; order
       <button
         className="rounded border px-3 py-1"
         disabled={action.busy || !valid}
-        onClick={() =>
-          void action.run(() =>
-            admin.finalizeOrder(
-              order.id,
-              Number(percent),
-              order.items.map((l) => ({ lineNo: l.lineNo, bonus: Number(bonus[l.lineNo]), batchNumber: (batch[l.lineNo] ?? '').trim(), expiryDate: expiry[l.lineNo] ?? '' })),
-              payment,
-            ),
-          )
-        }
+        onClick={() => void action.run(() => admin.finalizeOrder(order.id, Number(percent), lines(), payment))}
       >
         {t('web.finalize.save')}
       </button>
+      {action.code === 'APPROVAL_REQUIRED' && <SendForApproval admin={admin} request={() => ({ kind: 'order_discount', orderId: order.id, finalize: { discountPercent: Number(percent), lines: lines(), paymentType: payment } })} />}
       {order.finalizedByEmail && <p className="text-slate-600">{t('web.finalize.by', { email: order.finalizedByEmail, at: order.finalizedAt ? iraqTime().format(new Date(order.finalizedAt)) : '' })}</p>}
     </div>
   )

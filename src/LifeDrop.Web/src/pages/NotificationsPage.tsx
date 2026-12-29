@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { ArrowLeftRight, CheckCheck, MapPinOff, MessageSquareText, Send, SlidersHorizontal, Store, Undo2, type LucideIcon } from 'lucide-react'
+import { ArrowLeftRight, BadgeCheck, CheckCheck, MapPinOff, MessageSquareText, Send, SlidersHorizontal, Store, Undo2, type LucideIcon } from 'lucide-react'
 import { AdminApi, can, Permissions, type Me, type Notification } from '../api/admin.ts'
 import { Badge } from '../components/Badge.tsx'
 import { BroadcastForm } from '../components/BroadcastForm.tsx'
@@ -30,6 +30,7 @@ function lookOf(kind: Notification['kind']): Look {
   if (kind.startsWith('transfer.')) return { ...goods, icon: ArrowLeftRight, page: 'transfers' }
   if (kind === 'tracking.stopped' || kind === 'team.shift_stopped') return { part: 'field', icon: MapPinOff, well: 'bg-red-100 text-red-700', page: kind === 'team.shift_stopped' ? 'map' : null }
   if (kind.startsWith('customer.')) return { part: 'customers', icon: Store, well: 'bg-brand-50 text-brand-800', page: 'customers' }
+  if (kind.startsWith('approval.')) return { part: 'messages', icon: BadgeCheck, well: 'bg-brand-50 text-brand-800', page: 'approvals' }
   return { part: 'messages', icon: MessageSquareText, well: 'bg-blue-100 text-blue-700', page: kind === 'feedback.new' ? 'feedback' : null }
 }
 
@@ -54,6 +55,8 @@ export function NotificationsPage({ admin, me, onChanged, pages, onOpen }: { adm
       ? t(n.kind === 'return.new' ? 'web.notifications.returnNew' : 'web.notifications.returnDecided', { actor: n.actorEmail ?? t('web.notifications.someone') })
       : n.kind === 'transfer.sent' || n.kind === 'transfer.received' || n.kind === 'transfer.cancelled'
       ? t(n.kind === 'transfer.sent' ? 'web.notifications.transferSent' : n.kind === 'transfer.received' ? 'web.notifications.transferReceived' : 'web.notifications.transferCancelled', { actor: n.actorEmail ?? t('web.notifications.someone') })
+      : n.kind === 'approval.new' || n.kind === 'approval.decided'
+      ? t(n.kind === 'approval.new' ? 'web.notifications.approvalNew' : 'web.notifications.approvalDecided', { actor: n.actorEmail ?? t('web.notifications.someone') })
       : n.kind === 'customer.owner_changed'
       ? t('web.notifications.ownerChanged', { count: n.entityId, actor: n.actorEmail ?? t('web.notifications.someone') })
       : n.kind === 'team.shift_stopped'

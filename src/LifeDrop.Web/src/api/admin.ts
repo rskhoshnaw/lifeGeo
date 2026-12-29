@@ -9,6 +9,8 @@ export interface Me {
   email: string | null
   roles: string[]
   permissions: string[]
+  /** The kinds of work requests this person decides (step 5.170). */
+  approves?: WorkKind[]
 }
 
 export interface UserSummary {
@@ -136,7 +138,7 @@ export function customerFilterQuery(filters: CustomerFilters = {}): string {
 export interface Notification {
   id: string
   // manager.message (step 4.16): entityId is the text the manager wrote.
-  kind: 'customer.profile_changed' | 'customer.location_changed' | 'manager.message' | 'tracking.stopped' | 'feedback.new' | 'feedback.reply' | 'customer.owner_changed' | 'team.shift_stopped' | 'return.new' | 'return.decided' | 'transfer.sent' | 'transfer.received' | 'transfer.cancelled'
+  kind: 'customer.profile_changed' | 'customer.location_changed' | 'manager.message' | 'tracking.stopped' | 'feedback.new' | 'feedback.reply' | 'customer.owner_changed' | 'team.shift_stopped' | 'return.new' | 'return.decided' | 'transfer.sent' | 'transfer.received' | 'transfer.cancelled' | 'approval.new' | 'approval.decided'
   entityId: string
   actorId: string
   actorEmail: string | null
@@ -339,6 +341,26 @@ export interface CustomerCredit {
   limitIqd: number | null; limitUsd: number | null; paymentDays: number | null; updatedBy: string | null; updatedAt: string | null
   currencies: { currency: string; balance: number; openOrders: number; overdue: number; oldestDue: string | null; limit: number | null; overLimit: boolean }[]
 }
+export type WorkKind = 'journal_voucher' | 'order_discount' | 'stock_correction' | 'unbatched_handover' | 'accounting_start'
+export interface WorkRule { kind: WorkKind; required: boolean; above: number | null; roles: { id: string; name: string }[]; approvers: number; mayApprove: boolean; updatedBy: string | null; updatedAt: string | null }
+export interface WorkRulesState { rules: WorkRule[]; roles: { id: string; name: string }[]; plannedStart: string | null; accountingStarted: boolean }
+export interface WorkRequest {
+  id: string; seq: number; kind: Exclude<WorkKind, 'accounting_start'>; title: string; amount: number | null; currency: string | null; reason: string | null; status: 'submitted' | 'approved' | 'rejected' | 'cancelled'
+  requestedBy: string | null; requestedAt: string; decidedBy: string | null; decidedAt: string | null; note: string | null; orderId: string | null; mine: boolean; mayDecide: boolean
+  percent: number | null; from: number | null; to: number | null; action: string | null; date: string | null; lines: { code: string; name: string | null; systemKey: string | null; currency: string; debit: number; credit: number; note: string | null }[]
+}
+export interface FinalizeLine { lineNo: number; bonus: number; batchNumber: string; expiryDate: string }
+export interface NewWorkRequest {
+  id: string; kind: WorkRequest['kind']; reason: string | null; orderId?: string; finalize?: { discountPercent: number; lines: FinalizeLine[]; paymentType: 'cash' | 'credit' }; draftId?: string; version?: number
+  warehouseId?: string; productId?: string; count?: { quantity: number }; writeOff?: { quantity: number; reason: 'expired' | 'damaged'; note: string | null }
+}
+export type ChequeStatus = 'in_hand' | 'deposited' | 'cleared' | 'bounced' | 'returned' | 'issued' | 'cancelled'
+export interface Cheque {
+  id: string; seq: number; number: string; direction: 'received' | 'given'; partyId: string; partyName: string; partyCode: string | null; bank: string; chequeNumber: string; currency: string; amount: number; dueDate: string; status: ChequeStatus
+  overdue: boolean; note: string | null; accountName: string | null; paymentNumber: string | null; waitsForApproval: boolean; createdBy: string | null; createdAt: string; next: ChequeStatus[]
+}
+export interface ChequeDetail { cheque: Cheque; events: { action: ChequeStatus | 'clearing_asked' | 'clearing_refused'; note: string | null; actor: string | null; at: string }[] }
+export interface ChequeSum { direction: 'received' | 'given'; currency: string; open: number; openAmount: number; overdue: number; overdueAmount: number; bounced: number; bouncedAmount: number }
 export type ApprovalKind = 'purchase_order' | 'supplier_payment'
 export interface Approval {
   id: string; seq: number; kind: ApprovalKind; documentId: string; number: string; supplierName: string; amount: number; currency: string; baseAmount: number | null; levels: number
@@ -1694,6 +1716,8 @@ export interface PlatformAuditEntry {
   occurredAt: string
 }
 
+export const approves = (me: Me | null, kind: WorkKind): boolean => me?.approves?.includes(kind) ?? false
+
 export function can(me: Me | null, ...keys: string[]): boolean {
   return me !== null && keys.some((key) => me.permissions.includes(key))
 }
@@ -1811,6 +1835,8 @@ export function errorMessage(error: unknown): string {
       if (error.code === 'MORE_THAN_ORDERED') return t('web.error.moreThanOrdered')
       if (error.code === 'BATCH_REQUIRED') return t('web.error.batchRequired')
       if (error.code === 'STOCK_GONE') return t('web.error.stockGone')
+      if (error.code === 'APPROVAL_REQUIRED') return t('web.error.approvalRequired')
+      if (error.code === 'UNBATCHED_APPROVAL_REQUIRED') return t('web.error.unbatched')
       if (error.code === 'INVALID_STATE') return t('web.error.wrongState')
       if (error.code === 'CONCURRENCY_CONFLICT') return t('web.error.changedMeanwhile')
       return t('web.error.conflict')
@@ -2086,6 +2112,18 @@ export class AdminApi {
   customerCredit = (customerId: string) => this.get<CustomerCredit>(`/customers/${customerId}/credit`)
   setCustomerCredit = (customerId: string, terms: { limitIqd: number | null; limitUsd: number | null; paymentDays: number | null }) => this.send('PUT', `/customers/${customerId}/credit`, terms)
   approvals = (filter: { status?: string; kind?: string } = {}, before?: number) => this.get<Approval[]>(`/approvals${listQuery({ ...filter, before })}`)
+  workApprovals = (filter: { status?: string; kind?: string; orderId?: string } = {}, before?: number) => this.get<WorkRequest[]>(`/work-approvals${listQuery({ ...filter, before })}`)
+  askWorkApproval = (request: NewWorkRequest) => this.post('/work-approvals', request)
+  decideWorkApproval = (id: string, decision: 'approved' | 'rejected', note: string | null) => this.post(`/work-approvals/${id}/decision`, { decision, note })
+  cancelWorkApproval = (id: string) => this.post(`/work-approvals/${id}/cancel`, {})
+  workRules = () => this.get<WorkRulesState>('/work-approval-rules')
+  setWorkRule = (kind: WorkKind, rule: { required: boolean; above: number | null; roleIds: string[] }) => this.send('PUT', `/work-approval-rules/${kind}`, rule)
+  setPlannedStart = (month: string | null) => this.send('PUT', '/accounting/planned-start', { month })
+  cheques = (filter: { direction?: string; status?: string; q?: string } = {}, before?: number) => this.get<Cheque[]>(`/accounting/cheques${listQuery({ ...filter, before })}`)
+  cheque = (id: string) => this.get<ChequeDetail>(`/accounting/cheques/${id}`)
+  chequeSums = () => this.get<ChequeSum[]>('/accounting/cheques/sums')
+  addCheque = (cheque: { id: string; direction: 'received' | 'given'; partyId: string; bank: string; chequeNumber: string; currency: string; amount: number; dueDate: string; note: string | null }) => this.post('/accounting/cheques', cheque)
+  moveCheque = (id: string, step: { id: string; status: ChequeStatus; accountId: string | null; note: string | null }) => this.post(`/accounting/cheques/${id}/steps`, step)
   approvalSummary = () => this.get<ApprovalSummary>('/approvals/summary')
   decideApproval = (id: string, decision: 'approved' | 'rejected', note: string | null) => this.post(`/approvals/${id}/decision`, { decision, note })
   approvalRules = () => this.get<ApprovalRules>('/approval-rules')
@@ -2136,7 +2174,7 @@ export class AdminApi {
   warehouseOrder = (id: string) => this.get<Order>(`/warehouse/orders/${id}`)
   startPreparing = (id: string) => this.post(`/warehouse/orders/${id}/start`)
   markReady = (id: string, lines: { lineNo: number; quantity: number; reason?: string | null }[]) => this.post(`/warehouse/orders/${id}/ready`, { lines })
-  handOver = (id: string, driverId: string) => this.post(`/warehouse/orders/${id}/handover`, { driverId })
+  handOver = (id: string, driverId: string, approveUnbatched = false) => this.post(`/warehouse/orders/${id}/handover`, approveUnbatched ? { driverId, approveUnbatched } : { driverId })
   // Step 5.103: check an order and fix the bonus of each line and the percentage discount (orders.finalize), while it is placed or preparing.
   finalizeOrder = (id: string, discountPercent: number, lines: { lineNo: number; bonus: number; batchNumber: string; expiryDate: string }[], paymentType: 'cash' | 'credit') =>
     this.post(`/orders/${id}/finalize`, { discountPercent, lines, paymentType })

@@ -6,7 +6,8 @@ namespace LifeDrop.Application.Users;
 // Read models for the web panel (plan step 1.17): the signed-in user, users, roles and devices. Every change
 // (approve/block device, kill sessions, assign role) stays on its own route with its own server-side check;
 // the panel uses Permissions only to decide which buttons to show.
-public sealed record CurrentUserDto(Guid Id, string? Email, IReadOnlyList<string> Roles, IReadOnlyList<string> Permissions);
+public sealed record CurrentUserDto(Guid Id, string? Email, IReadOnlyList<string> Roles, IReadOnlyList<string> Permissions,
+    IReadOnlyList<string>? Approves = null);   // step 5.170: the kinds of work requests this person decides
 
 public sealed record UserSummaryDto(Guid Id, string? Email, IReadOnlyList<string> Roles, Guid? TeamId, string? TeamName,
     Guid? RegionId, int ActiveSessions, bool IsActive,
