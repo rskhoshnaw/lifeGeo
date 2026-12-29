@@ -97,6 +97,12 @@ public sealed class DeliveryPage : ContentPage
             navigate.Clicked += async (_, _) => await ContactUi.DirectionsAsync(lat, lon);
             contact.Children.Add(navigate);
         }
+        if (CheckQrPage.Available)
+        {
+            var qr = Ui.Secondary(Texts.Get("web.paper.qr")).OnClick(() => Navigation.PushAsync(new CheckQrPage("delivery", orderId)));
+            qr.Margin = new Thickness(0, 0, 8, 4);
+            contact.Children.Add(qr);
+        }
         if (contact.Children.Count > 0) header.Children.Add(contact);
         _body.Children.Add(Ui.Card(header, Ui.Large));
         if (OrderSteps.DeliveryDone(order.Status) is { } done)

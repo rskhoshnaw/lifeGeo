@@ -225,6 +225,7 @@ public partial class MainPage : ContentPage
         Preferences.Set("ApiUrl", config.ApiBaseUrl);
         if (config.SupportPhone is { } phone) Preferences.Set("SupportPhone", phone);
         Preferences.Set("Industry", config.Industry);
+        Preferences.Set("PanelUrl", config.PanelUrl ?? "");   // for the QR code of a document (empty: no button)
         Texts.Profile = config.Industry == "food" ? "food" : "";
         // What the company switched off and its own wording (plan step 4.48); kept for the next run.
         Preferences.Set("HiddenModules", CompanyModules.Serialize(config.HiddenModules));

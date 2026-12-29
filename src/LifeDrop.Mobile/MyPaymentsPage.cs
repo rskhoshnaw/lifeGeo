@@ -29,12 +29,12 @@ public sealed class MyPaymentsPage : ContentPage
 
     private sealed record Row(PaymentSummary Payment);
 
-    private static View Card(PaymentSummary p)
+    private View Card(PaymentSummary p)
     {
         var top = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 12 };
         top.Add(new Label { Text = p.CustomerName, FontSize = 15, FontFamily = "VazirmatnSemibold" });
         top.Add(Ui.CodeChip(p.Number), 1);
-        return Ui.Card(new VerticalStackLayout
+        var card = new VerticalStackLayout
         {
             Spacing = 6,
             Children =
@@ -44,7 +44,9 @@ public sealed class MyPaymentsPage : ContentPage
                 new Label { Text = $"{Texts.Get("app.payment.method." + p.Method)} · {p.CreatedAt.ToLocalTime():yyyy-MM-dd HH:mm}", FontSize = 12 }.Tint("Muted"),
                 Ui.Chip(Texts.Get("app.payment.status." + p.Status), StatusTones.ForPayment(p.Status))
             }
-        }, Ui.Large);
+        };
+        if (CheckQrPage.Available) card.Children.Add(Ui.Secondary(Texts.Get("web.paper.qr")).OnClick(() => Navigation.PushAsync(new CheckQrPage("payment", p.Id))));
+        return Ui.Card(card, Ui.Large);
     }
 
     protected override async void OnAppearing()

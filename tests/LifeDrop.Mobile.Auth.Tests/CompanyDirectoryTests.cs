@@ -20,6 +20,16 @@ public class CompanyDirectoryTests
         Assert.Equal("https://boot.example/company-config/acme", handler.LastRequest!.RequestUri!.ToString());
     }
 
+    [Theory]
+    [InlineData("https://panel.example/", "https://panel.example")]
+    [InlineData("http://panel.example", null)]
+    [InlineData("", null)]
+    public async Task The_panel_address_is_taken_only_over_https(string told, string? expected)
+    {
+        var result = await Resolve(StubHttpMessageHandler.FromResponse(HttpStatusCode.OK, $$"""{"tenantCode":"acme","name":"Acme","panelUrl":"{{told}}"}"""));
+        Assert.Equal(expected, result.Config!.PanelUrl);
+    }
+
     [Fact]
     public async Task Company_with_own_address_gets_that_address()
     {
