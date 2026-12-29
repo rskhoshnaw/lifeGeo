@@ -19,8 +19,11 @@ public partial class MainPage : ContentPage
         InitializeComponent();
         FlowDirection = AppLanguage.Direction;
         LanguageItem.Text = AppLanguage.CurrentName;
-        ApiUrlEntry.Placeholder = Texts.Get("app.login.apiUrl");
-        TenantEntry.Placeholder = Texts.Get("app.login.tenant");
+        // On a small phone the message and the button under the fields must not stay below the edge.
+        StatusLabel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Label.Text) && !string.IsNullOrEmpty(StatusLabel.Text)) Dispatcher.Dispatch(async () => await Scroller.ScrollToAsync(LoginBtn, ScrollToPosition.End, true));
+        };
         // A pasted link or deep-link into the company field is replaced by its code (plan step 4.7).
         TenantEntry.TextChanged += (_, e) =>
         {
@@ -35,10 +38,8 @@ public partial class MainPage : ContentPage
         };
         TenantEntry.Text = Preferences.Get("CompanyCode", "");
         EmailEntry.Text = Preferences.Get("LastEmail", "");
-        QrScanBtn.Text = Texts.Get("app.login.scanQr");
-        EmailEntry.Placeholder = Texts.Get("app.login.email");
-        PasswordEntry.Placeholder = Texts.Get("app.login.password");
-        DeviceLabelEntry.Placeholder = Texts.Get("app.login.deviceLabel");
+        QrScanBtn.Text = Icons.QrCodeScanner;
+        QrScanBtn.Named(Texts.Get("app.login.scanQr"));
         RegisterBtn.Text = Texts.Get("app.login.register");
         LoginBtn.Text = Texts.Get("app.login.submit");
         StatusLabel.Text = Texts.Get("app.login.checking");
@@ -52,6 +53,11 @@ public partial class MainPage : ContentPage
 #else
         ApiUrlEntry.Text = Preferences.Get("ApiUrl", "http://127.0.0.1:5256");
 #endif
+        FieldFrame.Wrap(ApiUrlEntry, Texts.Get("app.login.apiUrl"));
+        FieldFrame.Wrap(TenantEntry, Texts.Get("app.login.tenant"));
+        FieldFrame.Wrap(EmailEntry, Texts.Get("app.login.email"));
+        FieldFrame.Wrap(PasswordEntry, Texts.Get("app.login.password"));
+        FieldFrame.Wrap(DeviceLabelEntry, Texts.Get("app.login.deviceLabel"));
     }
 
     private async void OnLanguageClicked(object? sender, EventArgs e) => await AppLanguage.ChooseAsync(this, () => new MainPage());

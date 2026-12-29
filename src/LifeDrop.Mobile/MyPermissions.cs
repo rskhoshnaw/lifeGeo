@@ -7,6 +7,9 @@ public static class MyPermissions
 {
     private const string Key = "MyPermissions";
 
+    // False on the first opening after a sign-in, until the server has answered once.
+    public static bool Known => Preferences.Get(Key, "").Length > 0;
+
     public static bool Has(string permission) => ButtonAccess.Allows(Preferences.Get(Key, ""), permission);
 
     public static void Save(IEnumerable<string> permissions) => Preferences.Set(Key, ButtonAccess.Store(permissions));

@@ -7,256 +7,59 @@
         <ToolbarItem x:Name="LanguageItem" Clicked="OnLanguageClicked" />
     </ContentPage.ToolbarItems>
 
-    <ScrollView>
-        <VerticalStackLayout Spacing="0">
+    <RefreshView x:Name="Refresher" Refreshing="OnRefreshing">
+        <ScrollView>
+            <VerticalStackLayout Spacing="0">
 
-            <!-- Header: greeting + status on crimson background -->
-            <Grid RowDefinitions="Auto,Auto" BackgroundColor="{StaticResource Primary}"
-                  Padding="20,20,20,44">
-                <Label x:Name="WelcomeLabel" Grid.Row="0"
-                       Style="{StaticResource Headline}"
-                       TextColor="White" HorizontalOptions="Start"
-                       HorizontalTextAlignment="Start" FontSize="24" />
-                <Label x:Name="StatusLabel" Grid.Row="1"
-                       TextColor="#FFD5DA" FontSize="13"
-                       HorizontalOptions="Start" Margin="0,4,0,0" />
-                <Border Grid.Row="8" Grid.Column="1" StrokeThickness="1"
-                        BackgroundColor="{StaticResource White}"
-                        StrokeShape="RoundRectangle 14">
-                    <Button x:Name="StockBtn" Clicked="OnStockClicked"
-                            BackgroundColor="Transparent" TextColor="{StaticResource MidnightBlue}"
-                            HeightRequest="80" FontSize="13" FontAttributes="Bold"
-                            LineBreakMode="WordWrap" />
-                </Border>
+                <!-- Who and which day, on the colour of the header -->
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Padding="16,4,16,60"
+                      BackgroundColor="{DynamicResource Header}">
+                    <Border WidthRequest="44" HeightRequest="44" Padding="0" StrokeThickness="0"
+                            StrokeShape="RoundRectangle 22" BackgroundColor="{DynamicResource OnHeader}">
+                        <Label x:Name="AvatarLabel" FontSize="18" FontAttributes="Bold" FontAutoScalingEnabled="False"
+                               TextColor="{DynamicResource HeroInk}" HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                        <Label x:Name="WhoLabel" FontSize="17" FontAttributes="Bold" TextColor="{DynamicResource OnHeader}"
+                               LineBreakMode="TailTruncation" />
+                        <Label x:Name="DateLabel" FontSize="13" TextColor="{DynamicResource HeaderMuted}" />
+                    </VerticalStackLayout>
+                </Grid>
 
-            </Grid>
+                <VerticalStackLayout Padding="16,0,16,24" Spacing="20" Margin="0,-44,0,0">
 
-            <!-- Shift / CTA Hero Card (overlapping header) -->
-            <Border Margin="16,-28,16,0" Padding="16,14" StrokeThickness="0"
-                    BackgroundColor="{StaticResource Secondary}"
-                    StrokeShape="RoundRectangle 16">
-                <Border.Shadow>
-                    <Shadow Brush="#2A52BE" Radius="18" Offset="0,4" Opacity="0.28" />
-                </Border.Shadow>
-                <VerticalStackLayout Spacing="6">
-                    <Label x:Name="ShiftStatusLabel" FontAttributes="Bold" FontSize="16" TextColor="White" />
-                    <Label x:Name="ShiftDetailLabel" IsVisible="False" FontSize="13" TextColor="#B5C4FF" />
-                    <Button x:Name="ShiftBtn" Clicked="OnShiftClicked"
-                            BackgroundColor="White" TextColor="{StaticResource Secondary}"
-                            CornerRadius="8" Margin="0,6,0,0" HeightRequest="44"
-                            FontAttributes="Bold" />
+                    <!-- The shift -->
+                    <Border x:Name="ShiftCard" Padding="18" StrokeThickness="0" StrokeShape="RoundRectangle 20">
+                        <Border.Shadow>
+                            <Shadow Brush="Black" Radius="16" Offset="0,6" Opacity="0.18" />
+                        </Border.Shadow>
+                        <VerticalStackLayout Spacing="12">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <Border x:Name="ShiftDot" WidthRequest="12" HeightRequest="12" Padding="0" StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 6" VerticalOptions="Center" />
+                                <Label x:Name="ShiftStatusLabel" Grid.Column="1" FontAttributes="Bold" FontSize="16"
+                                       TextColor="{DynamicResource OnHeader}" />
+                            </Grid>
+                            <VerticalStackLayout x:Name="ElapsedBox" IsVisible="False">
+                                <Label x:Name="ElapsedCaption" FontSize="12" TextColor="{DynamicResource HeaderMuted}" />
+                                <Label x:Name="ElapsedLabel" FontSize="34" FontAttributes="Bold" FlowDirection="LeftToRight"
+                                       HorizontalOptions="Start" TextColor="{DynamicResource OnHeader}" />
+                            </VerticalStackLayout>
+                            <Button x:Name="ShiftBtn" Style="{DynamicResource HeroButton}" Clicked="OnShiftClicked" />
+                            <Label x:Name="ShiftNote" FontSize="12" TextColor="{DynamicResource HeaderMuted}" />
+                            <Label x:Name="ShiftDetailLabel" IsVisible="False" FontSize="13" TextColor="{DynamicResource HeaderMuted}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Grid x:Name="Shortcuts" ColumnSpacing="8" />
+
+                    <ActivityIndicator x:Name="Spinner" IsVisible="False" />
+
+                    <!-- The work of the role: visits, warehouse orders, deliveries -->
+                    <VerticalStackLayout x:Name="Work" Spacing="24" />
+
                 </VerticalStackLayout>
-            </Border>
-
-            <!-- Module Cards Grid -->
-            <Grid x:Name="CardsGrid" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
-                  ColumnSpacing="12" RowSpacing="12" Padding="16,20,16,8">
-
-                <Border Grid.Row="0" Grid.Column="0" StrokeThickness="1"
-                        BackgroundColor="{StaticResource White}"
-                        StrokeShape="RoundRectangle 14">
-                    <Button x:Name="PlanBtn" Clicked="OnPlanClicked"
-                            BackgroundColor="Transparent" TextColor="{StaticResource MidnightBlue}"
-                            HeightRequest="80" FontSize="13" FontAttributes="Bold"
-                            LineBreakMode="WordWrap" />
-                </Border>
-
-                <Border Grid.Row="0" Grid.Column="1" StrokeThickness="1"
-                        BackgroundColor="{StaticResource White}"
-                        StrokeShape="RoundRectangle 14">
-                    <Button x:Name="NewCustomerBtn" Clicked="OnNewCustomerClicked"
-                            BackgroundColor="Transparent" TextColor="{StaticResource MidnightBlue}"
-                            HeightRequest="80" FontSize="13" FontAttributes="Bold"
-                            LineBreakMode="WordWrap" />
-                </Border>
-
-                <Border Grid.Row="1" Grid.Column="0" StrokeThickness="1"
-                        BackgroundColor="{StaticResource White}"
-                        StrokeShape="RoundRectangle 14">
-                    <Button x:Name="PaymentsBtn" Clicked="OnPaymentsClicked"
-                            BackgroundColor="Transparent" TextColor="{StaticResource MidnightBlue}"
-                            HeightRequest="80" FontSize="13" FontAttributes="Bold"
-                            LineBreakMode="WordWrap" />
-                </Border>
-
-                <Border Grid.Row="1" Grid.Column="1" StrokeThickness="1"
-                        BackgroundColor="{StaticResource White}"
-                        StrokeShape="RoundRectangle 14">
-                    <Button x:Name="FollowUpsBtn" Clicked="OnFollowUpsClicked"
-                            BackgroundColor="Transparent" TextColor="{StaticResource MidnightBlue}"
-                            HeightRequest="80" FontSize="13" FontAttributes="Bold"
-                            LineBreakMode="WordWrap" />
-                </Border>
-
-                <Border Grid.Row="2" Grid.Column="0" StrokeThickness="1"
-                        BackgroundColor="{StaticResource White}"
-                        StrokeShape="RoundRectangle 14">
-                    <Button x:Name="WarehouseBtn" Clicked="OnWarehouseClicked"
-                            BackgroundColor="Transparent" TextColor="{StaticResource MidnightBlue}"
-                            HeightRequest="80" FontSize="13" FontAttributes="Bold"
-                            LineBreakMode="WordWrap" />
-                </Border>
-
-                <Border Grid.Row="2" Grid.Column="1" StrokeThickness="1"
-                        BackgroundColor="{StaticResource White}"
-                        StrokeShape="RoundRectangle 14">
-                    <Button x:Name="DeliveriesBtn" Clicked="OnDeliveriesClicked"
-                            BackgroundColor="Transparent" TextColor="{StaticResource MidnightBlue}"
-                            HeightRequest="80" FontSize="13" FontAttributes="Bold"
-                            LineBreakMode="WordWrap" />
-                </Border>
-
-                <Border Grid.Row="3" Grid.Column="0" StrokeThickness="1"
-                        BackgroundColor="{StaticResource White}"
-                        StrokeShape="RoundRectangle 14">
-                    <Button x:Name="PendingBtn" Clicked="OnPendingClicked"
-                            BackgroundColor="Transparent" TextColor="{StaticResource MidnightBlue}"
-                            HeightRequest="80" FontSize="13" FontAttributes="Bold"
-                            LineBreakMode="WordWrap" />
-                </Border>
-
-                <Border Grid.Row="3" Grid.Column="1" StrokeThickness="1"
-                        BackgroundColor="{StaticResource White}"
-                        StrokeShape="RoundRectangle 14">
-                    <Button x:Name="CustomersBtn" Clicked="OnCustomersClicked"
-                            BackgroundColor="Transparent" TextColor="{StaticResource MidnightBlue}"
-                            HeightRequest="80" FontSize="13" FontAttributes="Bold"
-                            LineBreakMode="WordWrap" />
-                </Border>
-
-                <Border Grid.Row="4" Grid.Column="0" StrokeThickness="1"
-                        BackgroundColor="{StaticResource White}"
-                        StrokeShape="RoundRectangle 14">
-                    <Button x:Name="TelegramBtn" Clicked="OnTelegramClicked"
-                            BackgroundColor="Transparent" TextColor="{StaticResource MidnightBlue}"
-                            HeightRequest="80" FontSize="13" FontAttributes="Bold"
-                            LineBreakMode="WordWrap" />
-                </Border>
-
-                <Border Grid.Row="4" Grid.Column="1" StrokeThickness="1"
-                        BackgroundColor="{StaticResource White}"
-                        StrokeShape="RoundRectangle 14">
-                    <Button x:Name="ProductsBtn" Clicked="OnProductsClicked"
-                            BackgroundColor="Transparent" TextColor="{StaticResource MidnightBlue}"
-                            HeightRequest="80" FontSize="13" FontAttributes="Bold"
-                            LineBreakMode="WordWrap" />
-                </Border>
-
-                <Border Grid.Row="5" Grid.Column="1" StrokeThickness="1"
-                        BackgroundColor="{StaticResource White}"
-                        StrokeShape="RoundRectangle 14">
-                    <Button x:Name="TargetsBtn" Clicked="OnTargetsClicked"
-                            BackgroundColor="Transparent" TextColor="{StaticResource MidnightBlue}"
-                            HeightRequest="80" FontSize="13" FontAttributes="Bold"
-                            LineBreakMode="WordWrap" />
-                </Border>
-
-                <Border Grid.Row="5" Grid.Column="0" StrokeThickness="1"
-                        BackgroundColor="{StaticResource White}"
-                        StrokeShape="RoundRectangle 14">
-                    <Button x:Name="AccountBtn" Clicked="OnAccountClicked"
-                            BackgroundColor="Transparent" TextColor="{StaticResource MidnightBlue}"
-                            HeightRequest="80" FontSize="13" FontAttributes="Bold"
-                            LineBreakMode="WordWrap" />
-                </Border>
-
-                <Border Grid.Row="6" Grid.Column="0" StrokeThickness="1"
-                        BackgroundColor="{StaticResource White}"
-                        StrokeShape="RoundRectangle 14">
-                    <Button x:Name="WholesalerBtn" Clicked="OnWholesalerClicked"
-                            BackgroundColor="Transparent" TextColor="{StaticResource MidnightBlue}"
-                            HeightRequest="80" FontSize="13" FontAttributes="Bold"
-                            LineBreakMode="WordWrap" />
-                </Border>
-
-                <Border Grid.Row="6" Grid.Column="1" StrokeThickness="1"
-                        BackgroundColor="{StaticResource White}"
-                        StrokeShape="RoundRectangle 14">
-                    <Button x:Name="MarketingBtn" Clicked="OnMarketingClicked"
-                            BackgroundColor="Transparent" TextColor="{StaticResource MidnightBlue}"
-                            HeightRequest="80" FontSize="13" FontAttributes="Bold"
-                            LineBreakMode="WordWrap" />
-                </Border>
-
-                <Border Grid.Row="7" Grid.Column="0" StrokeThickness="1"
-                        BackgroundColor="{StaticResource White}"
-                        StrokeShape="RoundRectangle 14">
-                    <Button x:Name="PlanTemplatesBtn" Clicked="OnPlanTemplatesClicked"
-                            BackgroundColor="Transparent" TextColor="{StaticResource MidnightBlue}"
-                            HeightRequest="80" FontSize="13" FontAttributes="Bold"
-                            LineBreakMode="WordWrap" />
-                </Border>
-
-                <Border Grid.Row="7" Grid.Column="1" StrokeThickness="1"
-                        BackgroundColor="{StaticResource White}"
-                        StrokeShape="RoundRectangle 14">
-                    <Button x:Name="KpiBtn" Clicked="OnKpiClicked"
-                            BackgroundColor="Transparent" TextColor="{StaticResource MidnightBlue}"
-                            HeightRequest="80" FontSize="13" FontAttributes="Bold"
-                            LineBreakMode="WordWrap" />
-                </Border>
-
-                <Border Grid.Row="8" Grid.Column="0" StrokeThickness="1"
-                        BackgroundColor="{StaticResource White}"
-                        StrokeShape="RoundRectangle 14">
-                    <Button x:Name="FeedbackBtn" Clicked="OnFeedbackClicked"
-                            BackgroundColor="Transparent" TextColor="{StaticResource MidnightBlue}"
-                            HeightRequest="80" FontSize="13" FontAttributes="Bold"
-                            LineBreakMode="WordWrap" />
-                </Border>
-
-                <Border Grid.Row="9" Grid.Column="0" StrokeThickness="1"
-                        BackgroundColor="{StaticResource White}"
-                        StrokeShape="RoundRectangle 14">
-                    <Button x:Name="OrderBtn" Clicked="OnOrderClicked"
-                            BackgroundColor="Transparent" TextColor="{StaticResource MidnightBlue}"
-                            HeightRequest="80" FontSize="13" FontAttributes="Bold"
-                            LineBreakMode="WordWrap" />
-                </Border>
-
-                <Border Grid.Row="9" Grid.Column="1" StrokeThickness="1"
-                        BackgroundColor="{StaticResource White}"
-                        StrokeShape="RoundRectangle 14">
-                    <Button x:Name="MapBtn" Clicked="OnMapClicked"
-                            BackgroundColor="Transparent" TextColor="{StaticResource MidnightBlue}"
-                            HeightRequest="80" FontSize="13" FontAttributes="Bold"
-                            LineBreakMode="WordWrap" />
-                </Border>
-
-                <Border Grid.Row="10" Grid.Column="0" StrokeThickness="1"
-                        BackgroundColor="{StaticResource White}"
-                        StrokeShape="RoundRectangle 14">
-                    <Button x:Name="ReturnsBtn" Clicked="OnReturnsClicked"
-                            BackgroundColor="Transparent" TextColor="{StaticResource MidnightBlue}"
-                            HeightRequest="80" FontSize="13" FontAttributes="Bold"
-                            LineBreakMode="WordWrap" />
-                </Border>
-
-                <Border Grid.Row="10" Grid.Column="1" StrokeThickness="1"
-                        BackgroundColor="{StaticResource White}"
-                        StrokeShape="RoundRectangle 14">
-                    <Button x:Name="LapsedBtn" Clicked="OnLapsedClicked"
-                            BackgroundColor="Transparent" TextColor="{StaticResource MidnightBlue}"
-                            HeightRequest="80" FontSize="13" FontAttributes="Bold"
-                            LineBreakMode="WordWrap" />
-                </Border>
-
-            </Grid>
-
-            <!-- Footer: logout + credits -->
-            <VerticalStackLayout Padding="16,12,16,40" Spacing="10">
-                <Button x:Name="LogoutBtn" Clicked="OnLogoutClicked"
-                        BackgroundColor="Transparent"
-                        TextColor="{StaticResource Gray500}"
-                        BorderWidth="1" BorderColor="{StaticResource Gray200}"
-                        CornerRadius="8" HeightRequest="44" />
-                <Label x:Name="SupportLabel" FontSize="13" TextColor="{StaticResource Gray500}"
-                       HorizontalOptions="Center" />
-                <Label Text="© 2026 Pixelo Design" FontSize="12" TextColor="{StaticResource Gray400}"
-                       HorizontalOptions="Center" />
             </VerticalStackLayout>
-
-        </VerticalStackLayout>
-    </ScrollView>
-
+        </ScrollView>
+    </RefreshView>
 </ContentPage>

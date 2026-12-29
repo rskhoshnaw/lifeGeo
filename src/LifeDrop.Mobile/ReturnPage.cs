@@ -152,7 +152,7 @@ public sealed class ReturnPage : ContentPage
         };
         var title = $"{code} · {name}";
         var head = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 8 };
-        head.Add(new VerticalStackLayout { Children = { new Label { Text = title, FontAttributes = FontAttributes.Bold }, new Label { Text = hint is null ? UnitText.Label(unit) : $"{UnitText.Label(unit)} · {hint}", FontSize = 12, TextColor = Colors.Gray } } }, 0);
+        head.Add(new VerticalStackLayout { Children = { new Label { Text = title, FontAttributes = FontAttributes.Bold }, new Label { Text = hint is null ? UnitText.Label(unit) : $"{UnitText.Label(unit)} · {hint}", FontSize = 12 }.Tint("Muted") } }, 0);
         head.Add(quantity, 1);
         var row = new VerticalStackLayout { Spacing = 4, Children = { head, details } };
         _byProduct[productId] = (row, title);

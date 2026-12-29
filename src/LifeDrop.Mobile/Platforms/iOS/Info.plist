@@ -80,5 +80,8 @@
 	</array>
 	<key>XSAppIconAssets</key>
 	<string>Assets.xcassets/appicon.appiconset</string>
+	<!-- The page header is dark (plan step 5.144): MAUI may then make the clock and battery white (NavigationPage follows its text colour) -->
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<false/>
 </dict>
 </plist>

@@ -1,3 +1,4 @@
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Visits;
 #if ANDROID || IOS
@@ -234,8 +235,8 @@ public sealed class FeedbackPage : ContentPage
         if (f.CustomerCode is not null) stack.Children.Add(new Label { Text = Texts.Get("app.feedback.customerLinked", ("customer", $"{f.CustomerCode} · {f.CustomerName}")), FontSize = 12 });
         if (f.PhotoIds is { Count: > 0 } photos) stack.Children.Add(new Label { Text = Texts.Get("app.feedback.photoCount", ("count", photos.Count.ToString(System.Globalization.CultureInfo.InvariantCulture))), FontSize = 12 });
         foreach (var reply in f.Replies ?? [])
-            stack.Children.Add(new Label { Text = Texts.Get("app.feedback.answer", ("who", reply.UserEmail ?? ""), ("text", reply.Body)), TextColor = Colors.SeaGreen });
-        return new Border { Padding = 12, StrokeThickness = 1, Stroke = Colors.Gray, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 8 }, Content = stack };
+            stack.Children.Add(new Label { Text = Texts.Get("app.feedback.answer", ("who", reply.UserEmail ?? ""), ("text", reply.Body)) }.Tint(Tone.Success));
+        return Ui.Card(stack);
     }
 
     private void SetBusy(bool busy)

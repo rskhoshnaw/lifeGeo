@@ -19,16 +19,28 @@ public static class AppLanguage
 
     public static string CurrentName => Texts.Languages.First(l => l.Code == Texts.Language).Name;
 
-    public static NavigationPage Root(Page page) => new(page) { FlowDirection = Direction };
+    public static NavigationPage Root(Page page) => new AppNavigation(page) { FlowDirection = Direction };
 
-    public static void ShowRoot(Page page) => Application.Current!.Windows[0].Page = Root(page);
+    public static void ShowRoot(Page page)
+    {
+        TurnHeader();
+        Tabs.Start(page);
+        Application.Current!.Windows[0].Page = Root(page);
+    }
+
+    // The page header (title, back arrow, buttons) is drawn by Android and follows its window, not the page: without this it stays left-to-right in Kurdish, Arabic and Persian.
+    private static void TurnHeader()
+    {
+#if ANDROID
+        if (Platform.CurrentActivity?.Window?.DecorView is { } window)
+            window.LayoutDirection = Texts.IsRightToLeft ? Android.Views.LayoutDirection.Rtl : Android.Views.LayoutDirection.Ltr;
+#endif
+    }
 
     public static async Task ChooseAsync(Page from, Func<Page> rebuild)
     {
-        var picked = await from.DisplayActionSheetAsync(Texts.Get("app.language"), Texts.Get("app.cancel"), null,
-            Texts.Languages.Select(l => l.Name).ToArray());
-        var code = Texts.Languages.FirstOrDefault(l => l.Name == picked).Code;
-        if (code is null || code == Texts.Language) return;
+        var picked = await SheetPage.ChooseAsync(from, Texts.Get("app.language"), Texts.Languages.Select(l => l.Name).ToList(), Texts.Languages.ToList().FindIndex(l => l.Code == Texts.Language));
+        if (picked is not { } index || Texts.Languages[index].Code is not { } code || code == Texts.Language) return;
         Texts.Language = code;
         Preferences.Set(PreferenceKey, code);
         ShowRoot(rebuild());

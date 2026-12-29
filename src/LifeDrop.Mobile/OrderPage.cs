@@ -100,7 +100,7 @@ public sealed class OrderPage : ContentPage
                 var quantity = new Entry { Keyboard = Keyboard.Numeric, WidthRequest = 90, Placeholder = Texts.Get("app.order.quantity"), HorizontalTextAlignment = TextAlignment.Center };
                 quantity.SetBinding(Entry.TextProperty, new Binding(nameof(OrderRow.Quantity), BindingMode.TwoWay));
                 quantity.TextChanged += OnQuantityChanged;
-                var shortage = new Button { Text = "⚠", WidthRequest = 44, Padding = 0, BackgroundColor = Colors.Transparent };   // out of stock at this customer (step 5.97)
+                var shortage = Ui.IconButton(Icons.Warning, Texts.Get("app.order.shortage"));   // out of stock at this customer (step 5.97)
                 shortage.Clicked += OnShortageClicked;
                 var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 8, Padding = new Thickness(0, 4) };
                 grid.Add(new VerticalStackLayout { Children = { title, price } }, 0);

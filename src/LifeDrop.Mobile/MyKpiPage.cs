@@ -1,3 +1,4 @@
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Visits;
 
@@ -112,7 +113,7 @@ public sealed class MyKpiPage : ContentPage
         stack.Children.Add(new Label { Text = MyKpi.Format(metric, current), FontSize = 22, FontAttributes = FontAttributes.Bold });
         stack.Children.Add(Line(metric, Texts.Get("app.kpi.previousMonth", ("month", data.Previous.Month)), current, metric.Value(data.Previous)));
         stack.Children.Add(Line(metric, Texts.Get("app.kpi.lastYearMonth", ("month", data.LastYear.Month)), current, metric.Value(data.LastYear)));
-        return new Border { Padding = 12, StrokeThickness = 1, Stroke = Colors.Gray, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 8 }, Content = stack };
+        return Ui.Card(stack);
     }
 
     // "2026-10: 8   +25%" with the change in green (better), red (worse) or grey.
@@ -121,7 +122,7 @@ public sealed class MyKpiPage : ContentPage
         var (text, better) = MyKpi.Change(metric, current, before);
         var row = new HorizontalStackLayout { Spacing = 12 };
         row.Children.Add(new Label { Text = $"{caption}: {MyKpi.Format(metric, before)}" });
-        row.Children.Add(new Label { Text = text, FontAttributes = FontAttributes.Bold, TextColor = better is null ? Colors.Gray : better == true ? Colors.Green : Colors.Red });
+        row.Children.Add(new Label { Text = text, FontAttributes = FontAttributes.Bold }.Tint(StatusTones.ForChange(better)));
         return row;
     }
 

@@ -1,22 +1,23 @@
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Visits;
 
 namespace LifeDrop.Mobile;
 
-// "My account" (plan step 4.46): who is signed in, the company, the app version and changing one's own password. The current password is needed; the user's other
+// "My account" (plan step 4.46): who is signed in, the company, the app version, the look of the app (plan step 5.144) and changing one's own password. The current password is needed; the user's other
 // sessions end when the new one is set. Online only.
 public sealed class AccountPage : ContentPage
 {
-    private readonly Label _who = new() { FontAttributes = FontAttributes.Bold };
+    private readonly Label _who = new() { FontAttributes = FontAttributes.Bold, FontSize = 16 };
     private readonly Label _roles = new();
     private readonly Label _company = new();
-    private readonly Label _version = new() { FontSize = 12, TextColor = Colors.Gray };
+    private readonly Label _version = new Label { FontSize = 12 }.Tint("Muted");
     private readonly Entry _current = new() { IsPassword = true, MaxLength = PasswordRules.MaxLength };
     private readonly Entry _new = new() { IsPassword = true, MaxLength = PasswordRules.MaxLength };
     private readonly Entry _repeat = new() { IsPassword = true, MaxLength = PasswordRules.MaxLength };
     private readonly Button _change = new();
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
-    private readonly Label _message = new() { IsVisible = false };
+    private readonly MessageBar _message = new();
     private bool _loaded;
 
     public AccountPage()
@@ -25,9 +26,6 @@ public sealed class AccountPage : ContentPage
         Title = Texts.Get("app.account.title");
         _company.Text = Texts.Get("app.account.company", ("code", Preferences.Get("CompanyCode", "")));
         _version.Text = Texts.Get("app.account.version", ("version", AppInfo.VersionString));
-        _current.Placeholder = Texts.Get("app.account.current");
-        _new.Placeholder = Texts.Get("app.account.new", ("min", PasswordRules.MinLength));
-        _repeat.Placeholder = Texts.Get("app.account.repeat");
         _change.Text = Texts.Get("app.account.change");
         _change.Clicked += async (_, _) => await ChangeAsync();
         Content = new ScrollView
@@ -35,15 +33,33 @@ public sealed class AccountPage : ContentPage
             Content = new VerticalStackLayout
             {
                 Padding = 16,
-                Spacing = 12,
+                Spacing = 16,
                 Children =
                 {
-                    _who, _roles, _company, _version,
-                    new Label { Text = Texts.Get("app.account.passwordTitle"), FontAttributes = FontAttributes.Bold },
-                    _current, _new, _repeat, _change, _spinner, _message
+                    Ui.Card(new VerticalStackLayout { Spacing = 4, Children = { _who, _roles, _company, _version } }, Ui.Large),
+                    Ui.Card(new ThemePicker(), Ui.Large),
+                    Ui.Card(new VerticalStackLayout
+                    {
+                        Spacing = 12,
+                        Children =
+                        {
+                            new Label { Text = Texts.Get("app.account.passwordTitle"), FontAttributes = FontAttributes.Bold, FontSize = 16 },
+                            new CaptionedField("app.account.current", _current),
+                            Captioned(Texts.Get("app.account.new", ("min", PasswordRules.MinLength)), _new),
+                            new CaptionedField("app.account.repeat", _repeat),
+                            _change, _spinner, _message
+                        }
+                    }, Ui.Large)
                 }
             }
         };
+    }
+
+    private static CaptionedField Captioned(string text, View field)
+    {
+        var box = new CaptionedField("app.account.new", field);
+        box.Caption.Text = text;
+        return box;
     }
 
     protected override async void OnAppearing()
@@ -106,7 +122,7 @@ public sealed class AccountPage : ContentPage
                 return;
             }
             _current.Text = _new.Text = _repeat.Text = "";
-            Show(Texts.Get("app.account.changed"));
+            _message.Show(Texts.Get("app.account.changed"), Tone.Success);
         }
         catch (OperationCanceledException)
         {
@@ -119,9 +135,5 @@ public sealed class AccountPage : ContentPage
         }
     }
 
-    private void Show(string text)
-    {
-        _message.Text = text;
-        _message.IsVisible = true;
-    }
+    private void Show(string text) => _message.Show(text, Tone.Error);
 }

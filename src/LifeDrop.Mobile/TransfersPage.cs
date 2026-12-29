@@ -1,4 +1,5 @@
 using System.Globalization;
+using LifeDrop.Mobile.Appearance;
 using LifeDrop.Mobile.Localization;
 using LifeDrop.Mobile.Visits;
 
@@ -9,8 +10,8 @@ namespace LifeDrop.Mobile;
 public sealed class TransfersPage : ContentPage
 {
     private static readonly string[] Statuses = ["", "sent", "received", "cancelled"];
-    private readonly Picker _status = new();
-    private readonly VerticalStackLayout _rows = new() { Spacing = 8 };
+    private readonly ChoiceChips _status;
+    private readonly VerticalStackLayout _rows = new() { Spacing = 12 };
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
     private readonly Label _message = new() { IsVisible = false };
     private bool _loaded;
@@ -19,12 +20,15 @@ public sealed class TransfersPage : ContentPage
     {
         FlowDirection = AppLanguage.Direction;
         Title = Texts.Get("app.transfers.title");
-        _status.ItemsSource = Statuses.Select(s => Texts.Get(s.Length == 0 ? "app.transfers.all" : "app.transfers.status." + s)).ToList();
-        _status.SelectedIndex = 1;   // what is on the road is what the worker looks for first
-        _status.SelectedIndexChanged += async (_, _) => { if (_loaded) await LoadAsync(); };
-        var send = new Button { Text = Texts.Get("app.transfers.new"), FontSize = 14 };
-        send.Clicked += async (_, _) => await Navigation.PushAsync(new NewTransferPage());
-        Content = new ScrollView { Content = new VerticalStackLayout { Padding = 12, Spacing = 8, Children = { send, _status, _spinner, _message, _rows } } };
+        _status = new ChoiceChips(Statuses.Select(s => Texts.Get(s.Length == 0 ? "app.transfers.all" : "app.transfers.status." + s)).ToList(), async () => { if (_loaded) await LoadAsync(); });
+        _status.Select(1);   // what is on the road is what the worker looks for first
+        var send = new Button { Text = Texts.Get("app.transfers.new") };
+        send.OnClick(() => Navigation.PushAsync(new NewTransferPage()));
+        // The list scrolls; the main work of the page stays under the thumb.
+        var page = new Grid { RowDefinitions = { new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto) } };
+        page.Add(new ScrollView { Content = new VerticalStackLayout { Padding = 16, Spacing = 12, Children = { _status, _spinner, _message, _rows } } });
+        page.Add(new Grid { Padding = new Thickness(16, 8, 16, 12), Children = { send } }, 0, 1);
+        Content = page;
     }
 
     protected override async void OnAppearing()
@@ -46,15 +50,15 @@ public sealed class TransfersPage : ContentPage
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-            var (result, items) = await api.ListAsync(Statuses[Math.Max(0, _status.SelectedIndex)], cts.Token);
+            var (result, items) = await api.ListAsync(Statuses[_status.SelectedIndex], cts.Token);
             if (result == VisitActionResult.SessionExpired) { AppLanguage.ShowRoot(new MainPage()); return; }
-            if (result != VisitActionResult.Success) { Show(VisitLifecycle.Describe(result)); return; }
-            Show(items.Count == 0 ? Texts.Get("app.transfers.none") : null);
+            if (result != VisitActionResult.Success) { Fail(VisitLifecycle.Describe(result)); return; }
+            Show(null);
             Render(items);
         }
         catch (OperationCanceledException)
         {
-            Show(Texts.Get("app.timeout"));
+            Fail(Texts.Get("app.timeout"));
         }
         finally
         {
@@ -65,36 +69,45 @@ public sealed class TransfersPage : ContentPage
     private void Render(IReadOnlyList<TransferItem> items)
     {
         _rows.Children.Clear();
+        if (items.Count == 0) _rows.Children.Add(Ui.Card(Ui.State(Icons.SwapHoriz, Texts.Get("app.transfers.none"))));
         foreach (var t in items)
         {
-            var card = new VerticalStackLayout { Spacing = 3, Padding = 10 };
-            card.Children.Add(new Label { Text = $"{t.Number} · {Texts.Get("app.transfers.status." + t.Status)}", FontAttributes = FontAttributes.Bold });
-            card.Children.Add(new Label { Text = $"{t.FromName} → {t.ToName}", FontSize = 13 });
+            var card = new VerticalStackLayout { Spacing = 10 };
+            var tone = t.Status switch { "received" => Tone.Success, "cancelled" => Tone.Neutral, _ => Tone.Visit };
+            card.Children.Add(Ui.Pair(new HorizontalStackLayout { Children = { Ui.CodeChip(t.Number) } }, Ui.Chip(Texts.Get("app.transfers.status." + t.Status), tone)));
+            card.Children.Add(Route(t.FromName, t.ToName));
+            card.Children.Add(Ui.Divider());
             foreach (var line in t.Lines)
             {
-                var text = $"{line.ProductCode} · {line.ProductName} — {Number(line.Quantity)} {UnitText.Label(line.Unit)}" + (line.Bucket == "damaged" ? $" ({Texts.Get("app.transfers.damaged")})" : "");
-                if (line.ReceivedQuantity is { } got && got != line.Quantity) text += " · " + Texts.Get("app.transfers.arrived", ("quantity", Number(got)));
-                card.Children.Add(new Label { Text = text, FontSize = 12 });
+                var under = $"\u200E{line.ProductCode}\u200E" + (line.Bucket == "damaged" ? $" · {Texts.Get("app.transfers.damaged")}" : "");
+                if (line.ReceivedQuantity is { } got && got != line.Quantity) under += " · " + Texts.Get("app.transfers.arrived", ("quantity", Number(got)));
+                card.Children.Add(Ui.Pair(
+                    new VerticalStackLayout { Children = { new Label { Text = line.ProductName, FontSize = 14 }, new Label { Text = under, FontSize = 12 }.Tint("Muted") } },
+                    new Label { Text = $"{Number(line.Quantity)} {UnitText.Label(line.Unit)}", FontSize = 14, FontFamily = "VazirmatnSemibold", VerticalOptions = LayoutOptions.Center }));
             }
-            if (!string.IsNullOrEmpty(t.Note)) card.Children.Add(new Label { Text = t.Note, FontSize = 12, TextColor = Colors.Gray });
-            if (!string.IsNullOrEmpty(t.CloseNote)) card.Children.Add(new Label { Text = t.CloseNote, FontSize = 12, TextColor = Colors.Gray });
+            if (!string.IsNullOrEmpty(t.Note)) card.Children.Add(new Label { Text = t.Note, FontSize = 12 }.Tint("Muted"));
+            if (!string.IsNullOrEmpty(t.CloseNote)) card.Children.Add(new Label { Text = t.CloseNote, FontSize = 12 }.Tint("Muted"));
             if (t.Status == "sent")
             {
-                var receive = new Button { Text = Texts.Get("app.transfers.receive"), FontSize = 13 };
-                receive.Clicked += async (_, _) => await Navigation.PushAsync(new ReceiveTransferPage(t));
-                var cancel = new Button { Text = Texts.Get("app.transfers.cancel"), FontSize = 13, TextColor = Colors.Red };
-                cancel.Clicked += async (_, _) => await CancelAsync(t);
-                card.Children.Add(new HorizontalStackLayout { Spacing = 8, Children = { receive, cancel } });
+                var receive = new Button { Text = Texts.Get("app.transfers.receive") };
+                receive.OnClick(() => Navigation.PushAsync(new ReceiveTransferPage(t)));
+                var cancel = Ui.Danger(Texts.Get("app.transfers.cancel"));
+                cancel.OnClick(() => CancelAsync(t));
+                card.Children.Add(Ui.Pair(receive, cancel));
             }
-            _rows.Children.Add(new Border
-            {
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
-                Stroke = Color.FromArgb("#E2E8F0"),
-                StrokeThickness = 1,
-                BackgroundColor = Colors.White,
-                Content = card
-            });
+            _rows.Children.Add(Ui.Card(card, 14));
         }
+    }
+
+    // From where to where, one under the other, so two long names fit.
+    internal static Grid Route(string from, string to)
+    {
+        var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }, RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto) }, ColumnSpacing = 8, RowSpacing = 4 };
+        grid.Add(Ui.Icon(Icons.Warehouse, 20));
+        grid.Add(new Label { Text = from, FontSize = 14 }.Tint("Muted"), 1);
+        grid.Add(Ui.Icon(Icons.ArrowDownward, 20, "Primary"), 0, 1);
+        grid.Add(new Label { Text = to, FontSize = 15, FontFamily = "VazirmatnSemibold" }, 1, 1);
+        return grid.Named($"{Texts.Get("app.transfers.from")} {from}, {Texts.Get("app.transfers.to")} {to}");
     }
 
     private async Task CancelAsync(TransferItem t)
@@ -111,6 +124,12 @@ public sealed class TransfersPage : ContentPage
     }
 
     internal static string Number(decimal value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+
+    private void Fail(string? text)
+    {
+        _rows.Children.Clear();
+        _rows.Children.Add(Ui.Card(Ui.Failed(text ?? "", LoadAsync)));
+    }
 
     private void Show(string? text)
     {
@@ -135,24 +154,21 @@ public sealed class ReceiveTransferPage : ContentPage
         _draft = new ReceiveDraft(transfer.Lines);
         FlowDirection = AppLanguage.Direction;
         Title = Texts.Get("app.transfers.receiveTitle", ("number", transfer.Number));
-        var rows = new VerticalStackLayout { Spacing = 8, Padding = 12 };
-        rows.Children.Add(new Label { Text = $"{transfer.FromName} → {transfer.ToName}", FontAttributes = FontAttributes.Bold });
+        var rows = new VerticalStackLayout { Spacing = 12, Padding = 16 };
+        rows.Children.Add(TransfersPage.Route(transfer.FromName, transfer.ToName));
         foreach (var line in transfer.Lines)
         {
             var box = new Entry { Keyboard = Keyboard.Numeric, WidthRequest = 90, Text = TransfersPage.Number(line.Quantity), HorizontalTextAlignment = TextAlignment.Center };
             box.TextChanged += (_, _) => Check();
             _boxes[line.LineNo] = box;
-            var title = new Label { Text = $"{line.ProductCode} · {line.ProductName}" + (line.Bucket == "damaged" ? $" ({Texts.Get("app.transfers.damaged")})" : ""), FontAttributes = FontAttributes.Bold };
-            var sent = new Label { Text = Texts.Get("app.transfers.sentQty", ("quantity", TransfersPage.Number(line.Quantity)), ("unit", UnitText.Label(line.Unit))), FontSize = 12 };
-            var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 8 };
-            grid.Add(new VerticalStackLayout { Children = { title, sent } }, 0);
-            grid.Add(box, 1);
-            rows.Children.Add(grid);
+            box.Named(line.ProductName);
+            var title = new Label { Text = line.ProductName, FontFamily = "VazirmatnSemibold", FontSize = 15 };
+            var sent = new Label { Text = $"\u200E{line.ProductCode}\u200E · " + Texts.Get("app.transfers.sentQty", ("quantity", TransfersPage.Number(line.Quantity)), ("unit", UnitText.Label(line.Unit))) + (line.Bucket == "damaged" ? $" ({Texts.Get("app.transfers.damaged")})" : ""), FontSize = 12 }.Tint("Muted");
+            rows.Children.Add(Ui.Card(Ui.Pair(new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center, Children = { title, sent } }, new FieldFrame(box)), 14));
         }
-        _note.Placeholder = Texts.Get("app.transfers.note");
         _confirm.Text = Texts.Get("app.transfers.confirm");
         _confirm.Clicked += async (_, _) => await ConfirmAsync();
-        rows.Children.Add(_note);
+        rows.Children.Add(new CaptionedField("app.transfers.note", _note));
         rows.Children.Add(_message);
         rows.Children.Add(_confirm);
         Content = new ScrollView { Content = rows };
@@ -200,8 +216,8 @@ public sealed class NewTransferPage : ContentPage
     private readonly TransferDraft _draft = new(Guid.NewGuid());
     private readonly Picker _from = new();
     private readonly Picker _to = new();
-    private readonly SearchBar _search = new();
-    private readonly VerticalStackLayout _rows = new() { Spacing = 6 };
+    private readonly SearchRow _search = new(Texts.Get("app.products.search"));
+    private readonly VerticalStackLayout _rows = new() { Spacing = 12 };
     private readonly Editor _note = new() { MaxLength = 500, HeightRequest = 70 };
     private readonly Button _send = new() { FontSize = 14, IsEnabled = false };
     private readonly ActivityIndicator _spinner = new() { IsVisible = false };
@@ -216,10 +232,6 @@ public sealed class NewTransferPage : ContentPage
     {
         FlowDirection = AppLanguage.Direction;
         Title = Texts.Get("app.transfers.new");
-        _from.Title = Texts.Get("app.transfers.from");
-        _to.Title = Texts.Get("app.transfers.to");
-        _search.Placeholder = Texts.Get("app.products.search");
-        _note.Placeholder = Texts.Get("app.transfers.note");
         _send.Text = Texts.Get("app.transfers.send");
         _from.SelectedIndexChanged += (_, _) => OnFromChanged();
         _to.SelectedIndexChanged += (_, _) =>
@@ -227,9 +239,9 @@ public sealed class NewTransferPage : ContentPage
             _draft.ToWarehouseId = !_filling && _to.SelectedIndex >= 0 && _to.SelectedIndex < _targets.Count ? _targets[_to.SelectedIndex].Id : null;
             Refresh();
         };
-        _search.TextChanged += (_, _) => Render();
+        _search.Field.TextChanged += (_, _) => Render();
         _send.Clicked += async (_, _) => await SendAsync();
-        Content = new ScrollView { Content = new VerticalStackLayout { Padding = 12, Spacing = 8, Children = { _from, _to, _search, _spinner, _message, _rows, _note, _send } } };
+        Content = new ScrollView { Content = new VerticalStackLayout { Padding = 16, Spacing = 12, Children = { new CaptionedField("app.transfers.from", _from), new CaptionedField("app.transfers.to", _to), _search, _spinner, _rows, new CaptionedField("app.transfers.note", _note), _message, _send } } };
     }
 
     protected override async void OnAppearing()
@@ -285,13 +297,13 @@ public sealed class NewTransferPage : ContentPage
     private void Render()
     {
         _rows.Children.Clear();
-        var text = (_search.Text ?? "").Trim();
+        var text = (_search.Field.Text ?? "").Trim();
         foreach (var product in _draft.Products)
         {
             var item = _stock.First(s => s.WarehouseId == _draft.FromWarehouseId && s.ProductId == product);
             if (text.Length > 0 && !item.ProductCode.Contains(text, StringComparison.OrdinalIgnoreCase) && !item.ProductName.Contains(text, StringComparison.OrdinalIgnoreCase)) continue;
-            var row = new VerticalStackLayout { Spacing = 2 };
-            row.Children.Add(new Label { Text = $"{item.ProductCode} · {item.ProductName}", FontAttributes = FontAttributes.Bold });
+            var row = new VerticalStackLayout { Spacing = 8 };
+            row.Children.Add(Ui.Pair(new Label { Text = item.ProductName, FontFamily = "VazirmatnSemibold", FontSize = 15 }, Ui.CodeChip(item.ProductCode)));
             foreach (var bucket in new[] { "sellable", "damaged" })
             {
                 var available = _draft.Available(product, bucket);
@@ -302,16 +314,14 @@ public sealed class NewTransferPage : ContentPage
                 box.TextChanged += (_, _) =>
                 {
                     var ok = _draft.Set(product, bucket, box.Text);
-                    box.TextColor = ok ? Colors.Black : Colors.Red;
+                    box.Tint(Entry.TextColorProperty, ok ? "OnSurface" : "ErrorText");
                     Refresh();
                 };
                 var label = Texts.Get(bucket == "damaged" ? "app.transfers.damagedOf" : "app.transfers.sellableOf", ("quantity", TransfersPage.Number(available)), ("unit", UnitText.Label(item.Unit)));
-                var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 8 };
-                grid.Add(new Label { Text = label, FontSize = 12, VerticalOptions = LayoutOptions.Center }, 0);
-                grid.Add(box, 1);
-                row.Children.Add(grid);
+                box.Named($"{item.ProductName}, {label}");
+                row.Children.Add(Ui.Pair(new Label { Text = label, FontSize = 13, VerticalOptions = LayoutOptions.Center }.Tint("Muted"), new FieldFrame(box)));
             }
-            _rows.Children.Add(row);
+            _rows.Children.Add(Ui.Card(row, 14));
         }
     }
 

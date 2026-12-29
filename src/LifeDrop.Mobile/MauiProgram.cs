@@ -22,6 +22,7 @@ public static class MauiProgram
 			{
 				fonts.AddFont("Vazirmatn-Regular.ttf", "VazirmatnRegular");
 				fonts.AddFont("Vazirmatn-SemiBold.ttf", "VazirmatnSemibold");
+				fonts.AddFont("MaterialSymbols-Subset.ttf", Icons.Font);
 			});
 
 		// Removed hardcoded API URL. The authentication screen will construct

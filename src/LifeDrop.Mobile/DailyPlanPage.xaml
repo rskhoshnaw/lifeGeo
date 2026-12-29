@@ -1,55 +1,36 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:LifeDrop.Mobile"
              x:Class="LifeDrop.Mobile.DailyPlanPage">
 
-    <Grid RowDefinitions="Auto,Auto,*" Padding="16" RowSpacing="12">
+    <Grid RowDefinitions="Auto,*,Auto">
 
-        <!-- The day on screen: back / next day, and a date to choose (owner request 2026-11-26: see and plan other days) -->
-        <VerticalStackLayout Grid.Row="0" Spacing="6">
-            <Label x:Name="DateLabel" Style="{StaticResource SubHeadline}" HorizontalOptions="Start" />
-            <HorizontalStackLayout Spacing="8">
-                <Button x:Name="PrevBtn" Text="◀" Clicked="OnPrevDay" />
-                <Button x:Name="TodayBtn" Clicked="OnToday" />
-                <Button x:Name="NextBtn" Text="▶" Clicked="OnNextDay" />
-                <Button x:Name="PickDayBtn" Clicked="OnPickDay" />
-            </HorizontalStackLayout>
-        </VerticalStackLayout>
-
-        <VerticalStackLayout Grid.Row="1" Spacing="8">
+        <VerticalStackLayout Grid.Row="0" Padding="16,16,16,12" Spacing="12">
+            <!-- The day on screen: back / next day, and a date to choose (owner request 2026-11-26: see and plan other days) -->
+            <Border Padding="4">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Button x:Name="PrevBtn" Grid.Column="0" Style="{StaticResource IconButton}" Clicked="OnPrevDay" />
+                    <Button x:Name="PickDayBtn" Grid.Column="1" Style="{StaticResource TextButton}" LineBreakMode="WordWrap" Clicked="OnPickDay" />
+                    <Button x:Name="NextBtn" Grid.Column="2" Style="{StaticResource IconButton}" Clicked="OnNextDay" />
+                </Grid>
+            </Border>
+            <FlexLayout Wrap="Wrap" JustifyContent="SpaceBetween" AlignItems="Center">
+                <Button x:Name="TodayBtn" Style="{StaticResource SecondaryButton}" Clicked="OnToday" />
+                <Button x:Name="SelectBtn" Style="{StaticResource TextButton}" Clicked="OnSelectClicked" />
+            </FlexLayout>
             <ActivityIndicator x:Name="Spinner" IsRunning="False" IsVisible="False" />
             <Label x:Name="MessageLabel" IsVisible="False" />
-            <Button x:Name="RetryBtn" Clicked="OnRetryClicked" IsVisible="False" HorizontalOptions="Start" />
-            <HorizontalStackLayout Spacing="8">
-                <Button x:Name="AddBtn" Clicked="OnAddClicked" HorizontalOptions="Start" />
-                <Button x:Name="SelectBtn" Clicked="OnSelectClicked" HorizontalOptions="Start" />
-                <Button x:Name="MoveSelectedBtn" Clicked="OnMoveSelectedClicked" HorizontalOptions="Start" IsVisible="False" />
-            </HorizontalStackLayout>
+            <Button x:Name="RetryBtn" Style="{StaticResource SecondaryButton}" Clicked="OnRetryClicked" IsVisible="False" HorizontalOptions="Start" />
         </VerticalStackLayout>
 
-        <RefreshView x:Name="Refresher" Grid.Row="2" Refreshing="OnRefreshing">
-            <CollectionView x:Name="VisitList" SelectionMode="Single" SelectionChanged="OnVisitSelected">
-                <CollectionView.ItemTemplate>
-                    <DataTemplate x:DataType="local:VisitRow">
-                        <Border Padding="12" Margin="0,0,0,8" StrokeThickness="1">
-                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8">
-                                <Label Grid.Row="0" Grid.Column="0" Text="{Binding Customer}" FontAttributes="Bold" />
-                                <Label Grid.Row="0" Grid.Column="1" Text="{Binding Time}" />
-                                <Label Grid.Row="1" Grid.Column="0" Text="{Binding Details}" />
-                                <Label Grid.Row="1" Grid.Column="1" Text="{Binding Status}" FontAttributes="Bold" />
-                                <!-- Plan changes (step 1.23): order and another day -->
-                                <HorizontalStackLayout Grid.Row="2" Grid.ColumnSpan="2" Spacing="8" Margin="0,8,0,0">
-                                    <Button Text="▲" Clicked="OnMoveUp" IsVisible="{Binding CanMoveUp}" SemanticProperties.Description="{Binding MoveUpText}" />
-                                    <Button Text="▼" Clicked="OnMoveDown" IsVisible="{Binding CanMoveDown}" SemanticProperties.Description="{Binding MoveDownText}" />
-                                    <Button Text="{Binding PostponeText}" Clicked="OnPostpone" IsVisible="{Binding CanPostpone}" />
-                                </HorizontalStackLayout>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </CollectionView.ItemTemplate>
-            </CollectionView>
+        <RefreshView x:Name="Refresher" Grid.Row="1" Refreshing="OnRefreshing">
+            <CollectionView x:Name="VisitList" SelectionMode="Single" SelectionChanged="OnVisitSelected" />
         </RefreshView>
+
+        <Grid Grid.Row="2" Padding="16,8,16,12">
+            <Button x:Name="AddBtn" Clicked="OnAddClicked" />
+            <Button x:Name="MoveSelectedBtn" Clicked="OnMoveSelectedClicked" IsVisible="False" />
+        </Grid>
     </Grid>
 
 </ContentPage>
