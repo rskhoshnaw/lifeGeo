@@ -69,21 +69,28 @@ public sealed class SearchRow : VerticalStackLayout
     }
 }
 
-// A few choices side by side of which one holds; it scrolls sideways when they do not fit.
-public sealed class ChoiceChips : ScrollView
+// A few choices side by side of which one holds. They scroll sideways when they do not fit, or go to a next line (wrap), so that all are in view.
+public sealed class ChoiceChips : ContentView
 {
-    private readonly HorizontalStackLayout _row = new() { Spacing = 8 };
-    private readonly IReadOnlyList<string> _items;
+    private readonly Layout _row;
+    private IReadOnlyList<string> _items;
     private readonly Action _changed;
 
     public int SelectedIndex { get; private set; }
 
-    public ChoiceChips(IReadOnlyList<string> items, Action changed)
+    public ChoiceChips(IReadOnlyList<string> items, Action changed, bool wrap = false)
     {
-        Orientation = ScrollOrientation.Horizontal;
-        HorizontalScrollBarVisibility = ScrollBarVisibility.Never;
-        (_items, _changed, Content) = (items, changed, _row);
+        _row = wrap ? new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap } : new HorizontalStackLayout { Spacing = 8 };
+        (_items, _changed) = (items, changed);
+        Content = wrap ? _row : new ScrollView { Orientation = ScrollOrientation.Horizontal, HorizontalScrollBarVisibility = ScrollBarVisibility.Never, Content = _row };
         Render();
+    }
+
+    // Other choices, with the first one chosen.
+    public void SetItems(IReadOnlyList<string> items)
+    {
+        _items = items;
+        Select(0);
     }
 
     public void Select(int index)
@@ -105,6 +112,7 @@ public sealed class ChoiceChips : ScrollView
             }.Tint(BackgroundColorProperty, chosen ? "Primary" : "Card").Named(_items[i]);
             // The finger gets 48, the chip itself is lower.
             var target = new Grid { MinimumHeightRequest = 48, Children = { chip } };
+            if (_row is FlexLayout) target.Margin = new Thickness(0, 0, 8, 0);
             chip.VerticalOptions = LayoutOptions.Center;
             target.OnTap(() =>
             {

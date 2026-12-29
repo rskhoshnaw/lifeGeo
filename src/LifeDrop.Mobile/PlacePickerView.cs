@@ -22,6 +22,11 @@ public sealed class PlacePickerView : ContentView
     public bool AllowAdd { get; set; } = true;
 
     public Guid? PlaceId => _picker?.PlaceId;
+    // The chosen places, the widest first, as one line; empty when nothing is chosen.
+    public string PathText => _picker is null ? "" : string.Join(" · ", _picker.Levels
+        .Select(l => l.Items.FirstOrDefault(p => p.Id == l.SelectedId)?.DisplayName(Texts.Language))
+        .Where(n => !string.IsNullOrEmpty(n)));
+
     // The answer of the last failed call, for the page to show; Success when all went well.
     public VisitActionResult Result => _picker?.Result ?? VisitActionResult.Success;
 
@@ -105,7 +110,7 @@ public sealed class PlacePickerView : ContentView
                     _typed[index] = e.NewTextValue ?? "";
                     RenderHelpers(index);
                 };
-                _root.Children.Add(entry);
+                _root.Children.Add(new FieldFrame(entry));
                 _root.Children.Add(helpers);
                 RenderHelpers(index);
             }
@@ -126,7 +131,8 @@ public sealed class PlacePickerView : ContentView
         foreach (var match in _picker.Suggest(level, text, Texts.Language))
         {
             var chosen = match;
-            var button = new Button { Text = Label(chosen, mixed), HorizontalOptions = LayoutOptions.Start };
+            var button = Ui.Secondary(Label(chosen, mixed));
+            button.HorizontalOptions = LayoutOptions.Start;
             button.Clicked += async (_, _) =>
             {
                 await _picker.SelectAsync(level, chosen.Id);
@@ -139,7 +145,8 @@ public sealed class PlacePickerView : ContentView
 
         foreach (var kind in PlacePicker.AddableKinds(_picker.Levels[level]))
         {
-            var add = new Button { Text = Texts.Get(kind switch { "neighbourhood" => "app.place.addNeighbourhood", "street" => "app.place.addStreet", _ => "app.place.addAlley" }), HorizontalOptions = LayoutOptions.Start };
+            var add = Ui.Secondary(Texts.Get(kind switch { "neighbourhood" => "app.place.addNeighbourhood", "street" => "app.place.addStreet", _ => "app.place.addAlley" }));
+            add.HorizontalOptions = LayoutOptions.Start;
             var wanted = kind;
             add.Clicked += async (_, _) =>
             {

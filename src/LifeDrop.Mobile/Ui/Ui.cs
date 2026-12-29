@@ -184,6 +184,70 @@ public static class Ui
     // The day and hour in Iraq, whatever the clock of the phone is set to. The marks keep the day before the hour in a right-to-left line.
     public static string When(DateTimeOffset at) => "\u200E" + at.ToOffset(TimeSpan.FromHours(3)).ToString("yyyy-MM-dd'\u200E' HH:mm", System.Globalization.CultureInfo.InvariantCulture) + "\u200E";
 
+    // The name over a group of fields.
+    public static Label Section(string text) => new() { Text = text, FontSize = 16, FontFamily = "VazirmatnSemibold" };
+
+    // A card with a name over what it holds.
+    public static Border Group(string title, params View[] content)
+    {
+        var stack = new VerticalStackLayout { Spacing = Medium, Children = { Section(title) } };
+        foreach (var view in content) stack.Children.Add(view);
+        return Card(stack, Large);
+    }
+
+    // A quick action: an icon over its name; the name wraps and is never cut.
+    public static Border ActionTile(string glyph, string text, Func<Task> open)
+    {
+        var box = IconBox(glyph);
+        box.HorizontalOptions = LayoutOptions.Center;
+        var words = new Label { Text = text, FontSize = 12, FontFamily = "VazirmatnSemibold", HorizontalTextAlignment = TextAlignment.Center };
+        var tile = Card(new VerticalStackLayout { Spacing = 6, Children = { box, words } }, Small);
+        tile.MinimumHeightRequest = 88;
+        return tile.Named(text).OnTap(open);
+    }
+
+    // Tiles in rows of three; rows grow with their longest name.
+    public static void FillTiles(Grid grid, IReadOnlyList<View> tiles)
+    {
+        grid.Children.Clear();
+        grid.RowDefinitions.Clear();
+        grid.ColumnDefinitions.Clear();
+        grid.ColumnSpacing = grid.RowSpacing = Small;
+        for (var i = 0; i < 3; i++) grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+        for (var i = 0; i < tiles.Count; i++)
+        {
+            if (i % 3 == 0) grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            grid.Add(tiles[i], i % 3, i / 3);
+        }
+    }
+
+    // One fact of a record: icon, its name, and the value under it.
+    public static Grid Fact(string glyph, string name, string value, bool leftToRight = false)
+    {
+        var row = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) }, ColumnSpacing = Medium };
+        row.Add(IconBox(glyph, size: 36));
+        var text = new Label { Text = value, FontSize = 14 };
+        // A phone number reads left to right, and still stands on the side of the reading direction.
+        if (leftToRight)
+        {
+            text.FlowDirection = FlowDirection.LeftToRight;
+            text.HorizontalOptions = LayoutOptions.Start;
+        }
+        row.Add(new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center, Children = { new Label { Text = name, FontSize = 12 }.Tint("Muted"), text } }, 1);
+        return row;
+    }
+
+    // Keeps the message and the main button of a form in view, under the part that scrolls.
+    public static Grid WithBottomBar(View content, params View[] bar)
+    {
+        var bottom = new VerticalStackLayout { Spacing = Small, Padding = new Thickness(Large, Small) };
+        foreach (var view in bar) bottom.Children.Add(view);
+        var page = new Grid { RowDefinitions = { new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto) } };
+        page.Add(content);
+        page.Add(bottom, 0, 1);
+        return page;
+    }
+
     // Two views side by side: the first takes the room that is left.
     public static Grid Pair(View first, View second)
     {
