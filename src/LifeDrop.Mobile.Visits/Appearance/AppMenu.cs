@@ -4,7 +4,7 @@ namespace LifeDrop.Mobile.Appearance;
 public enum Place
 {
     Plan, NewCustomer, Customers, Map, Products, Order, Payments, Returns, Lapsed, FollowUps, Targets, Kpi, PlanTemplates, Marketing,
-    Warehouse, Stock, Transfers, Deliveries, Wholesaler, Pending, Account, Telegram, Feedback,
+    Warehouse, Stock, Transfers, Deliveries, Wholesaler, Pending, Account, Telegram, Feedback, Drafts,
 }
 
 public enum AppTab { Home, Customers, Map, Products, Stock, Transfers, Pending, Telegram, Feedback, Account, More }
@@ -23,7 +23,7 @@ public sealed class AppMenu(Func<string, bool> has, IReadOnlySet<string> hiddenM
         Place.NewCustomer => has("customers.write"),
         Place.Customers or Place.Map => has("customers.read"),
         Place.Products => Module("catalog"),
-        Place.Order => Module("orders") && has("orders.create"),
+        Place.Order or Place.Drafts => Module("orders") && has("orders.create"),
         Place.Payments => Module("payments") && has("payments.record"),
         Place.Returns => Module("orders") && has("returns.create"),
         Place.Lapsed => Module("orders") && has("customers.read") && has("orders.read"),
@@ -76,7 +76,7 @@ public sealed class AppMenu(Func<string, bool> has, IReadOnlySet<string> hiddenM
     private static readonly (MenuGroup Group, Place[] Places)[] Groups =
     [
         (MenuGroup.Work, [Place.Plan, Place.FollowUps, Place.Targets, Place.Kpi, Place.PlanTemplates]),
-        (MenuGroup.Sales, [Place.Order, Place.Payments, Place.Returns, Place.Lapsed, Place.NewCustomer, Place.Marketing, Place.Products]),
+        (MenuGroup.Sales, [Place.Order, Place.Drafts, Place.Payments, Place.Returns, Place.Lapsed, Place.NewCustomer, Place.Marketing, Place.Products]),
         (MenuGroup.Warehouse, [Place.Warehouse, Place.Stock, Place.Transfers, Place.Deliveries, Place.Wholesaler]),
         (MenuGroup.Phone, [Place.Pending, Place.Account, Place.Telegram]),
         (MenuGroup.Help, [Place.Feedback]),

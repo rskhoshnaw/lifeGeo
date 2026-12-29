@@ -18793,5 +18793,17 @@
   "app.delivery.signed": {"en": "Signature taken", "ckb": "واژوو وەرگیرا", "ar": "تم أخذ التوقيع", "fa": "امضا گرفته شد", "tr": "İmza alındı"},
   "app.delivery.signHint": {"en": "The receiver signs here with a finger.", "ckb": "وەرگر بە پەنجە لێرە واژوو دەکات.", "ar": "يوقّع المستلم هنا بإصبعه.", "fa": "گیرنده اینجا با انگشت امضا می‌کند.", "tr": "Teslim alan kişi burayı parmağıyla imzalar."},
   "app.delivery.signClear": {"en": "Clear", "ckb": "سڕینەوە", "ar": "مسح", "fa": "پاک کردن", "tr": "Temizle"},
-  "app.delivery.signRemove": {"en": "Remove the signature", "ckb": "لابردنی واژوو", "ar": "إزالة التوقيع", "fa": "برداشتن امضا", "tr": "İmzayı kaldır"}
+  "app.delivery.signRemove": {"en": "Remove the signature", "ckb": "لابردنی واژوو", "ar": "إزالة التوقيع", "fa": "برداشتن امضا", "tr": "İmzayı kaldır"},
+  "app.drafts.title": {"en": "Order drafts", "ckb": "ڕەشنووسی داواکاری", "ar": "مسودات الطلبات", "fa": "پیش‌نویس سفارش", "tr": "Sipariş taslakları"},
+  "app.drafts.save": {"en": "Save draft", "ckb": "پاشەکەوتکردنی ڕەشنووس", "ar": "حفظ كمسودة", "fa": "ذخیرهٔ پیش‌نویس", "tr": "Taslak kaydet"},
+  "app.drafts.saved": {"en": "The draft is saved. It is not an order yet.", "ckb": "ڕەشنووس پاشەکەوت کرا. هێشتا داواکاری نییە.", "ar": "حُفظت المسودة. ليست طلباً بعد.", "fa": "پیش‌نویس ذخیره شد. هنوز سفارش نیست.", "tr": "Taslak kaydedildi. Henüz sipariş değil."},
+  "app.drafts.none": {"en": "No drafts.", "ckb": "هیچ ڕەشنووسێک نییە.", "ar": "لا توجد مسودات.", "fa": "پیش‌نویسی نیست.", "tr": "Taslak yok."},
+  "app.drafts.continue": {"en": "Continue", "ckb": "بەردەوامبوون", "ar": "متابعة", "fa": "ادامه", "tr": "Devam et"},
+  "app.drafts.delete": {"en": "Delete", "ckb": "سڕینەوە", "ar": "حذف", "fa": "حذف", "tr": "Sil"},
+  "app.drafts.deleteAsk": {"en": "Delete this draft?", "ckb": "ئەم ڕەشنووسە بسڕدرێتەوە؟", "ar": "هل تريد حذف هذه المسودة؟", "fa": "این پیش‌نویس حذف شود؟", "tr": "Bu taslak silinsin mi?"},
+  "app.drafts.lines": {"en": "Products: {count}", "ckb": "بەرهەم: {count}", "ar": "المنتجات: {count}", "fa": "تعداد محصول: {count}", "tr": "Ürün: {count}"},
+  "app.drafts.noCustomer": {"en": "No customer yet", "ckb": "هێشتا کڕیار دیاری نەکراوە", "ar": "بلا عميل بعد", "fa": "هنوز مشتری ندارد", "tr": "Henüz müşteri yok"},
+  "app.drafts.missing": {"en": "{count} product(s) of the draft cannot be ordered now.", "ckb": "{count} بەرهەمی ڕەشنووسەکە ئێستا داوا ناکرێت.", "ar": "لا يمكن طلب {count} من منتجات المسودة الآن.", "fa": "{count} محصول پیش‌نویس الان قابل سفارش نیست.", "tr": "Taslaktaki {count} ürün şu an sipariş edilemiyor."},
+  "app.drafts.stays": {"en": "The draft is still there. Delete it when you have internet, so it is not sent twice.", "ckb": "ڕەشنووسەکە هێشتا ماوە. کە ئینتەرنێتت هەبوو بیسڕەوە تا دووجار نەنێردرێت.", "ar": "ما زالت المسودة موجودة. احذفها عند توفر الإنترنت حتى لا تُرسل مرتين.", "fa": "پیش‌نویس هنوز هست. وقتی اینترنت داشتی حذفش کن تا دوبار فرستاده نشود.", "tr": "Taslak hâlâ duruyor. İki kez gönderilmesin diye internet olunca silin."},
+  "app.drafts.full": {"en": "You have 50 drafts. Delete one first.", "ckb": "٥٠ ڕەشنووست هەیە. سەرەتا یەکێک بسڕەوە.", "ar": "لديك ٥٠ مسودة. احذف واحدة أولاً.", "fa": "۵۰ پیش‌نویس داری. اول یکی را حذف کن.", "tr": "50 taslağınız var. Önce birini silin."}
 }

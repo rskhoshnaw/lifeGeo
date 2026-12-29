@@ -85,6 +85,15 @@ public sealed class OrderDraft(Guid customerId, Guid? visitId = null)
         return added;
     }
 
+    // A saved draft goes back into a freshly loaded order (plan step 5.144-11). Its warehouse is taken only when this customer may still use it. Returns how many of its lines
+    // cannot be ordered now (not in the list of this customer any more), so the user is told.
+    public int Continue(SavedOrderDraft saved)
+    {
+        if (saved.WarehouseId is { } warehouse && Warehouses.Any(w => w.Id == warehouse)) WarehouseId = warehouse;
+        Note = saved.Note;
+        return saved.Lines.Count(l => !SetQuantity(l.ProductId, l.Quantity.ToString(CultureInfo.InvariantCulture)));
+    }
+
     public decimal QuantityOf(Guid productId) => _quantities.GetValueOrDefault(productId);
 
     public static decimal? ParseQuantity(string? text)

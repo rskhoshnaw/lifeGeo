@@ -22,6 +22,7 @@
 - The other pages (5.144-6): follow-ups, targets, KPI, marketing, plan templates, feedback, Telegram, pending work, payment and return lists, customer pick, lapsed, custom fields; chip colours in `Visits/Appearance/StatusTones.cs`.
 - Store screenshots (owner takes them, made-up data): `docs/STORE-SCREENSHOTS.md`.
 - Delivery signature (5.144-10): `SignaturePage.cs`, picture `Visits/Orders/SignatureInk.cs` (tests `SignatureInkTests`), sent by `DeliveryApiClient.DeliverAsync(signature:)`.
+- Order drafts (5.144-11): `OrderDraftsPage.cs`, calls in `IOrdersApiClient` (`*DraftAsync`), `OrderDraft.Continue` (tests `OrderDraftContinueTests`), `Place.Drafts`.
 - **Look and navigation of the app (5.144):** plan `docs/MOBILE-DESIGN.md`. `Mobile.Visits/Appearance/AppMenu.cs` (which tab / group / shortcut each work has, by permission; tested), `ThemeChoice.cs`, `StatusTones.cs`. `Mobile/Ui/`: `Tabs.cs` (bottom tabs on one `AppNavigation`), `TabBar.cs`, `Places.cs` (icon, name and page of each work), `Ui.cs` (cards, chips, rows, states), `SearchRow.cs` (also `ChoiceChips`, used as tabs), `Popup.cs` + `Dialogs.cs` (every question, message and choice: `AskAsync`, `TellAsync`, `WriteAsync`, `PickAsync`; do not use `DisplayAlert`), `SignOut.cs`, `FieldFrame.cs`, `Themes.cs`, `Icons.cs` (font made by `scripts/mobile/make-icon-font.py`), `MessageBar.cs`, `OfflineBar.cs`. Colours only in `Resources/Styles/Colors.xaml`. A new page: open it from `Places` + `AppMenu`.
 
 ## Texts (step 1.21)
